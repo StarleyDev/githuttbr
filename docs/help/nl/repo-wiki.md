@@ -54,6 +54,25 @@ tokens die hij al had geproduceerd nog steeds in rekening brengen.
 
 Het venster sluiten annuleert een run die dat venster gestart heeft.
 
+## Een pagina bewerken
+
+Het model heeft het meeste van een pagina goed en een deel fout, of laat weg wat
+alleen het team weet. Het potlood boven de pagina opent de Markdown ter plekke,
+in dezelfde editor als een pull-request-opmerking: **⌘/Ctrl+Enter** slaat op,
+**Esc** annuleert en vraagt eerst als je iets hebt veranderd. Een open bewerking
+overleeft het wisselen van tabblad.
+
+De bewerking wordt opgeslagen waar de wiki staat: in de kopie op deze machine of
+— bij een wiki gelezen uit de map van de repository — direct in het bestand van
+die pagina, dat dan bij je wijzigingen om te committen verschijnt. De pagina
+krijgt het label *bewerkt*, en de lijst **Bronnen** wordt teruggelezen uit wat
+je schreef: een verwijderde bewering neemt haar bron mee.
+
+De grenzen: bewerken wacht zolang de wiki wordt gegenereerd, en **Opnieuw
+genereren** schrijft elke pagina opnieuw vanuit de code — het vraagt eerst als
+er pagina's bewerkt zijn of een bewerking open staat, want die wijzigingen
+worden niet meegenomen. Exporteer eerst om ze in de repository te bewaren.
+
 ## Exporteren
 
 **Exporteren** schrijft het geheel weg in `docs/wiki/` als gelinkte Markdown —

@@ -53,6 +53,25 @@ za tokeny, które już wyprodukował.
 
 Zamknięcie okna anuluje przebieg, który to okno uruchomiło.
 
+## Edycja strony
+
+Model trafia z większością strony, a myli się gdzie indziej, albo pomija to, co
+wie tylko zespół. Ołówek nad stroną otwiera jej Markdown na miejscu, w tym samym
+edytorze co komentarz do pull requesta: **⌘/Ctrl+Enter** zapisuje, **Esc**
+anuluje i najpierw pyta, jeśli coś zmieniłeś. Otwarta edycja przetrwa
+przełączenie karty.
+
+Edycja zapisuje się tam, gdzie żyje wiki: w kopii na tym komputerze albo — dla
+wiki odczytanej z folderu repozytorium — wprost w pliku tej strony, który
+pojawia się wtedy wśród zmian do commitu. Strona dostaje oznaczenie
+*edytowana*, a lista **Źródeł** jest odczytywana z tego, co napisałeś: usunięte
+twierdzenie zabiera ze sobą swój cytat.
+
+Ograniczenia: edycja czeka, gdy wiki jest generowana, a **Wygeneruj ponownie**
+pisze każdą stronę od nowa na podstawie kodu — najpierw pyta, gdy są strony
+edytowane lub otwarta edycja, bo te zmiany nie zostają zachowane. Wyeksportuj
+wcześniej, jeśli chcesz je zachować w repozytorium.
+
 ## Eksport
 
 **Eksportuj** zapisuje całość do `docs/wiki/` jako powiązany Markdown — więc da

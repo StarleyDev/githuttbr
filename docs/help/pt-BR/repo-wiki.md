@@ -51,6 +51,25 @@ já tinha produzido.
 
 Fechar a janela cancela a geração que ela iniciou.
 
+## Editando uma página
+
+O modelo acerta boa parte de uma página e erra outra, ou deixa de fora o que só a
+equipe sabe. O lápis acima da página abre o Markdown dela no lugar, no mesmo
+editor de um comentário de pull request: **⌘/Ctrl+Enter** salva, **Esc** cancela
+e pergunta antes se você mudou algo. Uma edição deixada aberta sobrevive à troca
+de abas.
+
+A edição é salva onde a wiki vive: na cópia desta máquina ou — numa wiki lida da
+pasta do repositório — direto no arquivo daquela página, que então aparece nas
+suas mudanças para commit. A página fica marcada como *editada*, e a lista de
+**Fontes** é lida de volta do que você escreveu, então uma afirmação apagada leva
+a citação junto.
+
+Os limites: a edição espera enquanto a wiki está sendo gerada, e **Regerar**
+escreve todas as páginas de novo a partir do código — pergunta antes quando há
+páginas editadas ou uma edição aberta, porque essas mudanças não são mantidas.
+Exporte antes se quiser guardá-las no repositório.
+
 ## Exportar
 
 **Exportar** escreve tudo em `docs/wiki/` como Markdown interligado — para poder

@@ -3413,6 +3413,24 @@ export const shots = [
     }
   },
   {
+    // WIKI page being edited — the page's Markdown open in place in the shared
+    // editor, Save and Cancel under it, as when editing a pull request comment.
+    out: 'repo-wiki-edit',
+    repos: ['repo-wiki'],
+    themes: ['dark'],
+    drive: async (page, repoPaths) => {
+      const repo = repoPaths['repo-wiki']
+      await page.evaluate((p) => {
+        window.__shot.settings.getState().openPageTab({ type: 'wiki', repoPath: p })
+      }, repo)
+      await page.locator('.wiki-nav-item').first().waitFor()
+      await page.locator('.wiki-nav-item').nth(1).click()
+      await page.locator('.wiki-page-tools .icon-btn').click()
+      await page.locator('.wiki-edit textarea').waitFor()
+      await page.waitForTimeout(300)
+    }
+  },
+  {
     // LAUNCH picker — runs a .vscode/launch.json config in the integrated
     // terminal, with the floating debug toolbar (pause / restart / stop).
     out: 'launch-configs',

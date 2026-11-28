@@ -224,6 +224,8 @@ const api = {
     cancel: (repoPath: string): Promise<unknown> => ipcRenderer.invoke('wiki:cancel', repoPath),
     export: (repoPath: string): Promise<unknown> => ipcRenderer.invoke('wiki:export', repoPath),
     clear: (repoPath: string): Promise<unknown> => ipcRenderer.invoke('wiki:clear', repoPath),
+    savePage: (repoPath: string, slug: string, markdown: string): Promise<unknown> =>
+      ipcRenderer.invoke('wiki:savePage', repoPath, slug, markdown),
     chooseDir: (repoPath: string): Promise<unknown> => ipcRenderer.invoke('wiki:chooseDir', repoPath),
     removeExport: (repoPath: string): Promise<unknown> => ipcRenderer.invoke('wiki:removeExport', repoPath),
     onProgress: (cb: (payload: unknown) => void): (() => void) => {

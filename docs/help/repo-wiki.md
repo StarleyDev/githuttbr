@@ -3,7 +3,7 @@ title: Repo wiki (AI)
 category: AI
 order: 81
 summary: A generated guide to a codebase where every claim cites a file.
-keywords: wiki documentation generated codebase overview dependencies architecture export docs cancel background folder docs/wiki choose folder
+keywords: wiki documentation generated codebase overview dependencies architecture export docs cancel background folder docs/wiki choose folder edit page markdown
 ---
 
 # Repo wiki
@@ -49,6 +49,25 @@ ends the request in flight — the HTTP call, or the CLI process for a CLI accou
 — but a provider may still bill the tokens it had already produced.
 
 Closing the window cancels a run that window started.
+
+## Editing a page
+
+The model gets most of a page right and some of it wrong, or leaves out what only
+the team knows. The pencil above a page opens its Markdown in place, in the same
+editor as a pull request comment: **⌘/Ctrl+Enter** saves, **Esc** cancels and
+asks first if you changed something. An edit you leave open survives switching
+tabs.
+
+The edit is saved where the wiki lives: in this machine's copy, or — for a wiki
+read from the repository's folder — straight into that page's file, which then
+shows up in your changes to commit. The page is marked *edited*, and its
+**Sources** list is read back from what you wrote, so a claim you delete takes
+its citation with it.
+
+The limits: editing waits while the wiki is being generated, and
+**Regenerate** writes every page again from the code — it asks first when pages
+were edited or an edit is still open, because those changes are not carried
+over. Export first if you want them kept in the repository.
 
 ## Export
 

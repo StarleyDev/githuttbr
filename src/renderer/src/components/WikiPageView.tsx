@@ -7,7 +7,7 @@ import { wikiApi } from '../infrastructure/api'
 import { useUIStore } from '../stores/ui'
 import { useSettingsStore } from '../stores/settings'
 import { useRepoStore } from '../stores/repo'
-import { MarkdownHtml } from './MarkdownHtml'
+import { clearWikiDrafts, EditableWikiPage, hasUnsavedWikiEdit, wikiDraftKey } from './EditableWikiPage'
 import { interp, useT } from '../i18n'
 import { ImportMap, LanguageBar, PageMap, StackList } from './WikiOverview'
 import { topLanguages } from '../../../shared/repoFacts'
@@ -127,6 +127,7 @@ export function WikiPageView({ repoPath }: { repoPath: string }): React.JSX.Elem
   // Results and errors are reported by the promise, which settles even after
   // this page is closed — so the toast still arrives when the user is elsewhere.
   const generate = async (): Promise<void> => {
+    clearWikiDrafts(repoPath)
     setGenerating(true)
     setProgress({ phase: 'planning' })
     try {
@@ -145,6 +146,38 @@ export function WikiPageView({ repoPath }: { repoPath: string }): React.JSX.Elem
       setGenerating(false)
       setCancelling(false)
       setProgress(null)
+    }
+  }
+
+  // A run rewrites every page from the code: hand edits, saved or not, would go without a word.
+  const askGenerate = (): void => {
+    const edited = wiki?.pages.filter((p) => p.edited).length ?? 0
+    if (edited === 0 && !hasUnsavedWikiEdit(repoPath)) return void generate()
+    openModal({
+      kind: 'confirm',
+      title: t('wiki.regenerateEditedTitle'),
+      message: edited > 0 ? interp(t('wiki.regenerateEditedMessage'), { n: edited }) : t('wiki.regenerateUnsavedMessage'),
+      danger: true,
+      confirmLabel: t('wiki.regenerate'),
+      onConfirm: () => void generate()
+    })
+  }
+
+  // Saved where the wiki lives: this machine's store, or the page's file in the repo's folder.
+  const savePage = async (pageSlug: string, markdown: string): Promise<boolean> => {
+    try {
+      const next = await wikiApi.savePage(repoPath, pageSlug, markdown)
+      setWiki(next)
+      toast(
+        'success',
+        next.importedFrom !== undefined
+          ? interp(t('wiki.savedFolder'), { file: `${next.importedFrom}/${pageSlug}.md` })
+          : t('wiki.saved')
+      )
+      return true
+    } catch (err) {
+      toast('error', err instanceof Error ? err.message : String(err))
+      return false
     }
   }
 
@@ -183,6 +216,7 @@ export function WikiPageView({ repoPath }: { repoPath: string }): React.JSX.Elem
 
   const remove = async (): Promise<void> => {
     await wikiApi.clear(repoPath)
+    clearWikiDrafts(repoPath)
     // Reload rather than blank the page: an exported copy in the repo's
     // folder is still there, and is what the page now shows.
     await loadStored.current().catch(() => undefined)
@@ -200,6 +234,7 @@ export function WikiPageView({ repoPath }: { repoPath: string }): React.JSX.Elem
       onConfirm: async () => {
         try {
           const removed = await wikiApi.removeExport(repoPath)
+          clearWikiDrafts(repoPath)
           toast('success', interp(t('wiki.deletedFolder'), { n: removed.length, dir: folder }))
         } catch (err) {
           toast('error', err instanceof Error ? err.message : String(err))
@@ -292,7 +327,7 @@ export function WikiPageView({ repoPath }: { repoPath: string }): React.JSX.Elem
                   {cancelling ? <Loader2 size={13} className="spin" /> : <X size={13} />} {t('wiki.cancel')}
                 </button>
               )}
-              <button className="btn primary small" onClick={() => void generate()} disabled={generating}>
+              <button className="btn primary small" onClick={askGenerate} disabled={generating}>
                 {generating ? <Loader2 size={13} className="spin" /> : <RefreshCw size={13} />}{' '}
                 {wiki ? t('wiki.regenerate') : t('wiki.generate')}
               </button>
@@ -354,7 +389,13 @@ export function WikiPageView({ repoPath }: { repoPath: string }): React.JSX.Elem
                     {imports && <ImportMap graph={imports} />}
                   </div>
                 )}
-                <MarkdownHtml className="md-preview" markdown={page.markdown} />
+                <EditableWikiPage
+                  draftKey={wikiDraftKey(repoPath, page.slug)}
+                  markdown={page.markdown}
+                  edited={page.edited}
+                  disabled={generating}
+                  onSave={(text) => savePage(page.slug, text)}
+                />
 
                 {sources.length > 0 && (
                   <section className="wiki-sources">

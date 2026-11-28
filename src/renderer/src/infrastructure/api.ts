@@ -960,6 +960,9 @@ export const wikiApi = {
   export: (repoPath: string) =>
     window.api.wiki.export(repoPath) as Promise<{ written: string[] } | { conflicts: string[] }>,
   clear: (repoPath: string) => window.api.wiki.clear(repoPath) as Promise<void>,
+  /** Saves one page's edited Markdown; the wiki as it now reads. */
+  savePage: (repoPath: string, slug: string, markdown: string) =>
+    window.api.wiki.savePage(repoPath, slug, markdown) as Promise<RepoWiki>,
   /** The newly chosen folder; `invalid` when it is outside the repo, its root or .git; null when cancelled. */
   chooseDir: (repoPath: string) =>
     window.api.wiki.chooseDir(repoPath) as Promise<{ dir: string } | { invalid: true } | null>,

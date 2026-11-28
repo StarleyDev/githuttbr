@@ -2263,8 +2263,10 @@ export interface WikiPage {
   sections: WikiSection[]
   /** Slugs of other pages in the same wiki. */
   related: string[]
-  /** Rendered by the app from the sections above. */
+  /** Rendered by the app from the sections above — until someone edits it, when it is the page. */
   markdown: string
+  /** Someone changed the Markdown by hand, in the app or in the exported file. */
+  edited?: boolean
 }
 
 /** A generated wiki for one repository, as stored on disk. */

@@ -167,7 +167,7 @@ Commit messages, PR descriptions and branch names from the actual diff ·
 [AI edit](docs/help/ai.md) of just the lines you select, applied to the editor
 draft for review · [PR review](docs/help/ai.md)
 whose findings must anchor to a real `path:line` or get rejected ·
-a [repo wiki](docs/help/repo-wiki.md) where every claim cites its file ·
+a [repo wiki](docs/help/repo-wiki.md) where every claim cites its file, editable in place ·
 [**repository chat**](docs/help/repo-chat.md) that answers from files and commits
 you pin as context, asks for more evidence instead of guessing, links every answer
 back to the lines it read, and can propose Git actions — up to merge, rebase,

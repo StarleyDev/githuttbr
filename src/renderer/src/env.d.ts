@@ -182,6 +182,7 @@ interface PreloadApi {
     cancel(repoPath: string): Promise<unknown>
     export(repoPath: string): Promise<unknown>
     clear(repoPath: string): Promise<unknown>
+    savePage(repoPath: string, slug: string, markdown: string): Promise<unknown>
     chooseDir(repoPath: string): Promise<unknown>
     removeExport(repoPath: string): Promise<unknown>
     onProgress(cb: (payload: unknown) => void): () => void

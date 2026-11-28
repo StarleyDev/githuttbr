@@ -327,6 +327,7 @@ import {
   parseExportedWiki,
   normalizeWikiDir,
   isExportedWikiFile,
+  applyPageEdit,
   WIKI_PROMPT_VERSION
 } from '../src/main/wikiSchemas'
 import { isReadableSource, rankPlanFiles, buildPagePack, serializePack } from '../src/main/wikiPack'
@@ -3842,6 +3843,62 @@ describe('repo wiki — reading an exported wiki back', () => {
     expect(data.related).toEqual(['overview'])
     // The page's own Markdown, without the export's note, See also and index link.
     expect(data.markdown).toBe(renderWikiPage(page))
+  })
+
+  it('marks a page edited by hand in its file into another shape, and only that one', () => {
+    const files = asFolder(wikiExportFiles(wiki, 'repo')).map((f) =>
+      f.name === 'data.md' ? { ...f, content: f.content.replace('## Reading', 'A paragraph of my own.\n\n## Reading') } : f
+    )
+    const back = parseExportedWiki(files, 'docs/wiki')!
+    expect(back.pages.map((p) => !!p.edited)).toEqual([false, true])
+  })
+
+  it('a page edited in the app stays edited through the export, even when only reworded', () => {
+    const reworded = applyPageEdit(wiki.pages[1], wiki.pages[1].markdown.replace('How data is read.', 'How rows are read.'))
+    const files = asFolder(wikiExportFiles({ ...wiki, pages: [wiki.pages[0], reworded] }, 'repo'))
+    expect(files.find((f) => f.name === 'data.md')!.content).toContain('<!-- edited -->')
+    const back = parseExportedWiki(files, 'docs/wiki')!
+    expect(back.pages.map((p) => !!p.edited)).toEqual([false, true])
+    expect(back.pages[1].summary).toBe('How rows are read.')
+    expect(back.pages[1].markdown).not.toContain('<!--')
+  })
+
+  it('an edit in the app becomes the page: title, summary and sources are read back from it', () => {
+    const edited = applyPageEdit(
+      wiki.pages[1],
+      '# Data access\n\nHow rows are read.\n\n## Reading\n\n- Rows are read lazily. — `src/db.ts`\n- Free prose with no citation.\n'
+    )
+    expect(edited.edited).toBe(true)
+    expect(edited.title).toBe('Data access')
+    expect(edited.summary).toBe('How rows are read.')
+    expect(edited.sections).toEqual([
+      {
+        heading: 'Reading',
+        claims: [
+          { text: 'Rows are read lazily.', sourcePaths: ['src/db.ts'] },
+          { text: 'Free prose with no citation.', sourcePaths: [] }
+        ]
+      }
+    ])
+    expect(edited.slug).toBe('data')
+    expect(edited.related).toEqual(['overview'])
+    expect(edited.markdown.endsWith('\n')).toBe(true)
+  })
+
+  it('an edit that drops the title keeps the old one, and survives the export', () => {
+    const edited = applyPageEdit(wiki.pages[1], 'Just a note.')
+    expect(edited.title).toBe('Data layer')
+    expect(edited.markdown).toBe('Just a note.\n')
+    // Exported with its title restored, so the folder can still read it back.
+    const back = parseExportedWiki(asFolder(wikiExportFiles({ ...wiki, pages: [wiki.pages[0], applyPageEdit(wiki.pages[1], '# Data layer\n\nJust a note.')] }, 'repo')), 'docs/wiki')!
+    expect(back.pages[1].markdown).toBe('# Data layer\n\nJust a note.\n')
+    expect(back.pages[1].edited).toBe(true)
+    expect(back.pages[0].edited).toBeUndefined()
+  })
+
+  it('a cited path that leaves the repo is not a source', () => {
+    const edited = applyPageEdit(wiki.pages[1], '# Data\n\n## A\n\n- Claim. — `../../etc/passwd`, `src/db.ts`')
+    expect(edited.sections[0].claims[0].sourcePaths).toEqual(['src/db.ts'])
   })
 
   it('reads a folder exported before archetypes were stamped', () => {

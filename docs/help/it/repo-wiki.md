@@ -53,6 +53,25 @@ comunque addebitare i token che aveva già prodotto.
 
 Chiudere la finestra annulla un'esecuzione avviata da quella finestra.
 
+## Modificare una pagina
+
+Il modello azzecca gran parte di una pagina e sbaglia altrove, o tralascia ciò
+che sa solo il team. La matita sopra la pagina apre il suo Markdown sul posto,
+nello stesso editor di un commento di pull request: **⌘/Ctrl+Invio** salva,
+**Esc** annulla e chiede prima se hai cambiato qualcosa. Una modifica lasciata
+aperta sopravvive al cambio di scheda.
+
+La modifica viene salvata dove vive la wiki: nella copia di questa macchina o —
+per una wiki letta dalla cartella del repository — direttamente nel file della
+pagina, che compare poi tra le modifiche da committare. La pagina viene segnata
+come *modificata*, e l'elenco delle **Fonti** viene riletto da ciò che hai
+scritto: un'affermazione cancellata porta via la sua citazione.
+
+I limiti: la modifica aspetta mentre la wiki viene generata, e **Rigenera**
+riscrive ogni pagina dal codice — chiede prima se ci sono pagine modificate o
+una modifica aperta, perché quei cambiamenti non vengono mantenuti. Esporta
+prima se vuoi conservarli nel repository.
+
 ## Esportazione
 
 **Esporta** scrive tutto quanto dentro `docs/wiki/` come Markdown collegato —

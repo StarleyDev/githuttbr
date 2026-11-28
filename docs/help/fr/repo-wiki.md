@@ -54,6 +54,26 @@ quand même facturer les jetons qu'il avait déjà produits.
 
 Fermer la fenêtre annule une exécution lancée par cette fenêtre.
 
+## Modifier une page
+
+Le modèle réussit l'essentiel d'une page et se trompe ailleurs, ou omet ce que
+seule l'équipe sait. Le crayon au-dessus de la page ouvre son Markdown sur place,
+dans le même éditeur qu'un commentaire de pull request : **⌘/Ctrl+Entrée**
+enregistre, **Échap** annule et demande d'abord si vous avez changé quelque
+chose. Une modification laissée ouverte survit au changement d'onglet.
+
+La modification est enregistrée là où vit le wiki : dans la copie de cette
+machine ou — pour un wiki lu depuis le dossier du dépôt — directement dans le
+fichier de la page, qui apparaît alors dans vos changements à committer. La page
+est marquée *modifiée*, et sa liste de **Sources** est relue depuis ce que vous
+avez écrit : une affirmation supprimée emporte sa citation.
+
+Les limites : la modification attend pendant la génération du wiki, et
+**Régénérer** réécrit chaque page à partir du code — il demande d'abord quand
+des pages ont été modifiées ou qu'une modification est ouverte, car ces
+changements ne sont pas conservés. Exportez d'abord pour les garder dans le
+dépôt.
+
 ## Export
 
 **Exporter** écrit l'ensemble dans `docs/wiki/` sous forme de Markdown lié — de

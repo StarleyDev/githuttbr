@@ -57,6 +57,25 @@ die er schon erzeugt hatte, trotzdem berechnen.
 Das Schließen des Fensters bricht einen Lauf ab, den dieses Fenster gestartet
 hat.
 
+## Eine Seite bearbeiten
+
+Das Modell trifft das meiste einer Seite und liegt anderswo daneben, oder lässt
+weg, was nur das Team weiß. Der Stift über der Seite öffnet ihr Markdown an Ort
+und Stelle, im selben Editor wie ein Pull-Request-Kommentar: **⌘/Strg+Enter**
+speichert, **Esc** bricht ab und fragt vorher, wenn du etwas geändert hast. Eine
+offene Bearbeitung übersteht den Tab-Wechsel.
+
+Gespeichert wird dort, wo das Wiki liegt: in der Kopie dieses Rechners oder —
+bei einem aus dem Repository-Ordner gelesenen Wiki — direkt in der Datei der
+Seite, die dann unter deinen Änderungen zum Committen auftaucht. Die Seite wird
+als *bearbeitet* markiert, und ihre **Quellen** werden aus deinem Text
+zurückgelesen: eine gelöschte Aussage nimmt ihr Zitat mit.
+
+Die Grenzen: Bearbeiten wartet, solange das Wiki erzeugt wird, und **Neu
+erzeugen** schreibt jede Seite neu aus dem Code — es fragt vorher, wenn Seiten
+bearbeitet wurden oder eine Bearbeitung offen ist, denn diese Änderungen werden
+nicht übernommen. Exportiere vorher, um sie im Repository zu behalten.
+
 ## Export
 
 **Exportieren** schreibt das Ganze als verlinktes Markdown nach `docs/wiki/` —

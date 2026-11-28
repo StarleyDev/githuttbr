@@ -52,6 +52,25 @@ faturalandırabilir.
 
 Pencereyi kapatmak, o pencerenin başlattığı çalıştırmayı iptal eder.
 
+## Bir sayfayı düzenleme
+
+Model bir sayfanın çoğunu doğru, bir kısmını yanlış yazar ya da yalnızca ekibin
+bildiğini dışarıda bırakır. Sayfanın üstündeki kalem, Markdown'ını yerinde,
+bir pull request yorumuyla aynı düzenleyicide açar: **⌘/Ctrl+Enter** kaydeder,
+**Esc** iptal eder ve bir şey değiştirdiyseniz önce sorar. Açık bırakılan bir
+düzenleme sekme değiştirmeye dayanır.
+
+Düzenleme wiki nerede duruyorsa oraya kaydedilir: bu makinedeki kopyaya ya da —
+deponun klasöründen okunan bir wiki için — doğrudan o sayfanın dosyasına; dosya
+da commit edilecek değişiklikleriniz arasında görünür. Sayfa *düzenlendi* diye
+işaretlenir ve **Kaynaklar** listesi yazdığınızdan yeniden okunur: sildiğiniz
+bir iddia kaynağını da götürür.
+
+Sınırlar: wiki oluşturulurken düzenleme bekler ve **Yeniden oluştur** her
+sayfayı koddan baştan yazar — düzenlenmiş sayfa ya da açık bir düzenleme varsa
+önce sorar, çünkü bu değişiklikler korunmaz. Depoda tutmak istiyorsanız önce
+dışa aktarın.
+
 ## Dışa aktarma
 
 **Dışa aktar**, her şeyi `docs/wiki/` altına birbirine bağlı Markdown olarak

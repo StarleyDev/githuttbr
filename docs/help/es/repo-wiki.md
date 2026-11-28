@@ -54,6 +54,25 @@ los tokens que ya había producido.
 
 Cerrar la ventana cancela la ejecución que esa ventana inició.
 
+## Editar una página
+
+El modelo acierta gran parte de una página y falla en otra, o deja fuera lo que
+solo sabe el equipo. El lápiz sobre la página abre su Markdown en el sitio, en el
+mismo editor que un comentario de pull request: **⌘/Ctrl+Enter** guarda, **Esc**
+cancela y pregunta antes si cambiaste algo. Una edición abierta sobrevive al
+cambio de pestaña.
+
+La edición se guarda donde vive la wiki: en la copia de esta máquina o — en una
+wiki leída de la carpeta del repositorio — directamente en el archivo de esa
+página, que entonces aparece entre tus cambios para commit. La página queda
+marcada como *editada*, y su lista de **Fuentes** se lee de lo que escribiste:
+una afirmación borrada se lleva su cita.
+
+Los límites: la edición espera mientras se genera la wiki, y **Regenerar**
+vuelve a escribir todas las páginas a partir del código — pregunta antes si hay
+páginas editadas o una edición abierta, porque esos cambios no se conservan.
+Exporta antes si quieres guardarlos en el repositorio.
+
 ## Exportar
 
 **Exportar** escribe todo el conjunto en `docs/wiki/` como Markdown enlazado —
