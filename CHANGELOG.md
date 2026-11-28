@@ -1,5 +1,17 @@
 
 
+## [4.65.0](https://github.com/StarleyDev/githuttbr/compare/v4.64.0...v4.65.0) (2026-11-28)
+
+### Features
+
+* edit a wiki page in place, and the project's own wiki in docs/wiki ([da80107](https://github.com/StarleyDev/githuttbr/commit/da80107f0ea953b712af48dcd837b1250562cabf))
+  - a pencil above a wiki page opens its Markdown in place, in the same editor as a pull request comment: Cmd/Ctrl+Enter saves, Esc cancels and asks first when something changed; an open edit survives switching tabs
+  - the edit is saved where the wiki lives: this machine's copy, or the page's own file for a wiki read from the repository's folder (only a file the export wrote, keeping its note)
+  - an edited page shows as edited, and its Sources are read back from the new text; the export stamps edited pages so the mark survives a read-back
+  - editing waits while the wiki is generating, and Regenerate asks first when pages were edited or an edit is still open
+  - the handbook passage in every language, a README mention, and a screenshot entry for the edit state
+  - GitHuttBr's own generated wiki, exported into docs/wiki
+
 ## [4.64.0](https://github.com/StarleyDev/githuttbr/compare/v4.63.0...v4.64.0) (2026-11-28)
 
 ### Features
