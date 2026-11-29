@@ -5,6 +5,7 @@ import { homedir } from 'os'
 import { promisify } from 'util'
 import { gitSupportsCredentialEnv } from './gitCredentialEnv'
 import { refreshWindowsPath } from './windowsPath'
+import { isShotMode } from './shotMode'
 import type { DoctorStatus, EnvCheck } from '../shared/types'
 
 /**
@@ -236,5 +237,12 @@ export function registerEnvironmentHandlers(): void {
   ipcMain.handle('env:checkNetwork', () => checkEnvironmentNetwork())
   // Start-up: the one row without which nothing in the app works, on its own so
   // the window does not wait on the credential-helper and LFS probes.
-  ipcMain.handle('env:checkGit', () => probeGit())
+  ipcMain.handle('env:checkGit', () => {
+    // The handbook's shot of the band: the machine has git, so a missing one is
+    // stood in for — only in screenshot mode (see shotMode.ts), never in an
+    // installed app. The value is the platform whose install command to show.
+    const shotPlatform = isShotMode() ? process.env['GITHUTTBR_SHOT_NO_GIT'] : undefined
+    if (shotPlatform) return gitMissingCheck(shotPlatform as NodeJS.Platform)
+    return probeGit()
+  })
 }

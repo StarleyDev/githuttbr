@@ -31,6 +31,12 @@ command where the platform has an obvious one (`winget install --id Git.Git -e`
 on Windows, `xcode-select --install` on macOS), a link to the git download page,
 and this page. An error that still reaches a toast is explained the same way.
 
+![The band across the top when git is not found, on Windows](../screenshots/git-missing.webp)
+
+A repository whose folder is gone — moved, renamed, deleted, or on a drive that is
+not connected — fails with the same raw error. GitHuttBr checks the folder first
+and says that instead, so nobody reinstalls git for a missing folder.
+
 On Windows, the most common causes are:
 
 - Git for Windows was never installed. GitHub Desktop, for example, uses a
@@ -42,7 +48,7 @@ On Windows, the most common causes are:
 - Git was installed while GitHuttBr was already open.
 
 A Windows program keeps the `PATH` it started with. So after installing git,
-press **Check again** on the band. GitHuttBr reads the current `PATH` back from
+press **Check again** on the band — no restart needed. GitHuttBr reads the current `PATH` back from
 the registry and also looks in the folders the Git installers use
 (`Program Files\Git\cmd`, `AppData\Local\Programs\Git\cmd`, Scoop's
 `shims`), which also covers the *Git Bash only* install. When git turns up, the

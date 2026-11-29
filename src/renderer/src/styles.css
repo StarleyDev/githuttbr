@@ -24059,8 +24059,23 @@ button.pck-chip:hover { color: var(--text-0); }
 .git-missing-band > svg {
   color: var(--danger);
 }
+/* Wider than the rollback band it shares a look with: a sentence, a command and
+   three buttons, none of which should wrap mid-word. The sentence takes the slack. */
+.git-missing-band {
+  width: min(1180px, calc(100vw - 32px));
+}
+.git-missing-band > span:not(.env-check-fix) {
+  flex: 1;
+  min-width: 0;
+}
 .git-missing-band .env-check-fix {
   margin: 0;
+  flex: none;
+}
+.git-missing-band .env-check-fix code,
+.git-missing-band .btn {
+  white-space: nowrap;
+  flex: none;
 }
 .rollback-band-close {
   display: grid;
