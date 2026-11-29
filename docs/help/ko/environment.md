@@ -3,7 +3,8 @@ title: 환경 점검
 category: 시작하기
 order: 6
 summary: GitHuttBr가 자체 설치 밖에서 의존하는 것 — git, LFS, 네이티브 터미널, git의 credential helper, GitHub CLI, 파일 감시 — 를 한곳에서 점검합니다.
-keywords: 환경 environment 닥터 진단 점검 git 버전 lfs node-pty 터미널 기본 셸 credential helper store gh github cli 스코프 workflow inotify max_user_watches
+keywords: git 찾을 수 없음 spawn git ENOENT git 설치 windows winget 환경 environment 닥터 진단 점검 git 버전 lfs node-pty 터미널 기본 셸 credential helper store gh github cli 스코프 workflow inotify max_user_watches
+source: d45b33690e6b180682456ffe9692a40c623d7064
 ---
 
 # 환경 점검
@@ -18,6 +19,37 @@ CLI 로그인. 모두 나중에 다른 작업 도중 모호한 오류로 나타�
 같습니다.
 
 ![설정의 환경 점검](../../screenshots/settings-environment.webp)
+
+## git이 없을 때
+
+GitHuttBr는 컴퓨터에 설치된 git을 실행하며 자체 git을 포함하지 않습니다. `PATH`에 git이 없으면 모든 작업이 실패하고, 원래
+오류인 `spawn git ENOENT`는 이유를 알려 주지 않습니다. 그래서 앱은 시작할 때마다 git을 확인합니다. 찾지 못하면 창 위쪽의 빨간
+띠가 이를 알려 줍니다. 띠에는 플랫폼에 뻔한 설치 명령이 있으면 그 명령(Windows는
+`winget install --id Git.Git -e`, macOS는 `xcode-select --install`), git 다운로드 페이지를
+여는 **Git 다운로드** 버튼, 이 페이지를 여는 **환경** 버튼이 있습니다. 그래도 토스트까지 올라온 오류는 같은 방식으로 설명됩니다.
+
+![git을 찾지 못했을 때 위쪽의 띠, Windows](../../screenshots/git-missing.webp)
+
+폴더가 사라진 저장소(옮겼거나, 이름을 바꿨거나, 지웠거나, 연결되지 않은 드라이브에 있는 경우)도 같은 원래 오류로 실패합니다.
+GitHuttBr는 폴더를 먼저 확인해 그 사실을 알려 주므로, 폴더가 없을 뿐인데 git을 다시 설치하는 일은 없습니다.
+
+Windows에서 가장 흔한 원인은 다음과 같습니다.
+
+- Git for Windows를 설치한 적이 없습니다. 예를 들어 GitHub Desktop은 다른 프로그램이 볼 수 없는 자체 git을 씁니다.
+- 설치 프로그램에서 *Use Git from Git Bash only*를 골랐습니다. GitHuttBr는 설치 폴더(아래 참고)에서 여전히
+  git을 찾지만, 다른 프로그램은 찾지 못합니다. 고치려면 설치 프로그램을 다시 실행해 서드파티 소프트웨어에서도 명령줄로 git을 쓸 수 있게
+  하는 옵션(*Git from the command line and also from 3rd-party software*)을 고르세요.
+- GitHuttBr가 이미 열려 있는 동안 git을 설치했습니다.
+
+Windows 프로그램은 시작할 때의 `PATH`를 계속 씁니다. 그러니 git을 설치한 뒤 띠의 **다시 확인**을 누르세요. 다시 시작할 필요는
+없습니다. GitHuttBr는 현재 `PATH`를 레지스트리에서 다시 읽고, Git 설치 프로그램이 쓰는
+폴더(`Program Files\Git\cmd`, `AppData\Local\Programs\Git\cmd`, Scoop의 `shims`)도
+살펴봅니다. 이것으로 *Git Bash only* 설치도 처리됩니다. git이 나타나면 열려 있는 저장소를 다시 불러옵니다. 그사이 git이 없어
+작업이 실패하면 앱이 같은 검색을 스스로 합니다. 읽기는 한 번 다시 시도하고, 쓰기는 직접 다시 실행하도록 남겨 둡니다.
+
+macOS와 Linux에서 **다시 확인**은 실행 시점에 이미 `PATH`에 있던 폴더의 git만 찾습니다. Homebrew와 시스템 패키지
+관리자가 git을 두는 곳이 바로 거기입니다. 다른 곳에 있다면 앱을 다시 시작하세요. 시스템이 어떤 git을 찾는지 보려면 새 터미널에서
+`where git`(Windows) 또는 `command -v git`(macOS, Linux)을 실행하세요.
 
 ## 점검 항목
 
@@ -39,7 +71,7 @@ macOS와 Windows의 파일 감시입니다.
 `gh auth refresh -h github.com -s workflow`는 빠진 스코프를 추가하고, `sysctl` 한 줄은
 inotify 한도를 올립니다. **이 페이지는 스스로 아무것도 실행하지 않습니다.** 일부 수정은
 `sudo`가 필요하거나 전역 설정을 바꾸므로, 실행 전에 읽어 보는 것은 여러분의 몫입니다.
-실행한 뒤 **다시 점검**을 누르세요.
+실행한 뒤 **다시 확인**을 누르세요.
 
 ## 제한
 
@@ -49,3 +81,5 @@ inotify 한도를 올립니다. **이 페이지는 스스로 아무것도 실행
   둘은 별개의 자격 증명입니다. 그쪽에 `workflow` 스코프가 없으면 대신 거부된 push로
   드러납니다.
 - 설치된 것을 보고합니다. 아무것도 설치하거나 업데이트하지 않습니다.
+- `PATH` 밖에서는 표준 설치 폴더에서만 git을 찾습니다. GitHub Desktop의 자체 복사본과 포터블 설치는 그 폴더가 `PATH`에
+  들어가기 전까지 찾지 못합니다.

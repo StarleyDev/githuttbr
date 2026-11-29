@@ -3,7 +3,8 @@ title: Vérification de l’environnement
 category: Pour commencer
 order: 6
 summary: Ce dont GitHuttBr dépend hors de sa propre installation — git, LFS, le terminal natif, le credential helper de git, la CLI GitHub et la surveillance des fichiers — vérifié en un seul endroit.
-keywords: environnement environment docteur diagnostic vérification git version lfs node-pty terminal shell basique credential helper store gh github cli scopes workflow inotify max_user_watches
+keywords: git introuvable spawn git ENOENT installer git windows winget environnement environment docteur diagnostic vérification git version lfs node-pty terminal shell basique credential helper store gh github cli scopes workflow inotify max_user_watches
+source: d45b33690e6b180682456ffe9692a40c623d7064
 ---
 
 # Vérification de l’environnement
@@ -21,6 +22,52 @@ vérification de l’environnement concerne l’app elle-même et est la même p
 les dépôts.
 
 ![Vérifications de l’environnement dans les Paramètres](../../screenshots/settings-environment.webp)
+
+## Quand git est absent
+
+GitHuttBr utilise le git installé sur votre ordinateur et n’embarque pas le sien.
+Sans git dans le `PATH`, chaque action échoue, et l’erreur brute,
+`spawn git ENOENT`, ne dit pas pourquoi. L’application cherche donc git à chaque
+démarrage. Si elle n’en trouve pas, un bandeau rouge en haut de la fenêtre le
+signale. Il propose la commande d’installation quand la plateforme en a une
+évidente (`winget install --id Git.Git -e` sous Windows, `xcode-select --install`
+sous macOS), le bouton **Télécharger Git**, qui ouvre la page de téléchargement de
+git, et **Environnement**, qui ouvre cette page. Une erreur qui arrive malgré tout
+dans une notification est expliquée de la même façon.
+
+![Le bandeau en haut quand git est introuvable, sous Windows](../../screenshots/git-missing.webp)
+
+Un dépôt dont le dossier a disparu — déplacé, renommé, supprimé ou sur un disque
+non connecté — échoue avec la même erreur brute. GitHuttBr vérifie d’abord le
+dossier et le dit, pour que personne ne réinstalle git à cause d’un dossier
+manquant.
+
+Sous Windows, les causes les plus fréquentes sont :
+
+- Git for Windows n’a jamais été installé. GitHub Desktop, par exemple, utilise
+  une copie privée de git que les autres programmes ne voient pas.
+- L’installateur a été réglé sur *Use Git from Git Bash only*. GitHuttBr le trouve
+  quand même dans son dossier d’installation (voir plus bas), mais pas les autres
+  programmes. Pour corriger cela, relancez l’installateur et choisissez l’option
+  qui met git en ligne de commande pour les logiciels tiers aussi (*Git from the
+  command line and also from 3rd-party software*).
+- Git a été installé alors que GitHuttBr était déjà ouvert.
+
+Un programme Windows garde le `PATH` avec lequel il a démarré. Après avoir
+installé git, cliquez donc sur **Vérifier à nouveau** dans le bandeau, sans
+redémarrer. GitHuttBr relit le `PATH` actuel dans le registre et cherche aussi
+dans les dossiers qu’utilisent les installateurs de Git (`Program Files\Git\cmd`,
+`AppData\Local\Programs\Git\cmd`, les `shims` de Scoop), ce qui couvre aussi
+l’installation *Git Bash only*. Dès que git est trouvé, les dépôts ouverts se
+rechargent. Si une action échoue entre-temps faute de git, l’application fait la
+même recherche d’elle-même : elle relance une lecture une fois, et vous laisse
+relancer une écriture.
+
+Sous macOS et Linux, **Vérifier à nouveau** ne trouve git que dans un dossier déjà
+présent dans le `PATH` au lancement, là où Homebrew et le gestionnaire de paquets
+du système l’installent. Ailleurs, redémarrez l’application. Lancez `where git`
+(Windows) ou `command -v git` (macOS, Linux) dans un nouveau terminal pour voir
+quel git le système trouve.
 
 ## Ce qui est vérifié
 
@@ -54,3 +101,6 @@ Ensuite, cliquez sur **Vérifier à nouveau**.
   scope `workflow` manquant là-bas se manifeste plutôt par un push refusé.
 - Elle signale ce qui est installé. Elle n’installe ni ne met à jour quoi que ce
   soit.
+- Hors du `PATH`, elle ne cherche git que dans les dossiers d’installation
+  standard. La copie privée de GitHub Desktop et les installations portables ne
+  sont trouvées qu’une fois leur dossier dans le `PATH`.
