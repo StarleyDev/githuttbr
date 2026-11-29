@@ -4,6 +4,7 @@ category: 恢复与保护
 order: 61
 summary: GPG、SSH 或 X.509 签名，每个提交都带一个验证徽章。
 keywords: 签名 提交签名 验证 徽章 信任 密钥 sign signing gpg ssh x509 verified signature badge trust
+source: c280d1d4c9360e783084fdbca6c4310b6ff37f77
 ---
 
 # 签名提交
@@ -11,6 +12,8 @@ keywords: 签名 提交签名 验证 徽章 信任 密钥 sign signing gpg ssh x
 按仓库打开签名（**设置 → 个人资料与身份 → 提交签名**，需先打开该仓库 —— 每次更改都会立即保存到该仓库）：GPG、SSH 或 X.509，用你挑的那把密钥。GitHuttBr
 会为该仓库写入 `commit.gpgsign`、`gpg.format` 和 `user.signingkey`——也就是任何其他
 工具都会读的那套配置。
+签名关闭时，格式和密钥仍然可以设置：**签名标签**（创建标签 → **为这个标签签名**）也会
+用到它们。
 
 | | |
 |---|---|

@@ -4,6 +4,7 @@ category: Kurtarma ve emniyet
 order: 61
 summary: GPG, SSH veya X.509 ile imzalama ve her commit için bir doğrulama rozeti.
 keywords: imza imzalama sign signing gpg ssh x509 doğrulanmış verified rozet güven
+source: c280d1d4c9360e783084fdbca6c4310b6ff37f77
 ---
 
 # İmzalı commit'ler
@@ -11,6 +12,8 @@ keywords: imza imzalama sign signing gpg ssh x509 doğrulanmış verified rozet 
 İmzalamayı depo bazında açın (**Ayarlar → Profil ve kimlik → Commit imzalama**, o depo açıkken — her değişiklik anında depoya kaydedilir): GPG, SSH veya X.509,
 seçtiğiniz anahtarla. GitHuttBr o depo için `commit.gpgsign`, `gpg.format` ve
 `user.signingkey` değerlerini yazar — başka her aracın okuduğu aynı yapılandırma.
+Biçim ve anahtar, imzalama kapalıyken de kullanılabilir kalır: **imzalı bir etiket**
+(Etiket oluştur → **Bu etiketi imzala**) de onları kullanır.
 
 | | |
 |---|---|

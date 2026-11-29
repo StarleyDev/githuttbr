@@ -4,6 +4,7 @@ category: الاستعادة وشبكة الأمان
 order: 61
 summary: توقيع بـ GPG أو SSH أو X.509، مع شارة تحقّق لكل التزام.
 keywords: توقيع موقع تحقق شارة ثقة sign signing gpg ssh x509 verified signature badge trust
+source: c280d1d4c9360e783084fdbca6c4310b6ff37f77
 ---
 
 # الالتزامات الموقَّعة
@@ -12,6 +13,8 @@ keywords: توقيع موقع تحقق شارة ثقة sign signing gpg ssh x509
 X.509، بالمفتاح الذي تختاره. يكتب GitHuttBr مفاتيح الإعداد `commit.gpgsign`
 و`gpg.format` و`user.signingkey` لذلك المستودع — الإعداد نفسه الذي تقرؤه أي
 أداة أخرى.
+يظل التنسيق والمفتاح متاحين والتوقيع مُوقَف: فـ**الوسم الموقَّع** (إنشاء وسم ← **وقّع
+هذا الوسم**) يستخدمهما أيضًا.
 
 | | |
 |---|---|

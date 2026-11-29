@@ -4,6 +4,7 @@ category: 복구와 안전
 order: 61
 summary: GPG, SSH 또는 X.509 서명과 커밋별 검증 배지.
 keywords: 서명 sign signing gpg ssh x509 검증됨 verified 서명 signature 배지 badge 신뢰 trust
+source: c280d1d4c9360e783084fdbca6c4310b6ff37f77
 ---
 
 # 서명된 커밋
@@ -11,6 +12,8 @@ keywords: 서명 sign signing gpg ssh x509 검증됨 verified 서명 signature �
 저장소별로 서명을 켜세요 (**설정 → 프로필 및 신원 → 커밋 서명**, 해당 저장소를 연 상태에서 — 바꾸는 즉시 그 저장소에 저장됩니다). GPG, SSH, X.509 중에서
 고른 키로요. GitHuttBr는 그 저장소에 `commit.gpgsign`, `gpg.format`,
 `user.signingkey` 를 써요 — 다른 도구들도 똑같이 읽는 바로 그 설정이에요.
+서명을 꺼도 형식과 키는 그대로 고를 수 있습니다. **서명된 태그**(태그 만들기 →
+**이 태그에 서명**)도 이를 쓰기 때문입니다.
 
 | | |
 |---|---|

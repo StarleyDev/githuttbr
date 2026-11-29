@@ -4,6 +4,7 @@ category: AI
 order: 80
 summary: 可选、不绑定任何厂商，而且句句扎根在你真实的代码上。
 keywords: ai openai anthropic ollama local 本地 llm 大模型 commit message 提交消息 explain 解释 review 评审 wiki 有依据 grounded 账户 api 密钥 订阅 cli claude codex gemini 模型 慢 超时 timeout 时间比预期长 继续等待 取消 没有响应 ollama 已关闭 切换账户 另一个账户 写作偏好 提交风格 自定义指令 合著者 悬停 解释 自有 ai 通用 ai
+source: 455a69a7c540f74e441ce9131884ae2d46a55c76
 ---
 
 # AI 功能
@@ -50,6 +51,10 @@ AI，还是某个配置档案的自有 AI（*工作 的自有 AI*）。配置档
 各部分上方有一行，说明你正在编辑谁的 AI、它适用于谁：*通用 AI · 适用于 工作、个人*，或者某个配置档案自己的 AI。
 
 **提交的额外规则**（4.60 之前叫“自定义指令”）只会加入提交信息的生成：聊天、解释、审查和分支名都不会读取它们。预览是固定示例，不调用模型：它展示所选风格的样子，而不是 AI 会为你的更改写出的内容。
+
+**共同作者那一行默认开启**，可以关闭。它会给在 GitHuttBr 中创建的提交加上一行
+`Co-authored-by:`，由 **共同作者** 字段指定是谁：任意 `姓名 <email>`。其他形式的值什么
+也不会添加，字段会提示这一点。
 
 ![提交信息](../../screenshots/settings-ai-commits.webp)
 

@@ -4,6 +4,7 @@ category: KI
 order: 80
 summary: Optional, anbieterunabhängig und in deinem echten Code verankert.
 keywords: ki ai openai anthropic ollama lokales llm commit-nachricht erklären review wiki verankert konten konto api-schlüssel abo abonnement cli claude codex gemini modelle langsam timeout zeitüberschreitung dauert länger weiter warten abbrechen antwortet nicht ollama geschlossen konto wechseln anderes konto schreibstil commit-stil eigene anweisungen co-autor hover erklären eigene ki allgemeine ki
+source: 455a69a7c540f74e441ce9131884ae2d46a55c76
 ---
 
 # KI-Funktionen
@@ -58,6 +59,11 @@ erreicht: *allgemeine KI · gilt für Arbeit und Privat*, oder die eigene eines
 Profils.
 
 **Zusätzliche Regeln für Commits** — bis 4.60 *Eigene Anweisungen* — fließen nur in die Erzeugung von Commit-Nachrichten ein: Chat, Erklärungen, Reviews und Branch-Namen lesen sie nicht. Die Vorschau ist ein festes Beispiel, kein Modellaufruf: sie zeigt die Form des gewählten Stils, nicht das, was die KI für deine Änderung schreibt.
+
+**Die Co-Autor-Zeile ist standardmäßig an** und lässt sich abschalten. Sie fügt
+Commits, die in GitHuttBr entstehen, eine `Co-authored-by:`-Zeile hinzu, und das
+Feld **Co-Autor** sagt, wer: ein beliebiges `Name <E-Mail>`. Ein Wert in anderer Form
+fügt nichts hinzu, und das Feld sagt es.
 
 ![Commit-Nachrichten](../../screenshots/settings-ai-commits.webp)
 

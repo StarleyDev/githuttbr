@@ -4,6 +4,7 @@ category: 復旧と安全
 order: 61
 summary: GPG、SSH、X.509 での署名と、コミットごとの検証バッジ。
 keywords: sign signing gpg ssh x509 verified signature badge trust 署名 検証済み バッジ 信頼 鍵
+source: c280d1d4c9360e783084fdbca6c4310b6ff37f77
 ---
 
 # 署名付きコミット
@@ -12,6 +13,8 @@ keywords: sign signing gpg ssh x509 verified signature badge trust 署名 検証
 X.509 のいずれかを、選んだ鍵とともに使えます。GitHuttBr はそのリポジトリに
 `commit.gpgsign`、`gpg.format`、`user.signingkey` を書き込みます — 他のどのツール
 も読む、まったく同じ設定です。
+署名をオフにしていても、形式と鍵は選べるままです。**署名付きタグ**（タグを作成 →
+**このタグに署名する**）でも使うからです。
 
 | | |
 |---|---|

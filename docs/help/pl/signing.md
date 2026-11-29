@@ -4,6 +4,7 @@ category: Odzyskiwanie i ochrona
 order: 61
 summary: Podpisywanie GPG, SSH albo X.509, z plakietką weryfikacji przy każdym commicie.
 keywords: podpis podpisywanie gpg ssh x509 zweryfikowany plakietka zaufanie sign signing verified signature badge trust
+source: c280d1d4c9360e783084fdbca6c4310b6ff37f77
 ---
 
 # Podpisane commity
@@ -11,6 +12,8 @@ keywords: podpis podpisywanie gpg ssh x509 zweryfikowany plakietka zaufanie sign
 Włącz podpisywanie dla każdego repozytorium osobno (**Ustawienia → Profil i tożsamość → Podpisywanie commitów**, przy otwartym repozytorium — każda zmiana zapisuje się w nim od razu): GPG, SSH albo X.509, kluczem, który wybierzesz. GitHuttBr
 zapisuje dla tego repozytorium `commit.gpgsign`, `gpg.format`
 i `user.signingkey` — tę samą konfigurację, którą czyta każde inne narzędzie.
+Format i klucz pozostają dostępne przy wyłączonym podpisywaniu: **podpisany tag**
+(Utwórz tag → **Podpisz ten tag**) też z nich korzysta.
 
 | | |
 |---|---|

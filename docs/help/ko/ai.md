@@ -4,6 +4,7 @@ category: AI
 order: 80
 summary: 선택 사항이고, 특정 공급자에 매이지 않으며, 실제 코드에 근거해요.
 keywords: AI ai 인공지능 openai anthropic ollama 로컬 local llm 커밋 메시지 commit message 설명 explain 리뷰 review wiki 위키 근거 grounded 계정 api 키 구독 cli claude codex gemini 모델 느림 타임아웃 timeout 오래 걸림 계속 기다리기 취소 응답하지 않음 ollama 닫힘 계정 전환 다른 계정 작성 환경설정 커밋 스타일 사용자 지침 공동 작성자 호버 설명 별도 ai 공통 ai
+source: 455a69a7c540f74e441ce9131884ae2d46a55c76
 ---
 
 # AI 기능
@@ -53,6 +54,11 @@ AI는 **설정 → AI**에서 한 번만 설정하고, 모든 [프로필](profil
 자체 AI.
 
 **커밋용 추가 규칙**(4.60 전까지 *사용자 지침*)은 커밋 메시지 생성에만 더해집니다. 채팅, 설명, 리뷰, 브랜치 이름은 이를 읽지 않습니다. 미리보기는 고정된 예시이며 모델을 호출하지 않습니다. 선택한 스타일의 모양을 보여 줄 뿐, AI가 여러분의 변경에 대해 쓸 내용은 아닙니다.
+
+**공동 작성자 줄은 기본으로 켜져 있으며** 끌 수 있습니다. GitHuttBr에서 만든 커밋에
+`Co-authored-by:` 줄을 더하고, **공동 작성자** 칸이 누구인지 정합니다 — 어떤
+`이름 <email>`이든 됩니다. 다른 형식의 값은 아무것도 더하지 않으며, 칸이 그렇다고
+알려 줍니다.
 
 ![커밋 메시지](../../screenshots/settings-ai-commits.webp)
 
