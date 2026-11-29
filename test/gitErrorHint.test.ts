@@ -13,6 +13,13 @@ describe('explainGitError', () => {
     expect(explainGitError(IPC + 'Error: spawn gh ENOENT')?.key).not.toBe('gitError.gitMissing')
   })
 
+  it('says the repository folder is gone, not that git is missing', () => {
+    // main turns spawn ENOENT into this when the working folder no longer exists.
+    expect(explainGitError(IPC + 'Error: Repository folder not found: /home/me/work/app')).toEqual({
+      key: 'gitError.repoFolderMissing'
+    })
+  })
+
   it('names the workflow file and tells an OAuth login apart from a personal access token', () => {
     const oauth =
       IPC +

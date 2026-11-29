@@ -64,6 +64,12 @@ const RULES: Rule[] = [
     hint: () => ({ key: 'gitError.commentConflict' })
   },
   {
+    // The repository's folder is gone (main checks it before blaming git): moved,
+    // renamed, deleted, or on a drive that is not connected.
+    test: /Repository folder not found:/,
+    hint: () => ({ key: 'gitError.repoFolderMissing' })
+  },
+  {
     // No git on PATH: Node's own error, raised before git ever ran.
     test: /spawn git(?:\.exe)? ENOENT/i,
     hint: () => ({ key: 'gitError.gitMissing' })

@@ -10947,7 +10947,12 @@ export function registerGitHandlers(): void {
         // Windows: git installed since launch. Pick up the new PATH so the next
         // call finds it, and repeat a read at once. A write is not repeated — it
         // may have changed files before its first git — so the user retries it.
-        if (!isGitMissingError(err) || !(await refreshWindowsPath()) || isWrite) throw err
+        if (!isGitMissingError(err)) throw err
+        // Node reports the same `spawn git ENOENT` when the working folder is gone: a
+        // repository moved, renamed or deleted, or on a drive that is not connected.
+        // Saying git is missing then would send someone to reinstall it for nothing.
+        if (lockKey && !existsSync(lockKey)) throw new Error(`Repository folder not found: ${lockKey}`)
+        if (!(await refreshWindowsPath()) || isWrite) throw err
         return call()
       })
       if (event) {
