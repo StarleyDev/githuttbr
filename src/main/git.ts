@@ -9,6 +9,7 @@ import { existsSync, accessSync, constants as fsConstants } from 'fs'
 import { spawn, spawnSync, execFile } from 'child_process'
 import { promisify } from 'util'
 import { shellPathReady } from './fix-path'
+import { isGitMissingError, refreshWindowsPath } from './windowsPath'
 import { createHash } from 'crypto'
 
 const pexecFile = promisify(execFile)
@@ -10941,7 +10942,14 @@ export function registerGitHandlers(): void {
     const release = lockKey ? await lockFor(lockKey).acquire(isWrite) : null
 
     try {
-      const result = await withLockRetry(() => (fn as (...a: unknown[]) => Promise<unknown>)(...args))
+      const call = (): Promise<unknown> => withLockRetry(() => (fn as (...a: unknown[]) => Promise<unknown>)(...args))
+      const result = await call().catch(async (err: unknown) => {
+        // Windows: git installed since launch. Pick up the new PATH so the next
+        // call finds it, and repeat a read at once. A write is not repeated — it
+        // may have changed files before its first git — so the user retries it.
+        if (!isGitMissingError(err) || !(await refreshWindowsPath()) || isWrite) throw err
+        return call()
+      })
       if (event) {
         void recordEvent(event)
         void recordLog({ event, repoPath, ok: true })

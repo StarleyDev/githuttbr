@@ -4,6 +4,7 @@ import {
   parsePerUrlHelpers,
   ghCheck,
   ghTokenScopes,
+  gitMissingCheck,
   gitVersionCheck,
   inotifyCheck,
   GH_WORKFLOW_FIX,
@@ -15,6 +16,13 @@ describe('environment check — git', () => {
   it('passes 2.31 and newer, warns below it, and reports the version', () => {
     expect(gitVersionCheck('git version 2.47.1\n')).toEqual({ id: 'git', status: 'ok', actual: '2.47.1' })
     expect(gitVersionCheck('git version 2.30.2 (Apple Git-128)')).toEqual({ id: 'git', status: 'warn', actual: '2.30.2' })
+  })
+
+  it('fails when git is missing, with the installer command where the platform has one', () => {
+    expect(gitMissingCheck('win32')).toEqual({ id: 'git', status: 'fail', fix: 'winget install --id Git.Git -e' })
+    expect(gitMissingCheck('darwin')).toEqual({ id: 'git', status: 'fail', fix: 'xcode-select --install' })
+    // One package manager per distribution: no single command to offer.
+    expect(gitMissingCheck('linux')).toEqual({ id: 'git', status: 'fail' })
   })
 })
 

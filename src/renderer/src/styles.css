@@ -24056,6 +24056,12 @@ button.pck-chip:hover { color: var(--text-0); }
   color: var(--accent);
   flex: none;
 }
+.git-missing-band > svg {
+  color: var(--danger);
+}
+.git-missing-band .env-check-fix {
+  margin: 0;
+}
 .rollback-band-close {
   display: grid;
   place-items: center;

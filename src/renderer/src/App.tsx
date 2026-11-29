@@ -41,6 +41,7 @@ import { AIRequestPrompt } from './components/AIRequestPrompt'
 import { CloneTray } from './components/CloneTray'
 import { UpdateBanner } from './components/UpdateBanner'
 import { RollbackNotices } from './components/RollbackNotices'
+import { GitMissingNotice } from './components/GitMissingNotice'
 import { isNewerVersion } from '../../shared/version'
 import { useRollbackStore } from './stores/rollback'
 import { RepoCosmos } from './components/cosmos/RepoCosmos'
@@ -1495,6 +1496,7 @@ export default function App(): React.JSX.Element {
       <CloneTray />
       <UpdateBanner />
       <RollbackNotices />
+      <GitMissingNotice />
       <RepoCosmos />
     </div>
   )
