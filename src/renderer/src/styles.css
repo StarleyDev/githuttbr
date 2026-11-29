@@ -5717,6 +5717,8 @@ body.col-resizing .node-ava {
   color: var(--text-2);
   line-height: 1.3;
 }
+.settings-form label.settings-toggle-card.compact { padding: 10px 12px; }
+.localci-status { color: var(--text-1); }
 .settings-toggle-card.disabled {
   opacity: 0.5;
   pointer-events: none;

@@ -933,11 +933,19 @@ function LocalCiSection(): React.JSX.Element {
       <h4>
         <FlaskConical size={14} /> {t('localCi.title')}
       </h4>
-      <label className="settings-toggle-card">
+      <label className="settings-toggle-card compact">
         <input
           type="checkbox"
           checked={enabled}
           onChange={(e) => update((s) => ({ ...s, localCiEnabled: e.target.checked }))}
+          {enabled && status && (
+            <span className="settings-hint localci-status">
+              {/* i18n-ignore tool names and versions, identical in every language */}
+              {status.act ? `act ${status.act}` : t('localCi.actMissing')} ·{' '}
+              {/* i18n-ignore product name and a check mark */}
+              {status.docker ? 'Docker ✓' : t('localCi.dockerMissing')}
+            </span>
+          )}
         />
         <span className="settings-toggle-control" aria-hidden="true">
           <span className="settings-toggle-thumb" />
@@ -947,14 +955,6 @@ function LocalCiSection(): React.JSX.Element {
           <span className="settings-hint">{t('localCi.intro')}</span>
         </span>
       </label>
-      {enabled && status && (
-        <p className="settings-hint">
-          {/* i18n-ignore tool names and versions, identical in every language */}
-          {status.act ? `act: ${status.act}` : t('localCi.actMissing')} ·{' '}
-          {/* i18n-ignore product name and a check mark */}
-          {status.docker ? 'Docker ✓' : t('localCi.dockerMissing')}
-        </p>
-      )}
     </>
   )
 }

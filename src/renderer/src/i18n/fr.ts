@@ -3199,14 +3199,13 @@ export const fr: Dict = {
   'ciRuns.hideStepsAndLog': "Masquer les étapes et le log",
   'ciRuns.cancelShort': "Annuler",
   'ciRuns.durationMinutesOnly': "{m} min",
-  'localCi.intro':
-    'Exécutez les workflows GitHub Actions de ce dépôt sur votre machine avec act, avant tout push. Une intégration facultative : GitHuttBr ne fait qu’orchestrer — act et Docker sont à installer vous-même, et rien ne s’exécute tant que vous ne l’activez pas.',
-  'localCi.enable': 'Activer la CI locale (act)',
+  'localCi.intro': 'Exécute les workflows de ce dépôt avec act avant le push. Vous installez act et Docker.',
+  'localCi.enable': 'Exécuter GitHub Actions en local',
   'localCi.actMissing': 'act n’est pas installé.',
   'localCi.actInstallHint':
     'act exécute chaque workflow dans un conteneur Docker, exactement comme GitHub. Installez-le, puis rouvrez cette boîte de dialogue.',
   'localCi.actDocs': 'Guide d’installation',
-  'localCi.dockerMissing': 'Docker n’est pas lancé — act a besoin d’un démon Docker accessible.',
+  'localCi.dockerMissing': 'Docker ne tourne pas. act en a besoin.',
   'localCi.noWorkflows': 'Ce dépôt n’a aucun workflow sous .github/workflows.',
   'localCi.run': 'Exécuter',
   'localCi.stop': 'Arrêter',
