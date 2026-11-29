@@ -2041,7 +2041,10 @@ export interface AIConfig {
   branchNamingStyle: BranchNamingStyle
   customInstructions: string
   generateDescription: boolean
+  /** Appends a Co-authored-by trailer to commits made in the app. Off unless the user turns it on. */
   coAuthor: boolean
+  /** "Name <email>" for that trailer. Absent means APP_COAUTHOR. */
+  coAuthorIdentity?: string
   /** Explain the token under the cursor in the file viewer. Defaults to on. */
   hoverExplain?: boolean
   /** Key held while pointing to trigger it. Defaults to Shift. */
@@ -2148,7 +2151,7 @@ export interface RepoChatReply {
   notice?: 'file-read-only' | 'file-not-prepared'
 }
 
-/** Co-author trailer appended when AIConfig.coAuthor is enabled (default on). */
+/** The co-author offered when AIConfig.coAuthor is turned on and no other is set. */
 // This build credits its author: the GitHub noreply address ties the trailer
 // to the account without exposing a real e-mail.
 export const APP_COAUTHOR = 'Starley - Mestre Jedi <9012499+StarleyDev@users.noreply.github.com>'
@@ -4832,7 +4835,7 @@ export function defaultAIConfig(): AIConfig {
     branchNamingStyle: 'prefix/description',
     customInstructions: '',
     generateDescription: true,
-    coAuthor: true,
+    coAuthor: false,
     hoverExplain: true,
     hoverExplainKey: 'shift',
     repoChat: true,

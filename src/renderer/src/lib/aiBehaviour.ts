@@ -8,7 +8,15 @@
  * dictionary keys (`{ key, vars }`), so this stays testable against stable keys.
  */
 import type { TranslationKey } from '../i18n'
-import type { AIConfig, BranchNamingStyle, ChatActionApproval, CommitStyle, ConflictStyle, ExplainStyle } from '../../../shared/types'
+import {
+  APP_COAUTHOR,
+  type AIConfig,
+  type BranchNamingStyle,
+  type ChatActionApproval,
+  type CommitStyle,
+  type ConflictStyle,
+  type ExplainStyle
+} from '../../../shared/types'
 
 /** The styles shown as cards; the rest sit behind "More styles". */
 export const FEATURED_COMMIT_STYLES: readonly { id: CommitStyle; nameKey: TranslationKey }[] = [
@@ -50,18 +58,30 @@ export function commitStyleExample(style: CommitStyle): string {
 
 const SAMPLE_BODY = 'Ask the chat to review the staged diff and point at\nproblems before the commit is written.'
 
+/** "Name <email>", as git expects a Co-authored-by trailer. */
+export function isCoAuthorIdentity(value: string): boolean {
+  return /^[^<>\n]+ <[^<>\s@]+@[^<>\s]+>$/.test(value.trim())
+}
+
+/** The Co-authored-by trailer to append, or null when it is off or its identity is not valid. */
+export function coAuthorTrailer(ai: Pick<AIConfig, 'coAuthor' | 'coAuthorIdentity'>): string | null {
+  if (ai.coAuthor !== true) return null
+  const who = (ai.coAuthorIdentity ?? APP_COAUTHOR).trim()
+  return isCoAuthorIdentity(who) ? `Co-authored-by: ${who}` : null
+}
+
 /**
  * A whole sample message for the preview: the summary in the chosen style, a
  * body when descriptions are on, the co-author trailer when it is on. Static —
  * the preview never calls a model.
  */
 export function commitPreview(
-  ai: Pick<AIConfig, 'commitStyle' | 'generateDescription' | 'coAuthor'>,
-  coAuthor: string
+  ai: Pick<AIConfig, 'commitStyle' | 'generateDescription' | 'coAuthor' | 'coAuthorIdentity'>
 ): string {
   const parts = [commitStyleExample(ai.commitStyle)]
   if (ai.generateDescription !== false) parts.push(SAMPLE_BODY)
-  if (ai.coAuthor !== false) parts.push(`Co-authored-by: ${coAuthor}`)
+  const trailer = coAuthorTrailer(ai)
+  if (trailer) parts.push(trailer)
   return parts.join('\n\n')
 }
 
