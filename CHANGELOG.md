@@ -1,5 +1,25 @@
 
 
+## [4.66.0](https://github.com/StarleyDev/githuttbr/compare/v4.65.0...v4.66.0) (2026-11-29)
+
+### Features
+
+* say when git is missing, and how to install it ([1309eb3](https://github.com/StarleyDev/githuttbr/commit/1309eb399898981f83d5c82e7677a1cdf3f86325))
+  - a red band at start-up when no git is found, with the install command, Download Git, Check again and the Environment page
+  - on Windows, a git installed while the app is open, or installed for Git Bash only, is found without a restart
+  - a repository whose folder was moved or deleted is told apart from a missing git
+  - the handbook's environment page in every language, with a screenshot
+* **settings:** leaner profile, accounts and ai settings pages ([1943405](https://github.com/StarleyDev/githuttbr/commit/194340536f6ed55296090b1aa750ca89c7fd98a6))
+  - the profile card: the picture opens the avatar editor, the name switches profiles and a pencil renames it; a picked photo is cut to its centred square
+  - Use noreply beside Email, with Restore email kept in the profile
+  - connected accounts: one-line account cards, the required address first, and the token behind a link when the host is already linked
+  - ai settings: the scope bar in the profile pattern, providers as one list with a collapsible editor, sections without nested cards
+  - a Co-author field chooses who the co-author trailer names; it stays on by default and can be turned off
+  - the signing key and format stay in view for signed tags
+  - the help texts keep what each option does and costs
+  - an outside contribution, with maintainer adjustments on top
+  - the handbook pages of these settings in every language
+
 ## [4.65.0](https://github.com/StarleyDev/githuttbr/compare/v4.64.0...v4.65.0) (2026-11-28)
 
 ### Features
