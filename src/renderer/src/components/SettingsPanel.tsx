@@ -17,6 +17,7 @@ import {
   RefreshCw,
   Loader2,
   ChevronDown,
+  ChevronRight,
   Palette,
   Check,
   Settings2,
@@ -525,6 +526,10 @@ export function IntegrationsPage({
   // A scoped token belongs to one server: with no valid address there is nowhere to send it yet.
   const tokenNeedsAddress = !!scoped && !tokenInstance(scoped, address)
   const forgejoUrlId = useId()
+  const tokenId = useId()
+  // A profile linked through gh or git needs no token: the field waits behind a disclosure.
+  const [tokenOpen, setTokenOpen] = useState(false)
+  useEffect(() => setTokenOpen(false), [tab])
   // Azure scopes by organization, Forgejo by instance; this tab's GitLab is gitlab.com.
   const whoAmIOrg =
     active.id === 'azure'
@@ -699,15 +704,49 @@ export function IntegrationsPage({
         <h4>
           <ActiveIcon size={15} /> {interp(t('settings.providerAccountOfProfile'), { provider: active.label, profile: profile.name })}
         </h4>
-        {connected ? (
-          <span className="conn-status connected">
-            <span className="conn-pulse" />
-            {t('settings.connected')}
-          </span>
-        ) : (
-          <span className="conn-status">{t('settings.notConnected')}</span>
-        )}
       </div>
+
+      {/* The address comes first: the account and token below
+          wait for it, and say so — a disabled field with no reason reads as broken. */}
+      {active.id === 'forgejo' && (
+        <label>
+          {t('settings.forgejoUrl')} *
+          <input
+            id={forgejoUrlId}
+            type="text"
+            value={forgejoUrl}
+            placeholder={t('settings.forgejoUrlPlaceholder')}
+            required
+            aria-required="true"
+            aria-invalid={forgejoUrlInvalid}
+            aria-describedby={`${forgejoUrlId}-hint`}
+            onChange={(e) => edit(editInstance(profile, 'forgejo', e.target.value))}
+          />
+          {forgejoUrlProblem ? (
+            <span id={`${forgejoUrlId}-hint`} className="connected-account-error" role="alert">
+              {t(FORGEJO_URL_PROBLEM[forgejoUrlProblem])}
+            </span>
+          ) : (
+            <span id={`${forgejoUrlId}-hint`} className="settings-hint">
+              {t('settings.forgejoUrlHint')}
+            </span>
+          )}
+        </label>
+      )}
+      {active.id === 'azure' && (
+        <label>
+          {t('settings.azureOrg')} *
+          <input
+            type="text"
+            value={azureOrg}
+            placeholder={t('settings.azureOrgPlaceholder')}
+            required
+            aria-required="true"
+            onChange={(e) => edit({ azureOrg: e.target.value })}
+          />
+          <span className="settings-hint">{t('settings.azureOrgHint')}</span>
+        </label>
+      )}
 
       <div className="connected-account">
         {loadingAccount && <span className="settings-hint">{t('settings.loadingAccount')}</span>}
@@ -749,17 +788,29 @@ export function IntegrationsPage({
               )}
               <div className="connected-account-info">
                 <span className="connected-account-name">{account.name || account.login}</span>
-                {account.name && account.name !== account.login && (
-                  <span className="connected-account-login">@{account.login}</span>
-                )}
+                <span className="connected-account-login">
+                  {account.name && account.name !== account.login && `@${account.login} · `}
+                  {account.source && t(CONNECTION_SOURCE[account.source].via)}
+                </span>
               </div>
               {account.profileUrl && (
                 <button
-                  className="link-btn connected-account-link"
+                  className="icon-btn"
                   type="button"
+                  title={t('settings.viewProfile')}
+                  aria-label={t('settings.viewProfile')}
                   onClick={() => void window.api.openExternal(account.profileUrl!)}
                 >
-                  <ExternalLink size={12} /> {t('settings.viewProfile')}
+                  <ExternalLink size={14} />
+                </button>
+              )}
+              {account.source && (
+                <button
+                  className="btn ghost small danger"
+                  type="button"
+                  onClick={() => askDisconnect(account.source ?? 'token', account.login)}
+                >
+                  <Unplug size={13} /> {t('settings.disconnect')}
                 </button>
               )}
             </div>
@@ -787,93 +838,59 @@ export function IntegrationsPage({
                 </div>
               </details>
             )}
-            <ConnectionSource
-              source={account.source}
-              onDisconnect={() => askDisconnect(account.source ?? 'token', account.login)}
-            />
           </>
         )}
       </div>
 
-      {/* The address comes first: the token field below stays shut until it is valid,
-          and says so — a disabled field with no reason reads as broken. */}
-      {active.id === 'forgejo' && (
-        <label>
-          {t('settings.forgejoUrl')} *
-          <input
-            id={forgejoUrlId}
-            type="text"
-            value={forgejoUrl}
-            placeholder={t('settings.forgejoUrlPlaceholder')}
-            required
-            aria-required="true"
-            aria-invalid={forgejoUrlInvalid}
-            aria-describedby={`${forgejoUrlId}-hint`}
-            onChange={(e) => edit(editInstance(profile, 'forgejo', e.target.value))}
-          />
-          {forgejoUrlProblem ? (
-            <span id={`${forgejoUrlId}-hint`} className="connected-account-error" role="alert">
-              {t(FORGEJO_URL_PROBLEM[forgejoUrlProblem])}
-            </span>
-          ) : (
-            <span id={`${forgejoUrlId}-hint`} className="settings-hint">
-              {t('settings.forgejoUrlHint')}
-            </span>
-          )}
-        </label>
-      )}
-      <label>
-        {active.kind === 'app' ? t('settings.appPassword') : t('settings.pat')}
-        <input
-          type="password"
-          value={token}
-          placeholder={'placeholderKey' in active ? t(active.placeholderKey) : active.placeholder}
-          disabled={tokenNeedsAddress}
-          aria-describedby={tokenNeedsAddress ? `${forgejoUrlId}-needs ${forgejoUrlId}-hint` : undefined}
-          onChange={(e) => {
-            tokenEdit.current = { tab: active.id, token: e.target.value }
-            edit({
-              [active.field]: e.target.value,
-              ...(scoped && { [`${scoped}TokenIssuer`]: tokenInstance(scoped, address) })
-            } as Partial<Profile>)
-          }}
-        />
-        {tokenNeedsAddress && (
-          <span id={`${forgejoUrlId}-needs`} className="settings-hint">
-            <button className="link-inline" type="button" onClick={() => document.getElementById(forgejoUrlId)?.focus()}>
-              {t('settings.tokenNeedsAddress')}
+      {!token && link && !tokenOpen ? (
+        <button className="link-btn integration-token-reveal" type="button" onClick={() => setTokenOpen(true)}>
+          {t(active.kind === 'app' ? 'settings.useAppPasswordInstead' : 'settings.useTokenInstead')} <ChevronRight size={12} />
+        </button>
+      ) : (
+        <label htmlFor={tokenId}>
+          <span className="settings-label-row">
+            {active.kind === 'app' ? t('settings.appPassword') : t('settings.pat')}
+            <button
+              className="link-btn integration-create-token"
+              type="button"
+              disabled={active.id === 'forgejo' && (forgejoUrlInvalid || !forgejoTokenUrl(forgejoUrl))}
+              onClick={(e) => {
+                e.preventDefault()
+                const url = active.id === 'forgejo' ? forgejoTokenUrl(forgejoUrl) : active.tokenUrl
+                if (url) void window.api.openExternal(url)
+              }}
+            >
+              {t('settings.createToken')} <ExternalLink size={11} />
             </button>
           </span>
-        )}
-        <span className="settings-hint">{interp(t('settings.tokenForProfile'), { profile: profile.name })}</span>
-        {active.id === 'gitlab' && <span className="settings-hint">{t('settings.gitlabComHint')}</span>}
-      </label>
-      <TokenKeychainNotice />
-      {active.id === 'azure' && (
-        <label>
-          {t('settings.azureOrg')} *
           <input
-            type="text"
-            value={azureOrg}
-            placeholder={t('settings.azureOrgPlaceholder')}
-            required
-            aria-required="true"
-            onChange={(e) => edit({ azureOrg: e.target.value })}
+            id={tokenId}
+            autoFocus={tokenOpen}
+            type="password"
+            value={token}
+            placeholder={'placeholderKey' in active ? t(active.placeholderKey) : active.placeholder}
+            disabled={tokenNeedsAddress}
+            aria-describedby={tokenNeedsAddress ? `${forgejoUrlId}-needs ${forgejoUrlId}-hint` : undefined}
+            onChange={(e) => {
+              tokenEdit.current = { tab: active.id, token: e.target.value }
+              edit({
+                [active.field]: e.target.value,
+                ...(scoped && { [`${scoped}TokenIssuer`]: tokenInstance(scoped, address) })
+              } as Partial<Profile>)
+            }}
           />
-          <span className="settings-hint">{t('settings.azureOrgHint')}</span>
+          {tokenNeedsAddress && (
+            <span id={`${forgejoUrlId}-needs`} className="settings-hint">
+              <button className="link-inline" type="button" onClick={() => document.getElementById(forgejoUrlId)?.focus()}>
+                {t('settings.tokenNeedsAddress')}
+              </button>
+            </span>
+          )}
+          <span className="settings-hint">{interp(t('settings.tokenForProfile'), { profile: profile.name })}</span>
+          {active.id === 'gitlab' && <span className="settings-hint">{t('settings.gitlabComHint')}</span>}
         </label>
       )}
-      <button
-        className="link-btn"
-        type="button"
-        disabled={active.id === 'forgejo' && (forgejoUrlInvalid || !forgejoTokenUrl(forgejoUrl))}
-        onClick={() => {
-          const url = active.id === 'forgejo' ? forgejoTokenUrl(forgejoUrl) : active.tokenUrl
-          if (url) void window.api.openExternal(url)
-        }}
-      >
-        <ExternalLink size={12} /> {t('settings.createToken')}
-      </button>
+      <TokenKeychainNotice />
       {/* Forgejo cannot pre-select scopes from a link, and a token's scopes are
           fixed once created — so say which ones before the user makes it. */}
       {active.id === 'forgejo' && <p className="settings-hint">{t('settings.forgejoScopesHint')}</p>}
@@ -884,30 +901,6 @@ export function IntegrationsPage({
 
       <LocalCiSection />
     </>
-  )
-}
-
-/**
- * Where a connected account's credential comes from, and the way out of it —
- * "Connected" with no Disconnect reads as a dead end. Disconnecting is always
- * this profile's: a PAT is cleared, a link to gh or git's helper is dropped.
- */
-function ConnectionSource({
-  source,
-  onDisconnect
-}: {
-  source: ConnectedAccount['source']
-  onDisconnect: () => void
-}): React.JSX.Element | null {
-  const t = useT()
-  if (!source) return null
-  return (
-    <div className="connected-account-source">
-      <span className="settings-hint">{t(CONNECTION_SOURCE[source].via)}</span>
-      <button className="btn ghost small danger" type="button" onClick={onDisconnect}>
-        <Unplug size={13} /> {t('settings.disconnect')}
-      </button>
-    </div>
   )
 }
 
@@ -938,6 +931,13 @@ function LocalCiSection(): React.JSX.Element {
           type="checkbox"
           checked={enabled}
           onChange={(e) => update((s) => ({ ...s, localCiEnabled: e.target.checked }))}
+        />
+        <span className="settings-toggle-control" aria-hidden="true">
+          <span className="settings-toggle-thumb" />
+        </span>
+        <span className="settings-toggle-copy">
+          <strong>{t('localCi.enable')}</strong>
+          <span className="settings-hint">{t('localCi.intro')}</span>
           {enabled && status && (
             <span className="settings-hint localci-status">
               {/* i18n-ignore tool names and versions, identical in every language */}
@@ -946,13 +946,6 @@ function LocalCiSection(): React.JSX.Element {
               {status.docker ? 'Docker ✓' : t('localCi.dockerMissing')}
             </span>
           )}
-        />
-        <span className="settings-toggle-control" aria-hidden="true">
-          <span className="settings-toggle-thumb" />
-        </span>
-        <span className="settings-toggle-copy">
-          <strong>{t('localCi.enable')}</strong>
-          <span className="settings-hint">{t('localCi.intro')}</span>
         </span>
       </label>
     </>

@@ -1854,6 +1854,8 @@ export const he: Dict = {
   'settings.pat': 'טוקן גישה אישי',
   'settings.appPassword': 'סיסמת אפליקציה',
   'settings.createToken': 'יצירת טוקן',
+  'settings.useTokenInstead': 'שימוש באסימון גישה אישי במקום',
+  'settings.useAppPasswordInstead': 'שימוש בסיסמת אפליקציה במקום',
   'settings.azureOrg': 'ארגון',
   'settings.azureOrgRequired': 'הזינו את ארגון ה־Azure DevOps לפני ההתחברות.',
   'settings.azureOrgHint':

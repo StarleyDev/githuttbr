@@ -1835,6 +1835,8 @@ export const fr: Dict = {
   'settings.pat': 'Jeton d’accès personnel',
   'settings.appPassword': 'Mot de passe d’application',
   'settings.createToken': 'Créer un jeton',
+  'settings.useTokenInstead': 'Utiliser plutôt un jeton d’accès personnel',
+  'settings.useAppPasswordInstead': 'Utiliser plutôt un mot de passe d’application',
   'settings.azureOrg': 'Organisation',
   'settings.azureOrgRequired': 'Indiquez l’organisation Azure DevOps avant de vous connecter.',
   'settings.azureOrgHint':

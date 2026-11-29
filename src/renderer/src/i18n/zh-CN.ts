@@ -1854,6 +1854,8 @@ export const zhCN: Dict = {
   'settings.pat': '个人访问令牌',
   'settings.appPassword': '应用密码',
   'settings.createToken': '创建一个令牌',
+  'settings.useTokenInstead': '改用个人访问令牌',
+  'settings.useAppPasswordInstead': '改用应用密码',
   'settings.azureOrg': '组织',
   'settings.azureOrgRequired': '登录前请先填写 Azure DevOps 组织。',
   'settings.azureOrgHint':

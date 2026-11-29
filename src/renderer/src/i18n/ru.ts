@@ -1854,6 +1854,8 @@ export const ru: Dict = {
   'settings.pat': 'Персональный токен доступа',
   'settings.appPassword': 'Пароль приложения',
   'settings.createToken': 'Создать токен',
+  'settings.useTokenInstead': 'Использовать персональный токен доступа',
+  'settings.useAppPasswordInstead': 'Использовать пароль приложения',
   'settings.azureOrg': 'Организация',
   'settings.azureOrgRequired': 'Укажите организацию Azure DevOps перед входом.',
   'settings.azureOrgHint':

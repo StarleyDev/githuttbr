@@ -1854,6 +1854,8 @@ export const ar: Dict = {
   'settings.pat': 'رمز وصول شخصي',
   'settings.appPassword': 'كلمة مرور التطبيق',
   'settings.createToken': 'إنشاء رمز',
+  'settings.useTokenInstead': 'استخدام رمز وصول شخصي بدلًا من ذلك',
+  'settings.useAppPasswordInstead': 'استخدام كلمة مرور التطبيق بدلًا من ذلك',
   'settings.azureOrg': 'المؤسسة',
   'settings.azureOrgRequired': 'أدخل مؤسسة Azure DevOps قبل تسجيل الدخول.',
   'settings.azureOrgHint':

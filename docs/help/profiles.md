@@ -71,7 +71,10 @@ Besides a token, a profile can **link** a login already on the machine — from
 git's credential helper or the GitHub CLI — in Settings → Connected accounts. A link
 belongs to one profile: a new profile starts disconnected, and an account
 another profile already holds is refused, so two profiles can hold two GitHub
-(or Azure DevOps) accounts side by side. See [Hosting](hosting.md#tokens).
+(or Azure DevOps) accounts side by side. A linked host needs no token, so its
+token field stays hidden behind **Use a personal access token instead**. **Create a
+token**, beside the field's label, opens the host's token page. See
+[Hosting](hosting.md#tokens).
 
 ## Per-repository binding
 

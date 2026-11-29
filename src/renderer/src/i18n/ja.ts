@@ -1835,6 +1835,8 @@ export const ja: Dict = {
   'settings.pat': 'パーソナルアクセストークン',
   'settings.appPassword': 'アプリパスワード',
   'settings.createToken': 'トークンを作る',
+  'settings.useTokenInstead': '代わりに個人アクセストークンを使う',
+  'settings.useAppPasswordInstead': '代わりにアプリパスワードを使う',
   'settings.azureOrg': '組織',
   'settings.azureOrgRequired': 'サインインする前に、Azure DevOps の組織を入力してください。',
   'settings.azureOrgHint':

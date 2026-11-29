@@ -1848,6 +1848,8 @@ export const en = {
   'settings.pat': 'Personal access token',
   'settings.appPassword': 'App password',
   'settings.createToken': 'Create a token',
+  'settings.useTokenInstead': 'Use a personal access token instead',
+  'settings.useAppPasswordInstead': 'Use an app password instead',
   'settings.azureOrg': 'Organization',
   'settings.azureOrgRequired': 'Enter the Azure DevOps organization before signing in.',
   'settings.azureOrgHint':

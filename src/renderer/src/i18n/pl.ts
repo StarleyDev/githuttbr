@@ -1854,6 +1854,8 @@ export const pl: Dict = {
   'settings.pat': 'Osobisty token dostępu',
   'settings.appPassword': 'Hasło aplikacji',
   'settings.createToken': 'Utwórz token',
+  'settings.useTokenInstead': 'Użyj zamiast tego osobistego tokena dostępu',
+  'settings.useAppPasswordInstead': 'Użyj zamiast tego hasła aplikacji',
   'settings.azureOrg': 'Organizacja',
   'settings.azureOrgRequired': 'Podaj organizację Azure DevOps przed zalogowaniem.',
   'settings.azureOrgHint':

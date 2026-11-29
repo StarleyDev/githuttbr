@@ -1854,6 +1854,8 @@ export const ko: Dict = {
   'settings.pat': '개인 액세스 토큰',
   'settings.appPassword': '앱 비밀번호',
   'settings.createToken': '토큰 만들기',
+  'settings.useTokenInstead': '대신 개인 액세스 토큰 사용',
+  'settings.useAppPasswordInstead': '대신 앱 비밀번호 사용',
   'settings.azureOrg': '조직',
   'settings.azureOrgRequired': '로그인하기 전에 Azure DevOps 조직을 입력하세요.',
   'settings.azureOrgHint':

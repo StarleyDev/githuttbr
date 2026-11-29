@@ -1854,6 +1854,8 @@ export const uk: Dict = {
   'settings.pat': 'Персональний токен доступу',
   'settings.appPassword': 'Пароль застосунку',
   'settings.createToken': 'Створити токен',
+  'settings.useTokenInstead': 'Використати персональний токен доступу',
+  'settings.useAppPasswordInstead': 'Використати пароль застосунку',
   'settings.azureOrg': 'Організація',
   'settings.azureOrgRequired': 'Вкажіть організацію Azure DevOps перед входом.',
   'settings.azureOrgHint':

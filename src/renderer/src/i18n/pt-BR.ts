@@ -1855,6 +1855,8 @@ export const ptBR: Dict = {
   'settings.pat': 'Token de acesso pessoal',
   'settings.appPassword': 'Senha de aplicativo',
   'settings.createToken': 'Criar um token',
+  'settings.useTokenInstead': 'Usar um token de acesso pessoal',
+  'settings.useAppPasswordInstead': 'Usar uma senha de app',
   'settings.azureOrg': 'Organização',
   'settings.azureOrgRequired': 'Informe a organização do Azure DevOps antes de entrar.',
   'settings.azureOrgHint':

@@ -1835,6 +1835,8 @@ export const tr: Dict = {
   'settings.pat': 'Kişisel erişim belirteci',
   'settings.appPassword': 'Uygulama parolası',
   'settings.createToken': 'Belirteç oluştur',
+  'settings.useTokenInstead': 'Bunun yerine kişisel erişim token’ı kullan',
+  'settings.useAppPasswordInstead': 'Bunun yerine uygulama parolası kullan',
   'settings.azureOrg': 'Kuruluş',
   'settings.azureOrgRequired': 'Oturum açmadan önce Azure DevOps kuruluşunu girin.',
   'settings.azureOrgHint':
