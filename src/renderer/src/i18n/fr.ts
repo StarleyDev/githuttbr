@@ -1914,7 +1914,8 @@ export const fr: Dict = {
   'settings.forgejoScopesHint': 'Portées du jeton : repository, issue et notification (lecture et écriture), user et organization (lecture). Elles ne changent plus ensuite.',
   'settings.connected': 'Connecté',
   'settings.notConnected': 'Non connecté',
-  'settings.integrationsHint': 'Facultatif. Sans jeton, liez un compte avec Se connecter avec git. GitHuttBr n’utilise pas les autres connexions de cette machine.',
+  'settings.integrationsHint':
+    'Facultatif. Sans jeton, utilisez « Sign in with git » pour lier un compte à ce profil. GitHuttBr n’emprunte pas les autres connexions de cet ordinateur. Les organisations Azure DevOps qui exigent des comptes différents prennent chacune un profil, ou chacune un jeton.',
   'settings.loadingAccount': 'Chargement du compte…',
   'settings.tokenRefused': "{provider} a refusé ce jeton : il est incorrect, expiré ou n'a pas les portées nécessaires. Il reste enregistré, mais ne fonctionnera pas tant que vous ne l'aurez pas remplacé.",
   'settings.tokenUnreachable': "Impossible de joindre {server} pour vérifier ce jeton pour l'instant — il est enregistré et est peut-être valide.",
@@ -1942,6 +1943,7 @@ export const fr: Dict = {
   'settings.model': 'Modèle',
   'settings.fetchModelsTitle': 'Récupérer les modèles disponibles chez le fournisseur',
   'settings.aiAccounts': 'Fournisseurs',
+  'settings.aiAccountsHint': 'Chaque fournisseur indique s\'il est prêt à répondre. Cliquez sur l\'un d\'eux pour le voir ou le modifier.',
   'settings.addAccount': 'Ajouter un fournisseur',
   'settings.accountNewTitle': 'Nouveau fournisseur',
   'settings.accountModelCount': '{count} modèles',
@@ -2016,7 +2018,7 @@ export const fr: Dict = {
   'settings.accountFieldChanged': '· modifié',
   'settings.accountTestAgain': 'Tester à nouveau',
   'settings.featureModels': 'Modèle par tâche',
-  'settings.featureModelsHint': '« Fournisseur utilisé » suit le fournisseur actif. Un modèle choisi ici le remplace pour cette tâche.',
+  'settings.featureModelsHint': 'Laissez une ligne sur « Fournisseur utilisé » pour suivre le fournisseur utilisé. Un modèle indiqué ici remplace celui du compte — pratique pour un modèle économique sur les messages de commit et un modèle puissant pour le chat.',
   'settings.useAccountInUse': 'Fournisseur utilisé',
   'settings.featureCommit': 'Messages de commit',
   'settings.featureChat': 'Chat du dépôt',
@@ -2075,7 +2077,8 @@ export const fr: Dict = {
   'settings.coAuthorPlaceholder': 'Nom <email>',
   'settings.coAuthorInvalid': 'Utilisez le format Nom <email>.',
   'settings.hoverExplain': 'Expliquer le code au survol',
-  'settings.hoverExplainHint': 'Maintenez une touche et pointez un identifiant dans un fichier, un diff ou un blame pour une explication d’une ligne. Seules les lignes voisines sont lues. Les réponses sont mises en cache.',
+  'settings.hoverExplainHint':
+    'Maintenez une touche et pointez un identifiant — dans le fichier, le diff ou le blame — pour obtenir une explication d’une ligne, tirée des seules lignes alentour. Les réponses sont mises en cache ; désactivez ceci pour éviter les requêtes supplémentaires.',
   'settings.hoverExplainKey': 'Touche de survol',
   'settings.hoverExplainKeyHint':
     'La touche à maintenir en pointant. Sans elle, chaque identifiant survolé est expliqué.',
@@ -3200,7 +3203,8 @@ export const fr: Dict = {
   'ciRuns.hideStepsAndLog': "Masquer les étapes et le log",
   'ciRuns.cancelShort': "Annuler",
   'ciRuns.durationMinutesOnly': "{m} min",
-  'localCi.intro': 'Exécute les workflows de ce dépôt avec act avant le push. Vous installez act et Docker.',
+  'localCi.intro':
+    'Exécutez les workflows GitHub Actions de ce dépôt sur votre machine avec act, avant tout push. Une intégration facultative : GitHuttBr ne fait qu’orchestrer — act et Docker sont à installer vous-même, et rien ne s’exécute tant que vous ne l’activez pas.',
   'localCi.enable': 'Exécuter GitHub Actions en local',
   'localCi.actMissing': 'act n’est pas installé.',
   'localCi.actInstallHint':
@@ -5302,7 +5306,8 @@ export const fr: Dict = {
   'titlebar.settings': 'Paramètres',
   'signing.title': 'Signature des commits',
   'signing.openRepo': 'Ouvrez un dépôt pour configurer la signature des commits.',
-  'signing.signAll': 'Signer automatiquement les nouveaux commits',
+  'signing.signAll': 'Signer tous les commits de ce dépôt',
+  'signing.signAllHint': 'Définit commit.gpgsign pour que les nouveaux commits soient signés automatiquement.',
   'signing.format': 'Format',
   'signing.openpgp': 'OpenPGP (GPG)',
   'signing.signingKey': 'Clé de signature',

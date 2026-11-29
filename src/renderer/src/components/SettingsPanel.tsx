@@ -275,6 +275,7 @@ function SigningControls({ repo }: {
             </span>
             <span className="settings-toggle-copy">
               <strong>{t('signing.signAll')}</strong>
+              <span className="settings-hint">{t('signing.signAllHint')}</span>
             </span>
           </label>
           {cfg.sign && (

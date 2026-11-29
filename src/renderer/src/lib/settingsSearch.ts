@@ -89,7 +89,7 @@ export const SETTINGS_INDEX: readonly SettingsEntry[] = [
   e('profile', 'settings.gitIdentity'),
   e('profile', 'profileAvatar.title'),
   e('profile', 'signing.title'),
-  e('profile', 'signing.signAll'),
+  e('profile', 'signing.signAll', 'signing.signAllHint'),
   e('profile', 'settings.pageAccounts', 'settings.accountsSummaryHint'),
 
   // Connected accounts

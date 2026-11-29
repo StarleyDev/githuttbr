@@ -893,6 +893,7 @@ export function AIAccountsEditor({
       <h4>
         <Bot size={14} /> {t('settings.aiAccounts')}
       </h4>
+      <span className="settings-hint">{t('settings.aiAccountsHint')}</span>
 
       {/* A list, not a listbox: rows carry their own buttons (Use, Test again),
           which an option may not contain. The name is the row's select button. */}

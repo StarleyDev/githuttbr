@@ -1933,7 +1933,8 @@ export const de: Dict = {
   'settings.forgejoScopesHint': 'Token-Berechtigungen: repository, issue und notification (Lesen und Schreiben), user und organization (Lesen). Später nicht änderbar.',
   'settings.connected': 'Verbunden',
   'settings.notConnected': 'Nicht verbunden',
-  'settings.integrationsHint': 'Optional. Ohne Token verknüpfen Sie ein Konto über Mit git anmelden. GitHuttBr nutzt keine anderen Anmeldungen auf diesem Rechner.',
+  'settings.integrationsHint':
+    'Optional. Ohne Token verknüpfst du mit „Sign in with git“ ein Konto mit diesem Profil. GitHuttBr übernimmt keine anderen Anmeldungen dieses Rechners. Azure-DevOps-Organisationen, die verschiedene Konten brauchen, nehmen je ein Profil oder je ein Token.',
   'settings.loadingAccount': 'Konto wird geladen…',
   'settings.tokenRefused': '{provider} hat dieses Token abgelehnt – es ist falsch, abgelaufen oder hat nicht die nötigen Scopes. Es bleibt gespeichert, funktioniert aber erst, wenn du es ersetzt.',
   'settings.tokenUnreachable': '{server} war gerade nicht erreichbar, um dieses Token zu prüfen – es ist gespeichert und womöglich in Ordnung.',
@@ -1962,6 +1963,7 @@ export const de: Dict = {
   'settings.model': 'Modell',
   'settings.fetchModelsTitle': 'Verfügbare Modelle beim Anbieter abrufen',
   'settings.aiAccounts': 'Anbieter',
+  'settings.aiAccountsHint': 'Jeder Anbieter zeigt, ob er bereit ist zu antworten. Klicke auf einen, um ihn anzusehen oder zu bearbeiten.',
   'settings.addAccount': 'Anbieter hinzufügen',
   'settings.accountNewTitle': 'Neuer Anbieter',
   'settings.accountModelCount': '{count} Modelle',
@@ -2036,7 +2038,7 @@ export const de: Dict = {
   'settings.accountFieldChanged': '· geändert',
   'settings.accountTestAgain': 'Erneut testen',
   'settings.featureModels': 'Modell je Aufgabe',
-  'settings.featureModelsHint': '„Verwendeter Anbieter“ folgt dem aktiven Anbieter. Ein Modell hier ersetzt ihn für diese Aufgabe.',
+  'settings.featureModelsHint': 'Lass eine Zeile auf „Verwendeter Anbieter“, um dem verwendeten Anbieter zu folgen. Ein Modell hier überschreibt das des Kontos — praktisch für ein günstiges Modell bei Commit-Nachrichten und ein starkes im Chat.',
   'settings.useAccountInUse': 'Verwendeter Anbieter',
   'settings.featureCommit': 'Commit-Nachrichten',
   'settings.featureChat': 'Repository-Chat',
@@ -2095,7 +2097,8 @@ export const de: Dict = {
   'settings.coAuthorPlaceholder': 'Name <E-Mail>',
   'settings.coAuthorInvalid': 'Format: Name <E-Mail>.',
   'settings.hoverExplain': 'Code beim Überfahren erklären',
-  'settings.hoverExplainHint': 'Halten Sie eine Taste und zeigen Sie auf einen Bezeichner in Datei, Diff oder Blame für eine einzeilige Erklärung. Nur nahe Zeilen werden gelesen. Antworten werden zwischengespeichert.',
+  'settings.hoverExplainHint':
+    'Halte eine Taste gedrückt und zeige auf einen Bezeichner — in der Datei-, Diff- oder Blame-Ansicht — für eine einzeilige Erklärung, die nur aus den umliegenden Zeilen gezogen wird. Antworten werden zwischengespeichert; schalte das aus, um die zusätzlichen Anfragen zu vermeiden.',
   'settings.hoverExplainKey': 'Taste zum Überfahren',
   'settings.hoverExplainKeyHint':
     'Welche Taste beim Zeigen gehalten wird. Ohne eine wird jeder Bezeichner erklärt, auf dem du verweilst.',
@@ -3244,7 +3247,8 @@ export const de: Dict = {
   'ciRuns.hideStepsAndLog': "Schritte und Log ausblenden",
   'ciRuns.cancelShort': "Abbrechen",
   'ciRuns.durationMinutesOnly': "{m} min",
-  'localCi.intro': 'Führt die Workflows dieses Repositorys vor dem Push mit act aus. act und Docker installieren Sie selbst.',
+  'localCi.intro':
+    'Führe die GitHub-Actions-Workflows dieses Repositorys mit act auf deinem Rechner aus, bevor irgendetwas gepusht wird. Eine optionale Integration: GitHuttBr orchestriert nur — act und Docker installierst du selbst, und nichts läuft, solange du es nicht aktivierst.',
   'localCi.enable': 'GitHub Actions lokal ausführen',
   'localCi.actMissing': 'act ist nicht installiert.',
   'localCi.actInstallHint':
@@ -5362,7 +5366,8 @@ export const de: Dict = {
   'titlebar.settings': 'Einstellungen',
   'signing.title': 'Commit-Signierung',
   'signing.openRepo': 'Öffne ein Repository, um die Commit-Signierung einzurichten.',
-  'signing.signAll': 'Neue Commits automatisch signieren',
+  'signing.signAll': 'Alle Commits in diesem Repository signieren',
+  'signing.signAllHint': 'Setzt commit.gpgsign, damit neue Commits automatisch signiert werden.',
   'signing.format': 'Format',
   'signing.openpgp': 'OpenPGP (GPG)',
   'signing.signingKey': 'Signierschlüssel',

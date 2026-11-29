@@ -1931,7 +1931,8 @@ export const es: Dict = {
   'settings.forgejoScopesHint': 'Permisos del token: repository, issue y notification (lectura y escritura), user y organization (lectura). No se pueden cambiar después.',
   'settings.connected': 'Conectado',
   'settings.notConnected': 'Sin conectar',
-  'settings.integrationsHint': 'Opcional. Sin token, vincula una cuenta con Iniciar sesión con git. GitHuttBr no usa otros inicios de sesión de este equipo.',
+  'settings.integrationsHint':
+    'Opcional. Sin token, usa Sign in with git para vincular una cuenta a este perfil. GitHuttBr no usa otros inicios de sesión de este equipo. Las organizaciones de Azure DevOps que necesiten cuentas distintas usan un perfil cada una, o un token cada una.',
   'settings.loadingAccount': 'Cargando cuenta…',
   'settings.tokenRefused': '{provider} rechazó este token: es incorrecto, caducó o no tiene los permisos necesarios. Sigue guardado, pero no funcionará hasta que lo reemplaces.',
   'settings.tokenUnreachable': 'No se pudo contactar con {server} para comprobar este token ahora mismo; está guardado y puede que sea válido.',
@@ -1959,6 +1960,7 @@ export const es: Dict = {
   'settings.model': 'Modelo',
   'settings.fetchModelsTitle': 'Obtener los modelos disponibles del proveedor',
   'settings.aiAccounts': 'Proveedores',
+  'settings.aiAccountsHint': 'Cada proveedor muestra si está listo para responder. Haz clic en uno para verlo o editarlo.',
   'settings.addAccount': 'Añadir proveedor',
   'settings.accountNewTitle': 'Nuevo proveedor',
   'settings.accountModelCount': '{count} modelos',
@@ -2033,7 +2035,7 @@ export const es: Dict = {
   'settings.accountFieldChanged': '· modificado',
   'settings.accountTestAgain': 'Probar de nuevo',
   'settings.featureModels': 'Modelo por tarea',
-  'settings.featureModelsHint': '“Proveedor en uso” sigue al proveedor activo. Un modelo aquí lo reemplaza en esa tarea.',
+  'settings.featureModelsHint': 'Deja una fila en «Proveedor en uso» para seguir al proveedor en uso. Indicar un modelo aquí anula el de la cuenta — útil para un modelo barato en los mensajes de commit y uno potente en el chat.',
   'settings.useAccountInUse': 'Proveedor en uso',
   'settings.featureCommit': 'Mensajes de commit',
   'settings.featureChat': 'Chat del repositorio',
@@ -2092,7 +2094,8 @@ export const es: Dict = {
   'settings.coAuthorPlaceholder': 'Nombre <email>',
   'settings.coAuthorInvalid': 'Usa el formato Nombre <email>.',
   'settings.hoverExplain': 'Explicar código al pasar el cursor',
-  'settings.hoverExplainHint': 'Mantén una tecla y señala un identificador en un archivo, diff o blame para ver una explicación de una línea. Solo lee las líneas cercanas. Las respuestas se guardan en caché.',
+  'settings.hoverExplainHint':
+    'Mantén una tecla y apunta a un identificador —en la vista de archivo, diff o blame— para obtener una explicación de una línea, basada solo en las líneas de alrededor. Las respuestas se cachean; desactívalo para evitar peticiones extra.',
   'settings.hoverExplainKey': 'Tecla del cursor',
   'settings.hoverExplainKeyHint':
     'Qué tecla mantener mientras apuntas. Sin tecla, se explica cada identificador sobre el que te detengas.',
@@ -3238,7 +3241,8 @@ export const es: Dict = {
   'ciRuns.hideStepsAndLog': "Ocultar pasos y log",
   'ciRuns.cancelShort': "Cancelar",
   'ciRuns.durationMinutesOnly': "{m} min",
-  'localCi.intro': 'Ejecuta los workflows de este repositorio con act antes del push. Tú instalas act y Docker.',
+  'localCi.intro':
+    'Ejecuta los workflows de GitHub Actions de este repositorio en tu máquina con act, antes de hacer push de nada. Una integración opcional: GitHuttBr solo orquesta — act y Docker los instalas tú, y nada se ejecuta a menos que lo actives.',
   'localCi.enable': 'Ejecutar GitHub Actions en local',
   'localCi.actMissing': 'act no está instalado.',
   'localCi.actInstallHint':
@@ -5356,7 +5360,8 @@ export const es: Dict = {
   'titlebar.settings': 'Ajustes',
   'signing.title': 'Firma de commits',
   'signing.openRepo': 'Abre un repositorio para configurar la firma de commits.',
-  'signing.signAll': 'Firmar los nuevos commits automáticamente',
+  'signing.signAll': 'Firmar todos los commits de este repositorio',
+  'signing.signAllHint': 'Activa commit.gpgsign para que los nuevos commits se firmen automáticamente.',
   'signing.format': 'Formato',
   'signing.openpgp': 'OpenPGP (GPG)',
   'signing.signingKey': 'Clave de firma',

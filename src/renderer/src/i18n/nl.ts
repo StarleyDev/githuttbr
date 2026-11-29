@@ -1934,7 +1934,8 @@ export const nl: Dict = {
   'settings.forgejoScopesHint': 'Tokenrechten: repository, issue en notification (lezen en schrijven), user en organization (lezen). Later niet te wijzigen.',
   'settings.connected': 'Verbonden',
   'settings.notConnected': 'Niet verbonden',
-  'settings.integrationsHint': 'Optioneel. Zonder token koppel je een account met Inloggen met git. GitHuttBr gebruikt geen andere aanmeldingen op deze computer.',
+  'settings.integrationsHint':
+    'Optioneel. Zonder token koppel je met „Sign in with git” een account aan dit profiel. GitHuttBr leent geen andere logins van deze computer. Azure DevOps-organisaties die andere accounts nodig hebben, nemen elk een eigen profiel of een eigen token.',
   'settings.loadingAccount': 'Account laden…',
   'settings.tokenRefused': '{provider} heeft dit token geweigerd — het is onjuist, verlopen of mist de benodigde scopes. Het blijft opgeslagen, maar werkt pas als je het vervangt.',
   'settings.tokenUnreachable': 'Kon {server} nu niet bereiken om dit token te controleren — het is opgeslagen en is misschien in orde.',
@@ -1963,6 +1964,7 @@ export const nl: Dict = {
   'settings.model': 'Model',
   'settings.fetchModelsTitle': 'Beschikbare modellen bij de aanbieder ophalen',
   'settings.aiAccounts': 'Providers',
+  'settings.aiAccountsHint': 'Elke provider laat zien of hij klaar is om te antwoorden. Klik op een provider om hem te bekijken of te bewerken.',
   'settings.addAccount': 'Provider toevoegen',
   'settings.accountNewTitle': 'Nieuwe provider',
   'settings.accountModelCount': '{count} modellen',
@@ -2037,7 +2039,7 @@ export const nl: Dict = {
   'settings.accountFieldChanged': '· gewijzigd',
   'settings.accountTestAgain': 'Opnieuw testen',
   'settings.featureModels': 'Model per taak',
-  'settings.featureModelsHint': '“Provider in gebruik” volgt de actieve provider. Een model hier vervangt die voor die taak.',
+  'settings.featureModelsHint': 'Laat een rij op „Provider in gebruik” staan om de provider in gebruik te volgen. Een model hier overschrijft dat van het account — handig voor een goedkoop model bij commitberichten en een sterk model voor chat.',
   'settings.useAccountInUse': 'Provider in gebruik',
   'settings.featureCommit': 'Commitberichten',
   'settings.featureChat': 'Repositorychat',
@@ -2096,7 +2098,8 @@ export const nl: Dict = {
   'settings.coAuthorPlaceholder': 'Naam <e-mail>',
   'settings.coAuthorInvalid': 'Gebruik de vorm Naam <e-mail>.',
   'settings.hoverExplain': 'Code uitleggen bij hoveren',
-  'settings.hoverExplainHint': 'Houd een toets ingedrukt en wijs een identifier aan in bestand, diff of blame voor een uitleg van één regel. Leest alleen nabije regels. Antwoorden worden gecachet.',
+  'settings.hoverExplainHint':
+    'Houd een toets ingedrukt en wijs een identifier aan — in het bestand, de diff of de blame-weergave — voor een uitleg van één regel, alleen gebaseerd op de omliggende regels. Antwoorden worden gecachet; zet dit uit om de extra verzoeken te vermijden.',
   'settings.hoverExplainKey': 'Hover-toets',
   'settings.hoverExplainKeyHint':
     'Welke toets je ingedrukt houdt tijdens het aanwijzen. Zonder toets wordt elke identifier waar je op blijft staan uitgelegd.',
@@ -3245,7 +3248,8 @@ export const nl: Dict = {
   'ciRuns.hideStepsAndLog': "Stappen en log verbergen",
   'ciRuns.cancelShort': "Annuleren",
   'ciRuns.durationMinutesOnly': "{m} min",
-  'localCi.intro': 'Voert de workflows van deze repository uit met act vóór de push. Je installeert act en Docker zelf.',
+  'localCi.intro':
+    'Voer de GitHub Actions-workflows van deze repository op je eigen machine uit met act, voordat er iets wordt gepusht. Een optionele integratie: GitHuttBr orkestreert alleen — act en Docker installeer je zelf, en er draait niets tenzij je het inschakelt.',
   'localCi.enable': 'GitHub Actions lokaal uitvoeren',
   'localCi.actMissing': 'act is niet geïnstalleerd.',
   'localCi.actInstallHint':
@@ -5362,7 +5366,8 @@ export const nl: Dict = {
   'titlebar.settings': 'Instellingen',
   'signing.title': 'Commits ondertekenen',
   'signing.openRepo': 'Open een repository om het ondertekenen van commits in te stellen.',
-  'signing.signAll': 'Nieuwe commits automatisch ondertekenen',
+  'signing.signAll': 'Alle commits in deze repository ondertekenen',
+  'signing.signAllHint': 'Zet commit.gpgsign, zodat nieuwe commits automatisch ondertekend worden.',
   'signing.format': 'Formaat',
   'signing.openpgp': 'OpenPGP (GPG)',
   'signing.signingKey': 'Ondertekeningssleutel',
