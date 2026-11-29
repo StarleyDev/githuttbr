@@ -278,32 +278,32 @@ function SigningControls({ repo }: {
               <span className="settings-hint">{t('signing.signAllHint')}</span>
             </span>
           </label>
-          {cfg.sign && (
-            <div className="form-row two">
-              <label>
-                {t('signing.format')}
-                <select disabled={busy} value={cfg.format} onChange={(e) => void persist({ format: e.target.value })}>
-                  <option value="openpgp">{t('signing.openpgp')}</option>
-                  <option value="ssh">SSH</option>
-                  <option value="x509">X.509 (S/MIME)</option>
-                </select>
-              </label>
-              <label>
-                {t('signing.signingKey')}
-                <input
-                  disabled={busy}
-                  value={cfg.key}
-                  placeholder={cfg.format === 'ssh' ? '~/.ssh/id_ed25519.pub' : t('signing.gpgKeyId')}
-                  onChange={(e) => {
-                    draftKey.current = e.target.value
-                    setCfg({ ...cfg, key: e.target.value })
-                  }}
-                  onBlur={persistKey}
-                  onKeyDown={(e) => e.key === 'Enter' && persistKey()}
-                />
-              </label>
-            </div>
-          )}
+          {/* Always shown: signed tags (Create tag → Sign) use this key and format too,
+              whether or not every commit is signed. */}
+          <div className="form-row two">
+            <label>
+              {t('signing.format')}
+              <select disabled={busy} value={cfg.format} onChange={(e) => void persist({ format: e.target.value })}>
+                <option value="openpgp">{t('signing.openpgp')}</option>
+                <option value="ssh">SSH</option>
+                <option value="x509">X.509 (S/MIME)</option>
+              </select>
+            </label>
+            <label>
+              {t('signing.signingKey')}
+              <input
+                disabled={busy}
+                value={cfg.key}
+                placeholder={cfg.format === 'ssh' ? '~/.ssh/id_ed25519.pub' : t('signing.gpgKeyId')}
+                onChange={(e) => {
+                  draftKey.current = e.target.value
+                  setCfg({ ...cfg, key: e.target.value })
+                }}
+                onBlur={persistKey}
+                onKeyDown={(e) => e.key === 'Enter' && persistKey()}
+              />
+            </label>
+          </div>
         </>
       )}
     </>
