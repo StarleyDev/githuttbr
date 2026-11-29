@@ -63,9 +63,12 @@ export function isCoAuthorIdentity(value: string): boolean {
   return /^[^<>\n]+ <[^<>\s@]+@[^<>\s]+>$/.test(value.trim())
 }
 
-/** The Co-authored-by trailer to append, or null when it is off or its identity is not valid. */
+/**
+ * The Co-authored-by trailer to append, or null when it is off or its identity is not valid.
+ * On unless turned off: a config saved before the setting existed keeps the trailer.
+ */
 export function coAuthorTrailer(ai: Pick<AIConfig, 'coAuthor' | 'coAuthorIdentity'>): string | null {
-  if (ai.coAuthor !== true) return null
+  if (ai.coAuthor === false) return null
   const who = (ai.coAuthorIdentity ?? APP_COAUTHOR).trim()
   return isCoAuthorIdentity(who) ? `Co-authored-by: ${who}` : null
 }

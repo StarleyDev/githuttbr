@@ -45,9 +45,10 @@ describe('commit style samples', () => {
     expect(bare).toBe('add review')
   })
 
-  it('adds the co-author only when on, and only in the Name <email> form', () => {
+  it('adds the co-author unless turned off, and only in the Name <email> form', () => {
     expect(coAuthorTrailer({ coAuthor: false, coAuthorIdentity: 'A <a@b.c>' })).toBeNull()
-    expect(coAuthorTrailer({ coAuthor: undefined as unknown as boolean })).toBeNull()
+    // A config saved before the setting existed keeps the trailer.
+    expect(coAuthorTrailer({ coAuthor: undefined as unknown as boolean })).toBe(`Co-authored-by: ${APP_COAUTHOR}`)
     expect(coAuthorTrailer({ coAuthor: true, coAuthorIdentity: ' A B <a@b.c> ' })).toBe('Co-authored-by: A B <a@b.c>')
     expect(coAuthorTrailer({ coAuthor: true })).toBe(`Co-authored-by: ${APP_COAUTHOR}`)
     for (const bad of ['', 'A', 'a@b.c', '<a@b.c>', 'A <ab>', 'A <a@b.c>\nB <b@c.d>']) {
