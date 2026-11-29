@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react'
 import {
   Bot,
   Check,
+  ChevronDown,
+  ChevronUp,
   Circle,
   CircleAlert,
   CircleDot,
@@ -106,6 +108,8 @@ const FEATURE_LABELS: Record<AIFeature, TranslationKey> = {
 /** Sentinel options: neither is a model, so both use a value no id can hold. */
 const CUSTOM = '\u0000custom'
 const SHOW_ALL = '\u0000all'
+
+const EDITOR_COLLAPSED_KEY = 'githuttbr.aiEditorCollapsed'
 
 /**
  * A model picker: the provider's list, plus a way out of it.
@@ -300,7 +304,8 @@ function AccountCard({
   onSave,
   onSaveAnyway,
   onDiscard,
-  onTest
+  onTest,
+  onCollapse
 }: {
   account: AIAccount
   /** A draft not yet added: Cancel instead of Delete. */
@@ -330,6 +335,8 @@ function AccountCard({
   onSaveAnyway: () => void
   onDiscard: () => void
   onTest: () => void
+  /** Hides the editor once the provider is saved; absent while there is something to save. */
+  onCollapse?: () => void
 }): React.JSX.Element {
   const t = useT()
   const openModal = useUIStore((s) => s.openModal)
@@ -375,6 +382,17 @@ function AccountCard({
         <h5 className="ai-account-title">{isNew ? t('settings.accountNewTitle') : accountLabel(account)}</h5>
         {isNew && <span className="ai-account-chip draft">{t('settings.accountNotSaved')}</span>}
         <span className="ai-account-rule" aria-hidden="true" />
+        {onCollapse && (
+          <button
+            type="button"
+            className="icon-btn"
+            title={t('settings.accountCollapse')}
+            aria-label={t('settings.accountCollapse')}
+            onClick={onCollapse}
+          >
+            <ChevronUp size={14} />
+          </button>
+        )}
       </div>
 
       <div className={`ai-account${isNew ? ' draft' : ''}`}>
@@ -635,6 +653,11 @@ export function AIAccountsEditor({
   // Only one account is edited at a time — a column of expanded cards turns
   // into a scroll the moment a second provider exists.
   const [editingId, setEditingId] = useState<string | null>(restored.current?.editingId ?? null)
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem(EDITOR_COLLAPSED_KEY) === '1')
+  const collapse = (next: boolean): void => {
+    setCollapsed(next)
+    localStorage.setItem(EDITOR_COLLAPSED_KEY, next ? '1' : '0')
+  }
   const [draft, setDraft] = useState<AccountDraft | null>(() => {
     const d = restored.current?.draft ?? null
     // A draft of an account deleted meanwhile has nothing left to edit.
@@ -879,10 +902,14 @@ export function AIAccountsEditor({
           const view = statusOf(a, a.id)
           const role = accountRowRole(ai, a.id)
           const select = (): void => {
-            if (active) return
+            if (active) {
+              if (!dirty) collapse(!collapsed)
+              return
+            }
             leaveDraft(() => {
               setSetup(false)
               setEditingId(a.id)
+              collapse(false)
             })
           }
           return (
@@ -902,12 +929,14 @@ export function AIAccountsEditor({
                       type="button"
                       className="ai-accounts-item-name ai-accounts-item-select"
                       aria-current={active ? 'true' : undefined}
+                      aria-expanded={active ? !collapsed : undefined}
                       onClick={(e) => {
                         e.stopPropagation()
                         select()
                       }}
                     >
                       {accountLabel(a)}
+                      {active && !dirty && (collapsed ? <ChevronDown size={13} /> : <ChevronUp size={13} />)}
                     </button>
                     {editDraft && editDraft.original?.id === a.id && dirty && (
                       <span
@@ -1018,7 +1047,7 @@ export function AIAccountsEditor({
       )}
 
       {setup && ai.enabled !== false && <SubscriptionSetup onConnect={connect} />}
-      {!setup && shown && (
+      {!setup && shown && !(collapsed && !newDraft && !dirty) && (
         <AccountCard
           key={newDraft ? NEW_DRAFT : shown.id}
           account={shown}
@@ -1053,6 +1082,7 @@ export function AIAccountsEditor({
           }}
           onDiscard={discardAccountDraft}
           onTest={() => void testAccountConnection(shown, shownKey)}
+          onCollapse={newDraft || dirty ? undefined : () => collapse(true)}
         />
       )}
 

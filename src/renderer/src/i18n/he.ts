@@ -2014,6 +2014,7 @@ export const he: Dict = {
   'settings.accountCheckLogin': 'לא מחובר. התחבר ל־CLI במסוף ובדוק שוב.',
   'settings.accountCheckOk': 'מחובר · {count} מודלים',
   'settings.accountNotSaved': 'טיוטה · לא נשמרה',
+  'settings.accountCollapse': 'הסתרת ההגדרות',
   'settings.accountSaveAnyway': 'לשמור בכל זאת',
   'settings.accountKeepEditing': 'להמשיך לערוך',
   'settings.accountDiscard': 'לבטל שינויים',

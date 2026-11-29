@@ -2014,6 +2014,7 @@ export const zhCN: Dict = {
   'settings.accountCheckLogin': '未登录。请在终端中登录该 CLI，然后重新测试。',
   'settings.accountCheckOk': '已连接 · {count} 个模型',
   'settings.accountNotSaved': '草稿 · 未保存',
+  'settings.accountCollapse': '隐藏设置',
   'settings.accountSaveAnyway': '仍然保存',
   'settings.accountKeepEditing': '继续编辑',
   'settings.accountDiscard': '放弃更改',

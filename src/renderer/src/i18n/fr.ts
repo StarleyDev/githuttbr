@@ -1994,6 +1994,7 @@ export const fr: Dict = {
   'settings.accountCheckLogin': 'Non connecté. Connectez-vous à la CLI dans un terminal, puis testez à nouveau.',
   'settings.accountCheckOk': 'Connecté · {count} modèles',
   'settings.accountNotSaved': 'Brouillon · non enregistré',
+  'settings.accountCollapse': 'Masquer les réglages',
   'settings.accountSaveAnyway': 'Enregistrer quand même',
   'settings.accountKeepEditing': 'Continuer à modifier',
   'settings.accountDiscard': 'Annuler les modifications',

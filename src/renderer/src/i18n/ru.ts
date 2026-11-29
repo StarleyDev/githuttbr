@@ -2014,6 +2014,7 @@ export const ru: Dict = {
   'settings.accountCheckLogin': 'Вход не выполнен. Войдите в CLI в терминале и проверьте снова.',
   'settings.accountCheckOk': 'Подключено · моделей: {count}',
   'settings.accountNotSaved': 'Черновик · не сохранён',
+  'settings.accountCollapse': 'Скрыть настройки',
   'settings.accountSaveAnyway': 'Всё равно сохранить',
   'settings.accountKeepEditing': 'Продолжить правку',
   'settings.accountDiscard': 'Отменить изменения',

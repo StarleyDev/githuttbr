@@ -2014,6 +2014,7 @@ export const de: Dict = {
   'settings.accountCheckLogin': 'Nicht angemeldet. Melde dich in einem Terminal bei der CLI an und teste erneut.',
   'settings.accountCheckOk': 'Verbunden · {count} Modelle',
   'settings.accountNotSaved': 'Entwurf · nicht gespeichert',
+  'settings.accountCollapse': 'Einstellungen ausblenden',
   'settings.accountSaveAnyway': 'Trotzdem speichern',
   'settings.accountKeepEditing': 'Weiter bearbeiten',
   'settings.accountDiscard': 'Änderungen verwerfen',

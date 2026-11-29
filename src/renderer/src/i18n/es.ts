@@ -2011,6 +2011,7 @@ export const es: Dict = {
   'settings.accountCheckLogin': 'Sin sesión iniciada. Inicia sesión en la CLI desde una terminal y vuelve a probar.',
   'settings.accountCheckOk': 'Conectado · {count} modelos',
   'settings.accountNotSaved': 'Borrador · sin guardar',
+  'settings.accountCollapse': 'Ocultar ajustes',
   'settings.accountSaveAnyway': 'Guardar de todos modos',
   'settings.accountKeepEditing': 'Seguir editando',
   'settings.accountDiscard': 'Descartar cambios',

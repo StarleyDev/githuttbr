@@ -2014,6 +2014,7 @@ export const pl: Dict = {
   'settings.accountCheckLogin': 'Nie zalogowano. Zaloguj się do CLI w terminalu i przetestuj ponownie.',
   'settings.accountCheckOk': 'Połączono · modele: {count}',
   'settings.accountNotSaved': 'Szkic · niezapisany',
+  'settings.accountCollapse': 'Ukryj ustawienia',
   'settings.accountSaveAnyway': 'Zapisz mimo to',
   'settings.accountKeepEditing': 'Edytuj dalej',
   'settings.accountDiscard': 'Odrzuć zmiany',

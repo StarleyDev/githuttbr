@@ -2014,6 +2014,7 @@ export const ar: Dict = {
   'settings.accountCheckLogin': 'لم يتم تسجيل الدخول. سجّل الدخول إلى CLI من الطرفية ثم اختبر مجددًا.',
   'settings.accountCheckOk': 'متصل · {count} نموذج',
   'settings.accountNotSaved': 'مسودة · غير محفوظة',
+  'settings.accountCollapse': 'إخفاء الإعدادات',
   'settings.accountSaveAnyway': 'احفظ على أي حال',
   'settings.accountKeepEditing': 'متابعة التعديل',
   'settings.accountDiscard': 'تجاهل التغييرات',

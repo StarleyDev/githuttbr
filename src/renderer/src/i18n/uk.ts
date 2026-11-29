@@ -2014,6 +2014,7 @@ export const uk: Dict = {
   'settings.accountCheckLogin': 'Вхід не виконано. Увійдіть у CLI в терміналі й перевірте знову.',
   'settings.accountCheckOk': 'Підключено · моделей: {count}',
   'settings.accountNotSaved': 'Чернетка · не збережено',
+  'settings.accountCollapse': 'Сховати налаштування',
   'settings.accountSaveAnyway': 'Усе одно зберегти',
   'settings.accountKeepEditing': 'Продовжити редагування',
   'settings.accountDiscard': 'Скасувати зміни',

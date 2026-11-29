@@ -2014,6 +2014,7 @@ export const ko: Dict = {
   'settings.accountCheckLogin': '로그인되어 있지 않습니다. 터미널에서 CLI에 로그인한 뒤 다시 테스트하세요.',
   'settings.accountCheckOk': '연결됨 · 모델 {count}개',
   'settings.accountNotSaved': '초안 · 저장 안 됨',
+  'settings.accountCollapse': '설정 숨기기',
   'settings.accountSaveAnyway': '그래도 저장',
   'settings.accountKeepEditing': '계속 편집',
   'settings.accountDiscard': '변경 사항 취소',

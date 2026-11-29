@@ -1995,6 +1995,7 @@ export const it: Dict = {
   'settings.accountCheckLogin': 'Accesso non effettuato. Accedi alla CLI da un terminale, poi riprova il test.',
   'settings.accountCheckOk': 'Connesso · {count} modelli',
   'settings.accountNotSaved': 'Bozza · non salvata',
+  'settings.accountCollapse': 'Nascondi impostazioni',
   'settings.accountSaveAnyway': 'Salva comunque',
   'settings.accountKeepEditing': 'Continua a modificare',
   'settings.accountDiscard': 'Annulla modifiche',

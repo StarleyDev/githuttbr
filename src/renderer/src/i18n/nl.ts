@@ -2015,6 +2015,7 @@ export const nl: Dict = {
   'settings.accountCheckLogin': 'Niet aangemeld. Meld je in een terminal aan bij de CLI en test opnieuw.',
   'settings.accountCheckOk': 'Verbonden · {count} modellen',
   'settings.accountNotSaved': 'Concept · niet opgeslagen',
+  'settings.accountCollapse': 'Instellingen verbergen',
   'settings.accountSaveAnyway': 'Toch opslaan',
   'settings.accountKeepEditing': 'Verder bewerken',
   'settings.accountDiscard': 'Wijzigingen verwerpen',

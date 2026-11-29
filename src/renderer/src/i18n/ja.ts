@@ -1994,6 +1994,7 @@ export const ja: Dict = {
   'settings.accountCheckLogin': 'サインインしていません。ターミナルで CLI にサインインしてから、もう一度テストしてください。',
   'settings.accountCheckOk': '接続済み · {count} 個のモデル',
   'settings.accountNotSaved': '下書き · 未保存',
+  'settings.accountCollapse': '設定を隠す',
   'settings.accountSaveAnyway': 'このまま保存',
   'settings.accountKeepEditing': '編集を続ける',
   'settings.accountDiscard': '変更を破棄',

@@ -2009,6 +2009,7 @@ export const en = {
   'settings.accountCheckLogin': 'Not signed in. Sign in to the CLI in a terminal, then test again.',
   'settings.accountCheckOk': 'Connected · {count} models',
   'settings.accountNotSaved': 'Draft · not saved',
+  'settings.accountCollapse': 'Hide settings',
   'settings.accountSaveAnyway': 'Save anyway',
   'settings.accountKeepEditing': 'Keep editing',
   'settings.accountDiscard': 'Discard changes',

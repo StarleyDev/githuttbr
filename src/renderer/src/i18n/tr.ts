@@ -1994,6 +1994,7 @@ export const tr: Dict = {
   'settings.accountCheckLogin': 'Oturum açılmamış. Bir terminalde CLI’ye oturum açın, sonra yeniden test edin.',
   'settings.accountCheckOk': 'Bağlandı · {count} model',
   'settings.accountNotSaved': 'Taslak · kaydedilmedi',
+  'settings.accountCollapse': 'Ayarları gizle',
   'settings.accountSaveAnyway': 'Yine de kaydet',
   'settings.accountKeepEditing': 'Düzenlemeye devam et',
   'settings.accountDiscard': 'Değişiklikleri at',

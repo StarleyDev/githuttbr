@@ -2015,6 +2015,7 @@ export const ptBR: Dict = {
   'settings.accountCheckLogin': 'Sem login. Entre na CLI por um terminal e teste de novo.',
   'settings.accountCheckOk': 'Conectado · {count} modelos',
   'settings.accountNotSaved': 'Rascunho · não salvo',
+  'settings.accountCollapse': 'Ocultar configurações',
   'settings.accountSaveAnyway': 'Salvar mesmo assim',
   'settings.accountKeepEditing': 'Continuar editando',
   'settings.accountDiscard': 'Descartar alterações',
