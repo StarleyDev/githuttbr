@@ -2041,7 +2041,10 @@ export interface AIConfig {
   branchNamingStyle: BranchNamingStyle
   customInstructions: string
   generateDescription: boolean
+  /** Appends a Co-authored-by trailer to commits made in the app. On unless the user turns it off. */
   coAuthor: boolean
+  /** "Name <email>" for that trailer. Absent means APP_COAUTHOR. */
+  coAuthorIdentity?: string
   /** Explain the token under the cursor in the file viewer. Defaults to on. */
   hoverExplain?: boolean
   /** Key held while pointing to trigger it. Defaults to Shift. */
@@ -2148,7 +2151,7 @@ export interface RepoChatReply {
   notice?: 'file-read-only' | 'file-not-prepared'
 }
 
-/** Co-author trailer appended when AIConfig.coAuthor is enabled (default on). */
+/** The co-author credited when AIConfig.coAuthor is on (the default) and no other is set. */
 // This build credits its author: the GitHub noreply address ties the trailer
 // to the account without exposing a real e-mail.
 export const APP_COAUTHOR = 'Starley - Mestre Jedi <9012499+StarleyDev@users.noreply.github.com>'
@@ -3792,6 +3795,9 @@ export interface Profile {
   name: string
   gitName: string
   gitEmail: string
+  /** The address the profile had before a host's noreply was picked, so "Restore email"
+   *  can put it back. Kept with the profile: it goes into exports and goes with it. */
+  preNoreplyEmail?: string
   githubToken: string
   /** GitHub Enterprise Servers this profile is connected to, each with its own
    *  token. `githubToken` stays github.com's and is never sent to one of these. */

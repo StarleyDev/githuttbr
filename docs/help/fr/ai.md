@@ -4,6 +4,7 @@ category: IA
 order: 80
 summary: Optionnelles, indépendantes du fournisseur, et ancrées dans votre code réel.
 keywords: ia ai openai anthropic ollama llm local message de commit expliquer explain revue review wiki ancré grounded comptes compte clé api abonnement cli claude codex gemini modèles lent timeout délai prend plus de temps continuer à attendre annuler ne répond pas ollama fermé changer de compte autre compte préférences d’écriture style de commit instructions personnalisées co-auteur survol expliquer ia propre ia générale
+source: 455a69a7c540f74e441ce9131884ae2d46a55c76
 ---
 
 # Fonctions IA
@@ -57,6 +58,11 @@ atteint : *IA générale · s’applique à Travail et Perso*, ou celle propre �
 profil.
 
 Les **Règles supplémentaires pour les commits** — *Instructions personnalisées* jusqu’à la 4.60 — ne s’ajoutent qu’à la génération des messages de commit : le chat, les explications, les revues et les noms de branche ne les lisent pas. L’aperçu est un exemple fixe, pas un appel au modèle : il montre la forme du style choisi, pas ce que l’IA écrira pour votre modification.
+
+**La ligne de coauteur est activée par défaut** et peut être désactivée. Elle
+ajoute une ligne `Co-authored-by:` aux commits faits dans GitHuttBr, et le champ
+**Coauteur** dit qui : n’importe quel `Nom <email>`. Une valeur sous une autre forme
+n’ajoute rien, et le champ le signale.
 
 ![Messages de commit](../../screenshots/settings-ai-commits.webp)
 

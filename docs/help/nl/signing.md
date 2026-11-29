@@ -4,6 +4,7 @@ category: Herstel & veiligheid
 order: 61
 summary: Ondertekenen met GPG, SSH of X.509, met een verificatiebadge per commit.
 keywords: ondertekenen sign signing gpg ssh x509 verified handtekening signature badge vertrouwen trust
+source: c280d1d4c9360e783084fdbca6c4310b6ff37f77
 ---
 
 # Ondertekende commits
@@ -12,6 +13,8 @@ Zet ondertekenen aan per repository (**Instellingen → Profiel & identiteit →
 of X.509, met de sleutel die jij kiest. GitHuttBr schrijft `commit.gpgsign`,
 `gpg.format` en `user.signingkey` voor die repository — dezelfde config die elk
 ander gereedschap leest.
+Formaat en sleutel blijven beschikbaar als ondertekenen uit staat: een
+**ondertekende tag** (Tag aanmaken → **Deze tag ondertekenen**) gebruikt ze ook.
 
 | | |
 |---|---|

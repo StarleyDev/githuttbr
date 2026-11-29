@@ -4229,6 +4229,7 @@ export const shots = [
         }))
         window.__shot.ui.getState().openModal({ kind: 'settings', page: 'profile' })
       }, root)
+      await page.click('.settings-profile-avatar-btn')
       // The suggestion appears on "Automatic"; "Choose another" opens the list.
       const suggestion = page.locator('.repo-avatar-suggest')
       await suggestion.waitFor()
@@ -4292,6 +4293,8 @@ export const shots = [
         }))
       )
       await page.evaluate(() => window.__shot.ui.getState().openModal({ kind: 'settings', page: 'profile' }))
+      // The editor stays closed until the profile picture opens it.
+      await page.click('.settings-profile-avatar-btn')
       await page.waitForTimeout(600)
     }
   },

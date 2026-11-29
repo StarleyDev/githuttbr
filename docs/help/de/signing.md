@@ -4,6 +4,7 @@ category: Wiederherstellung & Schutz
 order: 61
 summary: Signieren per GPG, SSH oder X.509, mit einem Verifikations-Badge pro Commit.
 keywords: signieren signierung signing gpg ssh x509 verifiziert verified signatur signature badge vertrauen trust
+source: c280d1d4c9360e783084fdbca6c4310b6ff37f77
 ---
 
 # Signierte Commits
@@ -11,6 +12,8 @@ keywords: signieren signierung signing gpg ssh x509 verifiziert verified signatu
 Schalte die Signierung pro Repository ein (**Einstellungen → Profil & Identität → Commit-Signierung**, mit dem Repository geöffnet — jede Änderung wird sofort darin gespeichert): GPG, SSH oder X.509, mit dem Schlüssel deiner Wahl. GitHuttBr schreibt
 `commit.gpgsign`, `gpg.format` und `user.signingkey` für dieses Repository —
 dieselbe Konfiguration, die jedes andere Werkzeug auch liest.
+Format und Schlüssel bleiben auch bei abgeschalteter Signierung verfügbar: Ein
+**signiertes Tag** (Tag erstellen → **Dieses Tag signieren**) nutzt sie ebenfalls.
 
 | | |
 |---|---|

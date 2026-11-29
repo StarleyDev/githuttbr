@@ -17,6 +17,7 @@ import {
   RefreshCw,
   Loader2,
   ChevronDown,
+  ChevronRight,
   Palette,
   Check,
   Settings2,
@@ -277,6 +278,8 @@ function SigningControls({ repo }: {
               <span className="settings-hint">{t('signing.signAllHint')}</span>
             </span>
           </label>
+          {/* Always shown: signed tags (Create tag → Sign) use this key and format too,
+              whether or not every commit is signed. */}
           <div className="form-row two">
             <label>
               {t('signing.format')}
@@ -337,17 +340,27 @@ function ProfilePage({
   profile,
   edit,
   onConfigureAI,
-  onOpenAccounts
+  onOpenAccounts,
+  avatarOpen,
+  onCloseAvatar
 }: {
   profile: Profile
   edit: (p: Partial<Profile>) => void
   onConfigureAI: (scope: AIScope) => void
   onOpenAccounts: (host: RepoHost) => void
+  avatarOpen: boolean
+  onCloseAvatar: () => void
 }): React.JSX.Element {
+  const avatarRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (avatarOpen) avatarRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+  }, [avatarOpen])
   const repo = useSettingsStore((s) => s.activeRepo())
   const toast = useUIStore((s) => s.toast)
   const t = useT()
   const accounts = useProfileAccounts(profile)
+  // Explicit htmlFor: the noreply trigger sits inside the label and would otherwise be its control.
+  const emailId = useId()
   const { identity, reread } = useRepoIdentity(repo?.path)
   // Only a complete identity can be applied, and only a different one is worth saying.
   const differs =
@@ -375,12 +388,14 @@ function ProfilePage({
           {t('settings.name')}
           <input value={profile.gitName} onChange={(e) => edit({ gitName: e.target.value })} />
         </label>
-        <label>
-          {t('settings.email')}
-          <input value={profile.gitEmail} onChange={(e) => edit({ gitEmail: e.target.value })} />
+        <label htmlFor={emailId}>
+          <span className="settings-label-row">
+            {t('settings.email')}
+            <NoreplyEmailButtons profile={profile} edit={edit} accounts={accounts} />
+          </span>
+          <input id={emailId} value={profile.gitEmail} onChange={(e) => edit({ gitEmail: e.target.value })} />
         </label>
       </div>
-      <NoreplyEmailButtons profile={profile} edit={edit} accounts={accounts} />
       {differs && identity && repo && (
         <div className="settings-identity-hint" role="status">
           <p className="settings-hint">
@@ -398,10 +413,17 @@ function ProfilePage({
 
       <SigningSection />
 
-      <h4>
-        <ImageIcon size={14} /> {t('profileAvatar.title')}
-      </h4>
-      <ProfileAvatarSettings profile={profile} edit={edit} accounts={accounts} />
+      {avatarOpen && (
+        <div ref={avatarRef}>
+          <h4 className="settings-avatar-head">
+            <ImageIcon size={14} /> {t('profileAvatar.title')}
+            <button type="button" className="btn ghost small" onClick={onCloseAvatar}>
+              {t('common.done')}
+            </button>
+          </h4>
+          <ProfileAvatarSettings profile={profile} edit={edit} accounts={accounts} />
+        </div>
+      )}
 
       <h4>
         <Plug size={14} /> {t('settings.pageAccounts')}
@@ -505,6 +527,10 @@ export function IntegrationsPage({
   // A scoped token belongs to one server: with no valid address there is nowhere to send it yet.
   const tokenNeedsAddress = !!scoped && !tokenInstance(scoped, address)
   const forgejoUrlId = useId()
+  const tokenId = useId()
+  // A profile linked through gh or git needs no token: the field waits behind a disclosure.
+  const [tokenOpen, setTokenOpen] = useState(false)
+  useEffect(() => setTokenOpen(false), [tab])
   // Azure scopes by organization, Forgejo by instance; this tab's GitLab is gitlab.com.
   const whoAmIOrg =
     active.id === 'azure'
@@ -645,7 +671,7 @@ export function IntegrationsPage({
         {sshNotice[1]}
       </p>
 
-      <div className="remote-tabs">
+      <div className="remote-tabs remote-tabs-compact">
         {INTEGRATIONS.map((i) => {
           const Icon = i.icon
           // For the tab being viewed the resolved state is known; the others can
@@ -679,15 +705,49 @@ export function IntegrationsPage({
         <h4>
           <ActiveIcon size={15} /> {interp(t('settings.providerAccountOfProfile'), { provider: active.label, profile: profile.name })}
         </h4>
-        {connected ? (
-          <span className="conn-status connected">
-            <span className="conn-pulse" />
-            {t('settings.connected')}
-          </span>
-        ) : (
-          <span className="conn-status">{t('settings.notConnected')}</span>
-        )}
       </div>
+
+      {/* The address comes first: the account and token below
+          wait for it, and say so — a disabled field with no reason reads as broken. */}
+      {active.id === 'forgejo' && (
+        <label>
+          {t('settings.forgejoUrl')} *
+          <input
+            id={forgejoUrlId}
+            type="text"
+            value={forgejoUrl}
+            placeholder={t('settings.forgejoUrlPlaceholder')}
+            required
+            aria-required="true"
+            aria-invalid={forgejoUrlInvalid}
+            aria-describedby={`${forgejoUrlId}-hint`}
+            onChange={(e) => edit(editInstance(profile, 'forgejo', e.target.value))}
+          />
+          {forgejoUrlProblem ? (
+            <span id={`${forgejoUrlId}-hint`} className="connected-account-error" role="alert">
+              {t(FORGEJO_URL_PROBLEM[forgejoUrlProblem])}
+            </span>
+          ) : (
+            <span id={`${forgejoUrlId}-hint`} className="settings-hint">
+              {t('settings.forgejoUrlHint')}
+            </span>
+          )}
+        </label>
+      )}
+      {active.id === 'azure' && (
+        <label>
+          {t('settings.azureOrg')} *
+          <input
+            type="text"
+            value={azureOrg}
+            placeholder={t('settings.azureOrgPlaceholder')}
+            required
+            aria-required="true"
+            onChange={(e) => edit({ azureOrg: e.target.value })}
+          />
+          <span className="settings-hint">{t('settings.azureOrgHint')}</span>
+        </label>
+      )}
 
       <div className="connected-account">
         {loadingAccount && <span className="settings-hint">{t('settings.loadingAccount')}</span>}
@@ -729,17 +789,29 @@ export function IntegrationsPage({
               )}
               <div className="connected-account-info">
                 <span className="connected-account-name">{account.name || account.login}</span>
-                {account.name && account.name !== account.login && (
-                  <span className="connected-account-login">@{account.login}</span>
-                )}
+                <span className="connected-account-login">
+                  {account.name && account.name !== account.login && `@${account.login} · `}
+                  {account.source && t(CONNECTION_SOURCE[account.source].via)}
+                </span>
               </div>
               {account.profileUrl && (
                 <button
-                  className="link-btn connected-account-link"
+                  className="icon-btn"
                   type="button"
+                  title={t('settings.viewProfile')}
+                  aria-label={t('settings.viewProfile')}
                   onClick={() => void window.api.openExternal(account.profileUrl!)}
                 >
-                  <ExternalLink size={12} /> {t('settings.viewProfile')}
+                  <ExternalLink size={14} />
+                </button>
+              )}
+              {account.source && (
+                <button
+                  className="btn ghost small danger"
+                  type="button"
+                  onClick={() => askDisconnect(account.source ?? 'token', account.login)}
+                >
+                  <Unplug size={13} /> {t('settings.disconnect')}
                 </button>
               )}
             </div>
@@ -767,93 +839,59 @@ export function IntegrationsPage({
                 </div>
               </details>
             )}
-            <ConnectionSource
-              source={account.source}
-              onDisconnect={() => askDisconnect(account.source ?? 'token', account.login)}
-            />
           </>
         )}
       </div>
 
-      {/* The address comes first: the token field below stays shut until it is valid,
-          and says so — a disabled field with no reason reads as broken. */}
-      {active.id === 'forgejo' && (
-        <label>
-          {t('settings.forgejoUrl')} *
-          <input
-            id={forgejoUrlId}
-            type="text"
-            value={forgejoUrl}
-            placeholder={t('settings.forgejoUrlPlaceholder')}
-            required
-            aria-required="true"
-            aria-invalid={forgejoUrlInvalid}
-            aria-describedby={`${forgejoUrlId}-hint`}
-            onChange={(e) => edit(editInstance(profile, 'forgejo', e.target.value))}
-          />
-          {forgejoUrlProblem ? (
-            <span id={`${forgejoUrlId}-hint`} className="connected-account-error" role="alert">
-              {t(FORGEJO_URL_PROBLEM[forgejoUrlProblem])}
-            </span>
-          ) : (
-            <span id={`${forgejoUrlId}-hint`} className="settings-hint">
-              {t('settings.forgejoUrlHint')}
-            </span>
-          )}
-        </label>
-      )}
-      <label>
-        {active.kind === 'app' ? t('settings.appPassword') : t('settings.pat')}
-        <input
-          type="password"
-          value={token}
-          placeholder={'placeholderKey' in active ? t(active.placeholderKey) : active.placeholder}
-          disabled={tokenNeedsAddress}
-          aria-describedby={tokenNeedsAddress ? `${forgejoUrlId}-needs ${forgejoUrlId}-hint` : undefined}
-          onChange={(e) => {
-            tokenEdit.current = { tab: active.id, token: e.target.value }
-            edit({
-              [active.field]: e.target.value,
-              ...(scoped && { [`${scoped}TokenIssuer`]: tokenInstance(scoped, address) })
-            } as Partial<Profile>)
-          }}
-        />
-        {tokenNeedsAddress && (
-          <span id={`${forgejoUrlId}-needs`} className="settings-hint">
-            <button className="link-inline" type="button" onClick={() => document.getElementById(forgejoUrlId)?.focus()}>
-              {t('settings.tokenNeedsAddress')}
+      {!token && link && !tokenOpen ? (
+        <button className="link-btn integration-token-reveal" type="button" onClick={() => setTokenOpen(true)}>
+          {t(active.kind === 'app' ? 'settings.useAppPasswordInstead' : 'settings.useTokenInstead')} <ChevronRight size={12} />
+        </button>
+      ) : (
+        <label htmlFor={tokenId}>
+          <span className="settings-label-row">
+            {active.kind === 'app' ? t('settings.appPassword') : t('settings.pat')}
+            <button
+              className="link-btn integration-create-token"
+              type="button"
+              disabled={active.id === 'forgejo' && (forgejoUrlInvalid || !forgejoTokenUrl(forgejoUrl))}
+              onClick={(e) => {
+                e.preventDefault()
+                const url = active.id === 'forgejo' ? forgejoTokenUrl(forgejoUrl) : active.tokenUrl
+                if (url) void window.api.openExternal(url)
+              }}
+            >
+              {t('settings.createToken')} <ExternalLink size={11} />
             </button>
           </span>
-        )}
-        <span className="settings-hint">{interp(t('settings.tokenForProfile'), { profile: profile.name })}</span>
-        {active.id === 'gitlab' && <span className="settings-hint">{t('settings.gitlabComHint')}</span>}
-      </label>
-      <TokenKeychainNotice />
-      {active.id === 'azure' && (
-        <label>
-          {t('settings.azureOrg')} *
           <input
-            type="text"
-            value={azureOrg}
-            placeholder={t('settings.azureOrgPlaceholder')}
-            required
-            aria-required="true"
-            onChange={(e) => edit({ azureOrg: e.target.value })}
+            id={tokenId}
+            autoFocus={tokenOpen}
+            type="password"
+            value={token}
+            placeholder={'placeholderKey' in active ? t(active.placeholderKey) : active.placeholder}
+            disabled={tokenNeedsAddress}
+            aria-describedby={tokenNeedsAddress ? `${forgejoUrlId}-needs ${forgejoUrlId}-hint` : undefined}
+            onChange={(e) => {
+              tokenEdit.current = { tab: active.id, token: e.target.value }
+              edit({
+                [active.field]: e.target.value,
+                ...(scoped && { [`${scoped}TokenIssuer`]: tokenInstance(scoped, address) })
+              } as Partial<Profile>)
+            }}
           />
-          <span className="settings-hint">{t('settings.azureOrgHint')}</span>
+          {tokenNeedsAddress && (
+            <span id={`${forgejoUrlId}-needs`} className="settings-hint">
+              <button className="link-inline" type="button" onClick={() => document.getElementById(forgejoUrlId)?.focus()}>
+                {t('settings.tokenNeedsAddress')}
+              </button>
+            </span>
+          )}
+          <span className="settings-hint">{interp(t('settings.tokenForProfile'), { profile: profile.name })}</span>
+          {active.id === 'gitlab' && <span className="settings-hint">{t('settings.gitlabComHint')}</span>}
         </label>
       )}
-      <button
-        className="link-btn"
-        type="button"
-        disabled={active.id === 'forgejo' && (forgejoUrlInvalid || !forgejoTokenUrl(forgejoUrl))}
-        onClick={() => {
-          const url = active.id === 'forgejo' ? forgejoTokenUrl(forgejoUrl) : active.tokenUrl
-          if (url) void window.api.openExternal(url)
-        }}
-      >
-        <ExternalLink size={12} /> {t('settings.createToken')}
-      </button>
+      <TokenKeychainNotice />
       {/* Forgejo cannot pre-select scopes from a link, and a token's scopes are
           fixed once created — so say which ones before the user makes it. */}
       {active.id === 'forgejo' && <p className="settings-hint">{t('settings.forgejoScopesHint')}</p>}
@@ -864,30 +902,6 @@ export function IntegrationsPage({
 
       <LocalCiSection />
     </>
-  )
-}
-
-/**
- * Where a connected account's credential comes from, and the way out of it —
- * "Connected" with no Disconnect reads as a dead end. Disconnecting is always
- * this profile's: a PAT is cleared, a link to gh or git's helper is dropped.
- */
-function ConnectionSource({
-  source,
-  onDisconnect
-}: {
-  source: ConnectedAccount['source']
-  onDisconnect: () => void
-}): React.JSX.Element | null {
-  const t = useT()
-  if (!source) return null
-  return (
-    <div className="connected-account-source">
-      <span className="settings-hint">{t(CONNECTION_SOURCE[source].via)}</span>
-      <button className="btn ghost small danger" type="button" onClick={onDisconnect}>
-        <Unplug size={13} /> {t('settings.disconnect')}
-      </button>
-    </div>
   )
 }
 
@@ -913,7 +927,7 @@ function LocalCiSection(): React.JSX.Element {
       <h4>
         <FlaskConical size={14} /> {t('localCi.title')}
       </h4>
-      <label className="settings-toggle-card">
+      <label className="settings-toggle-card compact">
         <input
           type="checkbox"
           checked={enabled}
@@ -925,16 +939,16 @@ function LocalCiSection(): React.JSX.Element {
         <span className="settings-toggle-copy">
           <strong>{t('localCi.enable')}</strong>
           <span className="settings-hint">{t('localCi.intro')}</span>
+          {enabled && status && (
+            <span className="settings-hint localci-status">
+              {/* i18n-ignore tool names and versions, identical in every language */}
+              {status.act ? `act ${status.act}` : t('localCi.actMissing')} ·{' '}
+              {/* i18n-ignore product name and a check mark */}
+              {status.docker ? 'Docker ✓' : t('localCi.dockerMissing')}
+            </span>
+          )}
         </span>
       </label>
-      {enabled && status && (
-        <p className="settings-hint">
-          {/* i18n-ignore tool names and versions, identical in every language */}
-          {status.act ? `act: ${status.act}` : t('localCi.actMissing')} ·{' '}
-          {/* i18n-ignore product name and a check mark */}
-          {status.docker ? 'Docker ✓' : t('localCi.dockerMissing')}
-        </p>
-      )}
     </>
   )
 }
@@ -988,19 +1002,29 @@ function AISettingsPage({
   return (
     <>
       <div className="settings-ai-scope">
-        <label htmlFor={selectId}>{t('settings.aiEditing')}</label>
-        <select
-          id={selectId}
-          value={ownProfile ? ownProfile.id : ''}
-          onChange={(e) => onScope(e.target.value ? { profileId: e.target.value } : 'general')}
-        >
-          <option value="">{t('settings.aiScopeGeneral')}</option>
-          {owners.map((p) => (
-            <option key={p.id} value={p.id}>
-              {interp(t('settings.aiScopeOwn'), { profile: p.name })}
-            </option>
-          ))}
-        </select>
+        <div className="settings-profile-card-name">
+          <label htmlFor={selectId} className="settings-hint">
+            {t('settings.aiEditing')}
+          </label>
+          <span className="settings-profile-switch">
+            <span className="settings-profile-switch-name">
+              {ownProfile ? interp(t('settings.aiScopeOwn'), { profile: ownProfile.name }) : t('settings.aiScopeGeneral')}
+            </span>
+            <ChevronDown size={15} />
+            <select
+              id={selectId}
+              value={ownProfile ? ownProfile.id : ''}
+              onChange={(e) => onScope(e.target.value ? { profileId: e.target.value } : 'general')}
+            >
+              <option value="">{t('settings.aiScopeGeneral')}</option>
+              {owners.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {interp(t('settings.aiScopeOwn'), { profile: p.name })}
+                </option>
+              ))}
+            </select>
+          </span>
+        </div>
         <span className="settings-hint">
           {ownProfile
             ? interp(t('settings.aiScopeOwnHint'), { profile: ownProfile.name })
@@ -4708,13 +4732,15 @@ function ProfileBar({
   edit,
   onSelectProfile,
   onNewProfile,
-  onDeleteProfile
+  onDeleteProfile,
+  onEditAvatar
 }: {
   profile: Profile
   edit?: (p: Partial<Profile>) => void
   onSelectProfile: (id: string) => void
   onNewProfile: () => void
   onDeleteProfile: () => void
+  onEditAvatar?: () => void
 }): React.JSX.Element {
   const t = useT()
   const profiles = useSettingsStore((s) => s.settings.profiles)
@@ -4722,6 +4748,7 @@ function ProfileBar({
   const setActiveProfile = useSettingsStore((s) => s.setActiveProfile)
   const selectId = useId()
   const nameId = useId()
+  const [renaming, setRenaming] = useState(false)
   const inUse = profile.id === activeId
   const activeProfile = profiles.find((p) => p.id === activeId)
 
@@ -4734,7 +4761,8 @@ function ProfileBar({
       >
         {profiles.map((p) => (
           <option key={p.id} value={p.id}>
-            {p.id === activeId ? interp(t('settings.profileOptionInUse'), { name: p.name }) : p.name}
+            {/* The selected option needs no tag: the header shows it, and the band below says when it is not in use. */}
+            {p.id === activeId && p.id !== profile.id ? interp(t('settings.profileOptionInUse'), { name: p.name }) : p.name}
           </option>
         ))}
     </select>
@@ -4751,40 +4779,75 @@ function ProfileBar({
       )}
     </>
   )
-  const state = (
-    <span className={`settings-profile-state ${inUse ? 'in-use' : ''}`}>
-      {inUse && <span className="settings-profile-state-dot" />}
-      {t(inUse ? 'settings.profileInUse' : 'settings.profileNotInUse')}
-    </span>
-  )
 
   return (
     <>
       {edit ? (
         <div className="settings-profile-card">
-          <ProfileAvatar profile={profile} size={44} />
+          <button
+            type="button"
+            className="settings-profile-avatar-btn"
+            title={t('profileAvatar.edit')}
+            aria-label={t('profileAvatar.edit')}
+            onClick={onEditAvatar}
+          >
+            <ProfileAvatar profile={profile} size={44} />
+            <span className="settings-profile-avatar-badge" aria-hidden="true">
+              <Pencil size={10} />
+            </span>
+          </button>
           <div className="settings-profile-card-name">
-            <label htmlFor={nameId} className="settings-hint">
+            <label htmlFor={renaming ? nameId : selectId} className="settings-hint">
               {t('settings.profileName')}
             </label>
             <div className="settings-profile-card-row">
-              <input id={nameId} value={profile.name} onChange={(e) => edit({ name: e.target.value })} />
-              {state}
+              {renaming ? (
+                <input
+                  id={nameId}
+                  autoFocus
+                  value={profile.name}
+                  onChange={(e) => edit({ name: e.target.value })}
+                  // An empty name would leave the switcher with nothing to click: stay in the field.
+                  onBlur={() => profile.name.trim() && setRenaming(false)}
+                  onKeyDown={(e) => (e.key === 'Enter' || e.key === 'Escape') && profile.name.trim() && setRenaming(false)}
+                />
+              ) : (
+                <>
+                  {/* The name is the switcher: a transparent native select sits over it. */}
+                  <span className="settings-profile-switch">
+                    <span className="settings-profile-switch-name">{profile.name}</span>
+                    <ChevronDown size={15} />
+                    {picker}
+                  </span>
+                  <button
+                    className="icon-btn settings-profile-rename"
+                    type="button"
+                    title={t('common.rename')}
+                    aria-label={t('common.rename')}
+                    onClick={() => setRenaming(true)}
+                  >
+                    <Pencil size={13} />
+                  </button>
+                </>
+              )}
             </div>
           </div>
           <span className="settings-profile-bar-spacer" />
-          <div className="settings-profile-card-actions">
-            {picker}
-            {actions}
-          </div>
+          <div className="settings-profile-card-actions">{actions}</div>
         </div>
       ) : (
         <div className="settings-profile-bar">
-          <label htmlFor={selectId}>
-            <UserCircle2 size={14} /> {t('settings.editingProfile')}
-          </label>
-          {picker}
-          {state}
+          <ProfileAvatar profile={profile} size={44} />
+          <div className="settings-profile-card-name">
+            <label htmlFor={selectId} className="settings-hint">
+              {t('settings.editingProfile')}
+            </label>
+            <span className="settings-profile-switch">
+              <span className="settings-profile-switch-name">{profile.name}</span>
+              <ChevronDown size={15} />
+              {picker}
+            </span>
+          </div>
           <span className="settings-profile-bar-spacer" />
           {actions}
         </div>
@@ -4843,7 +4906,10 @@ export function SettingsPanel({
     localStorage.setItem(LAST_PAGE_KEY, page)
   }, [page])
 
+  const [avatarOpen, setAvatarOpen] = useState(false)
   const pickSetting = (entry: SettingsEntry): void => {
+    // The avatar editor is closed by default; a search hit for it has to open it to show it.
+    if (entry.key === 'profileAvatar.title') setAvatarOpen(true)
     search.setQuery('')
     setPage(entry.page)
     requestReveal(entry)
@@ -5040,8 +5106,9 @@ export function SettingsPanel({
                 onSelectProfile={setSelectedId}
                 onNewProfile={askNewProfile}
                 onDeleteProfile={() => confirmDeleteProfile(profile.id, profile.name)}
+                onEditAvatar={() => setAvatarOpen(true)}
               />
-            ) : (
+            ) : page === 'ai' ? null : (
               <p className="settings-scope-note">
                 <Globe size={13} /> {t('settings.appScopeNote')}
               </p>
@@ -5055,6 +5122,8 @@ export function SettingsPanel({
                   setPage('ai')
                 }}
                 onOpenAccounts={openAccounts}
+                avatarOpen={avatarOpen}
+                onCloseAvatar={() => setAvatarOpen(false)}
               />
             )}
             {page === 'integrations' && (

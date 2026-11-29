@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { en } from '../src/renderer/src/i18n/en'
-import { defaultAIConfig, type AIConfig, type CommitStyle } from '../src/shared/types'
+import { APP_COAUTHOR, defaultAIConfig, type AIConfig, type CommitStyle } from '../src/shared/types'
 import {
   FEATURED_COMMIT_STYLES,
   behaviourScopeLine,
   branchNameExample,
   chatCapabilities,
   chatSummary,
+  coAuthorTrailer,
   commitPreview,
   commitStyleExample,
   conflictExample,
@@ -35,11 +36,24 @@ describe('commit style samples', () => {
   })
 
   it('previews the body and the co-author only when they are on', () => {
-    const full = commitPreview(ai({ commitStyle: 'gitmoji', generateDescription: true, coAuthor: true }), 'A <a@b>')
+    const full = commitPreview(
+      ai({ commitStyle: 'gitmoji', generateDescription: true, coAuthor: true, coAuthorIdentity: 'A <a@b.c>' })
+    )
     expect(full.split('\n')[0]).toBe('✨ add review')
-    expect(full).toContain('\n\nCo-authored-by: A <a@b>')
-    const bare = commitPreview(ai({ commitStyle: 'plain', generateDescription: false, coAuthor: false }), 'A <a@b>')
+    expect(full).toContain('\n\nCo-authored-by: A <a@b.c>')
+    const bare = commitPreview(ai({ commitStyle: 'plain', generateDescription: false, coAuthor: false }))
     expect(bare).toBe('add review')
+  })
+
+  it('adds the co-author unless turned off, and only in the Name <email> form', () => {
+    expect(coAuthorTrailer({ coAuthor: false, coAuthorIdentity: 'A <a@b.c>' })).toBeNull()
+    // A config saved before the setting existed keeps the trailer.
+    expect(coAuthorTrailer({ coAuthor: undefined as unknown as boolean })).toBe(`Co-authored-by: ${APP_COAUTHOR}`)
+    expect(coAuthorTrailer({ coAuthor: true, coAuthorIdentity: ' A B <a@b.c> ' })).toBe('Co-authored-by: A B <a@b.c>')
+    expect(coAuthorTrailer({ coAuthor: true })).toBe(`Co-authored-by: ${APP_COAUTHOR}`)
+    for (const bad of ['', 'A', 'a@b.c', '<a@b.c>', 'A <ab>', 'A <a@b.c>\nB <b@c.d>']) {
+      expect(coAuthorTrailer({ coAuthor: true, coAuthorIdentity: bad })).toBeNull()
+    }
   })
 
   it('has an example for every branch and conflict style', () => {

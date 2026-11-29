@@ -63,6 +63,11 @@ chosen style, with a body when *Generate commit description* is on and the
 co-author line when that is on. What the AI writes for your change depends on
 the diff and on your extra rules, which the preview does not apply.
 
+**The co-author line is on by default** and can be turned off. It adds a
+`Co-authored-by:` line to commits made in GitHuttBr, and the **Co-author** field
+says who: any `Name <email>`. A value in another form adds nothing and the
+field says so.
+
 ![Commit messages: style cards, extra rules and the preview](../screenshots/settings-ai-commits.webp)
 
 The composer's style switch and the chat's model and approval pickers write to

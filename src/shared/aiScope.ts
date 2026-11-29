@@ -59,6 +59,7 @@ export const AI_PERSONAL_FIELDS = [
   'customInstructions',
   'generateDescription',
   'coAuthor',
+  'coAuthorIdentity',
   'hoverExplain',
   'hoverExplainKey',
   'repoChat',

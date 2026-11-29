@@ -161,14 +161,15 @@ hundred a scrolling graph draws.
 ## Your profile's picture
 
 The avatar in the title bar and the profile list is yours, so you can choose it.
-**Settings → Profile & identity → Avatar** offers five sources:
+Click the picture on the profile card in **Settings → Profile & identity** — the
+pencil badge marks it — and the avatar editor opens below, with five sources:
 
 | Source | What it shows |
 |---|---|
 | **Automatic** | The default: your Gravatar for the profile's git email, else the picture of the GitHub account the profile is connected to (github.com first, then any Enterprise Server it holds a token for), else the generated face — the one that reacts to the repository. |
 | **From integration** | The picture of the GitHub or GitLab account this profile is connected to in Connected accounts. Disabled until one is. |
 | **Icon** | One of 24 glyphs on a colour you pick. |
-| **Image** | A file you choose — PNG or JPEG. It is scaled to 256 px and kept on this computer, in GitHuttBr's data folder, not in the settings file. |
+| **Image** | A file you choose — PNG or JPEG. It is cropped to its centred square, scaled to 256 px and kept on this computer, in GitHuttBr's data folder, not in the settings file. Up to 1 MB and 4096 px a side: a photo straight from a phone camera is usually larger, so shrink it first. |
 | **From a repository** | An icon or logo found in one of the profile's repositories — the app's or the company's — copied into the profile like an image. |
 
 An image travels with **Settings → Data & backup → Export settings** and comes back on import;
@@ -194,7 +195,7 @@ icons already listed, and launcher icons that are vector XML. Picking one copies
 it into the profile, scaled to 256 px — moving, renaming or deleting the
 repository does not touch the avatar.
 
-While a profile is on **Automatic**, the page offers the likeliest icon once: *Use
+While a profile is on **Automatic** and the avatar editor is open, it offers the likeliest icon once: *Use
 the icon of my-app?* — **Use**, **Choose another**, or **Not now**, which stops
 asking for that profile. Nothing changes until you pick.
 

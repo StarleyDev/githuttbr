@@ -5,8 +5,11 @@ import {
   avatarDataUrlPayload,
   avatarFitSize,
   avatarHeaderOk,
+  avatarSquareCrop,
+  AVATAR_PICK_LIMITS,
   imageHeaderSize,
   isAccountAvatarUrl,
+  isNoreplyEmail,
   isProfileAvatarId,
   noreplyEmail,
   validProfileAvatar
@@ -175,5 +178,30 @@ describe('noreply email', () => {
     expect(noreplyEmail('github', undefined, 'octocat')).toBeNull()
     expect(noreplyEmail('github', 0, 'octocat')).toBeNull()
     expect(noreplyEmail('github', 1, 'bad login\nhost=evil')).toBeNull()
+  })
+})
+
+describe('isNoreplyEmail', () => {
+  it('recognises GitHub and GitLab noreply addresses only', () => {
+    expect(isNoreplyEmail('1+me@users.noreply.github.com')).toBe(true)
+    expect(isNoreplyEmail('1-me@users.noreply.gitlab.com')).toBe(true)
+    expect(isNoreplyEmail('me@example.com')).toBe(false)
+  })
+})
+
+describe('picked photos', () => {
+  it('crops the centred square', () => {
+    expect(avatarSquareCrop(4000, 3000)).toEqual({ x: 500, y: 0, width: 3000, height: 3000 })
+    expect(avatarSquareCrop(300, 1201)).toEqual({ x: 0, y: 450, width: 300, height: 300 })
+    expect(avatarSquareCrop(256, 256)).toEqual({ x: 0, y: 0, width: 256, height: 256 })
+  })
+
+  it('holds a picked photo to the stored limits: no camera-size decode in the main process', () => {
+    expect(avatarHeaderOk(jpegHeader(4096, 4096), AVATAR_PICK_LIMITS)).toBe(true)
+    expect(avatarHeaderOk(jpegHeader(8064, 6048), AVATAR_PICK_LIMITS)).toBe(false)
+    expect(avatarHeaderOk(pngHeader(4097, 10), AVATAR_PICK_LIMITS)).toBe(false)
+    const photo = new Uint8Array(2 * 1024 * 1024)
+    photo.set(jpegHeader(1024, 768))
+    expect(avatarHeaderOk(photo, AVATAR_PICK_LIMITS)).toBe(false)
   })
 })

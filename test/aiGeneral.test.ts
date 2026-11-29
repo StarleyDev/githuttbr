@@ -72,7 +72,8 @@ describe('engine / personal split', () => {
       'cliPath',
       'subscription',
       'cliCwd',
-      'repoChatRemoteActions'
+      'repoChatRemoteActions',
+      'coAuthorIdentity'
     ])
     for (const key of keys) expect(engine.has(key) || personal.has(key), key).toBe(true)
     expect(engine.size + personal.size).toBe(keys.size)

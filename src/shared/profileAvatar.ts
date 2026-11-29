@@ -88,6 +88,25 @@ export function avatarDataUrlPayload(value: unknown): string | null {
 export const AVATAR_MAX_DECODE_SIDE = 4096
 export const AVATAR_MAX_DECODE_PIXELS = 16 * 1024 * 1024
 
+export type AvatarDecodeLimits = { bytes: number; side: number; pixels: number }
+const STORED_LIMITS: AvatarDecodeLimits = {
+  bytes: AVATAR_MAX_BYTES,
+  side: AVATAR_MAX_DECODE_SIDE,
+  pixels: AVATAR_MAX_DECODE_PIXELS
+}
+/**
+ * The limits for a photo the user picks: the stored ones, for now. A camera-size photo
+ * (tens of megapixels) would be decoded synchronously in the main process and freeze the
+ * app while it does; raising this needs that decode moved off the main thread first.
+ */
+export const AVATAR_PICK_LIMITS: AvatarDecodeLimits = STORED_LIMITS
+
+/** The centred square of an image: avatars are drawn round, so the edges would be cut anyway. */
+export function avatarSquareCrop(width: number, height: number): { x: number; y: number; width: number; height: number } {
+  const side = Math.min(width, height)
+  return { x: Math.floor((width - side) / 2), y: Math.floor((height - side) / 2), width: side, height: side }
+}
+
 /**
  * The dimensions a PNG or JPEG declares in its header, read without decoding
  * anything. Null for any other format, or a header too short to say — and
@@ -131,12 +150,12 @@ export function imageHeaderSize(buf: Uint8Array): { width: number; height: numbe
 }
 
 /** Whether an image's header is one nativeImage can be trusted to decode within bounds. */
-export function avatarHeaderOk(buf: Uint8Array): boolean {
-  if (buf.length > AVATAR_MAX_BYTES) return false
+export function avatarHeaderOk(buf: Uint8Array, limits: AvatarDecodeLimits = STORED_LIMITS): boolean {
+  if (buf.length > limits.bytes) return false
   const size = imageHeaderSize(buf)
   if (!size || size.width <= 0 || size.height <= 0) return false
-  if (size.width > AVATAR_MAX_DECODE_SIDE || size.height > AVATAR_MAX_DECODE_SIDE) return false
-  return size.width * size.height <= AVATAR_MAX_DECODE_PIXELS
+  if (size.width > limits.side || size.height > limits.side) return false
+  return size.width * size.height <= limits.pixels
 }
 
 /**
@@ -223,4 +242,8 @@ export function noreplyEmail(host: RepoHost, id: number | undefined, login: stri
   if (host === 'github') return `${id}+${login}@users.noreply.github.com`
   if (host === 'gitlab') return `${id}-${login}@users.noreply.gitlab.com`
   return null
+}
+
+export function isNoreplyEmail(email: string): boolean {
+  return /@users\.noreply\.(github|gitlab)\.com$/i.test(email)
 }

@@ -4,6 +4,7 @@ category: Yapay zekâ
 order: 80
 summary: İsteğe bağlı, sağlayıcıdan bağımsız ve gerçek kodunuza dayalı.
 keywords: yapay zekâ yerel model commit mesajı açıklama inceleme ai openai anthropic ollama local llm commit message explain review wiki grounded hesaplar hesap api anahtarı abonelik cli claude codex gemini modeller yavaş zaman aşımı timeout uzun sürüyor beklemeye devam et iptal yanıt vermiyor ollama kapalı hesap değiştir başka hesap yazım tercihleri commit stili özel yönergeler ortak yazar üzerine gelme açıklama kendi yapay zekâ genel yapay zekâ
+source: 455a69a7c540f74e441ce9131884ae2d46a55c76
 ---
 
 # Yapay zekâ özellikleri
@@ -60,6 +61,11 @@ ulaştığını söyler: *genel yapay zekâ · İş ve Kişisel için geçerli*,
 bir profilin kendi yapay zekâsı.
 
 **Commit’ler için ek kurallar** — 4.60’a kadar *Özel yönergeler* — yalnızca commit mesajı üretimine eklenir: sohbet, açıklamalar, incelemeler ve dal adları bunları okumaz. Önizleme sabit bir örnektir, model çağrısı değildir: seçilen stilin biçimini gösterir, yapay zekânın sizin değişikliğiniz için ne yazacağını değil.
+
+**Ortak yazar satırı varsayılan olarak açıktır** ve kapatılabilir. GitHuttBr'da
+yapılan commit'lere bir `Co-authored-by:` satırı ekler ve **Ortak yazar** alanı
+kimin olduğunu söyler: herhangi bir `Ad <e-posta>`. Başka biçimdeki bir değer hiçbir
+şey eklemez ve alan bunu söyler.
 
 ![Commit mesajları](../../screenshots/settings-ai-commits.webp)
 

@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { ImageUp, Loader2 } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { ChevronDown, ImageUp, Info, Loader2 } from 'lucide-react'
 import { hostingApi } from '../infrastructure/api'
 import { useT, interp, type TranslationKey } from '../i18n'
 import { useUIStore } from '../stores/ui'
@@ -9,6 +9,7 @@ import { RepoAvatarPicker, RepoAvatarSuggestion } from './RepoAvatarPicker'
 import {
   PROFILE_AVATAR_COLORS,
   PROFILE_AVATAR_ICONS,
+  isNoreplyEmail,
   validProfileAvatar
 } from '../../../shared/profileAvatar'
 import type { ConnectedAccount, Profile, ProfileAvatar as ProfileAvatarSetting } from '../../../shared/types'
@@ -125,7 +126,7 @@ export function ProfileAvatarSettings({
   return (
     <div className="profile-avatar-settings">
       <div className="profile-avatar-preview">
-        <ProfileAvatar profile={profile} size={64} />
+        <ProfileAvatar profile={profile} size={72} />
       </div>
       <div className="profile-avatar-body">
         <div className="profile-avatar-sources" role="radiogroup" aria-label={t('profileAvatar.title')}>
@@ -224,24 +225,27 @@ export function ProfileAvatarSettings({
         )}
 
         {!repoListOpen && current.source === 'image' && (
-          <div className="form-inline-actions">
+          <div className="profile-avatar-image-row">
             <button type="button" className="btn ghost small" disabled={picking} onClick={() => void chooseImage()}>
               {picking ? <Loader2 size={13} className="spin" /> : <ImageUp size={13} />}
               {t(image ? 'profileAvatar.replaceImage' : 'profileAvatar.chooseImage')}
             </button>
+            <span className="settings-hint">{t('profileAvatar.imageHint')}</span>
           </div>
         )}
-        {!repoListOpen && current.source === 'image' && <span className="settings-hint">{t('profileAvatar.imageHint')}</span>}
-        <span className="settings-hint">{t('profileAvatar.commitsHint')}</span>
+        <p className="profile-avatar-footnote">
+          <Info size={12} />
+          {t('profileAvatar.commitsHint')}
+        </p>
       </div>
     </div>
   )
 }
 
 /**
- * "Use my GitHub noreply email": the one email setting that makes a host show
- * the account picture on commits, without publishing the real address. Shown
- * per connected host that has one, and hidden once the profile already uses it.
+ * "Use noreply ⌄": the one email setting that makes a host show the account
+ * picture on commits without publishing the real address. A quiet link beside
+ * the Email label — most people set it once — hidden when there is nothing to offer.
  */
 export function NoreplyEmailButtons({
   profile,
@@ -253,23 +257,81 @@ export function NoreplyEmailButtons({
   accounts: ProfileAccounts
 }): React.JSX.Element | null {
   const t = useT()
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const close = (e: MouseEvent | KeyboardEvent): void => {
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !ref.current?.contains(e.target as Node)) setOpen(false)
+    }
+    window.addEventListener('mousedown', close)
+    window.addEventListener('keydown', close)
+    return () => {
+      window.removeEventListener('mousedown', close)
+      window.removeEventListener('keydown', close)
+    }
+  }, [open])
   const offers = HOSTS.flatMap((h) => {
     const email = accounts[h.id]?.noreplyEmail
     return email && email !== profile.gitEmail ? [{ ...h, email }] : []
   })
-  if (offers.length === 0) return null
+  // The address the profile had before a noreply was picked, so the choice can be undone.
+  const previous = profile.preNoreplyEmail
+  const onNoreply = isNoreplyEmail(profile.gitEmail)
+  const restore = onNoreply && previous && previous !== profile.gitEmail ? previous : null
+  if (offers.length === 0 && !restore) return null
   return (
-    <div className="noreply-email">
-      {offers.map((o) => (
-        <div key={o.id}>
-          <button type="button" className="btn ghost small" onClick={() => edit({ gitEmail: o.email })}>
-            {interp(t('settings.useNoreplyEmail'), { provider: o.label })}
-          </button>
-          <span className="settings-hint">
-            {interp(t('settings.useNoreplyEmailHint'), { provider: o.label, email: o.email })}
-          </span>
-        </div>
-      ))}
-    </div>
+    <span className="noreply-email" ref={ref}>
+      <button
+        type="button"
+        className="noreply-email-trigger"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={(e) => {
+          e.preventDefault()
+          setOpen((v) => !v)
+        }}
+      >
+        {t(offers.length ? 'settings.useNoreply' : 'settings.restoreEmail')} <ChevronDown size={12} />
+      </button>
+      {open && (
+        <span className="noreply-email-menu" role="menu">
+          {offers.map((o) => (
+            <button
+              key={o.id}
+              type="button"
+              role="menuitem"
+              title={interp(t('settings.useNoreplyEmailHint'), { provider: o.label, email: o.email })}
+              onClick={(e) => {
+                e.preventDefault()
+                edit({
+                  gitEmail: o.email,
+                  // From one noreply to another, the address to restore is still the first one.
+                  ...(!onNoreply && profile.gitEmail ? { preNoreplyEmail: profile.gitEmail } : {})
+                })
+                setOpen(false)
+              }}
+            >
+              <strong>{o.label}</strong>
+              <span>{o.email}</span>
+            </button>
+          ))}
+          {restore && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={(e) => {
+                e.preventDefault()
+                edit({ gitEmail: restore, preNoreplyEmail: undefined })
+                setOpen(false)
+              }}
+            >
+              <strong>{t('settings.originalEmail')}</strong>
+              <span>{restore}</span>
+            </button>
+          )}
+        </span>
+      )}
+    </span>
   )
 }

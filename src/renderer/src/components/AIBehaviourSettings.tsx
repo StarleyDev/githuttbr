@@ -23,6 +23,7 @@ import {
   commitStyleExample,
   conflictExample,
   fileEditsAllowed,
+  isCoAuthorIdentity,
   isFeaturedCommitStyle,
   withFileEdits
 } from '../lib/aiBehaviour'
@@ -190,6 +191,8 @@ export function AIBehaviourSettings({
   scope?: string
 }): React.JSX.Element {
   const t = useT()
+  const coAuthorValue = ai.coAuthorIdentity ?? APP_COAUTHOR
+  const coAuthorValid = isCoAuthorIdentity(coAuthorValue)
   const lang = useUiLanguage()
   const profiles = useSettingsStore((s) => s.settings.profiles)
   const ids = useId()
@@ -279,6 +282,22 @@ export function AIBehaviourSettings({
             </span>
           </label>
         </div>
+        {ai.coAuthor !== false && (
+          <label className="settings-field">
+            <span className="settings-field-label">{t('settings.coAuthorIdentity')}</span>
+            <input
+              value={coAuthorValue}
+              placeholder={t('settings.coAuthorPlaceholder')}
+              aria-invalid={!coAuthorValid}
+              onChange={(e) => onChange({ ...ai, coAuthorIdentity: e.target.value })}
+            />
+            {!coAuthorValid && (
+              <span className="connected-account-error" role="alert">
+                {t('settings.coAuthorInvalid')}
+              </span>
+            )}
+          </label>
+        )}
 
         {/* The stored field is still `customInstructions`; only commit generation reads it. */}
         <label className="settings-field">
@@ -294,7 +313,7 @@ export function AIBehaviourSettings({
 
         <div className="settings-field ai-preview" data-setting="settings.commitPreview">
           <span className="settings-field-label">{t('settings.commitPreview')}</span>
-          <pre className="ai-preview-message">{commitPreview(ai, APP_COAUTHOR)}</pre>
+          <pre className="ai-preview-message">{commitPreview(ai)}</pre>
           <span className="settings-hint">{t('settings.commitPreviewHint')}</span>
         </div>
       </section>

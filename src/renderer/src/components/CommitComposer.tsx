@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Sparkles, Loader2, Trash2, AlignLeft, FolderTree, GitMerge, ChevronDown, CheckCheck, Plus, Minus } from 'lucide-react'
-import { APP_COAUTHOR, type CodeSearchHit, type FileEntry } from '../../../shared/types'
+import type { CodeSearchHit, FileEntry } from '../../../shared/types'
+import { coAuthorTrailer } from '../lib/aiBehaviour'
 import { gitApi, aiApi, shellApi, diffToolApi } from '../infrastructure/api'
 import { repoActions, useRepoStore, type RepoData } from '../stores/repo'
 import { useUIStore, type MenuItem } from '../stores/ui'
@@ -649,8 +650,8 @@ export function CommitComposer({ repo }: { repo: RepoData }): React.JSX.Element 
   const doCommit = async (): Promise<void> => {
     let message = description.trim() ? `${summary.trim()}\n\n${description.trim()}` : summary.trim()
     if (!message) return
-    const trailer = `Co-authored-by: ${APP_COAUTHOR}`
-    if (useSettingsStore.getState().activeAI().coAuthor !== false && !message.includes(trailer)) {
+    const trailer = coAuthorTrailer(useSettingsStore.getState().activeAI())
+    if (trailer && !message.includes(trailer)) {
       message = `${message}\n\n${trailer}`
     }
     // Trailers the repository asks every commit to carry (`Refs: {ticket}`…).

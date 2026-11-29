@@ -2,8 +2,9 @@
 title: Yazar avatarları
 category: Kendinize göre uyarlayın
 order: 103
-summary: Varsa Gravatar fotoğrafı, yoksa üretilmiş bir avatar — ve depoya tepki veren, başlık çubuğundaki bir yüz.
-keywords: avatar avatarlar gravatar blobatar yazar fotoğraf resim identicon yüz çevrimdışı gizlilik e-posta hash ruh hali ifade animasyon hareket üzgün kızgın mutlu düşünen korkmuş kararsız hasta uykulu ayrık stash uykuda
+summary: Önce Gravatar fotoğrafları, sonra GitHub profil fotoğrafları, sonra üretilmiş bir blob avatar — ve depoya tepki veren bir başlık çubuğu yüzü.
+keywords: avatar avatarlar gravatar github noreply profil fotoğrafı enterprise ghes blobatar yazar fotoğraf resim identicon yüz çevrimdışı offline gizlilik e-posta hash ruh hali ifade animasyon hareket üzgün kızgın mutlu düşünceli korkmuş kararsız hasta uykulu detached stash uykuda
+source: ec587929d824af09cf5aab163bcec541e1fb94d8
 ---
 
 # Yazar avatarları
@@ -16,12 +17,90 @@ değiştiricide ve Ayarlar'daki her profilin yanında.
 
 ## Resim nereden gelir
 
-İki kaynak, bu sırayla denenir:
+Bu sırayla denenen üç kaynak. Resmi olan ilk kaynak kazanır:
 
 | Kaynak | Ne zaman kullanılır |
 |---|---|
-| **Gravatar** | Commit e-postasının bir Gravatar hesabı var. HTTPS üzerinden, e-postanın küçük harfli hâlinin SHA-256 özetiyle alınır. |
-| **Üretilmiş avatar** | Diğer her durum — Gravatar yok, ağ yok ya da sorgu kapalı. E-postadan yerel olarak çizilir, hiç indirilmez. |
+| **Gravatar** | Commit e-postasının bir Gravatar hesabı var. HTTPS üzerinden, küçük harfe çevrilmiş e-postanın SHA-256 hash'ine göre alınır. Kimsenin oraya kaydetmediği GitHub noreply adresleri için atlanır. |
+| **GitHub** | E-posta bir GitHub noreply adresidir ya da depo GitHub'da veya profilinizin token'ı olduğu bir GitHub Enterprise Server'dadır ve e-posta oradaki bir hesaba aittir. |
+| **Üretilmiş avatar** | Geri kalan her şey — hiçbir yerde fotoğraf yok, ağ yok ya da sorgular kapalı. E-postadan yerel olarak çizilir, asla indirilmez. |
+
+Gravatar ilk sıradadır, çünkü tek bir resim isteğinden başka bir maliyeti yoktur ve
+birinin oraya kaydettiği adres tam da bunun için seçilmiş bir resim taşır. GitHub
+ikinci sıradadır, çünkü çoğu adres için bir API çağrısı gerekir.
+
+### GitHub resmi nasıl bulur
+
+Bir commit bir ad ve bir e-posta tutar, asla bir hesap tutmaz; bu yüzden resim
+e-postadan bulunmalıdır. Adrese göre iki yol vardır:
+
+- **Bir noreply adresi** — `12345+login@users.noreply.github.com` ya da daha eski
+  `login@users.noreply.github.com` — hesabını doğrudan söyler. GitHuttBr onu hemen
+  resmin adresine çevirir (`avatars.githubusercontent.com/u/12345`, eski biçim için
+  `github.com/login.png`) ve yalnızca resmi yükler. Token yok, API çağrısı yok ve
+  nerede barındırılırsa barındırılsın her depoda çalışır.
+- **Diğer her adres**, profilinizin o sunucu için token'ıyla deponun kendi
+  sunucusunda aranır: GitHuttBr o yazarın bir commit'ini ister
+  (`GET /repos/{owner}/{repo}/commits/{sha}` ya da o commit push edilmemişse o
+  e-postayla yapılmış en yeni commit) ve sunucu commit'in ait olduğu hesapla yanıt
+  verir — commit'i kendi web sitesinde gösterirken yaptığının aynısı. Bu, yalnızca
+  e-posta **o hesaba eklenmiş ve orada doğrulanmışsa** bir hesap bulur. Commit
+  attığınız ama GitHub'a hiç eklemediğiniz kişisel bir adres orada size bağlı
+  değildir ve hiçbir istemci onu bulamaz.
+
+Graf toplu sorar — ekrandaki tüm yazarlar için depo başına bir istek, her yazar bir
+kez — ve aynı anda en fazla dört istek. Sunucu istek sınırının dolduğunu söylerse
+GitHuttBr verdiği saate kadar o sunucuya sormayı bırakır ve sonra yeniden dener.
+
+**GitHub resimleri token'larınızın kilidi açıldığında görünür.** Anahtar zincirine
+kaydedilen token'lar, birine ihtiyaç duyan bir şey yapana kadar — Ayarları açmak,
+push etmek, pull request'leri listelemek — şifreli kalır. Resim çizmek bunlardan
+biri değildir: anahtar zinciri istemini asla kendiliğinden açmaz; bu yüzden
+başlatmanın hemen ardından yazarlar Gravatar'larını ya da üretilmiş yüzü, başlık
+çubuğundaki avatarınız da kendi üretilmiş yüzünü alır. Token'ların kilidi açıldığı
+anda onları bekleyen resimler yeniden sorar — grafta da başlık çubuğunda da.
+
+O zamana kadar GitHuttBr, depolamanın şifresini çözmeden hangi sunucuların kayıtlı
+bir token'ı olduğunu bilemez ve kayıtlı bir token, makinedeki bir oturumdan (git'in
+credential helper'ı ya da GitHub CLI) önce gelir — bu yüzden token tutabilecek
+şifreli bir depolama var oldukça, başka bir hesap olabilecek bir kimlikle GitHub'a
+sormak yerine kilidin açılmasını bekler. **Buna yalnızca makinedeki bir oturumla
+bağlanmış bir profil de dahildir**; aynı bilgisayar anahtar zincirine başka sırlar
+kaydetmişse (bir yapay zekâ anahtarı, başka bir profilin token'ı): o profilin
+GitHub resimleri başlatmada değil, ilk kilit açmadan sonra gelir. Noreply
+adreslerinin token'a ihtiyacı yoktur ve hemen görünür.
+
+Beklenecek şifreli bir depolama yoksa — anahtar zincirinde hiçbir şey kayıtlı
+değilse ya da anahtar zinciri reddedilmişse (açıklamada ya da **Ayarlar → Güvenlik
+ve onaylar**'da) — makinedeki oturum ve bu oturumda yazdığınız her token var olan
+her şeydir ve baştan itibaren kullanılır. Açık ama bu sistemde kullanılamayan bir
+anahtar zinciri (Secret Service olmayan bir Linux masaüstü) ancak ilk gerçek kilit
+açma denemesinde fark edilir — resim çizmek keyring'e asla bir şey sormaz, çünkü
+macOS'ta bu sorunun kendisi istemdir — bu yüzden orada resimler ilk push'u, ilk
+pull request listesini ya da Ayarlara ilk ziyareti bekler, sonra makinedeki oturumu
+kullanır. Anahtar zinciri kullanılamazken yazdığınız bir token oturum boyunca
+yalnızca bellekte yaşar ve hemen kullanılır.
+
+Dönen sonuç hatırlanır: oturum boyunca bellekte, diskte ise GitHuttBr'ın veri
+klasöründeki `github-avatars.json` içinde — bulunan bir resim 7 gün, "hesap yok"
+bir gün. "Hesap yok" yalnızca sunucu, yazarı hiçbir hesap olmayan o e-postalı bir
+commit gösterdiğinde kaydedilir. **Bu depoda o e-postayla hiç commit olmaması** —
+yalnızca başka yerlere push etmiş bir yazar — hesap hakkında hiçbir şey kanıtlamaz
+— ve yazarın bir sonraki push'uyla değişir — bu yüzden bu depodaki sorguyu yalnızca
+on dakika bekletir ve asla "hesap yok" olarak kaydedilmez; aynı yazar bir sonraki
+depoda yine resmini alır. Bir **404** de yazar hakkında hiçbir şey söylemez —
+GitHub, token'ınızın göremediği özel bir depo ya da SSO'su için yetkilendirilmediği
+bir depo için de aynı yanıtı verir — bu yüzden GitHuttBr hiçbir şey kaydetmez ve o
+depoyu on dakika rahat bırakır; görebildiğiniz depolardaki aynı yazarlar ise
+resimlerini almaya devam eder. **Boş bir depo** (409) da aynı şekilde on dakika
+rahat bırakılır. Dosya, sunucunun ve e-postanın, kurulum başına tuzlanmış SHA-256
+hash'iyle anahtarlanır; bu yüzden hiçbir adresi okunabilir biçimde tutmaz. **Yine
+de hesapları adlandırır**: bulunan bir resim adresi olarak saklanır ve bir GitHub
+resminin adresi hesabın sayısal kimliğini taşır
+(`avatars.githubusercontent.com/u/12345`); bunu herkes yeniden bir kullanıcı adına
+çevirebilir. Yani dosya bu bilgisayarın hangi GitHub hesaplarını çizdiğini söyler —
+hangi e-postayla olduğunu değil. Yalnızca sizin kullanıcı hesabınız okuyabilir ve
+silmek her zaman güvenlidir: resimler yeniden istenir.
 
 Üretilmiş avatar renkli bir kare değil, küçük bir yaratıktır: aynı e-posta her zaman
 aynı biçimi ve aynı renkleri üretir, böylece bir yazar depolar ve yeniden başlatmalar
@@ -76,19 +155,24 @@ birkaç yüz tane için ise savurganlıktır.
 
 ## Profilinizin resmi
 
-Başlık çubuğundaki ve profil listesindeki avatar sizindir, bu yüzden seçebilirsiniz.
-**Ayarlar → Profil ve kimlik → Avatar** beş kaynak sunar:
+Başlık çubuğundaki ve profil listesindeki avatar sizindir, bu yüzden onu
+seçebilirsiniz. **Ayarlar → Profil ve kimlik** içindeki profil kartında resme
+tıklayın — kalem rozeti onu işaret eder — ve altta avatar düzenleyici beş kaynakla
+açılır:
 
 | Kaynak | Ne gösterir |
 |---|---|
-| **Otomatik** | Varsayılan: profilin git e-postasına ait Gravatar’ınız ya da oluşturulmuş yüz — depoya tepki veren yüz. |
-| **Entegrasyondan** | Bu profilin Entegrasyonlar’da bağlı olduğu GitHub veya GitLab hesabının resmi. Bağlı hesap yoksa devre dışıdır. |
-| **Simge** | Seçtiğiniz bir renk üzerinde 24 simgeden biri. |
-| **Görsel** | Seçtiğiniz bir dosya — PNG veya JPEG. 256 px’e küçültülür ve ayarlar dosyasında değil, GitHuttBr’nun veri klasöründe, bu bilgisayarda saklanır. |
-| **Bir depodan** | Profilin depolarından birinde bulunan bir simge ya da logo — uygulamanın ya da şirketin — görsel gibi profile kopyalanır. |
+| **Otomatik** | Varsayılan: profilin git e-postası için Gravatar'ınız; yoksa profilin bağlı olduğu GitHub hesabının resmi (önce github.com, sonra token'ı olan herhangi bir Enterprise Server); o da yoksa üretilmiş yüz — depoya tepki veren. |
+| **Entegrasyondan** | Bu profilin Bağlı hesaplar'da bağlı olduğu GitHub veya GitLab hesabının resmi. Bir hesap bağlanana kadar devre dışıdır. |
+| **Simge** | Seçtiğiniz bir renk üzerinde 24 sembolden biri. |
+| **Görsel** | Seçtiğiniz bir dosya — PNG veya JPEG. Ortalanmış karesine kırpılır, 256 px'e ölçeklenir ve bu bilgisayarda, ayarlar dosyasında değil GitHuttBr'ın veri klasöründe tutulur. Kenar başına en fazla 1 MB ve 4096 px: doğrudan telefon kamerasından gelen bir fotoğraf genellikle daha büyüktür, önce küçültün. |
+| **Bir depodan** | Profilin depolarından birinde bulunan bir simge ya da logo — uygulamanınki ya da şirketinki — bir görsel gibi profile kopyalanır. |
 
-Görsel **Ayarlar → Veri ve yedek → Ayarları dışa aktar** ile birlikte gider ve içe aktarınca geri
-gelir; profili silmek onu da siler.
+Bir görsel **Ayarlar → Veri ve yedek → Ayarları dışa aktar** ile birlikte gider ve
+içe aktarmada geri gelir; profili silmek onu da siler.
+
+![Ayarlar → Profil ve kimlik → Avatar, Simge seçiliyken: mavi zemin üzerinde bir roket, simge
+ızgarası ve renklerle](../../screenshots/profile-avatar.webp)
 
 ### Bir depodan simge
 
@@ -107,9 +191,10 @@ simgelerin daha küçük boyutları ve vektör XML olan başlatıcı simgeleri. 
 seçmek onu 256 px'e küçülterek profile kopyalar — depoyu taşımak, yeniden
 adlandırmak ya da silmek avatara dokunmaz.
 
-Bir profil **Otomatik** üzerindeyken sayfa en olası simgeyi bir kez önerir:
-*my-app simgesi kullanılsın mı?* — **Kullan**, **Başkasını seç** ya da o profil
-için sormayı bırakan **Şimdi değil**. Siz seçene kadar hiçbir şey değişmez.
+Bir profil **Otomatik** üzerindeyken ve avatar düzenleyici açıkken, en olası
+simgeyi bir kez önerir: *my-app simgesi kullanılsın mı?* — **Kullan**, **Başkasını
+seç** ya da o profil için sormayı bırakan **Şimdi değil**. Siz seçene kadar hiçbir
+şey değişmez.
 
 ![Bir mobil deponun uygulama simgelerinden profil resmi seçmek](../../screenshots/profile-avatar-repo.webp)
 
@@ -127,40 +212,72 @@ Bu yalnızca sizin profilleriniz için geçerlidir. Diğer tüm yazarlar, yukar�
 anlatıldığı gibi commit e-postalarının resmini almaya devam eder. Seçilen bir görsel,
 Gravatar fotoğrafı gibi ifade taşımaz: depoya tepki veren yüz otomatik olandır.
 
-## Sorguyu kapatmak
+## Sorguları kapatmak
 
-**Ayarlar → Grafik → Avatarları göster.**
+İki anahtar, ikisi de **Ayarlar → Grafik → Satır içeriği** içinde:
 
-Kapalı şu anlama gelir:
+- **Avatarları göster** ana anahtardır. Kapalı, resim için `gravatar.com`'a ya da
+  GitHub'a hiçbir zaman istek yok demektir — ertelenmiş de, önbelleğe alınıp yeniden
+  denenen de değil — ve avatarlar yine görünür, hepsi yerel olarak üretilmiş.
+- **GitHub profil fotoğraflarını kullan** (varsayılan olarak açık) yalnızca GitHub
+  kaynağını kapatır: noreply adresleri Gravatar'a geri döner ve API'ye yazarlar
+  hakkında asla sorulmaz. Gravatar çalışmaya devam eder.
 
-- `gravatar.com`'a hiçbir istek gitmez — ne ertelenmiş, ne önbelleğe alınıp yeniden
-  denenmiş;
-- avatarlar yine görünür, hepsi yerel olarak üretilmiş.
+Yani bunlar "resimleri gizle" anahtarları değil, gizlilik anahtarlarıdır.
+Avatarları tamamen kaldıran bir ayar yoktur.
 
-Yani bu bir gizlilik anahtarıdır, "resimleri gizle" değil. Avatarları tamamen kaldıran
-bir ayar yoktur.
+### Ne nereye gönderilir
+
+| Gönderilen | Nereye | Ne zaman |
+|---|---|---|
+| E-postanın SHA-256'sı | `gravatar.com` | E-postası olan her yazar; Avatarları göster kapalı değilse. |
+| Noreply adresindeki hesap kimliği ya da kullanıcı adı | `avatars.githubusercontent.com` / `github.com` | Noreply adresli bir yazar; anahtarlardan biri kapalı değilse. Token yok. |
+| Deponun sahibi/adı, bir commit sha'sı ve yazarın e-postası | Deponun kendi GitHub sunucusu — github.com deposu için `api.github.com`, orada barındırılan bir depo için Enterprise Server'ın kendisi | Profilinizin token'ı olduğu bir GitHub'daki depoda, Gravatar'ı olmayan bir yazar. O sunucunun token'ıyla, başkasıyla değil. |
+| Profilinizin token'ı | Kendi sunucusu (`GET /user`) | Oturum ve hesap başına bir kez, başlık çubuğundaki kendi resminiz için — farklı bir hesap bağladıktan sonra yeniden. |
+
+Bir token yalnızca kaydedildiği sunucuya gönderilir: bir github.com token'ı asla
+bir Enterprise Server'a gitmez, bir Enterprise Server'ın token'ı asla github.com'a
+gitmez ve başka bir sunucudaki depo hiçbir şey göndermez. Token yoksa hiç API
+çağrısı yoktur — anonim istemciler saatte 60 istek alır; tek bir graf bunu bir
+kaydırmada harcar. Başka hiçbir üçüncü tarafa hiçbir şey gitmez.
 
 ## Sınırlar
 
-- **Bir Gravatar sorgusu, gravatar.com'a bu e-postaya bakıldığını söyler.** Özet gizli
-  değildir: aday bir e-postası olan herkes onu özetleyip karşılaştırabilir. Bir deponun
-  yazar listesi, üçüncü bir tarafa vermek istemeyeceğiniz bir şeyse, açmadan önce sorguyu
+- **Bir Gravatar sorgusu, gravatar.com'a bu e-postanın sorgulandığını söyler.**
+  Hash bir sır değildir: aday bir e-postası olan herkes onu hash'leyip
+  karşılaştırabilir. Bir deponun yazar listesini üçüncü bir tarafa vermek
+  istemiyorsanız, depoyu açmadan önce sorguyu kapatın.
+- **Sunucular arasında yalnızca GitHub.** GitLab, Bitbucket, Azure DevOps ya da
+  Forgejo'ya yüklenen resimler commit yazarları için okunmaz.
+- **GitHub, e-postanın hesapta olmasını ister.** API bir yazarı yalnızca GitHub
+  hesabına eklenmiş ve doğrulanmış bir e-postayla bulur. Böyle olmayan bir adresle —
+  bir iş adresi, bir yazım hatası, bir makinenin varsayılanı — yapılan commit
+  Gravatar'ı ya da üretilmiş yüzü alır; GitHub uzak sunucusu olmayan bir depodaki
+  her yazar da öyle, adresi noreply değilse.
+- **Kilitli token'lar GitHub resimlerini bekletir.** Anahtar zinciri depolaması hâlâ
+  şifreliyken noreply olmayan yazarlar ve başlık çubuğundaki resminiz ilk kilit
+  açmayı bekler — anahtar zincirinde herhangi bir şey kayıtlıysa makinede bir oturum
+  olsa bile. Nedeni yukarıda.
+- **Bir GitHub resmi GitHub'ın varsayılanı olabilir.** Hiç fotoğraf yüklememiş bir
+  hesabın GitHub tarafından üretilmiş deseni vardır ve gördüğünüz odur.
+- **Enterprise Server noreply adresleri çözümlenmez.** GitHub bunlar için bir biçim
+  belgelemez; bu yüzden diğer her adres gibi API'den geçerler.
+- **API deponun `origin`'ini okur** (ya da ilk uzak sunucusunu). `origin`'i sizin
+  kopyanız olan bir fork, kopyanızdaki yazarları bulur.
+- **Geçersiz kılma yok.** Seçilmiş bir resmi bir yazara sabitleyemez, üretilmiş
+  stili de değiştiremezsiniz. Avatar e-postanın bir fonksiyonudur, başka hiçbir şeyin
+  değil.
+- **Bir fotoğrafın ifadesi yoktur.** Profil e-postanızın bir Gravatar'ı varsa ya da
+  profiliniz bir GitHub hesabına bağlıysa, başlık çubuğu fotoğrafı gösterir, yüzü
+  değil — bir fotoğraf size surat yapamaz. İfadeli blobu tercih ediyorsanız sorguları
   kapatın.
-- **Yalnızca Gravatar.** GitHub, GitLab veya Bitbucket'a yüklediğiniz avatarlar okunmaz —
-  yazar başına kimlik doğrulamalı bir sunucu API çağrısı gerekir ki bir süs için çok fazla
-  ağ demektir.
-- **Geçersiz kılma yok.** Bir yazara seçtiğiniz bir resmi sabitleyemez, üretilmiş stili
-  değiştiremezsiniz. Avatar, e-postanın bir fonksiyonudur, başka hiçbir şeyin değil.
-- **Gravatar fotoğrafının ifadesi olmaz.** Profil e-postanızın bir fotoğrafı varsa başlık
-  çubuğu fotoğrafı gösterir, yüzü göstermez — bir fotoğraf size surat yapamaz. İfadeli
-  blobu yeğliyorsanız sorguyu kapatın.
-- **Yüz yalnızca etkin depoyu izler.** Depo olmayan bir sekmede tepki verilecek bir şey
-  yoktur, bu yüzden nötr kalır.
-- **Bir seferde tek okuma.** Yüz, bulduğu en kötü tek şeyi gösterir; yani bir depo
-  birkaç açıdan dağınık olup yine de tek bir ifade takınabilir. Bir durum listesi
-  değildir — o iş durum çubuğunun ve ipucunun işidir.
-- **Küçük küçüktür.** Graftaki yazar sütununda avatar 16px'tir; rengi ve siluetini taşır,
-  ayrıntıyı taşımaz. Commit ayrıntıları yazarı 38px çizer ve yüzü gerçekten orada
+- **Yüz yalnızca etkin depoyu izler.** Depo olmayan bir sekmede tepki verecek bir
+  şey yoktur, bu yüzden nötr kalır.
+- **Bir seferde tek okuma.** Yüz bulduğu en kötü tek şeyi gösterir; bu yüzden bir
+  depo birkaç açıdan dağınık olup yine de tek bir ifade taşıyabilir. Bir durum
+  listesi değildir — o, durum çubuğunun ve araç ipucunun işidir.
+- **Küçük, küçüktür.** Grafın yazar sütununda avatar 16px'tir; renk ve silüet taşır
+  ama ayrıntı taşımaz. Commit ayrıntıları yazarı 38px çizer ve yüzü gerçekten orada
   görürsünüz.
 
 **Ayrıca bkz.:** [Temalar ve görünüm](themes.md) · [Commit grafı](graph.md) ·

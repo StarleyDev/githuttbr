@@ -4,6 +4,7 @@ category: AI
 order: 80
 summary: Opcjonalne, niezależne od dostawcy i osadzone w twoim prawdziwym kodzie.
 keywords: ai openai anthropic ollama lokalny llm wiadomość commita wyjaśnij recenzja wiki osadzone commit message explain review grounded konta konto klucz api subskrypcja cli claude codex gemini modele wolno timeout dłużej niż oczekiwano czekaj dalej anuluj nie odpowiada ollama zamknięty zmień konto inne konto preferencje pisania styl commitów własne instrukcje współautor najechanie wyjaśnianie własna ai ogólna ai
+source: 455a69a7c540f74e441ce9131884ae2d46a55c76
 ---
 
 # Funkcje AI
@@ -56,6 +57,11 @@ Wiersz nad sekcjami mówi, czyją AI edytujesz i do kogo trafia: *ogólna AI ·
 dotyczy: Praca i Prywatny*, albo własną AI jednego profilu.
 
 **Dodatkowe zasady dla commitów** — do wersji 4.60 *Własne instrukcje* — trafiają tylko do generowania komunikatów commitów: czat, wyjaśnienia, recenzje i nazwy gałęzi ich nie czytają. Podgląd to stały przykład, nie wywołanie modelu: pokazuje kształt wybranego stylu, a nie to, co AI napisze dla twojej zmiany.
+
+**Wiersz współautora jest domyślnie włączony** i można go wyłączyć. Dodaje wiersz
+`Co-authored-by:` do commitów zrobionych w GitHuttBr, a pole **Współautor** mówi,
+kto: dowolne `Imię <e-mail>`. Wartość w innej postaci nie dodaje nic, a pole o tym
+mówi.
 
 ![Komunikaty commitów](../../screenshots/settings-ai-commits.webp)
 

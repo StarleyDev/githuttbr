@@ -4,6 +4,7 @@ category: Recuperación y seguridad
 order: 61
 summary: Firma con GPG, SSH o X.509, con una insignia de verificación por commit.
 keywords: firmar firma sign signing gpg ssh x509 verificado verified signature insignia badge confianza trust
+source: c280d1d4c9360e783084fdbca6c4310b6ff37f77
 ---
 
 # Commits firmados
@@ -12,6 +13,8 @@ Activa la firma por repositorio (**Ajustes → Perfil e identidad → Firma de c
 X.509, con la clave que elijas. GitHuttBr escribe `commit.gpgsign`, `gpg.format` y
 `user.signingkey` para ese repositorio — la misma configuración que lee
 cualquier otra herramienta.
+El formato y la clave siguen disponibles con la firma desactivada: una **etiqueta
+firmada** (Crear etiqueta → **Firmar esta etiqueta**) también los usa.
 
 | | |
 |---|---|

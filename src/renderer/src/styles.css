@@ -5717,6 +5717,8 @@ body.col-resizing .node-ava {
   color: var(--text-2);
   line-height: 1.3;
 }
+.settings-form label.settings-toggle-card.compact { padding: 10px 12px; }
+.localci-status { color: var(--text-1); }
 .settings-toggle-card.disabled {
   opacity: 0.5;
   pointer-events: none;
@@ -7335,6 +7337,9 @@ body.col-resizing .node-ava {
   border-bottom: 1px solid var(--border);
   padding-bottom: 2px;
 }
+/* Connected accounts: the account heading right under the tabs brings its own space.
+   Clone and Add remote keep the 18px above their first field. */
+.remote-tabs.remote-tabs-compact { margin-bottom: 6px; }
 .remote-tab {
   flex: 1;
   display: flex;
@@ -7744,7 +7749,7 @@ body.col-resizing .node-ava {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin: 6px 0 10px;
+  margin: 0;
 }
 .integration-head h4 {
   margin: 0;
@@ -7796,11 +7801,14 @@ body.col-resizing .node-ava {
   border: 1px solid var(--border);
   border-radius: 8px;
 }
+.connected-account > .btn { align-self: flex-start; }
 .connected-account-row {
   display: flex;
   align-items: center;
   gap: 10px;
 }
+.connected-account-row .btn.danger { display: inline-flex; align-items: center; gap: 5px; color: var(--red); }
+.connected-account-row .connected-account-info { flex: 1; min-width: 0; }
 /* Where the login comes from, and the way out of it. */
 .connected-account-source {
   display: flex;
@@ -7847,10 +7855,6 @@ body.col-resizing .node-ava {
 .connected-account-login {
   font-size: 11px;
   color: var(--text-2);
-}
-.connected-account-link {
-  margin: 0;
-  flex-shrink: 0;
 }
 .connected-account-orgs-details {
   font-size: 11px;
@@ -8981,27 +8985,7 @@ body.col-resizing .node-ava {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
-  padding: 8px 12px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--bg-2);
-}
-/* Prefixed: `.settings-form label` would otherwise stack it as a column. */
-.settings-form .settings-profile-bar label {
-  flex: none;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 6px;
-  color: var(--text-1);
-  font-size: 12px;
-  font-weight: 600;
-}
-.settings-form .settings-profile-bar select {
-  width: auto;
-  max-width: 220px;
-  font-weight: 700;
+  gap: 10px 14px;
 }
 /* Settings → Profile & identity: the header card — the bar's switcher, with
    the profile's picture and an editable name. */
@@ -9010,11 +8994,20 @@ body.col-resizing .node-ava {
   flex-wrap: wrap;
   align-items: center;
   gap: 10px 14px;
-  padding: 12px 14px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--bg-2);
 }
+.settings-profile-avatar-btn {
+  position: relative; flex: none; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer;
+}
+.settings-profile-avatar-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.settings-profile-avatar-badge {
+  position: absolute; inset-inline-end: -2px; bottom: -2px;
+  display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px;
+  border: 2px solid var(--bg-1); border-radius: 50%; background: var(--accent); color: #fff;
+}
+.settings-profile-avatar-btn:hover .settings-profile-avatar-badge { filter: brightness(1.15); }
+.settings-avatar-head { display: flex; align-items: center; gap: 6px; }
+/* order: the h4's ::after rule line sits between the title and Done, as on every other section. */
+.settings-avatar-head > .btn { order: 1; text-transform: none; letter-spacing: normal; }
 .settings-profile-card-name {
   display: flex;
   flex-direction: column;
@@ -9034,18 +9027,42 @@ body.col-resizing .node-ava {
   font-weight: 700;
   max-width: 240px;
 }
-.settings-profile-card-row .settings-profile-state {
-  margin-top: 0;
-}
 .settings-profile-card-actions {
   display: flex;
   align-items: center;
   gap: 8px;
 }
-.settings-form .settings-profile-card-actions select {
-  width: auto;
-  max-width: 200px;
+.settings-profile-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 320px;
+  margin-inline-start: -6px;
+  padding: 3px 6px;
+  border-radius: 6px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-0);
 }
+.settings-profile-switch:hover,
+.settings-profile-switch:focus-within { background: var(--bg-2); }
+.settings-profile-switch:focus-within { box-shadow: 0 0 0 2px var(--accent-soft); }
+.settings-profile-switch > svg { flex: none; color: var(--text-2); }
+.settings-profile-switch-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The real control: invisible, covering the name, so a click opens the profile list. */
+.settings-form .settings-profile-switch select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.settings-profile-rename { opacity: 0; transition: opacity 0.12s; }
+.settings-profile-card-row:hover .settings-profile-rename,
+.settings-profile-rename:focus-visible { opacity: 1; }
 /* "This repository commits as someone else" — with the button that fixes it. */
 .settings-identity-hint {
   display: flex;
@@ -9243,28 +9260,6 @@ body.col-resizing .node-ava {
 .settings-profile-bar-spacer {
   flex: 1;
 }
-.settings-profile-state {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 2px 9px;
-  border-radius: 20px;
-  background: var(--bg-3);
-  color: var(--text-2);
-  font-size: 11px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-.settings-profile-state.in-use {
-  background: color-mix(in srgb, var(--green) 14%, transparent);
-  color: var(--green);
-}
-.settings-profile-state-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: currentColor;
-}
 /* Editing a profile the app is not using: the same amber as the other
    warning banners, with the way to switch right beside it. */
 .settings-profile-band {
@@ -9324,17 +9319,9 @@ body.col-resizing .node-ava {
   flex: 1 1 200px; min-width: 0; font-size: 12.5px; color: var(--text-1);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-/* AI page: whose AI is on screen. Tinted like the profile bar, so "which one am
-   I editing" reads the same way on both pages. */
-.settings-form .settings-ai-scope {
-  display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap;
-  padding: 10px 12px; border-radius: 8px;
-  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
-  background: color-mix(in srgb, var(--accent) 7%, var(--bg-2));
-}
-.settings-form .settings-ai-scope label { flex: none; flex-direction: row; margin: 0; font-weight: 600; font-size: 12.5px; }
-.settings-form .settings-ai-scope select { width: auto; min-width: 200px; font-weight: 700; }
-.settings-ai-scope .settings-hint { flex: 1 1 220px; margin: 0; }
+/* AI page: whose AI is on screen, in the profile bar's pattern. */
+.settings-form .settings-ai-scope { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; }
+.settings-ai-scope > .settings-hint { flex: 1 1 220px; margin: 0; }
 .settings-form .settings-ai-active-own {
   display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap;
   margin-top: 8px; padding: 8px 12px; border-radius: 8px;
@@ -9348,15 +9335,9 @@ body.col-resizing .node-ava {
    One card per section, so each reads as a unit; examples sit in monospace
    right under the control that shapes them. */
 .ai-behaviour { display: flex; flex-direction: column; gap: 14px; margin-top: 18px; }
-.ai-behaviour-scope {
-  margin: 0; padding: 8px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 600;
-  color: var(--text-1); background: var(--bg-2); border: 1px dashed var(--border);
-}
-.ai-card {
-  display: flex; flex-direction: column; gap: 12px;
-  padding: 4px 14px 14px; border-radius: 10px;
-  border: 1px solid var(--border-soft); background: color-mix(in srgb, var(--bg-2) 45%, transparent);
-}
+.ai-behaviour-scope { margin: 0; font-size: 12.5px; font-weight: 600; color: var(--text-1); }
+/* A section under its heading, not a card: the heading's rule already groups it. */
+.ai-card { display: flex; flex-direction: column; gap: 12px; }
 .ai-card > h4, .ai-card-header h4 { margin-top: 10px; }
 .ai-card-header { display: flex; align-items: center; gap: 12px; }
 .ai-card-header h4 { flex: 1; min-width: 0; }
@@ -9368,7 +9349,9 @@ body.col-resizing .node-ava {
    full-width row of its own. */
 .ai-style-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .ai-style-row .ai-style-card { flex: 1 1 150px; }
-.settings-form .ai-style-row .ai-style-card.more { flex: 2 1 min(320px, 100%); }
+/* "More styles" takes its own line, so the three sample cards share the full width and
+   Conventional's sample is never cut short when the page is wide enough to fit all four. */
+.settings-form .ai-style-row .ai-style-card.more { flex: 1 1 100%; }
 .ai-style-cards { display: contents; }
 .settings-form .ai-style-card {
   display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
@@ -9412,10 +9395,7 @@ body.col-resizing .node-ava {
 .ai-pill:hover { color: var(--text-0); border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); }
 .ai-pill.active { color: #fff; background: var(--accent); border-color: var(--accent); }
 
-.ai-hover-row {
-  display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border-radius: 10px;
-  background: var(--bg-2); border: 1px solid var(--border-soft);
-}
+.ai-hover-row { display: flex; align-items: flex-start; gap: 12px; }
 .ai-hover-sentence { font-size: 12.5px; font-weight: 600; color: var(--text-0); line-height: 1.9; }
 .settings-form select.ai-kbd {
   display: inline-block; width: auto; margin: 0 4px; padding: 1px 6px; vertical-align: baseline;
@@ -9437,11 +9417,10 @@ body.col-resizing .node-ava {
 .settings-form label.ai-switch.disabled { cursor: not-allowed; opacity: 0.5; }
 
 .ai-chat-summary {
-  margin: 0; padding: 10px 12px; border-radius: 8px; font-size: 12.5px; line-height: 1.5; color: var(--text-0);
-  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
-  background: color-mix(in srgb, var(--accent) 8%, var(--bg-2));
+  margin: 0; padding-inline-start: 10px; font-size: 12.5px; line-height: 1.5; color: var(--text-0);
+  border-inline-start: 2px solid var(--accent);
 }
-.ai-chat-summary.off { color: var(--text-2); border-color: var(--border); background: var(--bg-2); }
+.ai-chat-summary.off { color: var(--text-2); border-color: var(--border); }
 .ai-chat-body { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; border: none; min-width: 0; }
 .ai-chat-body:disabled { opacity: 0.5; }
 .ai-permissions {
@@ -9475,9 +9454,8 @@ body.col-resizing .node-ava {
 .ai-approval-card:disabled, .ai-pill:disabled, .ai-style-card:disabled { cursor: not-allowed; }
 .ai-approval-note { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
 .ai-privacy {
-  display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 10px;
-  border: 1px solid color-mix(in srgb, var(--green) 35%, var(--border));
-  background: color-mix(in srgb, var(--green) 5%, transparent);
+  display: flex; flex-direction: column; gap: 8px; padding-inline-start: 10px;
+  border-inline-start: 2px solid var(--green);
 }
 .ai-privacy .settings-field-label { display: inline-flex; align-items: center; gap: 6px; }
 @media (max-width: 720px) {
@@ -9751,6 +9729,12 @@ body.col-resizing .node-ava {
   font-size: 11.5px;
   color: var(--text-1);
   flex: 1;
+}
+/* flex: 1 is for side-by-side fields; in the page's column it would stretch a
+   label into the empty height of a short page. */
+.settings-form > label,
+.settings-page-host > label {
+  flex: none;
 }
 
 .form-row.two {
@@ -10992,38 +10976,38 @@ input.is-invalid {
   justify-self: start;
 }
 
-/* The provider list: one card per account — avatar, name, what it uses on a
-   second line, status at the right. A failing card says why under its name. */
+/* The provider list: one grouped list, a hairline between rows — avatar, name,
+   what it uses on a second line, status at the right. A failing row says why. */
 .ai-accounts-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
   margin: 8px 0;
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--bg-2);
 }
 .ai-accounts-item {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 12px 14px;
-  background: var(--bg-2);
+  padding: 10px 14px;
   cursor: pointer;
   outline: none;
 }
+.ai-accounts-item + .ai-accounts-item { border-top: 1px solid var(--border-soft); }
+/* A draft is not a provider yet: its avatar's dashed ring says so before any text does. */
+.ai-accounts-item.draft .ai-accounts-avatar { outline: 1px dashed var(--text-2); outline-offset: 2px; }
 .ai-accounts-item:hover {
   background: color-mix(in srgb, var(--text-0) 3%, var(--bg-2));
 }
-.ai-accounts-item.failing {
-  border-color: color-mix(in srgb, var(--danger) 45%, var(--border));
-}
-/* Selected wins over failing: it is the card the editor below belongs to. */
+/* A bar at the leading edge marks the row, as a selected row in a sidebar. */
+.ai-accounts-item.failing { box-shadow: inset 3px 0 0 var(--danger); }
+/* Selected wins over failing: it is the row the editor below belongs to. */
 .ai-accounts-item.active,
 .ai-accounts-item:focus-within:has(.ai-accounts-item-select:focus-visible) {
-  border-color: var(--accent);
-}
-.ai-accounts-item.draft {
-  border-style: dashed;
+  background: color-mix(in srgb, var(--accent) 8%, var(--bg-2));
+  box-shadow: inset 3px 0 0 var(--accent);
 }
 .ai-accounts-item-main {
   display: flex;
@@ -11175,6 +11159,7 @@ input.is-invalid {
   gap: 10px;
   margin-top: 14px;
 }
+.ai-accounts-item-select svg { margin-inline-start: 6px; vertical-align: -2px; color: var(--text-2); }
 .ai-account-header {
   display: flex;
   align-items: center;
@@ -11214,18 +11199,6 @@ input.is-invalid {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 18px;
-  background: var(--bg-2);
-}
-/* A draft is not a provider yet: the dashed edge says so before any text does. */
-.ai-account.draft {
-  border-style: dashed;
-  border-color: color-mix(in srgb, var(--text-0) 28%, var(--border));
-}
-.ai-account.dirty {
-  border-color: color-mix(in srgb, var(--warn) 50%, var(--border));
 }
 .ai-account-fields {
   border: 0;
@@ -22926,11 +22899,25 @@ button.pck-chip:hover { color: var(--text-0); }
 }
 
 /* Settings → Profile → Avatar */
-.profile-avatar-settings { display: flex; gap: 16px; align-items: flex-start; margin: 6px 0 4px; }
+.profile-avatar-settings { display: flex; gap: 20px; align-items: flex-start; margin: 8px 0 4px; }
 .profile-avatar-preview { flex-shrink: 0; padding-top: 2px; }
-.profile-avatar-body { display: flex; flex-direction: column; gap: 10px; min-width: 0; flex: 1; }
-.profile-avatar-sources { display: flex; flex-wrap: wrap; gap: 6px; }
-.profile-avatar-source.selected { border-color: var(--accent); color: var(--accent); }
+.profile-avatar-body { display: flex; flex-direction: column; gap: 12px; min-width: 0; flex: 1; }
+.profile-avatar-sources {
+  display: inline-flex; flex-wrap: wrap; gap: 2px; align-self: flex-start; padding: 2px;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--bg-2);
+}
+.profile-avatar-sources .profile-avatar-source { border: 0; border-radius: 6px; background: none; color: var(--text-1); }
+.profile-avatar-sources .profile-avatar-source:hover:not(:disabled):not(.selected) { background: var(--bg-3); color: var(--text-0); }
+.profile-avatar-sources .profile-avatar-source.selected {
+  background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+.profile-avatar-image-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.profile-avatar-image-row .settings-hint { flex: 1; min-width: 200px; }
+.profile-avatar-footnote {
+  display: flex; align-items: flex-start; gap: 6px; margin: 2px 0 0; padding-top: 10px;
+  border-top: 1px solid var(--border); font-size: 11.5px; color: var(--text-2);
+}
+.profile-avatar-footnote > svg { flex: none; margin-top: 2px; }
 .profile-avatar-icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(32px, 1fr)); gap: 6px; max-width: 360px; }
 .profile-avatar-icon {
   display: inline-flex; align-items: center; justify-content: center;
@@ -22972,7 +22959,27 @@ button.pck-chip:hover { color: var(--text-0); }
 .repo-avatar-suggest-text { display: flex; flex-direction: column; min-width: 0; flex: 1 1 200px; font-size: 12.5px; }
 .profile-avatar-account { display: inline-flex; align-items: center; gap: 6px; }
 .profile-avatar-account img { width: 18px; height: 18px; border-radius: 50%; }
-.noreply-email { display: flex; flex-direction: column; gap: 4px; margin: 6px 0 2px; }
+.settings-label-row { display: flex; align-items: baseline; gap: 8px; }
+.settings-label-row .integration-create-token { display: inline-flex; align-items: center; gap: 4px; margin-inline-start: auto; font-size: 12px; }
+.integration-token-reveal { display: inline-flex; align-items: center; gap: 2px; align-self: flex-start; }
+.noreply-email { position: relative; }
+.noreply-email-trigger {
+  display: inline-flex; align-items: center; gap: 2px; padding: 0; border: 0; background: none;
+  color: var(--accent); font-size: 12px; cursor: pointer;
+}
+.noreply-email-trigger:hover { text-decoration: underline; }
+.noreply-email-menu {
+  position: absolute; top: calc(100% + 4px); inset-inline-start: 0; z-index: 20;
+  display: flex; flex-direction: column; min-width: 260px; padding: 4px;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--bg-1);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+.noreply-email-menu button {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 6px 8px;
+  border: 0; border-radius: 5px; background: none; color: var(--text-1); text-align: start; cursor: pointer;
+}
+.noreply-email-menu button:hover { background: var(--bg-2); }
+.noreply-email-menu button span { font-size: 11px; color: var(--text-2); }
 
 /* Remote sign-in check: one card per remote. */
 .remote-auth-list { display: flex; flex-direction: column; gap: 10px; margin: 10px 0; max-height: 60vh; overflow: auto; }

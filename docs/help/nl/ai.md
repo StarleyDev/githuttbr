@@ -4,6 +4,7 @@ category: AI
 order: 80
 summary: Optioneel, providerneutraal en geworteld in je echte code.
 keywords: ai openai anthropic ollama lokaal llm commitboodschap commit message uitleggen explain review wiki grounded accounts account api-sleutel abonnement cli claude codex gemini modellen traag timeout duurt langer blijven wachten annuleren reageert niet ollama gesloten account wisselen ander account schrijfvoorkeuren commitstijl eigen instructies co-auteur hover uitleg eigen ai algemene ai
+source: 455a69a7c540f74e441ce9131884ae2d46a55c76
 ---
 
 # AI-functies
@@ -56,6 +57,11 @@ Een regel boven de secties zegt wiens AI je bewerkt en wie hij bereikt:
 *algemene AI · geldt voor Werk en Privé*, of de eigen AI van één profiel.
 
 **Extra regels voor commits** — tot 4.60 *Eigen instructies* — gaan alleen mee met het genereren van commitberichten: de chat, uitleg, reviews en branchnamen lezen ze niet. De voorbeeldweergave is een vast voorbeeld, geen modelaanroep: hij toont de vorm van de gekozen stijl, niet wat de AI voor jouw wijziging schrijft.
+
+**De co-auteursregel staat standaard aan** en kan uit. Hij voegt een
+`Co-authored-by:`-regel toe aan commits die in GitHuttBr gemaakt worden, en het
+veld **Co-auteur** zegt wie: een willekeurig `Naam <e-mail>`. Een waarde in een
+andere vorm voegt niets toe, en het veld zegt dat.
 
 ![Commitberichten](../../screenshots/settings-ai-commits.webp)
 

@@ -106,6 +106,7 @@ export const SETTINGS_INDEX: readonly SettingsEntry[] = [
   e('ai', 'settings.commitStyle', 'settings.commitStyleHint'),
   e('ai', 'settings.generateDescription', 'settings.generateDescriptionHint'),
   e('ai', 'settings.coAuthor', 'settings.coAuthorHint'),
+  e('ai', 'settings.coAuthorIdentity'),
   renamed('ai', 'settings.commitRules', 'settings.commitRulesHint', ['settings.customInstructions']),
   e('ai', 'settings.commitPreview', 'settings.commitPreviewHint'),
   e('ai', 'settings.aiSectionExplain'),
