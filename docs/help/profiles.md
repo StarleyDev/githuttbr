@@ -23,9 +23,10 @@ Two Settings pages change with the profile — **Profile & identity** and
 **Connected accounts**, at the top of the **You** group, whose heading names the
 profile they edit. Every other page applies in any profile and says so at the top.
 
-**Profile & identity** opens with the profile's card: its picture, its name
-(edited in place), *in use* when the app is using it, the picker and **New
-profile**. **Connected accounts** opens with the same picker in a bar, *Editing
+**Profile & identity** opens with the profile's card. Its picture opens the
+[avatar editor](avatars.md#your-profiles-picture); its name is the picker —
+click it to choose another profile — and the pencil beside it renames; then
+**New profile**. **Connected accounts** opens with the same picker in a bar, *Editing
 the profile*. The picker chooses which profile you are **editing**; it does not
 change the one the app is **using**. When they differ, an amber band says so —
 *You are editing Work. The app is using Personal* — with **Use this profile** to
@@ -38,7 +39,10 @@ Below the card come the git identity and commit signing. When a repository is
 open and commits as someone else — its git config names another author — a line
 says so, *my-repo commits as … not as this profile*, with **Apply identity to current
 repo**; when the two agree there is nothing to apply and the line is not
-shown. Then the profile picture, a summary of its **connected accounts** — one
+shown. Beside **Email**, **Use noreply** offers the GitHub or GitLab noreply address of
+each connected account, so commits show your account picture without publishing
+your real address; once you are on one, the same menu restores the address you
+had before. Then a summary of its **connected accounts** — one
 line per host with *Connected*, *Token expired or error*, *Could not reach* or
 *Not connected*, and **Connect** or **Renew**, which open Connected accounts on
 that host — and which AI the profile uses.

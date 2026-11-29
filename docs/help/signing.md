@@ -11,6 +11,7 @@ keywords: sign signing gpg ssh x509 verified signature badge trust
 Turn signing on per repository (**Settings → Profile & identity → Commit signing**, with that repository open — each change is saved to it as you make it): GPG, SSH or X.509,
 with the key you choose. GitHuttBr writes `commit.gpgsign`, `gpg.format` and
 `user.signingkey` for that repository — the same config any other tool reads.
+The format and key fields appear once **Sign new commits automatically** is on.
 
 | | |
 |---|---|
