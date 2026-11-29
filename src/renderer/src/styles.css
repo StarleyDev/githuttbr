@@ -9745,6 +9745,12 @@ body.col-resizing .node-ava {
   color: var(--text-1);
   flex: 1;
 }
+/* flex: 1 is for side-by-side fields; in the page's column it would stretch a
+   label into the empty height of a short page. */
+.settings-form > label,
+.settings-page-host > label {
+  flex: none;
+}
 
 .form-row.two {
   display: flex;
