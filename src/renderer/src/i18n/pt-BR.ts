@@ -1712,8 +1712,6 @@ export const ptBR: Dict = {
   'settings.deleteProfile': 'Excluir perfil',
   'settings.editingProfile': 'Editando o perfil',
   'settings.profileOptionInUse': '{name} — em uso',
-  'settings.profileInUse': 'em uso',
-  'settings.profileNotInUse': 'fora de uso',
   'settings.profileNotInUseBand': 'Você está editando {profile}. O app está usando {active}, então o que mudar aqui só vale quando {profile} estiver em uso.',
   'settings.useThisProfile': 'Usar este perfil',
   'settings.appScopeNote': 'Vale para o app inteiro, em qualquer perfil.',

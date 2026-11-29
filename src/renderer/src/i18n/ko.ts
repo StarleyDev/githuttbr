@@ -1711,8 +1711,6 @@ export const ko: Dict = {
   'settings.deleteProfile': '프로필 삭제',
   'settings.editingProfile': '편집 중인 프로필',
   'settings.profileOptionInUse': '{name} — 사용 중',
-  'settings.profileInUse': '사용 중',
-  'settings.profileNotInUse': '사용 안 함',
   'settings.profileNotInUseBand': '{profile} 프로필을 편집하고 있습니다. 앱은 {active} 프로필을 사용 중이므로 여기서 바꾼 내용은 {profile} 프로필을 사용할 때 적용됩니다.',
   'settings.useThisProfile': '이 프로필 사용',
   'settings.appScopeNote': '앱 전체에, 모든 프로필에 적용됩니다.',

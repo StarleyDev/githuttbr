@@ -1711,8 +1711,6 @@ export const zhCN: Dict = {
   'settings.deleteProfile': '删除配置档案',
   'settings.editingProfile': '正在编辑配置文件',
   'settings.profileOptionInUse': '{name} — 使用中',
-  'settings.profileInUse': '使用中',
-  'settings.profileNotInUse': '未使用',
   'settings.profileNotInUseBand': '你正在编辑 {profile}。应用当前使用的是 {active}，因此这里的更改会在使用 {profile} 时生效。',
   'settings.useThisProfile': '使用此配置文件',
   'settings.appScopeNote': '适用于整个应用，任何配置文件下都一样。',

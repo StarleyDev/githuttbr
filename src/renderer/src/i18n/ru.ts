@@ -1711,8 +1711,6 @@ export const ru: Dict = {
   'settings.deleteProfile': 'Удалить профиль',
   'settings.editingProfile': 'Редактируется профиль',
   'settings.profileOptionInUse': '{name} — используется',
-  'settings.profileInUse': 'используется',
-  'settings.profileNotInUse': 'не используется',
   'settings.profileNotInUseBand': 'Вы редактируете {profile}. Приложение использует {active}, поэтому изменения здесь вступят в силу, когда будет использоваться {profile}.',
   'settings.useThisProfile': 'Использовать этот профиль',
   'settings.appScopeNote': 'Действует для всего приложения, в любом профиле.',

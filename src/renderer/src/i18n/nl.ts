@@ -1712,8 +1712,6 @@ export const nl: Dict = {
   'settings.deleteProfile': 'Profiel verwijderen',
   'settings.editingProfile': 'Profiel bewerken',
   'settings.profileOptionInUse': '{name} — in gebruik',
-  'settings.profileInUse': 'in gebruik',
-  'settings.profileNotInUse': 'niet in gebruik',
   'settings.profileNotInUseBand': 'Je bewerkt {profile}. De app gebruikt {active}, dus wijzigingen hier gelden zodra {profile} in gebruik is.',
   'settings.useThisProfile': 'Dit profiel gebruiken',
   'settings.appScopeNote': 'Geldt voor de hele app, in elk profiel.',

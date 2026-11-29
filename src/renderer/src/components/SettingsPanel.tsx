@@ -4775,12 +4775,6 @@ function ProfileBar({
       )}
     </>
   )
-  const state = (
-    <span className={`settings-profile-state ${inUse ? 'in-use' : ''}`}>
-      {inUse && <span className="settings-profile-state-dot" />}
-      {t(inUse ? 'settings.profileInUse' : 'settings.profileNotInUse')}
-    </span>
-  )
 
   return (
     <>
@@ -4839,11 +4833,17 @@ function ProfileBar({
         </div>
       ) : (
         <div className="settings-profile-bar">
-          <label htmlFor={selectId}>
-            <UserCircle2 size={14} /> {t('settings.editingProfile')}
-          </label>
-          {picker}
-          {state}
+          <ProfileAvatar profile={profile} size={44} />
+          <div className="settings-profile-card-name">
+            <label htmlFor={selectId} className="settings-hint">
+              {t('settings.editingProfile')}
+            </label>
+            <span className="settings-profile-switch">
+              <span className="settings-profile-switch-name">{profile.name}</span>
+              <ChevronDown size={15} />
+              {picker}
+            </span>
+          </div>
           <span className="settings-profile-bar-spacer" />
           {actions}
         </div>

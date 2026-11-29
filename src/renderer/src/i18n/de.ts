@@ -1711,8 +1711,6 @@ export const de: Dict = {
   'settings.deleteProfile': 'Profil löschen',
   'settings.editingProfile': 'Profil bearbeiten',
   'settings.profileOptionInUse': '{name} — in Verwendung',
-  'settings.profileInUse': 'in Verwendung',
-  'settings.profileNotInUse': 'nicht in Verwendung',
   'settings.profileNotInUseBand': 'Du bearbeitest {profile}. Die App verwendet {active}, Änderungen hier gelten also, sobald {profile} verwendet wird.',
   'settings.useThisProfile': 'Dieses Profil verwenden',
   'settings.appScopeNote': 'Gilt für die ganze App, in jedem Profil.',

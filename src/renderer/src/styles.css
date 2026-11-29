@@ -8981,27 +8981,7 @@ body.col-resizing .node-ava {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
-  padding: 8px 12px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--bg-2);
-}
-/* Prefixed: `.settings-form label` would otherwise stack it as a column. */
-.settings-form .settings-profile-bar label {
-  flex: none;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 6px;
-  color: var(--text-1);
-  font-size: 12px;
-  font-weight: 600;
-}
-.settings-form .settings-profile-bar select {
-  width: auto;
-  max-width: 220px;
-  font-weight: 700;
+  gap: 10px 14px;
 }
 /* Settings → Profile & identity: the header card — the bar's switcher, with
    the profile's picture and an editable name. */
@@ -9042,9 +9022,6 @@ body.col-resizing .node-ava {
   font-size: 14px;
   font-weight: 700;
   max-width: 240px;
-}
-.settings-profile-card-row .settings-profile-state {
-  margin-top: 0;
 }
 .settings-profile-card-actions {
   display: flex;
@@ -9278,28 +9255,6 @@ body.col-resizing .node-ava {
 }
 .settings-profile-bar-spacer {
   flex: 1;
-}
-.settings-profile-state {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 2px 9px;
-  border-radius: 20px;
-  background: var(--bg-3);
-  color: var(--text-2);
-  font-size: 11px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-.settings-profile-state.in-use {
-  background: color-mix(in srgb, var(--green) 14%, transparent);
-  color: var(--green);
-}
-.settings-profile-state-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: currentColor;
 }
 /* Editing a profile the app is not using: the same amber as the other
    warning banners, with the way to switch right beside it. */

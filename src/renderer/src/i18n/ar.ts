@@ -1711,8 +1711,6 @@ export const ar: Dict = {
   'settings.deleteProfile': 'حذف الملف الشخصي',
   'settings.editingProfile': 'تحرير الملف الشخصي',
   'settings.profileOptionInUse': '{name} — قيد الاستخدام',
-  'settings.profileInUse': 'قيد الاستخدام',
-  'settings.profileNotInUse': 'غير مستخدم',
   'settings.profileNotInUseBand': 'أنت تحرر {profile}. التطبيق يستخدم {active}، لذا تسري التغييرات هنا عندما يكون {profile} قيد الاستخدام.',
   'settings.useThisProfile': 'استخدام هذا الملف الشخصي',
   'settings.appScopeNote': 'ينطبق على التطبيق كله، في أي ملف شخصي.',

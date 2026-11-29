@@ -1711,8 +1711,6 @@ export const uk: Dict = {
   'settings.deleteProfile': 'Видалити профіль',
   'settings.editingProfile': 'Редагується профіль',
   'settings.profileOptionInUse': '{name} — використовується',
-  'settings.profileInUse': 'використовується',
-  'settings.profileNotInUse': 'не використовується',
   'settings.profileNotInUseBand': 'Ви редагуєте {profile}. Застосунок використовує {active}, тож зміни тут діятимуть, коли використовуватиметься {profile}.',
   'settings.useThisProfile': 'Використовувати цей профіль',
   'settings.appScopeNote': 'Діє для всього застосунку, у будь-якому профілі.',

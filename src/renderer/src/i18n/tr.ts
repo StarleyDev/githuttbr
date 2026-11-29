@@ -1693,8 +1693,6 @@ export const tr: Dict = {
   'settings.deleteProfile': 'Profili sil',
   'settings.editingProfile': 'Düzenlenen profil',
   'settings.profileOptionInUse': '{name} — kullanımda',
-  'settings.profileInUse': 'kullanımda',
-  'settings.profileNotInUse': 'kullanımda değil',
   'settings.profileNotInUseBand': '{profile} profilini düzenliyorsunuz. Uygulama {active} profilini kullanıyor; buradaki değişiklikler {profile} kullanımdayken geçerli olur.',
   'settings.useThisProfile': 'Bu profili kullan',
   'settings.appScopeNote': 'Tüm uygulama için, her profilde geçerlidir.',

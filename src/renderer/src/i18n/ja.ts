@@ -1693,8 +1693,6 @@ export const ja: Dict = {
   'settings.deleteProfile': 'プロファイルを削除',
   'settings.editingProfile': '編集中のプロファイル',
   'settings.profileOptionInUse': '{name} — 使用中',
-  'settings.profileInUse': '使用中',
-  'settings.profileNotInUse': '未使用',
   'settings.profileNotInUseBand': '{profile} を編集しています。アプリは {active} を使用中のため、ここでの変更は {profile} を使用したときに反映されます。',
   'settings.useThisProfile': 'このプロファイルを使う',
   'settings.appScopeNote': 'アプリ全体に、どのプロファイルでも適用されます。',

@@ -1705,8 +1705,6 @@ export const en = {
   'settings.deleteProfile': 'Delete profile',
   'settings.editingProfile': 'Editing the profile',
   'settings.profileOptionInUse': '{name} — in use',
-  'settings.profileInUse': 'in use',
-  'settings.profileNotInUse': 'not in use',
   'settings.profileNotInUseBand': 'You are editing {profile}. The app is using {active}, so changes here apply when {profile} is in use.',
   'settings.useThisProfile': 'Use this profile',
   'settings.appScopeNote': 'Applies to the whole app, in any profile.',
