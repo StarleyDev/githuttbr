@@ -41,7 +41,6 @@ import { registerUpdaterHandlers, checkForUpdatesOnLaunch } from './updater'
 import { registerSettingsBackupHandlers } from './settingsBackups'
 import { guardStdio } from './stdioGuard'
 import { fixPath, shellPathReady } from './fix-path'
-import { refreshWindowsPath } from './windowsPath'
 import { stripEditorGitAskpass } from './editorEnv'
 import { registerCliHandlers, trackWait, releaseAllWaits } from './cli'
 import { APP_NAME, DEV_USER_DATA_DIR, FILE_PREFIX, SETTINGS_FILE } from './appIdentity'
@@ -65,8 +64,6 @@ guardStdio()
 // GUI launches inherit a minimal PATH; restore the login-shell PATH (cached, then
 // refreshed in the background) so git hooks find node/npm without delaying the window.
 fixPath()
-// Windows: a git installed with "Git Bash only" is in a known folder but not on PATH.
-void refreshWindowsPath().catch(() => undefined)
 // Launched from an editor's terminal: git must not borrow the editor's login prompt.
 stripEditorGitAskpass(process.env)
 // `--shot` is automation-only; a packaged build ignores it (see shotMode.ts).
