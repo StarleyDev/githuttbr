@@ -3,10 +3,11 @@ import { join } from 'path'
 import { mkdir, readFile, rm, stat } from 'fs/promises'
 import { writePrivateFile } from './privateFile'
 import {
-  AVATAR_MAX_BYTES,
+  AVATAR_PICK_LIMITS,
   avatarDataUrlPayload,
   avatarFitSize,
   avatarHeaderOk,
+  avatarSquareCrop,
   imageHeaderSize,
   isProfileAvatarId
 } from '../shared/profileAvatar'
@@ -28,11 +29,18 @@ const avatarsDir = (): string => join(app.getPath('userData'), 'avatars')
 const avatarPath = (id: string): string => join(avatarsDir(), `${id}.png`)
 const asDataUrl = (png: Buffer): string => `data:image/png;base64,${png.toString('base64')}`
 
-/** Scale down to the stored size and re-encode; null when it is not an image or too big to decode. */
-function normalise(buf: Buffer): Buffer | null {
-  if (!avatarHeaderOk(buf)) return null
-  const img: NativeImage = nativeImage.createFromBuffer(buf)
+/** Scale down to the stored size and re-encode; null when it is not an image or too big to decode.
+ *  A `picked` photo gets the larger decode limits and is cut to its centred square first;
+ *  stored, imported and repository images are kept whole. */
+function normalise(buf: Buffer, picked = false): Buffer | null {
+  if (!avatarHeaderOk(buf, picked ? AVATAR_PICK_LIMITS : undefined)) return null
+  let img: NativeImage = nativeImage.createFromBuffer(buf)
   if (img.isEmpty()) return null
+  if (picked) {
+    const size = img.getSize()
+    const square = avatarSquareCrop(size.width, size.height)
+    if (square.width !== size.width || square.height !== size.height) img = img.crop(square)
+  }
   const { width, height } = img.getSize()
   const fit = avatarFitSize(width, height)
   const scaled = fit.width === width && fit.height === height ? img : img.resize({ ...fit, quality: 'best' })
@@ -71,12 +79,12 @@ export function registerProfileAvatarHandlers(): void {
     // Size first, so a huge file is never read into memory.
     const info = await stat(filePaths[0]).catch(() => null)
     if (!info?.isFile()) return { error: 'unreadable' }
-    if (info.size > AVATAR_MAX_BYTES) return { error: 'tooLarge' }
+    if (info.size > AVATAR_PICK_LIMITS.bytes) return { error: 'tooLarge' }
     const buf = await readFile(filePaths[0]).catch(() => null)
     if (!buf) return { error: 'unreadable' }
     // A readable header that fails the check is an image, just too big to decode.
-    if (imageHeaderSize(buf) && !avatarHeaderOk(buf)) return { error: 'tooLarge' }
-    const png = normalise(buf)
+    if (imageHeaderSize(buf) && !avatarHeaderOk(buf, AVATAR_PICK_LIMITS)) return { error: 'tooLarge' }
+    const png = normalise(buf, true)
     if (!png) return { error: 'unreadable' }
     await store(id, png)
     return asDataUrl(png)

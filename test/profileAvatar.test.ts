@@ -5,6 +5,8 @@ import {
   avatarDataUrlPayload,
   avatarFitSize,
   avatarHeaderOk,
+  avatarSquareCrop,
+  AVATAR_PICK_LIMITS,
   imageHeaderSize,
   isAccountAvatarUrl,
   isProfileAvatarId,
@@ -175,5 +177,24 @@ describe('noreply email', () => {
     expect(noreplyEmail('github', undefined, 'octocat')).toBeNull()
     expect(noreplyEmail('github', 0, 'octocat')).toBeNull()
     expect(noreplyEmail('github', 1, 'bad login\nhost=evil')).toBeNull()
+  })
+})
+
+describe('picked photos', () => {
+  it('crops the centred square', () => {
+    expect(avatarSquareCrop(4000, 3000)).toEqual({ x: 500, y: 0, width: 3000, height: 3000 })
+    expect(avatarSquareCrop(300, 1201)).toEqual({ x: 0, y: 450, width: 300, height: 300 })
+    expect(avatarSquareCrop(256, 256)).toEqual({ x: 0, y: 0, width: 256, height: 256 })
+  })
+
+  it('accepts a phone photo only under the pick limits', () => {
+    expect(avatarHeaderOk(jpegHeader(8064, 6048))).toBe(false)
+    expect(avatarHeaderOk(jpegHeader(8064, 6048), AVATAR_PICK_LIMITS)).toBe(true)
+    expect(avatarHeaderOk(pngHeader(12001, 10), AVATAR_PICK_LIMITS)).toBe(false)
+    expect(avatarHeaderOk(pngHeader(12000, 12000), AVATAR_PICK_LIMITS)).toBe(false)
+    // A 6 MB photo is fine: the stored result is a 256 px PNG, not the file.
+    const photo = new Uint8Array(6 * 1024 * 1024)
+    photo.set(jpegHeader(4032, 3024))
+    expect(avatarHeaderOk(photo, AVATAR_PICK_LIMITS)).toBe(true)
   })
 })
