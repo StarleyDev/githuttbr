@@ -9332,15 +9332,9 @@ body.col-resizing .node-ava {
    One card per section, so each reads as a unit; examples sit in monospace
    right under the control that shapes them. */
 .ai-behaviour { display: flex; flex-direction: column; gap: 14px; margin-top: 18px; }
-.ai-behaviour-scope {
-  margin: 0; padding: 8px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 600;
-  color: var(--text-1); background: var(--bg-2); border: 1px dashed var(--border);
-}
-.ai-card {
-  display: flex; flex-direction: column; gap: 12px;
-  padding: 4px 14px 14px; border-radius: 10px;
-  border: 1px solid var(--border-soft); background: color-mix(in srgb, var(--bg-2) 45%, transparent);
-}
+.ai-behaviour-scope { margin: 0; font-size: 12.5px; font-weight: 600; color: var(--text-1); }
+/* A section under its heading, not a card: the heading's rule already groups it. */
+.ai-card { display: flex; flex-direction: column; gap: 12px; }
 .ai-card > h4, .ai-card-header h4 { margin-top: 10px; }
 .ai-card-header { display: flex; align-items: center; gap: 12px; }
 .ai-card-header h4 { flex: 1; min-width: 0; }
@@ -9396,10 +9390,7 @@ body.col-resizing .node-ava {
 .ai-pill:hover { color: var(--text-0); border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); }
 .ai-pill.active { color: #fff; background: var(--accent); border-color: var(--accent); }
 
-.ai-hover-row {
-  display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border-radius: 10px;
-  background: var(--bg-2); border: 1px solid var(--border-soft);
-}
+.ai-hover-row { display: flex; align-items: flex-start; gap: 12px; }
 .ai-hover-sentence { font-size: 12.5px; font-weight: 600; color: var(--text-0); line-height: 1.9; }
 .settings-form select.ai-kbd {
   display: inline-block; width: auto; margin: 0 4px; padding: 1px 6px; vertical-align: baseline;
@@ -9421,11 +9412,10 @@ body.col-resizing .node-ava {
 .settings-form label.ai-switch.disabled { cursor: not-allowed; opacity: 0.5; }
 
 .ai-chat-summary {
-  margin: 0; padding: 10px 12px; border-radius: 8px; font-size: 12.5px; line-height: 1.5; color: var(--text-0);
-  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
-  background: color-mix(in srgb, var(--accent) 8%, var(--bg-2));
+  margin: 0; padding-inline-start: 10px; font-size: 12.5px; line-height: 1.5; color: var(--text-0);
+  border-inline-start: 2px solid var(--accent);
 }
-.ai-chat-summary.off { color: var(--text-2); border-color: var(--border); background: var(--bg-2); }
+.ai-chat-summary.off { color: var(--text-2); border-color: var(--border); }
 .ai-chat-body { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; border: none; min-width: 0; }
 .ai-chat-body:disabled { opacity: 0.5; }
 .ai-permissions {
@@ -9459,9 +9449,8 @@ body.col-resizing .node-ava {
 .ai-approval-card:disabled, .ai-pill:disabled, .ai-style-card:disabled { cursor: not-allowed; }
 .ai-approval-note { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
 .ai-privacy {
-  display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 10px;
-  border: 1px solid color-mix(in srgb, var(--green) 35%, var(--border));
-  background: color-mix(in srgb, var(--green) 5%, transparent);
+  display: flex; flex-direction: column; gap: 8px; padding-inline-start: 10px;
+  border-inline-start: 2px solid var(--green);
 }
 .ai-privacy .settings-field-label { display: inline-flex; align-items: center; gap: 6px; }
 @media (max-width: 720px) {
@@ -10982,38 +10971,38 @@ input.is-invalid {
   justify-self: start;
 }
 
-/* The provider list: one card per account — avatar, name, what it uses on a
-   second line, status at the right. A failing card says why under its name. */
+/* The provider list: one grouped list, a hairline between rows — avatar, name,
+   what it uses on a second line, status at the right. A failing row says why. */
 .ai-accounts-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
   margin: 8px 0;
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--bg-2);
 }
 .ai-accounts-item {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 12px 14px;
-  background: var(--bg-2);
+  padding: 10px 14px;
   cursor: pointer;
   outline: none;
 }
+.ai-accounts-item + .ai-accounts-item { border-top: 1px solid var(--border-soft); }
+/* A draft is not a provider yet: its avatar's dashed ring says so before any text does. */
+.ai-accounts-item.draft .ai-accounts-avatar { outline: 1px dashed var(--text-2); outline-offset: 2px; }
 .ai-accounts-item:hover {
   background: color-mix(in srgb, var(--text-0) 3%, var(--bg-2));
 }
-.ai-accounts-item.failing {
-  border-color: color-mix(in srgb, var(--danger) 45%, var(--border));
-}
-/* Selected wins over failing: it is the card the editor below belongs to. */
+/* A bar at the leading edge marks the row, as a selected row in a sidebar. */
+.ai-accounts-item.failing { box-shadow: inset 3px 0 0 var(--danger); }
+/* Selected wins over failing: it is the row the editor below belongs to. */
 .ai-accounts-item.active,
 .ai-accounts-item:focus-within:has(.ai-accounts-item-select:focus-visible) {
-  border-color: var(--accent);
-}
-.ai-accounts-item.draft {
-  border-style: dashed;
+  background: color-mix(in srgb, var(--accent) 8%, var(--bg-2));
+  box-shadow: inset 3px 0 0 var(--accent);
 }
 .ai-accounts-item-main {
   display: flex;
@@ -11205,18 +11194,6 @@ input.is-invalid {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 18px;
-  background: var(--bg-2);
-}
-/* A draft is not a provider yet: the dashed edge says so before any text does. */
-.ai-account.draft {
-  border-style: dashed;
-  border-color: color-mix(in srgb, var(--text-0) 28%, var(--border));
-}
-.ai-account.dirty {
-  border-color: color-mix(in srgb, var(--warn) 50%, var(--border));
 }
 .ai-account-fields {
   border: 0;
