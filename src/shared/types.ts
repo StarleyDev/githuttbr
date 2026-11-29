@@ -3795,6 +3795,9 @@ export interface Profile {
   name: string
   gitName: string
   gitEmail: string
+  /** The address the profile had before a host's noreply was picked, so "Restore email"
+   *  can put it back. Kept with the profile: it goes into exports and goes with it. */
+  preNoreplyEmail?: string
   githubToken: string
   /** GitHub Enterprise Servers this profile is connected to, each with its own
    *  token. `githubToken` stays github.com's and is never sent to one of these. */

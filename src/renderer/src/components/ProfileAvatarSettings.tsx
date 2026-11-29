@@ -242,8 +242,6 @@ export function ProfileAvatarSettings({
   )
 }
 
-const PRE_NOREPLY_KEY = 'githuttbr.preNoreplyEmail.'
-
 /**
  * "Use noreply ⌄": the one email setting that makes a host show the account
  * picture on commits without publishing the real address. A quiet link beside
@@ -278,8 +276,7 @@ export function NoreplyEmailButtons({
     return email && email !== profile.gitEmail ? [{ ...h, email }] : []
   })
   // The address the profile had before a noreply was picked, so the choice can be undone.
-  const prevKey = PRE_NOREPLY_KEY + profile.id
-  const previous = localStorage.getItem(prevKey)
+  const previous = profile.preNoreplyEmail
   const onNoreply = isNoreplyEmail(profile.gitEmail)
   const restore = onNoreply && previous && previous !== profile.gitEmail ? previous : null
   if (offers.length === 0 && !restore) return null
@@ -307,8 +304,11 @@ export function NoreplyEmailButtons({
               title={interp(t('settings.useNoreplyEmailHint'), { provider: o.label, email: o.email })}
               onClick={(e) => {
                 e.preventDefault()
-                if (!onNoreply && profile.gitEmail) localStorage.setItem(prevKey, profile.gitEmail)
-                edit({ gitEmail: o.email })
+                edit({
+                  gitEmail: o.email,
+                  // From one noreply to another, the address to restore is still the first one.
+                  ...(!onNoreply && profile.gitEmail ? { preNoreplyEmail: profile.gitEmail } : {})
+                })
                 setOpen(false)
               }}
             >
@@ -322,8 +322,7 @@ export function NoreplyEmailButtons({
               role="menuitem"
               onClick={(e) => {
                 e.preventDefault()
-                edit({ gitEmail: restore })
-                localStorage.removeItem(prevKey)
+                edit({ gitEmail: restore, preNoreplyEmail: undefined })
                 setOpen(false)
               }}
             >

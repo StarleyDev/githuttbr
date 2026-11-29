@@ -151,6 +151,7 @@ const KNOWN_PROFILE: { [K in keyof Required<Profile>]: true } = {
   name: true,
   gitName: true,
   gitEmail: true,
+  preNoreplyEmail: true,
   githubToken: true,
   githubEnterprise: true,
   azureToken: true,
