@@ -240,3 +240,7 @@ export function noreplyEmail(host: RepoHost, id: number | undefined, login: stri
   if (host === 'gitlab') return `${id}-${login}@users.noreply.gitlab.com`
   return null
 }
+
+export function isNoreplyEmail(email: string): boolean {
+  return /@users\.noreply\.(github|gitlab)\.com$/i.test(email)
+}

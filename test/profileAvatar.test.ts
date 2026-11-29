@@ -9,6 +9,7 @@ import {
   AVATAR_PICK_LIMITS,
   imageHeaderSize,
   isAccountAvatarUrl,
+  isNoreplyEmail,
   isProfileAvatarId,
   noreplyEmail,
   validProfileAvatar
@@ -177,6 +178,14 @@ describe('noreply email', () => {
     expect(noreplyEmail('github', undefined, 'octocat')).toBeNull()
     expect(noreplyEmail('github', 0, 'octocat')).toBeNull()
     expect(noreplyEmail('github', 1, 'bad login\nhost=evil')).toBeNull()
+  })
+})
+
+describe('isNoreplyEmail', () => {
+  it('recognises GitHub and GitLab noreply addresses only', () => {
+    expect(isNoreplyEmail('1+me@users.noreply.github.com')).toBe(true)
+    expect(isNoreplyEmail('1-me@users.noreply.gitlab.com')).toBe(true)
+    expect(isNoreplyEmail('me@example.com')).toBe(false)
   })
 })
 

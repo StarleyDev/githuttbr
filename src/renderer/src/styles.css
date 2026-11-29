@@ -9010,11 +9010,20 @@ body.col-resizing .node-ava {
   flex-wrap: wrap;
   align-items: center;
   gap: 10px 14px;
-  padding: 12px 14px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--bg-2);
 }
+.settings-profile-avatar-btn {
+  position: relative; flex: none; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer;
+}
+.settings-profile-avatar-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.settings-profile-avatar-badge {
+  position: absolute; inset-inline-end: -2px; bottom: -2px;
+  display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px;
+  border: 2px solid var(--bg-1); border-radius: 50%; background: var(--accent); color: #fff;
+}
+.settings-profile-avatar-btn:hover .settings-profile-avatar-badge { filter: brightness(1.15); }
+.settings-avatar-head { display: flex; align-items: center; gap: 6px; }
+/* order: the h4's ::after rule line sits between the title and Done, as on every other section. */
+.settings-avatar-head > .btn { order: 1; text-transform: none; letter-spacing: normal; }
 .settings-profile-card-name {
   display: flex;
   flex-direction: column;
@@ -9042,10 +9051,37 @@ body.col-resizing .node-ava {
   align-items: center;
   gap: 8px;
 }
-.settings-form .settings-profile-card-actions select {
-  width: auto;
-  max-width: 200px;
+.settings-profile-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 320px;
+  margin-inline-start: -6px;
+  padding: 3px 6px;
+  border-radius: 6px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-0);
 }
+.settings-profile-switch:hover,
+.settings-profile-switch:focus-within { background: var(--bg-2); }
+.settings-profile-switch:focus-within { box-shadow: 0 0 0 2px var(--accent-soft); }
+.settings-profile-switch > svg { flex: none; color: var(--text-2); }
+.settings-profile-switch-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The real control: invisible, covering the name, so a click opens the profile list. */
+.settings-form .settings-profile-switch select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.settings-profile-rename { opacity: 0; transition: opacity 0.12s; }
+.settings-profile-card-row:hover .settings-profile-rename,
+.settings-profile-rename:focus-visible { opacity: 1; }
 /* "This repository commits as someone else" — with the button that fixes it. */
 .settings-identity-hint {
   display: flex;
@@ -22926,11 +22962,25 @@ button.pck-chip:hover { color: var(--text-0); }
 }
 
 /* Settings → Profile → Avatar */
-.profile-avatar-settings { display: flex; gap: 16px; align-items: flex-start; margin: 6px 0 4px; }
+.profile-avatar-settings { display: flex; gap: 20px; align-items: flex-start; margin: 8px 0 4px; }
 .profile-avatar-preview { flex-shrink: 0; padding-top: 2px; }
-.profile-avatar-body { display: flex; flex-direction: column; gap: 10px; min-width: 0; flex: 1; }
-.profile-avatar-sources { display: flex; flex-wrap: wrap; gap: 6px; }
-.profile-avatar-source.selected { border-color: var(--accent); color: var(--accent); }
+.profile-avatar-body { display: flex; flex-direction: column; gap: 12px; min-width: 0; flex: 1; }
+.profile-avatar-sources {
+  display: inline-flex; flex-wrap: wrap; gap: 2px; align-self: flex-start; padding: 2px;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--bg-2);
+}
+.profile-avatar-sources .profile-avatar-source { border: 0; border-radius: 6px; background: none; color: var(--text-1); }
+.profile-avatar-sources .profile-avatar-source:hover:not(:disabled):not(.selected) { background: var(--bg-3); color: var(--text-0); }
+.profile-avatar-sources .profile-avatar-source.selected {
+  background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+.profile-avatar-image-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.profile-avatar-image-row .settings-hint { flex: 1; min-width: 200px; }
+.profile-avatar-footnote {
+  display: flex; align-items: flex-start; gap: 6px; margin: 2px 0 0; padding-top: 10px;
+  border-top: 1px solid var(--border); font-size: 11.5px; color: var(--text-2);
+}
+.profile-avatar-footnote > svg { flex: none; margin-top: 2px; }
 .profile-avatar-icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(32px, 1fr)); gap: 6px; max-width: 360px; }
 .profile-avatar-icon {
   display: inline-flex; align-items: center; justify-content: center;
@@ -22972,7 +23022,25 @@ button.pck-chip:hover { color: var(--text-0); }
 .repo-avatar-suggest-text { display: flex; flex-direction: column; min-width: 0; flex: 1 1 200px; font-size: 12.5px; }
 .profile-avatar-account { display: inline-flex; align-items: center; gap: 6px; }
 .profile-avatar-account img { width: 18px; height: 18px; border-radius: 50%; }
-.noreply-email { display: flex; flex-direction: column; gap: 4px; margin: 6px 0 2px; }
+.settings-label-row { display: flex; align-items: baseline; gap: 8px; }
+.noreply-email { position: relative; }
+.noreply-email-trigger {
+  display: inline-flex; align-items: center; gap: 2px; padding: 0; border: 0; background: none;
+  color: var(--accent); font-size: 12px; cursor: pointer;
+}
+.noreply-email-trigger:hover { text-decoration: underline; }
+.noreply-email-menu {
+  position: absolute; top: calc(100% + 4px); inset-inline-start: 0; z-index: 20;
+  display: flex; flex-direction: column; min-width: 260px; padding: 4px;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--bg-1);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+.noreply-email-menu button {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 6px 8px;
+  border: 0; border-radius: 5px; background: none; color: var(--text-1); text-align: start; cursor: pointer;
+}
+.noreply-email-menu button:hover { background: var(--bg-2); }
+.noreply-email-menu button span { font-size: 11px; color: var(--text-2); }
 
 /* Remote sign-in check: one card per remote. */
 .remote-auth-list { display: flex; flex-direction: column; gap: 10px; margin: 10px 0; max-height: 60vh; overflow: auto; }

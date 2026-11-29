@@ -338,17 +338,27 @@ function ProfilePage({
   profile,
   edit,
   onConfigureAI,
-  onOpenAccounts
+  onOpenAccounts,
+  avatarOpen,
+  onCloseAvatar
 }: {
   profile: Profile
   edit: (p: Partial<Profile>) => void
   onConfigureAI: (scope: AIScope) => void
   onOpenAccounts: (host: RepoHost) => void
+  avatarOpen: boolean
+  onCloseAvatar: () => void
 }): React.JSX.Element {
+  const avatarRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (avatarOpen) avatarRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+  }, [avatarOpen])
   const repo = useSettingsStore((s) => s.activeRepo())
   const toast = useUIStore((s) => s.toast)
   const t = useT()
   const accounts = useProfileAccounts(profile)
+  // Explicit htmlFor: the noreply trigger sits inside the label and would otherwise be its control.
+  const emailId = useId()
   const { identity, reread } = useRepoIdentity(repo?.path)
   // Only a complete identity can be applied, and only a different one is worth saying.
   const differs =
@@ -376,12 +386,14 @@ function ProfilePage({
           {t('settings.name')}
           <input value={profile.gitName} onChange={(e) => edit({ gitName: e.target.value })} />
         </label>
-        <label>
-          {t('settings.email')}
-          <input value={profile.gitEmail} onChange={(e) => edit({ gitEmail: e.target.value })} />
+        <label htmlFor={emailId}>
+          <span className="settings-label-row">
+            {t('settings.email')}
+            <NoreplyEmailButtons profile={profile} edit={edit} accounts={accounts} />
+          </span>
+          <input id={emailId} value={profile.gitEmail} onChange={(e) => edit({ gitEmail: e.target.value })} />
         </label>
       </div>
-      <NoreplyEmailButtons profile={profile} edit={edit} accounts={accounts} />
       {differs && identity && repo && (
         <div className="settings-identity-hint" role="status">
           <p className="settings-hint">
@@ -399,10 +411,17 @@ function ProfilePage({
 
       <SigningSection />
 
-      <h4>
-        <ImageIcon size={14} /> {t('profileAvatar.title')}
-      </h4>
-      <ProfileAvatarSettings profile={profile} edit={edit} accounts={accounts} />
+      {avatarOpen && (
+        <div ref={avatarRef}>
+          <h4 className="settings-avatar-head">
+            <ImageIcon size={14} /> {t('profileAvatar.title')}
+            <button type="button" className="btn ghost small" onClick={onCloseAvatar}>
+              {t('common.done')}
+            </button>
+          </h4>
+          <ProfileAvatarSettings profile={profile} edit={edit} accounts={accounts} />
+        </div>
+      )}
 
       <h4>
         <Plug size={14} /> {t('settings.pageAccounts')}
@@ -4709,13 +4728,15 @@ function ProfileBar({
   edit,
   onSelectProfile,
   onNewProfile,
-  onDeleteProfile
+  onDeleteProfile,
+  onEditAvatar
 }: {
   profile: Profile
   edit?: (p: Partial<Profile>) => void
   onSelectProfile: (id: string) => void
   onNewProfile: () => void
   onDeleteProfile: () => void
+  onEditAvatar?: () => void
 }): React.JSX.Element {
   const t = useT()
   const profiles = useSettingsStore((s) => s.settings.profiles)
@@ -4723,6 +4744,7 @@ function ProfileBar({
   const setActiveProfile = useSettingsStore((s) => s.setActiveProfile)
   const selectId = useId()
   const nameId = useId()
+  const [renaming, setRenaming] = useState(false)
   const inUse = profile.id === activeId
   const activeProfile = profiles.find((p) => p.id === activeId)
 
@@ -4735,7 +4757,8 @@ function ProfileBar({
       >
         {profiles.map((p) => (
           <option key={p.id} value={p.id}>
-            {p.id === activeId ? interp(t('settings.profileOptionInUse'), { name: p.name }) : p.name}
+            {/* The selected option needs no tag: the header shows it, and the band below says when it is not in use. */}
+            {p.id === activeId && p.id !== profile.id ? interp(t('settings.profileOptionInUse'), { name: p.name }) : p.name}
           </option>
         ))}
     </select>
@@ -4763,21 +4786,56 @@ function ProfileBar({
     <>
       {edit ? (
         <div className="settings-profile-card">
-          <ProfileAvatar profile={profile} size={44} />
+          <button
+            type="button"
+            className="settings-profile-avatar-btn"
+            title={t('profileAvatar.edit')}
+            aria-label={t('profileAvatar.edit')}
+            onClick={onEditAvatar}
+          >
+            <ProfileAvatar profile={profile} size={44} />
+            <span className="settings-profile-avatar-badge" aria-hidden="true">
+              <Pencil size={10} />
+            </span>
+          </button>
           <div className="settings-profile-card-name">
-            <label htmlFor={nameId} className="settings-hint">
+            <label htmlFor={renaming ? nameId : selectId} className="settings-hint">
               {t('settings.profileName')}
             </label>
             <div className="settings-profile-card-row">
-              <input id={nameId} value={profile.name} onChange={(e) => edit({ name: e.target.value })} />
-              {state}
+              {renaming ? (
+                <input
+                  id={nameId}
+                  autoFocus
+                  value={profile.name}
+                  onChange={(e) => edit({ name: e.target.value })}
+                  // An empty name would leave the switcher with nothing to click: stay in the field.
+                  onBlur={() => profile.name.trim() && setRenaming(false)}
+                  onKeyDown={(e) => (e.key === 'Enter' || e.key === 'Escape') && profile.name.trim() && setRenaming(false)}
+                />
+              ) : (
+                <>
+                  {/* The name is the switcher: a transparent native select sits over it. */}
+                  <span className="settings-profile-switch">
+                    <span className="settings-profile-switch-name">{profile.name}</span>
+                    <ChevronDown size={15} />
+                    {picker}
+                  </span>
+                  <button
+                    className="icon-btn settings-profile-rename"
+                    type="button"
+                    title={t('common.rename')}
+                    aria-label={t('common.rename')}
+                    onClick={() => setRenaming(true)}
+                  >
+                    <Pencil size={13} />
+                  </button>
+                </>
+              )}
             </div>
           </div>
           <span className="settings-profile-bar-spacer" />
-          <div className="settings-profile-card-actions">
-            {picker}
-            {actions}
-          </div>
+          <div className="settings-profile-card-actions">{actions}</div>
         </div>
       ) : (
         <div className="settings-profile-bar">
@@ -4844,7 +4902,10 @@ export function SettingsPanel({
     localStorage.setItem(LAST_PAGE_KEY, page)
   }, [page])
 
+  const [avatarOpen, setAvatarOpen] = useState(false)
   const pickSetting = (entry: SettingsEntry): void => {
+    // The avatar editor is closed by default; a search hit for it has to open it to show it.
+    if (entry.key === 'profileAvatar.title') setAvatarOpen(true)
     search.setQuery('')
     setPage(entry.page)
     requestReveal(entry)
@@ -5041,6 +5102,7 @@ export function SettingsPanel({
                 onSelectProfile={setSelectedId}
                 onNewProfile={askNewProfile}
                 onDeleteProfile={() => confirmDeleteProfile(profile.id, profile.name)}
+                onEditAvatar={() => setAvatarOpen(true)}
               />
             ) : (
               <p className="settings-scope-note">
@@ -5056,6 +5118,8 @@ export function SettingsPanel({
                   setPage('ai')
                 }}
                 onOpenAccounts={openAccounts}
+                avatarOpen={avatarOpen}
+                onCloseAvatar={() => setAvatarOpen(false)}
               />
             )}
             {page === 'integrations' && (
