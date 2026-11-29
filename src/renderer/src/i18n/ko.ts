@@ -1835,7 +1835,7 @@ export const ko: Dict = {
   'profileAvatar.dialogTitle': '프로필 사진 선택',
   'profileAvatar.dialogFilter': '이미지',
   'profileAvatar.imageFailed': '이 파일을 이미지로 읽을 수 없습니다.',
-  'profileAvatar.imageTooLarge': '이미지가 너무 큽니다. 각 변 12000px 이하의 이미지를 사용하세요.',
+  'profileAvatar.imageTooLarge': '이미지가 너무 큽니다. 1MB 미만, 각 변 4096px 이하의 이미지를 사용하세요.',
   'profileAvatar.commitsHint': '이 이미지는 GitHuttBr에서만 보입니다. GitHub와 GitLab은 커밋 이메일을 소유한 계정의 사진을 보여 줍니다.',
   'settings.restoreEmail': '이메일 복원',
   'settings.originalEmail': '원래 이메일',

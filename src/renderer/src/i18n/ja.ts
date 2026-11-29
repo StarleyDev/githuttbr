@@ -1817,7 +1817,7 @@ export const ja: Dict = {
   'profileAvatar.dialogTitle': 'プロフィール画像を選択',
   'profileAvatar.dialogFilter': '画像',
   'profileAvatar.imageFailed': 'このファイルを画像として読み込めませんでした。',
-  'profileAvatar.imageTooLarge': '画像が大きすぎます。各辺 12000 px 以下の画像を使ってください。',
+  'profileAvatar.imageTooLarge': '画像が大きすぎます。1 MB 未満、各辺 4096 px 以下の画像を使ってください。',
   'profileAvatar.commitsHint': 'この画像を表示するのは GitHuttBr だけです。GitHub と GitLab は、コミットのメールを持つアカウントの画像を表示します。',
   'settings.restoreEmail': 'メールを元に戻す',
   'settings.originalEmail': '元のメール',

@@ -1818,7 +1818,7 @@ export const it: Dict = {
   'profileAvatar.dialogTitle': 'Scegli un’immagine del profilo',
   'profileAvatar.dialogFilter': 'Immagini',
   'profileAvatar.imageFailed': 'Impossibile leggere quel file come immagine.',
-  'profileAvatar.imageTooLarge': 'Questa immagine è troppo grande. Usane una di al massimo 12000 px per lato.',
+  'profileAvatar.imageTooLarge': 'Questa immagine è troppo grande. Usane una sotto 1 MB e al massimo 4096 px per lato.',
   'profileAvatar.commitsHint': 'Solo GitHuttBr mostra questa immagine. GitHub e GitLab mostrano la foto dell’account a cui appartiene l’email del commit.',
   'settings.restoreEmail': 'Ripristina email',
   'settings.originalEmail': 'Email originale',

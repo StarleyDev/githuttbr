@@ -94,9 +94,12 @@ const STORED_LIMITS: AvatarDecodeLimits = {
   side: AVATAR_MAX_DECODE_SIDE,
   pixels: AVATAR_MAX_DECODE_PIXELS
 }
-/** A picked photo is stored as a 256 px PNG, so only its decode cost matters: 64 Mpx fits a
- *  48 Mpx camera. The byte cap only keeps a non-image out of memory. */
-export const AVATAR_PICK_LIMITS: AvatarDecodeLimits = { bytes: 100 * 1024 * 1024, side: 12000, pixels: 64 * 1024 * 1024 }
+/**
+ * The limits for a photo the user picks: the stored ones, for now. A camera-size photo
+ * (tens of megapixels) would be decoded synchronously in the main process and freeze the
+ * app while it does; raising this needs that decode moved off the main thread first.
+ */
+export const AVATAR_PICK_LIMITS: AvatarDecodeLimits = STORED_LIMITS
 
 /** The centred square of an image: avatars are drawn round, so the edges would be cut anyway. */
 export function avatarSquareCrop(width: number, height: number): { x: number; y: number; width: number; height: number } {

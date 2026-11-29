@@ -1817,7 +1817,7 @@ export const tr: Dict = {
   'profileAvatar.dialogTitle': 'Profil resmi seçin',
   'profileAvatar.dialogFilter': 'Görseller',
   'profileAvatar.imageFailed': 'Bu dosya görsel olarak okunamadı.',
-  'profileAvatar.imageTooLarge': 'Bu görsel çok büyük. Her kenarı en fazla 12000 px olan bir görsel kullanın.',
+  'profileAvatar.imageTooLarge': 'Bu görsel çok büyük. 1 MB’tan küçük ve her kenarı en fazla 4096 px olan bir görsel kullanın.',
   'profileAvatar.commitsHint': 'Bu resmi yalnızca GitHuttBr gösterir. GitHub ve GitLab, commit e-postasının ait olduğu hesabın resmini gösterir.',
   'settings.restoreEmail': 'E-postayı geri yükle',
   'settings.originalEmail': 'Orijinal e-posta',

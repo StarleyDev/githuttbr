@@ -196,14 +196,12 @@ describe('picked photos', () => {
     expect(avatarSquareCrop(256, 256)).toEqual({ x: 0, y: 0, width: 256, height: 256 })
   })
 
-  it('accepts a phone photo only under the pick limits', () => {
-    expect(avatarHeaderOk(jpegHeader(8064, 6048))).toBe(false)
-    expect(avatarHeaderOk(jpegHeader(8064, 6048), AVATAR_PICK_LIMITS)).toBe(true)
-    expect(avatarHeaderOk(pngHeader(12001, 10), AVATAR_PICK_LIMITS)).toBe(false)
-    expect(avatarHeaderOk(pngHeader(12000, 12000), AVATAR_PICK_LIMITS)).toBe(false)
-    // A 6 MB photo is fine: the stored result is a 256 px PNG, not the file.
-    const photo = new Uint8Array(6 * 1024 * 1024)
-    photo.set(jpegHeader(4032, 3024))
-    expect(avatarHeaderOk(photo, AVATAR_PICK_LIMITS)).toBe(true)
+  it('holds a picked photo to the stored limits: no camera-size decode in the main process', () => {
+    expect(avatarHeaderOk(jpegHeader(4096, 4096), AVATAR_PICK_LIMITS)).toBe(true)
+    expect(avatarHeaderOk(jpegHeader(8064, 6048), AVATAR_PICK_LIMITS)).toBe(false)
+    expect(avatarHeaderOk(pngHeader(4097, 10), AVATAR_PICK_LIMITS)).toBe(false)
+    const photo = new Uint8Array(2 * 1024 * 1024)
+    photo.set(jpegHeader(1024, 768))
+    expect(avatarHeaderOk(photo, AVATAR_PICK_LIMITS)).toBe(false)
   })
 })

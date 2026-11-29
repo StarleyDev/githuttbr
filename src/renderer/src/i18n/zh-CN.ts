@@ -1835,7 +1835,7 @@ export const zhCN: Dict = {
   'profileAvatar.dialogTitle': '选择头像图片',
   'profileAvatar.dialogFilter': '图片',
   'profileAvatar.imageFailed': '无法将该文件读取为图片。',
-  'profileAvatar.imageTooLarge': '图片太大。请使用每边不超过 12000 像素的图片。',
+  'profileAvatar.imageTooLarge': '图片太大。请使用小于 1 MB、每边不超过 4096 像素的图片。',
   'profileAvatar.commitsHint': '只有 GitHuttBr 显示此图片。GitHub 和 GitLab 显示拥有提交邮箱的账户的头像。',
   'settings.restoreEmail': '恢复邮箱',
   'settings.originalEmail': '原邮箱',

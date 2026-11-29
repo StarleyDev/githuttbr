@@ -1829,7 +1829,7 @@ export const en = {
   'profileAvatar.dialogTitle': 'Choose a profile picture',
   'profileAvatar.dialogFilter': 'Images',
   'profileAvatar.imageFailed': 'That file could not be read as an image.',
-  'profileAvatar.imageTooLarge': 'That image is too large. Use one at most 12000 px per side.',
+  'profileAvatar.imageTooLarge': 'That image is too large. Use one under 1 MB and at most 4096 px per side.',
   'profileAvatar.commitsHint': 'Only GitHuttBr shows this picture. GitHub and GitLab show the picture of the account that owns the commit email.',
   'settings.restoreEmail': 'Restore email',
   'settings.originalEmail': 'Original email',

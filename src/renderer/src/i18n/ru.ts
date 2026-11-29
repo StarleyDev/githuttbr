@@ -1835,7 +1835,7 @@ export const ru: Dict = {
   'profileAvatar.dialogTitle': 'Выберите изображение профиля',
   'profileAvatar.dialogFilter': 'Изображения',
   'profileAvatar.imageFailed': 'Не удалось прочитать этот файл как изображение.',
-  'profileAvatar.imageTooLarge': 'Это изображение слишком большое. Используйте файл не более 12000 px по каждой стороне.',
+  'profileAvatar.imageTooLarge': 'Это изображение слишком большое. Используйте файл меньше 1 МБ и не более 4096 px по каждой стороне.',
   'profileAvatar.commitsHint': 'Это изображение показывает только GitHuttBr. GitHub и GitLab показывают фото аккаунта, которому принадлежит email коммита.',
   'settings.restoreEmail': 'Вернуть email',
   'settings.originalEmail': 'Исходный email',

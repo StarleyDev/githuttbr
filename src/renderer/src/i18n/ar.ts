@@ -1835,7 +1835,7 @@ export const ar: Dict = {
   'profileAvatar.dialogTitle': 'اختر صورة للملف الشخصي',
   'profileAvatar.dialogFilter': 'الصور',
   'profileAvatar.imageFailed': 'تعذّرت قراءة هذا الملف كصورة.',
-  'profileAvatar.imageTooLarge': 'هذه الصورة كبيرة جدًا. استخدم صورة لا يتجاوز كل ضلع فيها 12000 بكسل.',
+  'profileAvatar.imageTooLarge': 'هذه الصورة كبيرة جدًا. استخدم صورة أصغر من 1 ميغابايت ولا يتجاوز كل ضلع فيها 4096 بكسل.',
   'profileAvatar.commitsHint': 'يعرض GitHuttBr وحده هذه الصورة. يعرض GitHub وGitLab صورة الحساب الذي يملك بريد الإيداع.',
   'settings.restoreEmail': 'استعادة البريد',
   'settings.originalEmail': 'البريد الأصلي',
