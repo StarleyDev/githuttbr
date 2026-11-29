@@ -9316,17 +9316,9 @@ body.col-resizing .node-ava {
   flex: 1 1 200px; min-width: 0; font-size: 12.5px; color: var(--text-1);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-/* AI page: whose AI is on screen. Tinted like the profile bar, so "which one am
-   I editing" reads the same way on both pages. */
-.settings-form .settings-ai-scope {
-  display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap;
-  padding: 10px 12px; border-radius: 8px;
-  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
-  background: color-mix(in srgb, var(--accent) 7%, var(--bg-2));
-}
-.settings-form .settings-ai-scope label { flex: none; flex-direction: row; margin: 0; font-weight: 600; font-size: 12.5px; }
-.settings-form .settings-ai-scope select { width: auto; min-width: 200px; font-weight: 700; }
-.settings-ai-scope .settings-hint { flex: 1 1 220px; margin: 0; }
+/* AI page: whose AI is on screen, in the profile bar's pattern. */
+.settings-form .settings-ai-scope { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; }
+.settings-ai-scope > .settings-hint { flex: 1 1 220px; margin: 0; }
 .settings-form .settings-ai-active-own {
   display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap;
   margin-top: 8px; padding: 8px 12px; border-radius: 8px;

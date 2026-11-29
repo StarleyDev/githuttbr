@@ -1962,7 +1962,6 @@ export const ko: Dict = {
   'settings.model': '모델',
   'settings.fetchModelsTitle': '제공자에서 사용 가능한 모델 목록을 가져옵니다',
   'settings.aiAccounts': '제공자',
-  'settings.aiAccountsHint': '각 제공자는 응답할 준비가 되었는지 보여 줍니다. 클릭하면 보거나 편집할 수 있습니다.',
   'settings.addAccount': '제공자 추가',
   'settings.accountNewTitle': '새 제공자',
   'settings.accountModelCount': '모델 {count}개',

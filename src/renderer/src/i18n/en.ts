@@ -1956,7 +1956,6 @@ export const en = {
   'settings.model': 'Model',
   'settings.fetchModelsTitle': 'Fetch available models from the provider',
   'settings.aiAccounts': 'Providers',
-  'settings.aiAccountsHint': 'Each provider shows whether it is ready to answer. Click one to see or edit it.',
   'settings.addAccount': 'Add provider',
   'settings.accountNewTitle': 'New provider',
   'settings.accountModelCount': '{count} models',

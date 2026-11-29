@@ -1001,19 +1001,29 @@ function AISettingsPage({
   return (
     <>
       <div className="settings-ai-scope">
-        <label htmlFor={selectId}>{t('settings.aiEditing')}</label>
-        <select
-          id={selectId}
-          value={ownProfile ? ownProfile.id : ''}
-          onChange={(e) => onScope(e.target.value ? { profileId: e.target.value } : 'general')}
-        >
-          <option value="">{t('settings.aiScopeGeneral')}</option>
-          {owners.map((p) => (
-            <option key={p.id} value={p.id}>
-              {interp(t('settings.aiScopeOwn'), { profile: p.name })}
-            </option>
-          ))}
-        </select>
+        <div className="settings-profile-card-name">
+          <label htmlFor={selectId} className="settings-hint">
+            {t('settings.aiEditing')}
+          </label>
+          <span className="settings-profile-switch">
+            <span className="settings-profile-switch-name">
+              {ownProfile ? interp(t('settings.aiScopeOwn'), { profile: ownProfile.name }) : t('settings.aiScopeGeneral')}
+            </span>
+            <ChevronDown size={15} />
+            <select
+              id={selectId}
+              value={ownProfile ? ownProfile.id : ''}
+              onChange={(e) => onScope(e.target.value ? { profileId: e.target.value } : 'general')}
+            >
+              <option value="">{t('settings.aiScopeGeneral')}</option>
+              {owners.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {interp(t('settings.aiScopeOwn'), { profile: p.name })}
+                </option>
+              ))}
+            </select>
+          </span>
+        </div>
         <span className="settings-hint">
           {ownProfile
             ? interp(t('settings.aiScopeOwnHint'), { profile: ownProfile.name })
@@ -5097,7 +5107,7 @@ export function SettingsPanel({
                 onDeleteProfile={() => confirmDeleteProfile(profile.id, profile.name)}
                 onEditAvatar={() => setAvatarOpen(true)}
               />
-            ) : (
+            ) : page === 'ai' ? null : (
               <p className="settings-scope-note">
                 <Globe size={13} /> {t('settings.appScopeNote')}
               </p>

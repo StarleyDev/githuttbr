@@ -1942,7 +1942,6 @@ export const ja: Dict = {
   'settings.model': 'モデル',
   'settings.fetchModelsTitle': 'プロバイダーから、使えるモデルを取得します',
   'settings.aiAccounts': 'プロバイダー',
-  'settings.aiAccountsHint': '各プロバイダーには応答できる状態かどうかが表示されます。クリックすると表示・編集できます。',
   'settings.addAccount': 'プロバイダーを追加',
   'settings.accountNewTitle': '新しいプロバイダー',
   'settings.accountModelCount': '{count} 個のモデル',

@@ -1962,7 +1962,6 @@ export const de: Dict = {
   'settings.model': 'Modell',
   'settings.fetchModelsTitle': 'Verfügbare Modelle beim Anbieter abrufen',
   'settings.aiAccounts': 'Anbieter',
-  'settings.aiAccountsHint': 'Jeder Anbieter zeigt, ob er bereit ist zu antworten. Klicke auf einen, um ihn anzusehen oder zu bearbeiten.',
   'settings.addAccount': 'Anbieter hinzufügen',
   'settings.accountNewTitle': 'Neuer Anbieter',
   'settings.accountModelCount': '{count} Modelle',

@@ -1963,7 +1963,6 @@ export const nl: Dict = {
   'settings.model': 'Model',
   'settings.fetchModelsTitle': 'Beschikbare modellen bij de aanbieder ophalen',
   'settings.aiAccounts': 'Providers',
-  'settings.aiAccountsHint': 'Elke provider laat zien of hij klaar is om te antwoorden. Klik op een provider om hem te bekijken of te bewerken.',
   'settings.addAccount': 'Provider toevoegen',
   'settings.accountNewTitle': 'Nieuwe provider',
   'settings.accountModelCount': '{count} modellen',

@@ -1942,7 +1942,6 @@ export const tr: Dict = {
   'settings.model': 'Model',
   'settings.fetchModelsTitle': 'Sağlayıcıdan kullanılabilir modelleri getir',
   'settings.aiAccounts': 'Sağlayıcılar',
-  'settings.aiAccountsHint': 'Her sağlayıcı yanıt vermeye hazır olup olmadığını gösterir. Görmek veya düzenlemek için birine tıklayın.',
   'settings.addAccount': 'Sağlayıcı ekle',
   'settings.accountNewTitle': 'Yeni sağlayıcı',
   'settings.accountModelCount': '{count} model',

@@ -1962,7 +1962,6 @@ export const zhCN: Dict = {
   'settings.model': '模型',
   'settings.fetchModelsTitle': '从提供商获取可用的模型',
   'settings.aiAccounts': '提供商',
-  'settings.aiAccountsHint': '每个提供商都会显示是否已准备好响应。点击一个即可查看或编辑。',
   'settings.addAccount': '添加提供商',
   'settings.accountNewTitle': '新提供商',
   'settings.accountModelCount': '{count} 个模型',

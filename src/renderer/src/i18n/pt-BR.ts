@@ -1963,7 +1963,6 @@ export const ptBR: Dict = {
   'settings.model': 'Modelo',
   'settings.fetchModelsTitle': 'Buscar os modelos disponíveis no provedor',
   'settings.aiAccounts': 'Provedores',
-  'settings.aiAccountsHint': 'Cada provedor mostra se está pronto para responder. Clique em um para ver ou editar.',
   'settings.addAccount': 'Adicionar provedor',
   'settings.accountNewTitle': 'Novo provedor',
   'settings.accountModelCount': '{count} modelos',

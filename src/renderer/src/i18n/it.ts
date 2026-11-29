@@ -1943,7 +1943,6 @@ export const it: Dict = {
   'settings.model': 'Modello',
   'settings.fetchModelsTitle': 'Scarica dal fornitore i modelli disponibili',
   'settings.aiAccounts': 'Fornitori',
-  'settings.aiAccountsHint': 'Ogni fornitore indica se è pronto a rispondere. Fai clic su uno per vederlo o modificarlo.',
   'settings.addAccount': 'Aggiungi fornitore',
   'settings.accountNewTitle': 'Nuovo fornitore',
   'settings.accountModelCount': '{count} modelli',

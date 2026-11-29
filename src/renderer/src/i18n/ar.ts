@@ -1962,7 +1962,6 @@ export const ar: Dict = {
   'settings.model': 'النموذج',
   'settings.fetchModelsTitle': 'اجلب النماذج المتاحة من المزوّد',
   'settings.aiAccounts': 'المزوّدون',
-  'settings.aiAccountsHint': 'يُظهر كل مزوّد ما إذا كان جاهزًا للرد. انقر على أحدها لعرضه أو تعديله.',
   'settings.addAccount': 'إضافة مزوّد',
   'settings.accountNewTitle': 'مزوّد جديد',
   'settings.accountModelCount': '{count} نموذج',

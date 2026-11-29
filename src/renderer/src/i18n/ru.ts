@@ -1962,7 +1962,6 @@ export const ru: Dict = {
   'settings.model': 'Модель',
   'settings.fetchModelsTitle': 'Загрузить доступные модели у провайдера',
   'settings.aiAccounts': 'Провайдеры',
-  'settings.aiAccountsHint': 'Каждый провайдер показывает, готов ли он отвечать. Нажмите на провайдера, чтобы посмотреть или изменить его.',
   'settings.addAccount': 'Добавить провайдера',
   'settings.accountNewTitle': 'Новый провайдер',
   'settings.accountModelCount': 'Моделей: {count}',

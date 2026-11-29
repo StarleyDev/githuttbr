@@ -1962,7 +1962,6 @@ export const he: Dict = {
   'settings.model': 'מודל',
   'settings.fetchModelsTitle': 'הבאת המודלים הזמינים מהספק',
   'settings.aiAccounts': 'ספקים',
-  'settings.aiAccountsHint': 'כל ספק מציג אם הוא מוכן לענות. לחצו על ספק כדי לראות או לערוך אותו.',
   'settings.addAccount': 'הוספת ספק',
   'settings.accountNewTitle': 'ספק חדש',
   'settings.accountModelCount': '{count} מודלים',

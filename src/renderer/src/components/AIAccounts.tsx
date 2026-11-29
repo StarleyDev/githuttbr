@@ -285,7 +285,6 @@ function AccountCard({
   isNew,
   dirty,
   changed,
-  status,
   check,
   failedSave,
   testing,
@@ -310,7 +309,6 @@ function AccountCard({
   dirty: boolean
   /** Which fields differ from the saved account. */
   changed: Set<keyof AIAccount>
-  status: AccountStatusView
   /** The last check run against exactly this connection, if any. */
   check: AccountCheck | undefined
   /** Save tested the draft and it failed: offer to save it anyway. */
@@ -375,15 +373,11 @@ function AccountCard({
     <section className="ai-account-editor" aria-label={isNew ? t('settings.accountNewTitle') : accountLabel(account)}>
       <div className="ai-account-header">
         <h5 className="ai-account-title">{isNew ? t('settings.accountNewTitle') : accountLabel(account)}</h5>
-        {isNew ? (
-          <span className="ai-account-chip draft">{t('settings.accountNotSaved')}</span>
-        ) : (
-          <StatusBadge view={status} compact />
-        )}
+        {isNew && <span className="ai-account-chip draft">{t('settings.accountNotSaved')}</span>}
         <span className="ai-account-rule" aria-hidden="true" />
       </div>
 
-      <div className={`ai-account${isNew ? ' draft' : ''}${!isNew && dirty ? ' dirty' : ''}`}>
+      <div className={`ai-account${isNew ? ' draft' : ''}`}>
         {!isNew && dirty && (
           <div className="ai-account-banner" role="status">
             <Circle size={10} strokeWidth={3} aria-hidden="true" /> {t('settings.accountUnsavedBanner')}
@@ -876,7 +870,6 @@ export function AIAccountsEditor({
       <h4>
         <Bot size={14} /> {t('settings.aiAccounts')}
       </h4>
-      <span className="settings-hint">{t('settings.aiAccountsHint')}</span>
 
       {/* A list, not a listbox: rows carry their own buttons (Use, Test again),
           which an option may not contain. The name is the row's select button. */}
@@ -1032,7 +1025,6 @@ export function AIAccountsEditor({
           isNew={!!newDraft}
           dirty={dirty}
           changed={changedFields(activeDraft)}
-          status={statusOf(shown, shownKey)}
           check={shownCheck}
           failedSave={failedSave}
           testing={testing !== null}
