@@ -7333,10 +7333,13 @@ body.col-resizing .node-ava {
 .remote-tabs {
   display: flex;
   gap: 4px;
-  margin: 4px 0 6px;
+  margin: 4px 0 18px;
   border-bottom: 1px solid var(--border);
   padding-bottom: 2px;
 }
+/* Connected accounts: the account heading right under the tabs brings its own space.
+   Clone and Add remote keep the 18px above their first field. */
+.remote-tabs.remote-tabs-compact { margin-bottom: 6px; }
 .remote-tab {
   flex: 1;
   display: flex;

@@ -671,7 +671,7 @@ export function IntegrationsPage({
         {sshNotice[1]}
       </p>
 
-      <div className="remote-tabs">
+      <div className="remote-tabs remote-tabs-compact">
         {INTEGRATIONS.map((i) => {
           const Icon = i.icon
           // For the tab being viewed the resolved state is known; the others can
