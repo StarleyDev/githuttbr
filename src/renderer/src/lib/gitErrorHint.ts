@@ -64,6 +64,17 @@ const RULES: Rule[] = [
     hint: () => ({ key: 'gitError.commentConflict' })
   },
   {
+    // The repository's folder is gone (main checks it before blaming git): moved,
+    // renamed, deleted, or on a drive that is not connected.
+    test: /Repository folder not found:/,
+    hint: () => ({ key: 'gitError.repoFolderMissing' })
+  },
+  {
+    // No git on PATH: Node's own error, raised before git ever ran.
+    test: /spawn git(?:\.exe)? ENOENT/i,
+    hint: () => ({ key: 'gitError.gitMissing' })
+  },
+  {
     // GitHub refuses workflow edits from a credential without the workflow scope.
     // Which kind of credential it names decides the fix.
     test: /refusing to allow an? (OAuth App|Personal Access Token|GitHub App)[^`]*`([^`]+)` without `?workflow`? (?:scope|permission)/i,

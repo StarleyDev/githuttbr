@@ -257,6 +257,7 @@ interface PreloadApi {
   env: {
     check(): Promise<unknown>
     checkNetwork(): Promise<unknown>
+    checkGit(): Promise<unknown>
   }
   log: {
     get(): Promise<unknown>

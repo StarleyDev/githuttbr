@@ -3,7 +3,7 @@ title: Environment check
 category: Start here
 order: 6
 summary: What GitHuttBr relies on outside its own install — git, LFS, the native terminal, git's credential helper, the GitHub CLI and file watches — checked in one place.
-keywords: environment doctor diagnostics health check git version lfs node-pty terminal basic shell credential helper store gh github cli scopes workflow inotify max_user_watches
+keywords: git not found spawn git ENOENT install git windows winget environment doctor diagnostics health check git version lfs node-pty terminal basic shell credential helper store gh github cli scopes workflow inotify max_user_watches
 ---
 
 # Environment check
@@ -20,6 +20,47 @@ The [repository doctor](repo-settings.md) answers a different question: whether
 environment check covers the app itself and is the same for every repository.
 
 ![Environment checks in Settings](../screenshots/settings-environment.webp)
+
+## When git is missing
+
+GitHuttBr runs the git installed on your computer and does not bring its own.
+Without one on `PATH`, every action fails, and the raw error, `spawn git ENOENT`,
+does not say why. So the app checks for git every time it starts. When none is
+found, a red band across the top of the window says so. It offers the install
+command where the platform has an obvious one (`winget install --id Git.Git -e`
+on Windows, `xcode-select --install` on macOS), a link to the git download page,
+and this page. An error that still reaches a toast is explained the same way.
+
+![The band across the top when git is not found, on Windows](../screenshots/git-missing.webp)
+
+A repository whose folder is gone — moved, renamed, deleted, or on a drive that is
+not connected — fails with the same raw error. GitHuttBr checks the folder first
+and says that instead, so nobody reinstalls git for a missing folder.
+
+On Windows, the most common causes are:
+
+- Git for Windows was never installed. GitHub Desktop, for example, uses a
+  private copy of git that other programs cannot see.
+- The installer was told to use git *from Git Bash only*. GitHuttBr still finds
+  it in its install folder (below), but other programs will not. To fix that,
+  run the installer again and pick the option that puts git on the command line
+  for third-party software.
+- Git was installed while GitHuttBr was already open.
+
+A Windows program keeps the `PATH` it started with. So after installing git,
+press **Check again** on the band — no restart needed. GitHuttBr reads the current `PATH` back from
+the registry and also looks in the folders the Git installers use
+(`Program Files\Git\cmd`, `AppData\Local\Programs\Git\cmd`, Scoop's
+`shims`), which also covers the *Git Bash only* install. When git turns up, the
+open repositories load again. If an action fails with git missing in the
+meantime, the app does the same lookup by itself: it repeats a read once, and
+leaves a write for you to run again.
+
+On macOS and Linux, **Check again** only finds a git in a folder that was
+already on `PATH` at launch, which is where Homebrew and the system package
+manager put it. Anywhere else, restart the app. Run `where git` (Windows) or
+`command -v git` (macOS, Linux) in a new terminal to see what git the system
+finds.
 
 ## What it checks
 
@@ -51,3 +92,6 @@ yours to read before you run them. After running one, press **Check again**.
   **Settings → Connected accounts**. Those are separate credentials. A missing
   `workflow` scope there shows up as a refused push instead.
 - It reports what is installed. It does not install or upgrade anything.
+- Beyond `PATH`, it looks for git only in the standard install folders. GitHub
+  Desktop's private copy and portable installs are not found until their folder
+  is on `PATH`.

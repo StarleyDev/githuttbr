@@ -3,7 +3,8 @@ title: Sprawdzenie środowiska
 category: Zacznij tutaj
 order: 6
 summary: Na czym GitHuttBr polega poza własną instalacją — git, LFS, natywny terminal, credential helper gita, GitHub CLI i obserwowanie plików — sprawdzone w jednym miejscu.
-keywords: środowisko environment doktor diagnostyka sprawdzenie git wersja lfs node-pty terminal podstawowa powłoka credential helper store gh github cli scopes workflow inotify max_user_watches
+keywords: nie znaleziono gita spawn git ENOENT instalacja gita windows winget środowisko environment doktor diagnostyka sprawdzenie git wersja lfs node-pty terminal podstawowa powłoka credential helper store gh github cli scopes workflow inotify max_user_watches
+source: d45b33690e6b180682456ffe9692a40c623d7064
 ---
 
 # Sprawdzenie środowiska
@@ -21,6 +22,51 @@ Sprawdzenie środowiska dotyczy samej aplikacji i jest takie samo dla każdego
 repozytorium.
 
 ![Sprawdzenia środowiska w Ustawieniach](../../screenshots/settings-environment.webp)
+
+## Gdy brakuje gita
+
+GitHuttBr korzysta z gita zainstalowanego na twoim komputerze i nie ma własnego.
+Bez gita w `PATH` każda akcja kończy się błędem, a surowy komunikat,
+`spawn git ENOENT`, nie mówi dlaczego. Dlatego aplikacja sprawdza gita przy każdym
+uruchomieniu. Gdy go nie znajdzie, mówi o tym czerwony pasek u góry okna. Podaje
+polecenie instalacji tam, gdzie platforma ma oczywiste
+(`winget install --id Git.Git -e` w Windows, `xcode-select --install` w macOS),
+przycisk **Pobierz Git**, który otwiera stronę pobierania gita, i **Środowisko**,
+który otwiera tę stronę. Błąd, który mimo to trafi do powiadomienia, jest
+wyjaśniany tak samo.
+
+![Pasek u góry, gdy nie znaleziono gita, w Windows](../../screenshots/git-missing.webp)
+
+Repozytorium, którego folder zniknął — przeniesiony, przemianowany, usunięty albo
+na niepodłączonym dysku — kończy się tym samym surowym błędem. GitHuttBr najpierw
+sprawdza folder i mówi właśnie to, żeby nikt nie instalował gita od nowa z powodu
+brakującego folderu.
+
+W Windows najczęstsze przyczyny to:
+
+- Git for Windows nigdy nie został zainstalowany. GitHub Desktop na przykład używa
+  prywatnej kopii gita, której inne programy nie widzą.
+- W instalatorze wybrano *Use Git from Git Bash only*. GitHuttBr i tak znajdzie
+  gita w jego folderze instalacji (niżej), ale inne programy nie. Aby to naprawić,
+  uruchom instalator ponownie i wybierz opcję, która udostępnia gita w wierszu
+  poleceń także programom innych firm (*Git from the command line and also from
+  3rd-party software*).
+- Git został zainstalowany, gdy GitHuttBr był już otwarty.
+
+Program w Windows zachowuje `PATH`, z którym wystartował. Dlatego po instalacji
+gita kliknij **Sprawdź ponownie** na pasku — bez restartu. GitHuttBr odczytuje
+bieżący `PATH` z rejestru i zagląda też do folderów, których używają instalatory
+Gita (`Program Files\Git\cmd`, `AppData\Local\Programs\Git\cmd`, `shims` Scoopa),
+co obejmuje też instalację *Git Bash only*. Gdy git się znajdzie, otwarte
+repozytoria wczytują się ponownie. Jeśli w międzyczasie jakaś akcja nie powiedzie
+się z powodu braku gita, aplikacja sama wykonuje to samo wyszukiwanie: odczyt
+powtarza raz, a zapis zostawia tobie do ponownego uruchomienia.
+
+W macOS i Linuksie **Sprawdź ponownie** znajduje gita tylko w folderze, który był
+w `PATH` już przy starcie — tam umieszczają go Homebrew i systemowy menedżer
+pakietów. W każdym innym przypadku uruchom aplikację ponownie. Wpisz `where git`
+(Windows) lub `command -v git` (macOS, Linux) w nowym terminalu, żeby zobaczyć,
+którego gita znajduje system.
 
 ## Co sprawdza
 
@@ -54,3 +100,6 @@ konfigurację i to Ty powinieneś je przeczytać przed uruchomieniem. Potem naci
   **Ustawienia → Połączone konta**. To osobne dane logowania. Brak scope `workflow`
   tam objawia się raczej odrzuconym pushem.
 - Raportuje, co jest zainstalowane. Niczego nie instaluje ani nie aktualizuje.
+- Poza `PATH` szuka gita tylko w standardowych folderach instalacji. Prywatna
+  kopia GitHub Desktop i instalacje przenośne nie zostaną znalezione, dopóki ich
+  folder nie trafi do `PATH`.

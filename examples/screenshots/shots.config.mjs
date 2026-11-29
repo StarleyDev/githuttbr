@@ -2185,6 +2185,20 @@ export const shots = [
     }
   },
   {
+    // GIT MISSING — the red band across the top when start-up finds no git, with
+    // the install command, Download Git, Check again and Environment. The machine
+    // has git: GITHUTTBR_SHOT_NO_GIT (honoured only under --shot) stands in for a
+    // missing one, as Windows, the platform with the most to say.
+    out: 'git-missing',
+    repos: ['merge-conflict'],
+    themes: ['dark'],
+    env: { GITHUTTBR_SHOT_NO_GIT: 'win32' },
+    drive: async (page) => {
+      await page.waitForSelector('.git-missing-band', { timeout: 10000 })
+      await page.waitForTimeout(400)
+    }
+  },
+  {
     out: 'settings-environment',
     repos: ['octopus-merge'],
     themes: ['light'],

@@ -4,6 +4,8 @@ import { readFile } from 'fs/promises'
 import { homedir } from 'os'
 import { promisify } from 'util'
 import { gitSupportsCredentialEnv } from './gitCredentialEnv'
+import { refreshWindowsPath } from './windowsPath'
+import { isShotMode } from './shotMode'
 import type { DoctorStatus, EnvCheck } from '../shared/types'
 
 /**
@@ -144,13 +146,28 @@ export function inotifyCheck(raw: string): EnvCheck | null {
   return { id: 'inotify', status, actual: String(n), ...(status === 'warn' ? { fix: INOTIFY_FIX } : {}) }
 }
 
+/**
+ * Git missing altogether. The fix is the platform's own installer where there
+ * is one obvious command; Linux has a package manager per distribution, so it
+ * gets none and the row's sentence says what to do.
+ */
+export function gitMissingCheck(platform: NodeJS.Platform): EnvCheck {
+  const fix = platform === 'win32' ? 'winget install --id Git.Git -e' : platform === 'darwin' ? 'xcode-select --install' : undefined
+  return { id: 'git', status: 'fail', ...(fix ? { fix } : {}) }
+}
+
 // ─── The probes ─────────────────────────────────────────────────────────────
 
 async function probeGit(): Promise<EnvCheck> {
   try {
     return gitVersionCheck(await capture('git', ['--version']))
   } catch {
-    return { id: 'git', status: 'fail' }
+    // Windows: a git installed since launch is on the registry's PATH, not ours.
+    if (await refreshWindowsPath()) {
+      const again = await capture('git', ['--version']).catch(() => null)
+      if (again !== null) return gitVersionCheck(again)
+    }
+    return gitMissingCheck(process.platform)
   }
 }
 
@@ -218,4 +235,14 @@ export async function checkEnvironmentNetwork(): Promise<EnvCheck[]> {
 export function registerEnvironmentHandlers(): void {
   ipcMain.handle('env:check', () => checkEnvironment())
   ipcMain.handle('env:checkNetwork', () => checkEnvironmentNetwork())
+  // Start-up: the one row without which nothing in the app works, on its own so
+  // the window does not wait on the credential-helper and LFS probes.
+  ipcMain.handle('env:checkGit', () => {
+    // The handbook's shot of the band: the machine has git, so a missing one is
+    // stood in for — only in screenshot mode (see shotMode.ts), never in an
+    // installed app. The value is the platform whose install command to show.
+    const shotPlatform = isShotMode() ? process.env['GITHUTTBR_SHOT_NO_GIT'] : undefined
+    if (shotPlatform) return gitMissingCheck(shotPlatform as NodeJS.Platform)
+    return probeGit()
+  })
 }

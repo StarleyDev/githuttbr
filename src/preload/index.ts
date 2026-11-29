@@ -322,7 +322,8 @@ const api = {
 
   env: {
     check: (): Promise<unknown> => ipcRenderer.invoke('env:check'),
-    checkNetwork: (): Promise<unknown> => ipcRenderer.invoke('env:checkNetwork')
+    checkNetwork: (): Promise<unknown> => ipcRenderer.invoke('env:checkNetwork'),
+    checkGit: (): Promise<unknown> => ipcRenderer.invoke('env:checkGit')
   },
 
   log: {

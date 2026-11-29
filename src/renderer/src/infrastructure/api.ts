@@ -1071,7 +1071,8 @@ export const secureShareApi = {
 /** Settings → Environment: what the app relies on outside its bundle. */
 export const envApi = {
   check: () => window.api.env.check() as Promise<EnvCheck[]>,
-  checkNetwork: () => window.api.env.checkNetwork() as Promise<EnvCheck[]>
+  checkNetwork: () => window.api.env.checkNetwork() as Promise<EnvCheck[]>,
+  checkGit: () => window.api.env.checkGit() as Promise<EnvCheck>
 }
 
 /** Existence only — main never reveals what a path holds. Used by the

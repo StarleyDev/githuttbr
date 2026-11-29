@@ -4,6 +4,22 @@ import { explainGitError, readableError, withoutIpcPrefix } from '../src/rendere
 const IPC = "Error invoking remote method 'git': Error: "
 
 describe('explainGitError', () => {
+  it('says git is missing instead of showing spawn ENOENT', () => {
+    const raw =
+      IPC + 'Error: spawn git ENOENT\n    at ChildProcess._handle.onexit (node:internal/child_process:316:19)'
+    expect(explainGitError(raw)).toEqual({ key: 'gitError.gitMissing' })
+    expect(explainGitError(IPC + 'Error: spawn git.exe ENOENT')?.key).toBe('gitError.gitMissing')
+    // Another tool missing is not git missing.
+    expect(explainGitError(IPC + 'Error: spawn gh ENOENT')?.key).not.toBe('gitError.gitMissing')
+  })
+
+  it('says the repository folder is gone, not that git is missing', () => {
+    // main turns spawn ENOENT into this when the working folder no longer exists.
+    expect(explainGitError(IPC + 'Error: Repository folder not found: /home/me/work/app')).toEqual({
+      key: 'gitError.repoFolderMissing'
+    })
+  })
+
   it('names the workflow file and tells an OAuth login apart from a personal access token', () => {
     const oauth =
       IPC +
