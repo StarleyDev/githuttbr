@@ -9349,7 +9349,9 @@ body.col-resizing .node-ava {
    full-width row of its own. */
 .ai-style-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .ai-style-row .ai-style-card { flex: 1 1 150px; }
-.settings-form .ai-style-row .ai-style-card.more { flex: 2 1 min(320px, 100%); }
+/* "More styles" takes its own line, so the three sample cards share the full width and
+   Conventional's sample is never cut short when the page is wide enough to fit all four. */
+.settings-form .ai-style-row .ai-style-card.more { flex: 1 1 100%; }
 .ai-style-cards { display: contents; }
 .settings-form .ai-style-card {
   display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
