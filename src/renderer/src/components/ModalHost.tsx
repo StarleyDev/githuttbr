@@ -38,7 +38,6 @@ import { WorkItemBranchModal } from './WorkItemBranchModal'
 import { RemoteAuthModal } from './RemoteAuthModal'
 import { LocalCIModal } from './LocalCIModal'
 import { KeychainConsentModal } from './KeychainConsentModal'
-import { RangeDiffModal } from './RangeDiffModal'
 import { AbsorbModal } from './AbsorbModal'
 import { BranchCleanupModal } from './BranchCleanupModal'
 import { CliEditModal } from './CliEditModal'
@@ -2414,7 +2413,6 @@ function trapTabIn(e: React.KeyboardEvent, box: HTMLElement | null): void {
 const FIXED_HEIGHT_MODALS: ReadonlySet<string> = new Set([
   'time-machine',
   'timelapse',
-  'range-diff',
   'code-search',
   'todos',
   'objects',
@@ -2516,7 +2514,6 @@ export function ModalHost(): React.JSX.Element {
                   ? 'modal-launcher'
                   : modal.kind === 'interactive-rebase' ||
                       modal.kind === 'conflict-radar' ||
-                      modal.kind === 'range-diff' ||
                       modal.kind === 'time-machine' ||
                       modal.kind === 'timelapse' ||
                       modal.kind === 'ai-pr-review' ||
@@ -2602,9 +2599,6 @@ export function ModalHost(): React.JSX.Element {
               )}
               {modal.kind === 'time-machine' && <TimeMachineModal repoPath={modal.repoPath} />}
               {modal.kind === 'timelapse' && <TimelapseModal repoPath={modal.repoPath} />}
-              {modal.kind === 'range-diff' && (
-                <RangeDiffModal repoPath={modal.repoPath} branch={modal.branch} initialOld={modal.initialOld} />
-              )}
               {modal.kind === 'pr-preview' && (
                 <PrPreviewModal
                   repoPath={modal.repoPath}

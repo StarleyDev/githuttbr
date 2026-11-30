@@ -59,6 +59,7 @@ import { NotificationsPage } from './components/NotificationsPage'
 import { InsightsPage } from './components/InsightsPage'
 import { WikiPageView } from './components/WikiPageView'
 import { CiRunsPage } from './components/CiRunsPage'
+import { RangeDiffPage } from './components/RangeDiffPage'
 import { PullRequestsPage } from './components/PullRequestsPage'
 import { VaultPage } from './components/VaultPage'
 import { RepositoriesPage } from './components/RepositoriesPage'
@@ -258,6 +259,8 @@ function PageBody({ page }: { page: PageContent }): React.JSX.Element | null {
       return <WikiPageView repoPath={page.repoPath} />
     case 'ci-runs':
       return <CiRunsPage key={page.repoPath} page={page} />
+    case 'range-diff':
+      return <RangeDiffPage key={`${page.repoPath}\n${page.branch}\n${page.initialOld ?? ''}`} page={page} />
     case 'pull-requests':
       return <PullRequestsPage repoPath={page.repoPath} fromMission={page.from === 'mission'} />
     case 'devtools':
@@ -298,6 +301,10 @@ function PageView({ tab }: { tab: PageTab }): React.JSX.Element {
       return <WikiPageView repoPath={tab.page.repoPath} />
     case 'ci-runs':
       return <CiRunsPage key={tab.page.repoPath} page={tab.page} />
+    case 'range-diff':
+      return (
+        <RangeDiffPage key={`${tab.page.repoPath}\n${tab.page.branch}\n${tab.page.initialOld ?? ''}`} page={tab.page} />
+      )
     case 'pull-requests':
       return <PullRequestsPage repoPath={tab.page.repoPath} fromMission={tab.page.from === 'mission'} />
     case 'vault':

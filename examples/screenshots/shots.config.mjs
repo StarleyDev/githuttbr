@@ -3929,26 +3929,26 @@ export const shots = [
     }
   },
   {
+    // The What changed since page on the range-review playground: a branch
+    // rebased, reset and then force-updated, so the reflog track shows every
+    // kind of move and the list every kind of pair. It opens on the first pair
+    // that needs a review, the rewritten "retry queue" (code and message), on
+    // its Interdiff tab.
     out: 'range-diff',
-    repos: ['force-push'],
+    repos: ['range-review'],
     themes: ['dark'],
-    // The fixture is deliberately left un-fetched so the app can demo the
-    // discovery; fetching here is what puts the rewrite in the tracking ref's
-    // reflog, which is where the comparison reads its "before" from.
-    prepare: async ({ repoPaths, run }) => {
-      await run('git', ['-C', repoPaths['force-push'], 'fetch', '--all', '--prune'], { allowFail: true })
-    },
     drive: async (page, repoPaths) => {
-      const repo = repoPaths['force-push']
+      const repo = repoPaths['range-review']
       await page.evaluate(
-        (p) => window.__shot.ui.getState().openModal({ kind: 'range-diff', repoPath: p, branch: 'origin/feature/login' }),
+        (p) => window.__shot.settings.getState().openPageTab({ type: 'range-diff', repoPath: p, branch: 'feature/offline-sync' }),
         repo
       )
-      await page.waitForSelector('.rd-row', { timeout: 15000 }).catch(() => {})
-      // Expand the rewritten commit so the interdiff — the point of the whole
-      // feature — is what the screenshot shows.
-      await page.click('.rd-row-wrap.modified .rd-row').catch(() => {})
-      await page.waitForTimeout(500)
+      await page.waitForSelector('.rdp-row', { timeout: 15000 }).catch(() => {})
+      await page.locator('.rdp-row.modified .rdp-row-main').first().click().catch(() => {})
+      await page.locator('.rdp-tabs button').first().click().catch(() => {})
+      // The side commits' dates arrive a moment after the pair is selected.
+      await page.waitForSelector('.rdp-interdiff', { timeout: 15000 }).catch(() => {})
+      await page.waitForTimeout(700)
     }
   },
   {

@@ -1336,7 +1336,7 @@ function showBranchInRepo(path: string, name: string): void {
 // The repository's view, with one commit selected (its details open) and the
 // graph scrolled to it. A sha the graph has not loaded still selects: the
 // details read the commit from git, not from the graph.
-function showCommitInRepo(path: string, sha: string): void {
+export function showCommitInRepo(path: string, sha: string): void {
   useSettingsStore.getState().showRepoView(path)
   const repo = useRepoStore.getState().repos[path]
   if (!repo) return
@@ -2273,11 +2273,25 @@ export const repoActions = {
       for (const f of forced) seen[f.ref] = f
       useRepoStore.getState().patch(path, { lastFetchAt: Date.now(), newCommits, forcedUpdates: seen })
       if (forced.length) {
+        // One rewritten branch: the toast opens the comparison at the commit it
+        // used to point at, as the ⟳ on its Remotes row does.
+        const [only] = forced
         toast(
           'info',
           forced.length === 1
-            ? interp(t('sync.forcedOne'), { ref: forced[0].ref })
-            : interp(t('sync.forcedMany'), { n: forced.length })
+            ? interp(t('sync.forcedOne'), { ref: only.ref })
+            : interp(t('sync.forcedMany'), { n: forced.length }),
+          forced.length === 1
+            ? {
+                action: {
+                  label: t('rangeDiff.toastAction'),
+                  run: () =>
+                    useSettingsStore
+                      .getState()
+                      .openPageTab({ type: 'range-diff', repoPath: path, branch: only.ref, initialOld: only.oldSha })
+                }
+              }
+            : undefined
         )
       }
       // Fresh remote state → sweep the teammate radar in the background.

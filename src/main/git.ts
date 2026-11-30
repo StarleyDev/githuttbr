@@ -162,6 +162,7 @@ import type {
   MergeRiskKind,
   BlobSpec,
   SemanticDiff,
+  RangeDiffCommit,
   RangeDiffEntry,
   RefTip,
   ForcedRefUpdate,
@@ -282,6 +283,10 @@ const SEP = '\x1f'
  * the same file.
  */
 const CREATION_FACTOR = '--creation-factor=85'
+
+/** A range-diff pair's own patch, read whole up to this size — past it the
+ *  Side by side tab says the commit is too big rather than freeze the page. */
+const RANGE_DIFF_PATCH_MAX_BYTES = 8 << 20
 
 /** Days of commit activity summarised in a Mission Control sparkline. */
 const ACTIVITY_DAYS = 14
@@ -3694,8 +3699,36 @@ export const gitService = {
     const args = effectiveBase
       ? ['range-diff', CREATION_FACTOR, effectiveBase, oldSha, newSha]
       : ['range-diff', CREATION_FACTOR, `${oldSha}...${newSha}`]
-    const out = await runGit(repoPath, args)
+    // Paths in the interdiff's section headers read as they are spelled.
+    const out = await runGit(repoPath, ['-c', 'core.quotePath=false', ...args])
     return parseRangeDiff(out)
+  },
+
+  /**
+   * One side of a range-diff pair, for the page's inspector: when the commit
+   * was made, its whole message, and its own patch (the "Side by side" tab).
+   * Only a hex id is accepted — what rangeDiff hands back — so nothing a user
+   * typed reaches git as an option. No external diff or textconv: the patch is
+   * git's own. A patch too big to read in one go comes back empty with
+   * `truncated` set, and the message and date still arrive.
+   */
+  async getRangeDiffCommit(repoPath: string, sha: unknown): Promise<RangeDiffCommit> {
+    if (typeof sha !== 'string' || !/^[0-9a-f]{4,64}$/i.test(sha)) throw new Error('A commit id is expected.')
+    const head = await runGit(repoPath, ['log', '-1', '--no-walk', `--format=%H${SEP}%ct${SEP}%B`, sha, '--'])
+    const [full, date, ...rest] = head.split(SEP)
+    let patch = ''
+    let truncated = false
+    try {
+      patch = await runGit(
+        repoPath,
+        ['-c', 'core.quotePath=false', 'show', '--format=', '--patch', '--no-color', '--no-ext-diff', '--no-textconv', '-M', full, '--'],
+        { GIT_NO_LAZY_FETCH: '1' },
+        RANGE_DIFF_PATCH_MAX_BYTES
+      )
+    } catch {
+      truncated = true
+    }
+    return { sha: full.trim(), date: Number(date) || 0, message: rest.join(SEP).replace(/\s+$/, ''), patch, truncated }
   },
 
   /**
@@ -3706,9 +3739,14 @@ export const gitService = {
   async refTips(repoPath: string, ref: string, max = 20): Promise<RefTip[]> {
     let out = ''
     try {
+      // `--date=unix` turns the selector into `ref@{<when it moved>}`: the time
+      // of the move itself, which the commit's own date is not (a rebase or a
+      // reset moves a branch to an old commit). The `@{n}` selector is rebuilt
+      // from the line's position, which is what n counts.
       out = await runGit(repoPath, [
         'reflog',
         'show',
+        '--date=unix',
         `--max-count=${max}`,
         `--format=%H${SEP}%gd${SEP}%gs${SEP}%ct${SEP}%s`,
         ref
@@ -3717,10 +3755,13 @@ export const gitService = {
       return [] // no reflog for this ref (a fresh clone's remote refs, say)
     }
     const tips: RefTip[] = []
-    for (const line of out.split('\n').filter(Boolean)) {
-      const [sha, selector, reason, date, subject] = line.split(SEP)
+    for (const [n, line] of out.split('\n').filter(Boolean).entries()) {
+      const [sha, timed, reason, date, subject] = line.split(SEP)
       if (!sha) continue
-      tips.push({ sha, selector, reason: reason ?? '', date: Number(date) || 0, subject: subject ?? '' })
+      const m = /^(.*)@\{(\d+)\}$/.exec(timed ?? '')
+      const selector = m ? `${m[1]}@{${n}}` : (timed ?? '')
+      const movedAt = m ? Number(m[2]) : Number(date) || 0
+      tips.push({ sha, selector, reason: reason ?? '', date: Number(date) || 0, movedAt, subject: subject ?? '' })
     }
     // Consecutive entries pointing at the same commit (a checkout, a no-op
     // fetch) would offer the user a comparison against itself.
@@ -10906,6 +10947,7 @@ const READ_METHODS = new Set<string>([
   'commitEditableFiles',
   'semanticDiff',
   'rangeDiff',
+  'getRangeDiffCommit',
   'refTips',
   'absorbPlan',
   'repoStats',

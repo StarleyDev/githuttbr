@@ -332,6 +332,17 @@ export interface RangeDiffEntry {
   body: string
 }
 
+/** One side of a range-diff pair, as the page's inspector reads it. */
+export interface RangeDiffCommit {
+  sha: string
+  date: number // unix seconds, committer date
+  message: string
+  /** The commit's own patch; empty when `truncated`. */
+  patch: string
+  /** The patch was too big to read, so it is not here. */
+  truncated: boolean
+}
+
 /** One staged hunk in an absorb plan. */
 export interface AbsorbHunk {
   file: string
@@ -493,7 +504,9 @@ export interface RefTip {
   selector: string
   /** What moved it: 'fetch: forced-update', 'rebase (finish)', 'commit'… */
   reason: string
-  date: number // unix seconds
+  date: number // unix seconds, the commit's own date
+  /** When the ref moved there (unix seconds) — the reflog entry's own time. */
+  movedAt: number
   subject: string
 }
 
@@ -4060,6 +4073,10 @@ export type PageContent =
   // with the same ones is a new request. A tab saved by an older version as
   // `ci-log` (the job's log on a page of its own) loads as this.
   | { type: 'ci-runs'; repoPath: string; runId?: string; jobId?: string; step?: number }
+  // "What changed since" for one branch. `initialOld` is the Before to open on
+  // (the commit a forced update moved the branch from); without it the page
+  // takes the branch's previous reflog position. One per repository.
+  | { type: 'range-diff'; repoPath: string; branch: string; initialOld?: string }
   | { type: 'vault' }
   | { type: 'repositories' }
   | { type: 'help'; page?: string }

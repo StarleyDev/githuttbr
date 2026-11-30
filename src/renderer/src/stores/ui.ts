@@ -277,7 +277,6 @@ export type ModalSpec =
       onResolve: (choice: 'group' | 'separate', name: string) => void
     }
   | { kind: 'keychain-consent'; reason: KeychainReason; adopted?: boolean }
-  | { kind: 'range-diff'; repoPath: string; branch: string; initialOld?: string }
   | { kind: 'absorb'; repoPath: string }
   | { kind: 'branch-cleanup'; repoPath: string }
   | { kind: 'time-machine'; repoPath: string }

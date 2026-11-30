@@ -30,6 +30,7 @@ import type {
   BlobSpec,
   MergePreviewResult,
   SemanticDiff,
+  RangeDiffCommit,
   RangeDiffEntry,
   RefTip,
   ForcedRefUpdate,
@@ -753,6 +754,7 @@ export const gitApi = {
     call<SemanticDiff>('semanticDiff', path, file, oldSide, newSide),
   rangeDiff: (path: string, oldRev: string, newRev: string, base?: string) =>
     call<RangeDiffEntry[]>('rangeDiff', path, oldRev, newRev, base),
+  getRangeDiffCommit: (path: string, sha: string) => call<RangeDiffCommit>('getRangeDiffCommit', path, sha),
   refTips: (path: string, ref: string, max?: number) => call<RefTip[]>('refTips', path, ref, max),
   absorbPlan: (path: string) => call<AbsorbPlan>('absorbPlan', path),
   absorbApply: (path: string, opts?: { rebase?: boolean }) =>
