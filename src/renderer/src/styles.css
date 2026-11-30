@@ -23847,7 +23847,7 @@ button.pck-chip:hover { color: var(--text-0); }
 .cis-empty .cis-empty-hint { margin-top: 4px; font-size: 11px; font-weight: 400; color: var(--text-2); }
 
 /* The workflow cards, folded above the list. */
-.cis-wf { flex: none; border-bottom: 1px solid var(--border-soft); }
+.cis-wf { flex: none; border-bottom: 1px solid var(--border); background: var(--bg-2); }
 .cis-wf-head {
   display: flex; align-items: center; gap: 6px; width: 100%; padding: 8px 14px; border: none; background: none;
   color: var(--text-2); font: inherit; cursor: pointer; text-align: start;
@@ -23856,7 +23856,7 @@ button.pck-chip:hover { color: var(--text-0); }
 .cis-wf-count { font-family: var(--mono); font-size: 11px; color: var(--text-2); }
 .cis-wf-strip { display: flex; gap: 8px; overflow-x: auto; padding: 0 14px 10px; }
 .cis-wf-card {
-  flex: 0 0 186px; display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border: 1px solid var(--border);
+  flex: 0 0 220px; display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border: 1px solid var(--border);
   border-radius: 8px; background: var(--bg-1); color: var(--text-1); font: inherit; text-align: start; cursor: pointer;
 }
 .cis-wf-card:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }

@@ -307,18 +307,20 @@ export function CiRunsPage({ page }: { page: CiRunsPageContent }): React.JSX.Ele
     content = <p className="ci-runs-empty cis-pad">{t('ciRuns.unsupported')}</p>
   } else {
     content = (
+      <>
+      {/* Workflows span the whole page, above the runs and their checks. */}
+      {workflows.length > 0 && (
+        <CiWorkflowCards
+          workflows={workflows}
+          selected={filters.workflow}
+          now={now}
+          open={workflowsOpen}
+          onToggleOpen={() => setWorkflowsOpen((v) => !v)}
+          onSelect={(key) => setFilter('workflow', filters.workflow === key ? null : key)}
+        />
+      )}
       <div className="cis-split">
         <aside className="cis-list-pane" aria-label={t('ciRuns.recent')}>
-          {workflows.length > 0 && (
-            <CiWorkflowCards
-              workflows={workflows}
-              selected={filters.workflow}
-              now={now}
-              open={workflowsOpen}
-              onToggleOpen={() => setWorkflowsOpen((v) => !v)}
-              onSelect={(key) => setFilter('workflow', filters.workflow === key ? null : key)}
-            />
-          )}
           <div className="cis-list-head">
             <span className="cis-caption">{t('ciRuns.recent')}</span>
             <span className="ci-runs-spacer" />
@@ -387,6 +389,7 @@ export function CiRunsPage({ page }: { page: CiRunsPageContent }): React.JSX.Ele
           )}
         </main>
       </div>
+      </>
     )
   }
 

@@ -4,7 +4,7 @@ category: Sincronização e vários repositórios
 order: 59
 summary: Acompanhe GitHub Actions, pipelines do GitLab, Azure Pipelines e Forgejo Actions pelo app — as execuções à esquerda, os jobs da execução escolhida e o log passo a passo à direita, com reexecutar, cancelar e disparar workflow.
 keywords: execuções de ci ci runs actions workflow pipeline build github actions gitlab pipelines azure pipelines forgejo actions jobs passos steps logs log do ci log do job log de build trace console buscar erros avisos acompanhar ao vivo live tail log bruto raw baixar código de saída exit code reexecutar re-run cancelar dispatch disparar workflow_dispatch selo badge status grafo
-source: 1c90467284add1a1d2fd0673fa3e0f9db4088745
+source: 7cab70bebb1461da17dbcc33036648783d0aaa52
 ---
 
 # Execuções de CI
@@ -21,7 +21,7 @@ cabeçalho da execução.
 Ela conversa com a API do próprio serviço, com o token que você já deu ao
 GitHuttBr. Nada roda na sua máquina — para isso, veja [CI local](local-ci.md).
 
-![A página Execuções de CI: a barra de filtros, os cartões de workflow e as execuções à esquerda com a que falhou selecionada, os jobs dela em faixa e o log do job que falhou com o cartão do passo que falhou aberto no erro](../../screenshots/ci-runs.webp)
+![A página Execuções de CI: a barra de filtros, os cartões de workflow no topo, as execuções à esquerda com a que falhou selecionada, os jobs dela em faixa e o log do job que falhou com o cartão do passo que falhou aberto no erro](../../screenshots/ci-runs.webp)
 
 ## Como abrir
 
@@ -42,7 +42,7 @@ estar ali. Sem falha, abre na execução mais nova.
 | **Branch** | As execuções de uma branch. Esse filtro pergunta ao serviço, então acha execuções mais antigas dessa branch do que as 50 últimas do remoto |
 | **Workflow · Evento** | Só as execuções de um workflow, ou só as que um push, um pull request, um agendamento ou um início manual dispararam |
 | **Disparar workflow** | Inicia um workflow numa branch ou tag — veja abaixo |
-| **Workflows** | No topo da lista, um cartão por workflow: a taxa de aprovação nas 10 últimas execuções terminadas (verde a partir de 90 %, âmbar a partir de 70 %, vermelho abaixo), essas execuções como quadradinhos coloridos — a mais nova à direita —, o tempo médio e o job mais lento ou como foi a última execução. Clique num cartão para ligar o filtro de Workflow, de novo para limpar. A seção se recolhe pelo cabeçalho |
+| **Workflows** | Uma faixa na largura toda da página, acima das execuções e dos checks: um cartão por workflow: a taxa de aprovação nas 10 últimas execuções terminadas (verde a partir de 90 %, âmbar a partir de 70 %, vermelho abaixo), essas execuções como quadradinhos coloridos — a mais nova à direita —, o tempo médio e o job mais lento ou como foi a última execução. Clique num cartão para ligar o filtro de Workflow, de novo para limpar. A seção se recolhe pelo cabeçalho |
 | **Limpar filtros** | Acima da lista enquanto algum filtro está ligado |
 | **Um cartão de execução** | O estado, o workflow e o número da execução, quanto tempo levou (uma em andamento conta para cima); o título do commit; a branch, o SHA curto — clique para copiar o inteiro — e um ponto por job, colorido pelo resultado (um job rodando pulsa na cor de destaque, um na fila fica cinza); quem iniciou, o que iniciou (com o número do pull request, quando há) e há quanto tempo |
 

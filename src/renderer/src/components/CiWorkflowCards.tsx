@@ -5,7 +5,7 @@ import { timeAgo } from '../lib/timeAgo'
 import { sayDuration } from './CiRunBits'
 
 /**
- * The top of the left pane: one compact card per workflow — its pass rate over
+ * A full-width band above the runs: one compact card per workflow — its pass rate over
  * its last ten finished runs, those runs as squares (the newest on the right),
  * its average time and its slowest job or how its last run went. A click sets
  * the Workflow filter; a second click clears it. The section folds away to
