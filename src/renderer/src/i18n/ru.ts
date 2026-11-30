@@ -6150,7 +6150,6 @@ export const ru: Dict = {
   'mdEditor.placeholderCode': "код",
   'mdEditor.placeholderLinkText': "текст ссылки",
   'mdEditor.placeholderUrl': "url",
-  'mdEditor.markdownSupported': "Поддерживается Markdown",
   'mdEditor.mentions': "Кого упомянуть",
   'mdEditor.references': "Пул-реквесты и задачи",
   'mdEditor.refPr': "Пул-реквест",

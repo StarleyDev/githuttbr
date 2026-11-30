@@ -6152,7 +6152,6 @@ export const ar: Dict = {
   'mdEditor.placeholderCode': "شيفرة",
   'mdEditor.placeholderLinkText': "نص الرابط",
   'mdEditor.placeholderUrl': "url",
-  'mdEditor.markdownSupported': "يدعم Markdown",
   'mdEditor.mentions': "أشخاص للإشارة إليهم",
   'mdEditor.references': "طلبات السحب والمشكلات",
   'mdEditor.refPr': "طلب سحب",

@@ -6157,7 +6157,6 @@ export const nl: Dict = {
   'mdEditor.placeholderCode': "code",
   'mdEditor.placeholderLinkText': "linktekst",
   'mdEditor.placeholderUrl': "url",
-  'mdEditor.markdownSupported': "Markdown ondersteund",
   'mdEditor.mentions': "Personen om te noemen",
   'mdEditor.references': "Pull requests en issues",
   'mdEditor.refPr': "Pull request",

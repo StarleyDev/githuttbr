@@ -26,7 +26,8 @@ export function RefPicker({
   className = '',
   onChange,
   onCommit,
-  showKind = false
+  showKind = false,
+  kindIcon
 }: {
   value: string
   options: RefOption[]
@@ -37,6 +38,8 @@ export function RefPicker({
   onCommit?: (v: string) => void
   /** The picked ref's kind as an icon inside the field — a branch here, one only on the remote. */
   showKind?: boolean
+  /** Drawn instead of the kind's icon — the target of a pull request is a base, whatever its kind. */
+  kindIcon?: React.ReactNode
 }): React.JSX.Element {
   const t = useT()
   const [open, setOpen] = useState(false)
@@ -141,7 +144,7 @@ export function RefPicker({
 
   return (
     <div className={`refpick ${showKind ? 'with-kind' : ''} ${className}`} ref={rootRef}>
-      {showKind && <KindIcon kind={options.find((o) => o.value === value)?.kind ?? 'local'} />}
+      {showKind && (kindIcon ?? <KindIcon kind={options.find((o) => o.value === value)?.kind ?? 'local'} />)}
       <input
         className="modal-input refpick-input"
         value={value}

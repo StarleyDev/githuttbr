@@ -6155,7 +6155,6 @@ export const en = {
   'mdEditor.placeholderCode': "code",
   'mdEditor.placeholderLinkText': "link text",
   'mdEditor.placeholderUrl': "url",
-  'mdEditor.markdownSupported': "Markdown supported",
   'mdEditor.mentions': "People to mention",
   'mdEditor.references': "Pull requests and issues",
   'mdEditor.refPr': "Pull request",

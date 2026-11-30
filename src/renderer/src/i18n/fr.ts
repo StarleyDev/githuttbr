@@ -6097,7 +6097,6 @@ export const fr: Dict = {
   'mdEditor.placeholderCode': "code",
   'mdEditor.placeholderLinkText': "texte du lien",
   'mdEditor.placeholderUrl': "url",
-  'mdEditor.markdownSupported': "Markdown pris en charge",
   'mdEditor.mentions': "Personnes à mentionner",
   'mdEditor.references': "Pull requests et issues",
   'mdEditor.refPr': "Pull request",

@@ -6093,7 +6093,6 @@ export const tr: Dict = {
   'mdEditor.placeholderCode': "kod",
   'mdEditor.placeholderLinkText': "bağlantı metni",
   'mdEditor.placeholderUrl': "url",
-  'mdEditor.markdownSupported': "Markdown desteklenir",
   'mdEditor.mentions': "Bahsedilecek kişiler",
   'mdEditor.references': "Pull request'ler ve issue'lar",
   'mdEditor.refPr': "Pull request",

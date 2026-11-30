@@ -6150,7 +6150,6 @@ export const uk: Dict = {
   'mdEditor.placeholderCode': "код",
   'mdEditor.placeholderLinkText': "текст посилання",
   'mdEditor.placeholderUrl': "url",
-  'mdEditor.markdownSupported': "Підтримується Markdown",
   'mdEditor.mentions': "Кого згадати",
   'mdEditor.references': "Pull request-и та задачі",
   'mdEditor.refPr': "Pull request",

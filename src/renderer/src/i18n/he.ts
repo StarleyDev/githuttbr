@@ -6151,7 +6151,6 @@ export const he: Dict = {
   'mdEditor.placeholderCode': "קוד",
   'mdEditor.placeholderLinkText': "טקסט הקישור",
   'mdEditor.placeholderUrl': "url",
-  'mdEditor.markdownSupported': "Markdown נתמך",
   'mdEditor.mentions': "אנשים לאזכור",
   'mdEditor.references': "בקשות משיכה ובעיות",
   'mdEditor.refPr': "בקשת משיכה",

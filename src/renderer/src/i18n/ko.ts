@@ -6146,7 +6146,6 @@ export const ko: Dict = {
   'mdEditor.placeholderCode': "코드",
   'mdEditor.placeholderLinkText': "링크 텍스트",
   'mdEditor.placeholderUrl': "url",
-  'mdEditor.markdownSupported': "Markdown 지원",
   'mdEditor.mentions': "멘션할 사람",
   'mdEditor.references': "풀 리퀘스트와 이슈",
   'mdEditor.refPr': "풀 리퀘스트",

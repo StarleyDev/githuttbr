@@ -6146,7 +6146,6 @@ export const zhCN: Dict = {
   'mdEditor.placeholderCode': "代码",
   'mdEditor.placeholderLinkText': "链接文本",
   'mdEditor.placeholderUrl': "url",
-  'mdEditor.markdownSupported': "支持 Markdown",
   'mdEditor.mentions': "可提及的人",
   'mdEditor.references': "拉取请求和议题",
   'mdEditor.refPr': "拉取请求",

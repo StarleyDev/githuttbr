@@ -6157,7 +6157,6 @@ export const ptBR: Dict = {
   'mdEditor.placeholderCode': "código",
   'mdEditor.placeholderLinkText': "texto do link",
   'mdEditor.placeholderUrl': "url",
-  'mdEditor.markdownSupported': "Markdown suportado",
   'mdEditor.mentions': "Pessoas para mencionar",
   'mdEditor.references': "Pull requests e issues",
   'mdEditor.refPr': "Pull request",

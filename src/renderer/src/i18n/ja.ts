@@ -6086,7 +6086,6 @@ export const ja: Dict = {
   'mdEditor.placeholderCode': "コード",
   'mdEditor.placeholderLinkText': "リンクのテキスト",
   'mdEditor.placeholderUrl': "url",
-  'mdEditor.markdownSupported': "Markdown 対応",
   'mdEditor.mentions': "メンションする人",
   'mdEditor.references': "プルリクエストと Issue",
   'mdEditor.refPr': "プルリクエスト",

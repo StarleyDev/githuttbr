@@ -356,7 +356,7 @@ export function CreatePRModal({ spec }: { spec: Extract<ModalSpec, { kind: 'crea
             <ArrowRight size={14} className="pr-branch-arrow" />
             <label className="pr-branch-field">
               <span>{t('createPR.into')}</span>
-              <RefPicker value={target} options={branchOptions} onChange={setTarget} showKind />
+              <RefPicker value={target} options={branchOptions} onChange={setTarget} showKind kindIcon={<BaseIcon />} />
             </label>
           </div>
 
@@ -505,7 +505,7 @@ export function CreatePRModal({ spec }: { spec: Extract<ModalSpec, { kind: 'crea
                 disabled={aiBusy || !remoteUrl || !differs}
                 title={t('createPR.aiDraftTitle')}
               >
-                {aiBusy ? <Loader2 size={13} className="spin" /> : <Sparkles size={13} />} {t('createPR.aiDraft')}
+                {aiBusy ? <Loader2 size={12} className="spin" /> : <Sparkles size={12} />} {t('createPR.aiDraft')}
               </button>
             )}
           </div>
@@ -582,7 +582,7 @@ export function CreatePRModal({ spec }: { spec: Extract<ModalSpec, { kind: 'crea
 
       <div className="modal-actions pr-actions">
         <button
-          className="btn ghost small"
+          className="btn ghost cpr-open-web"
           onClick={openInBrowser}
           // The host's page has nothing to compare from a branch it does not have yet.
           disabled={busy || !remoteUrl || !differs || sourceState.state === 'notPushed'}
@@ -599,5 +599,25 @@ export function CreatePRModal({ spec }: { spec: Extract<ModalSpec, { kind: 'crea
         </button>
       </div>
     </>
+  )
+}
+
+/** The target: where the work lands — a base, not one more branch. */
+function BaseIcon(): React.JSX.Element {
+  return (
+    <svg
+      width={13}
+      height={13}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="refpick-kind"
+      aria-hidden="true"
+    >
+      <path d="M3 15a9 9 0 0 0 18 0V9H3z" />
+    </svg>
   )
 }
