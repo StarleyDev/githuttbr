@@ -4099,6 +4099,8 @@ export const ru: Dict = {
   'prDetail.replySubmitted': 'Ответ отправлен',
   'prDetail.prMerged': 'Пул-реквест влит',
   'prDetail.closePr': 'Закрыть PR',
+  'prDetail.copyLink': "Копировать ссылку",
+  'prDetail.linkCopied': "Ссылка скопирована",
   'prDetail.closePrHint': 'Закрывает без слияния. Ветка и коммиты остаются; его можно открыть снова.',
   'prDetail.closePrTitle': 'Закрыть #{number} без слияния?',
   'prDetail.closePrMessage': 'Pull request будет закрыт, и никто не сможет его слить, пока его не откроют снова. Ветка {branch}, её коммиты и обсуждение останутся как есть.',

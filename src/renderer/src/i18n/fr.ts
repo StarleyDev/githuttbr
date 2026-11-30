@@ -4048,6 +4048,8 @@ export const fr: Dict = {
   'prDetail.replySubmitted': 'Réponse envoyée',
   'prDetail.prMerged': 'Pull request fusionnée',
   'prDetail.closePr': 'Fermer la PR',
+  'prDetail.copyLink': "Copier le lien",
+  'prDetail.linkCopied': "Lien copié",
   'prDetail.closePrHint': 'La ferme sans fusion. La branche et ses commits restent ; vous pouvez la rouvrir.',
   'prDetail.closePrTitle': 'Fermer #{number} sans fusionner ?',
   'prDetail.closePrMessage': 'La pull request est fermée et personne ne peut la fusionner tant qu’elle n’est pas rouverte. La branche {branch}, ses commits et la conversation restent tels quels.',

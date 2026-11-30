@@ -4096,6 +4096,8 @@ export const en = {
   'prDetail.replySubmitted': 'Reply submitted',
   'prDetail.prMerged': 'Pull request merged',
   'prDetail.closePr': 'Close pull request',
+  'prDetail.copyLink': "Copy link",
+  'prDetail.linkCopied': "Link copied",
   'prDetail.closePrHint': 'Close it without merging. The branch and its commits stay; you can reopen it.',
   'prDetail.closePrTitle': 'Close #{number} without merging?',
   'prDetail.closePrMessage': 'The pull request is closed and nobody can merge it until it is reopened. The branch {branch}, its commits and the conversation stay as they are.',

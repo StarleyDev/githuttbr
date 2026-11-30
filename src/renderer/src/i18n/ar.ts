@@ -4101,6 +4101,8 @@ export const ar: Dict = {
   'prDetail.replySubmitted': 'تم إرسال الرد',
   'prDetail.prMerged': 'دُمج طلب السحب',
   'prDetail.closePr': 'إغلاق طلب الدمج',
+  'prDetail.copyLink': "نسخ الرابط",
+  'prDetail.linkCopied': "تم نسخ الرابط",
   'prDetail.closePrHint': 'يُغلقه دون دمج. يبقى الفرع وإيداعاته، ويمكنك إعادة فتحه.',
   'prDetail.closePrTitle': 'إغلاق #{number} دون دمج؟',
   'prDetail.closePrMessage': 'يُغلق طلب الدمج ولا يستطيع أحد دمجه حتى يُعاد فتحه. يبقى الفرع {branch} وإيداعاته والمحادثة كما هي.',

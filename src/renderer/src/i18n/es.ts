@@ -4098,6 +4098,8 @@ export const es: Dict = {
   'prDetail.replySubmitted': 'Respuesta enviada',
   'prDetail.prMerged': 'Pull request fusionado',
   'prDetail.closePr': 'Cerrar PR',
+  'prDetail.copyLink': "Copiar enlace",
+  'prDetail.linkCopied': "Enlace copiado",
   'prDetail.closePrHint': 'Lo cierra sin fusionar. La rama y sus commits se quedan; puedes reabrirlo.',
   'prDetail.closePrTitle': '¿Cerrar #{number} sin fusionar?',
   'prDetail.closePrMessage': 'El pull request se cierra y nadie puede fusionarlo hasta que se reabra. La rama {branch}, sus commits y la conversación siguen igual.',

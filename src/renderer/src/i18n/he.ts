@@ -4100,6 +4100,8 @@ export const he: Dict = {
   'prDetail.replySubmitted': 'התשובה נשלחה',
   'prDetail.prMerged': 'בקשת המשיכה מוזגה',
   'prDetail.closePr': 'סגירת ה־PR',
+  'prDetail.copyLink': "העתקת קישור",
+  'prDetail.linkCopied': "הקישור הועתק",
   'prDetail.closePrHint': 'סוגר בלי למזג. הענף והקומיטים נשארים; אפשר לפתוח מחדש.',
   'prDetail.closePrTitle': 'לסגור את #{number} בלי למזג?',
   'prDetail.closePrMessage': 'בקשת המשיכה נסגרת ואף אחד לא יכול למזג אותה עד שתיפתח מחדש. הענף {branch}, הקומיטים שלו והשיחה נשארים כפי שהם.',

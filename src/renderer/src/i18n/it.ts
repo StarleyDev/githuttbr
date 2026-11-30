@@ -4048,6 +4048,8 @@ export const it: Dict = {
   'prDetail.replySubmitted': 'Risposta inviata',
   'prDetail.prMerged': 'Pull request unita',
   'prDetail.closePr': 'Chiudi PR',
+  'prDetail.copyLink': "Copia link",
+  'prDetail.linkCopied': "Link copiato",
   'prDetail.closePrHint': 'La chiude senza merge. Il branch e i commit restano; puoi riaprirla.',
   'prDetail.closePrTitle': 'Chiudere #{number} senza merge?',
   'prDetail.closePrMessage': 'La pull request viene chiusa e nessuno può farne il merge finché non viene riaperta. Il branch {branch}, i suoi commit e la conversazione restano come sono.',

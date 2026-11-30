@@ -4098,6 +4098,8 @@ export const pl: Dict = {
   'prDetail.replySubmitted': 'Wysłano odpowiedź',
   'prDetail.prMerged': 'Pull request scalony',
   'prDetail.closePr': 'Zamknij PR',
+  'prDetail.copyLink': "Kopiuj link",
+  'prDetail.linkCopied': "Skopiowano link",
   'prDetail.closePrHint': 'Zamyka bez scalania. Gałąź i commity zostają; można go otworzyć ponownie.',
   'prDetail.closePrTitle': 'Zamknąć #{number} bez scalania?',
   'prDetail.closePrMessage': 'Pull request zostanie zamknięty i nikt go nie scali, dopóki nie zostanie ponownie otwarty. Gałąź {branch}, jej commity i rozmowa pozostaną bez zmian.',

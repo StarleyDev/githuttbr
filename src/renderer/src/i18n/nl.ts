@@ -4106,6 +4106,8 @@ export const nl: Dict = {
   'prDetail.replySubmitted': 'Reactie geplaatst',
   'prDetail.prMerged': 'Pull request gemerged',
   'prDetail.closePr': 'PR sluiten',
+  'prDetail.copyLink': "Link kopiëren",
+  'prDetail.linkCopied': "Link gekopieerd",
   'prDetail.closePrHint': 'Sluit hem zonder merge. De branch en de commits blijven; je kunt hem heropenen.',
   'prDetail.closePrTitle': '#{number} sluiten zonder merge?',
   'prDetail.closePrMessage': 'De pull request wordt gesloten en niemand kan hem mergen tot hij heropend wordt. De branch {branch}, de commits en het gesprek blijven zoals ze zijn.',

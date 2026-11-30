@@ -4105,6 +4105,8 @@ export const de: Dict = {
   'prDetail.replySubmitted': 'Antwort gesendet',
   'prDetail.prMerged': 'Pull Request gemerged',
   'prDetail.closePr': 'PR schließen',
+  'prDetail.copyLink': "Link kopieren",
+  'prDetail.linkCopied': "Link kopiert",
   'prDetail.closePrHint': 'Schließt ihn ohne Merge. Branch und Commits bleiben; er lässt sich wieder öffnen.',
   'prDetail.closePrTitle': '#{number} ohne Merge schließen?',
   'prDetail.closePrMessage': 'Der Pull Request wird geschlossen und kann erst nach dem Wiederöffnen gemergt werden. Der Branch {branch}, seine Commits und die Unterhaltung bleiben erhalten.',

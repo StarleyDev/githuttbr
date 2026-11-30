@@ -4105,6 +4105,8 @@ export const ptBR: Dict = {
   'prDetail.replySubmitted': 'Resposta enviada',
   'prDetail.prMerged': 'Pull request mesclado',
   'prDetail.closePr': 'Fechar PR',
+  'prDetail.copyLink': "Copiar link",
+  'prDetail.linkCopied': "Link copiado",
   'prDetail.closePrHint': 'Fecha sem fazer o merge. A branch e os commits continuam; dá para reabrir.',
   'prDetail.closePrTitle': 'Fechar #{number} sem fazer o merge?',
   'prDetail.closePrMessage': 'O pull request é fechado e ninguém consegue fazer o merge até ele ser reaberto. A branch {branch}, os commits e a conversa continuam como estão.',

@@ -4099,6 +4099,8 @@ export const uk: Dict = {
   'prDetail.replySubmitted': 'Відповідь надіслано',
   'prDetail.prMerged': 'Pull request злито',
   'prDetail.closePr': 'Закрити PR',
+  'prDetail.copyLink': "Копіювати посилання",
+  'prDetail.linkCopied': "Посилання скопійовано",
   'prDetail.closePrHint': 'Закриває без злиття. Гілка й коміти залишаються; його можна відкрити знову.',
   'prDetail.closePrTitle': 'Закрити #{number} без злиття?',
   'prDetail.closePrMessage': 'Pull request буде закрито, і ніхто не зможе його злити, доки його не відкриють знову. Гілка {branch}, її коміти й обговорення залишаться як є.',

@@ -195,6 +195,8 @@ que você já está — só levam ao repositório. Com as [cores dos
 ícones](themes.md) ligadas, cada botão do cabeçalho tem a sua:
 atualizar azul, revisão com IA violeta, pré-visualizar verde-azulado, branch de
 origem verde, branch de destino laranja (abrir no navegador fica cinza).
+Ao lado de abrir no navegador, **Copiar link** põe o endereço do pull request
+na área de transferência, para colar num chat ou num chamado.
 
 Nada é consultado antes do clique: abrir um pull request não lê nem busca
 nenhuma branch.

@@ -4095,6 +4095,8 @@ export const ko: Dict = {
   'prDetail.replySubmitted': '답글을 보냈습니다',
   'prDetail.prMerged': '풀 리퀘스트를 머지했습니다',
   'prDetail.closePr': 'PR 닫기',
+  'prDetail.copyLink': "링크 복사",
+  'prDetail.linkCopied': "링크를 복사했습니다",
   'prDetail.closePrHint': '병합하지 않고 닫습니다. 브랜치와 커밋은 남고 다시 열 수 있습니다.',
   'prDetail.closePrTitle': '#{number}을(를) 병합하지 않고 닫을까요?',
   'prDetail.closePrMessage': '풀 리퀘스트가 닫히며 다시 열 때까지 아무도 병합할 수 없습니다. 브랜치 {branch}, 커밋, 대화는 그대로 남습니다.',

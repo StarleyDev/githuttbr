@@ -4038,6 +4038,8 @@ export const ja: Dict = {
   'prDetail.replySubmitted': '返信を送信しました',
   'prDetail.prMerged': 'プルリクエストをマージしました',
   'prDetail.closePr': 'PR を閉じる',
+  'prDetail.copyLink': "リンクをコピー",
+  'prDetail.linkCopied': "リンクをコピーしました",
   'prDetail.closePrHint': 'マージせずに閉じます。ブランチとコミットは残り、再度開けます。',
   'prDetail.closePrTitle': '#{number} をマージせずに閉じますか?',
   'prDetail.closePrMessage': 'プルリクエストは閉じられ、再度開くまで誰もマージできません。ブランチ {branch}、そのコミット、会話はそのまま残ります。',

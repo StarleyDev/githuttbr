@@ -4095,6 +4095,8 @@ export const zhCN: Dict = {
   'prDetail.replySubmitted': '回复已发送',
   'prDetail.prMerged': '拉取请求已合并',
   'prDetail.closePr': '关闭 PR',
+  'prDetail.copyLink': "复制链接",
+  'prDetail.linkCopied': "已复制链接",
   'prDetail.closePrHint': '不合并直接关闭。分支和提交都会保留，可以重新打开。',
   'prDetail.closePrTitle': '不合并就关闭 #{number}？',
   'prDetail.closePrMessage': '拉取请求将被关闭，重新打开之前任何人都无法合并。分支 {branch}、其提交和讨论都保持不变。',

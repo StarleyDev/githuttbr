@@ -189,6 +189,8 @@ The header has the same two moves as buttons: **Go to source branch** and
 they just take you to the repository. With [icon colors](themes.md#icon-colors)
 on, each header button has its own: refresh blue, AI review violet, preview
 teal, source branch green, target branch orange (open in browser stays grey).
+Beside open in browser, **Copy link** puts the pull request's address on the
+clipboard, to paste in a chat or a ticket.
 
 Nothing is looked up until you click: opening a pull request does not read or
 fetch any branch.

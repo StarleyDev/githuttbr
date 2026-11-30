@@ -4045,6 +4045,8 @@ export const tr: Dict = {
   'prDetail.replySubmitted': 'Yanıt gönderildi',
   'prDetail.prMerged': 'Pull request birleştirildi',
   'prDetail.closePr': 'PR’ı kapat',
+  'prDetail.copyLink': "Bağlantıyı kopyala",
+  'prDetail.linkCopied': "Bağlantı kopyalandı",
   'prDetail.closePrHint': 'Birleştirmeden kapatır. Dal ve commit’ler kalır; yeniden açabilirsiniz.',
   'prDetail.closePrTitle': '#{number} birleştirilmeden kapatılsın mı?',
   'prDetail.closePrMessage': 'Pull request kapatılır ve yeniden açılana kadar kimse birleştiremez. {branch} dalı, commit’leri ve konuşma olduğu gibi kalır.',
