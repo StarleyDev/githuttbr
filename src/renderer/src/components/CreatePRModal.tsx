@@ -417,7 +417,8 @@ export function CreatePRModal({ spec }: { spec: Extract<ModalSpec, { kind: 'crea
         <button
           className="btn ghost small"
           onClick={openInBrowser}
-          disabled={busy || !remoteUrl || source === target}
+          // The host's page has nothing to compare from a branch it does not have yet.
+          disabled={busy || !remoteUrl || source === target || sourceState.state === 'notPushed'}
           title={t('createPR.openBrowserTitle')}
         >
           <ExternalLink size={13} /> {t('createPR.openBrowser')}
