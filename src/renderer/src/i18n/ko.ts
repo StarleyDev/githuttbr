@@ -3594,7 +3594,7 @@ export const ko: Dict = {
   'timeMachine.fileCopiedShort': '복사함',
   'timeMachine.filterAll': '모든 이벤트',
   'timeMachine.filterCommits': '커밋',
-  'timeMachine.filterPlaceholder': '메시지, SHA, ref, 작성자, 파일로 거르기',
+  'timeMachine.filterPlaceholder': '메시지, SHA, 작성자, 파일로 거르기…',
   'timeMachine.filterReflog': 'reflog / 실행 취소',
   'timeMachine.filterStashes': '스태시',
   'timeMachine.hardReset': 'HEAD를 여기로 하드 리셋',

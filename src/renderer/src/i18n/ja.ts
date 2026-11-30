@@ -3545,7 +3545,7 @@ export const ja: Dict = {
   'timeMachine.fileCopiedShort': 'コピーしました',
   'timeMachine.filterAll': 'すべてのイベント',
   'timeMachine.filterCommits': 'コミット',
-  'timeMachine.filterPlaceholder': 'メッセージ、SHA、ref、作成者、ファイルで絞り込み',
+  'timeMachine.filterPlaceholder': 'メッセージ・SHA・作成者・ファイル…',
   'timeMachine.filterReflog': 'reflog / 取り消し',
   'timeMachine.filterStashes': 'スタッシュ',
   'timeMachine.hardReset': 'HEAD をここへハードリセット',

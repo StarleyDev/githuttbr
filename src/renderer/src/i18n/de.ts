@@ -3604,7 +3604,7 @@ export const de: Dict = {
   'timeMachine.fileCopiedShort': 'Kopiert',
   'timeMachine.filterAll': 'Alle Ereignisse',
   'timeMachine.filterCommits': 'Commits',
-  'timeMachine.filterPlaceholder': 'Nach Nachricht, SHA, Ref, Autor oder Datei filtern',
+  'timeMachine.filterPlaceholder': 'Nachricht, SHA, Autor, Datei filtern…',
   'timeMachine.filterReflog': 'Reflog / Rückgängig',
   'timeMachine.filterStashes': 'Stashes',
   'timeMachine.hardReset': 'HEAD hierher hart zurücksetzen',

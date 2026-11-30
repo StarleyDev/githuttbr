@@ -3604,7 +3604,7 @@ export const ptBR: Dict = {
   'timeMachine.fileCopiedShort': 'Copiado',
   'timeMachine.filterAll': 'Todos os eventos',
   'timeMachine.filterCommits': 'Commits',
-  'timeMachine.filterPlaceholder': 'Filtrar por mensagem, SHA, ref, autor ou arquivo',
+  'timeMachine.filterPlaceholder': 'Filtrar mensagem, SHA, autor, arquivo…',
   'timeMachine.filterReflog': 'Reflog / Desfazer',
   'timeMachine.filterStashes': 'Stashes',
   'timeMachine.hardReset': 'Reset hard do HEAD aqui',

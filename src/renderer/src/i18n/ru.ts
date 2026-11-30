@@ -3598,7 +3598,7 @@ export const ru: Dict = {
   'timeMachine.fileCopiedShort': 'Скопировано',
   'timeMachine.filterAll': 'Все события',
   'timeMachine.filterCommits': 'Коммиты',
-  'timeMachine.filterPlaceholder': 'Фильтр по сообщению, SHA, ссылке, автору или файлу',
+  'timeMachine.filterPlaceholder': 'Фильтр: сообщение, SHA, автор, файл…',
   'timeMachine.filterReflog': 'Reflog / Отмена',
   'timeMachine.filterStashes': 'Стеши',
   'timeMachine.hardReset': 'Жёсткий сброс HEAD сюда',

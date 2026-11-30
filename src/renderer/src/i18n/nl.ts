@@ -3605,7 +3605,7 @@ export const nl: Dict = {
   'timeMachine.fileCopiedShort': 'Gekopieerd',
   'timeMachine.filterAll': 'Alle gebeurtenissen',
   'timeMachine.filterCommits': 'Commits',
-  'timeMachine.filterPlaceholder': 'Filteren op bericht, SHA, ref, auteur of bestand',
+  'timeMachine.filterPlaceholder': 'Filter bericht, SHA, auteur, bestand…',
   'timeMachine.filterReflog': 'Reflog / Ongedaan maken',
   'timeMachine.filterStashes': 'Stashes',
   'timeMachine.hardReset': 'HEAD hier hard resetten',

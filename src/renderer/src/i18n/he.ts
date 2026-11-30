@@ -3599,7 +3599,7 @@ export const he: Dict = {
   'timeMachine.fileCopiedShort': 'הועתק',
   'timeMachine.filterAll': 'כל האירועים',
   'timeMachine.filterCommits': 'קומיטים',
-  'timeMachine.filterPlaceholder': 'סינון לפי הודעה, SHA, הפניה, מחבר או קובץ',
+  'timeMachine.filterPlaceholder': 'סינון: הודעה, SHA, מחבר, קובץ…',
   'timeMachine.filterReflog': 'reflog / ביטול',
   'timeMachine.filterStashes': 'סטאשים',
   'timeMachine.hardReset': 'איפוס קשיח של HEAD לכאן',

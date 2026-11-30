@@ -3594,7 +3594,7 @@ export const zhCN: Dict = {
   'timeMachine.fileCopiedShort': '已复制',
   'timeMachine.filterAll': '全部事件',
   'timeMachine.filterCommits': '提交',
-  'timeMachine.filterPlaceholder': '按消息、SHA、引用、作者或文件筛选',
+  'timeMachine.filterPlaceholder': '按消息、SHA、作者、文件筛选…',
   'timeMachine.filterReflog': 'Reflog / 撤销',
   'timeMachine.filterStashes': '贮藏',
   'timeMachine.hardReset': '将 HEAD 硬重置到这里',

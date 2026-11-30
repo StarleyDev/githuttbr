@@ -3552,7 +3552,7 @@ export const tr: Dict = {
   'timeMachine.fileCopiedShort': 'Kopyalandı',
   'timeMachine.filterAll': 'Tüm olaylar',
   'timeMachine.filterCommits': 'Commit’ler',
-  'timeMachine.filterPlaceholder': 'Mesaja, SHA’ya, ref’e, yazara ya da dosyaya göre süz',
+  'timeMachine.filterPlaceholder': 'Süz: mesaj, SHA, yazar, dosya…',
   'timeMachine.filterReflog': 'Reflog / Geri al',
   'timeMachine.filterStashes': 'Stash’ler',
   'timeMachine.hardReset': 'HEAD’i buraya sert sıfırla',

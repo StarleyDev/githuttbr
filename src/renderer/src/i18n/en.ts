@@ -3595,7 +3595,7 @@ export const en = {
   'timeMachine.fileCopiedShort': 'Copied',
   'timeMachine.filterAll': 'All events',
   'timeMachine.filterCommits': 'Commits',
-  'timeMachine.filterPlaceholder': 'Filter by message, SHA, ref, author or file',
+  'timeMachine.filterPlaceholder': 'Filter message, SHA, author, file…',
   'timeMachine.filterReflog': 'Reflog / Undo',
   'timeMachine.filterStashes': 'Stashes',
   'timeMachine.hardReset': 'Hard reset HEAD here',

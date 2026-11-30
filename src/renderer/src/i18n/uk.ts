@@ -3598,7 +3598,7 @@ export const uk: Dict = {
   'timeMachine.fileCopiedShort': 'Скопійовано',
   'timeMachine.filterAll': 'Усі події',
   'timeMachine.filterCommits': 'Коміти',
-  'timeMachine.filterPlaceholder': 'Фільтр за повідомленням, SHA, посиланням, автором або файлом',
+  'timeMachine.filterPlaceholder': 'Фільтр: повідомлення, SHA, автор, файл…',
   'timeMachine.filterReflog': 'Reflog / Скасування',
   'timeMachine.filterStashes': 'Стеші',
   'timeMachine.hardReset': 'Жорстке скидання HEAD сюди',

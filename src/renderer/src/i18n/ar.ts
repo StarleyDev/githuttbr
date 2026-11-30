@@ -3600,7 +3600,7 @@ export const ar: Dict = {
   'timeMachine.fileCopiedShort': 'نُسخ',
   'timeMachine.filterAll': 'كل الأحداث',
   'timeMachine.filterCommits': 'الالتزامات',
-  'timeMachine.filterPlaceholder': 'التصفية حسب الرسالة أو SHA أو المرجع أو المؤلف أو الملف',
+  'timeMachine.filterPlaceholder': 'تصفية: الرسالة، SHA، المؤلف، الملف…',
   'timeMachine.filterReflog': 'سجل المراجع / تراجع',
   'timeMachine.filterStashes': 'المخابئ',
   'timeMachine.hardReset': 'إعادة تعيين HEAD إلى هنا بقوة',
