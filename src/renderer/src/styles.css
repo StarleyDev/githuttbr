@@ -17543,6 +17543,14 @@ mark.find-hit.active {
 .modal-title-row + .pr-warn {
   margin: 0 0 12px;
 }
+/* Where the source branch stands on the remote: an icon, a sentence, the action that settles it. */
+.pr-source-note {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
+  margin: 8px 0 6px; font-size: 11.5px; color: var(--text-1);
+}
+.pr-source-note > svg { flex: none; color: var(--text-2); }
+.pr-source-note.pr-warn > svg { color: var(--warn, #d29922); }
+.pr-source-note > span { flex: 1 1 220px; min-width: 0; }
 .pr-body {
   width: 100%;
   min-height: 130px;

@@ -17,6 +17,21 @@ e — no GitHub — revisores, labels e responsáveis aplicados na criação.
 
 ![Criando um pull request](../../screenshots/create-pr.webp)
 
+### Quais branches dá para escolher
+
+Um pull request é aberto entre branches do host, então as duas listas trazem
+todas: as locais e — com um ícone de nuvem — as que existem só no remoto em que
+o PR é aberto. Embaixo da origem, uma linha diz como ela está:
+
+| A origem está… | O que o diálogo faz |
+|---|---|
+| **Só no remoto** | Nada a fazer: o PR é aberto de lá, e o preenchimento lê a cópia do remoto. **Trazer para cá também** cria uma branch local dela, sem trocar para ela |
+| **Só neste computador** | **Criar** espera: o host não tem de onde abrir. **Enviar para origin** manda a branch, e a linha some |
+| **Aqui e lá, com commits não enviados** | Um aviso com a contagem — o PR mostra só o que está no remoto — e o mesmo **Enviar** |
+
+As branches remotas são as que o último fetch trouxe: uma branch enviada de
+outra máquina depois disso aparece após um fetch.
+
 Funciona no **GitHub, GitLab, Bitbucket e Azure DevOps**. PRs/MRs abertos dos
 quatro são listados na barra lateral.
 
