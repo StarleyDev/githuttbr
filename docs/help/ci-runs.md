@@ -2,7 +2,7 @@
 title: CI runs
 category: Sync & many repos
 order: 59
-summary: Follow GitHub Actions, GitLab pipelines, Azure Pipelines and Forgejo Actions from the app — each job, its steps and its log, with re-run and cancel.
+summary: Follow GitHub Actions, GitLab pipelines, Azure Pipelines and Forgejo Actions from the app — each job, its steps and a page with its whole log, with re-run and cancel.
 keywords: ci runs actions workflow pipeline build github actions gitlab pipelines azure pipelines forgejo actions jobs steps logs rerun re-run cancel dispatch workflow_dispatch badge status graph
 ---
 
@@ -37,9 +37,8 @@ called `origin` — or the first remote, when there is no `origin`.
 | **A run card** | The commit's title (or the workflow's name), then the branch, the workflow and run number, what started it (push, pull request, schedule, manual…), who started it and the commit — click the commit to copy it. When the run belongs to a pull request, **PR #n** opens that pull request's page. On the right: where it stands, how long it took and how long ago |
 | **A running run** | *Running · step 3 of 5*, a progress bar and the time so far. The step is the running job's; on a host without steps (GitLab, Forgejo) it counts jobs instead |
 | **The failed test** | A failed run opens on its own, newest first, with the test its log names: the job, the test, the first line of the error and **path:line** — click it, or *Open in editor*, to land on that line. The same reading as a pull request's [Checks tab](hosting.md#the-checks-tab) |
-| **Jobs** | Under it, each job with its state and duration, grouped by stage where the host has stages (GitLab, Azure). *View steps and log* opens a job's steps and the end of its log — on a failed job it is always there, on the others it appears when you point at the job |
-| **Steps** | Each step of a job, with its state and duration — GitHub, Azure and Forgejo report them; GitLab has no steps |
-| **Log** | The end of a finished job's log, colours kept. Only the last 512 KB are fetched — where a failure is — and the page says when the start was left out |
+| **Jobs** | Under it, each job with its state and duration, grouped by stage where the host has stages (GitLab, Azure). **View log** opens the job's whole log on a [page of its own](ci-log.md) |
+| **Steps** | Each step of a job, with its state and duration — GitHub, Azure and Forgejo report them; GitLab has no steps. A failed job shows its steps open; *View steps* opens the others. **view this step in the log** opens the log on that step — beside the failed step it is always there, beside the others it appears when you point at the step |
 
 While anything on the page is queued or running, the list asks the host again
 every 15 seconds, and the jobs of the open run and of every running run with
@@ -105,10 +104,9 @@ that never had CI. That keeps a busy graph inside the host's hourly allowance.
 - **PR #n depends on what the host says.** GitHub lists the pull request only
   for runs from the same repository, not from a fork; GitLab says it for merge
   request pipelines and Azure for PR builds. Forgejo runs carry no link.
-- **The log is the end, and only once a job finishes.** GitHub and Forgejo
-  hand out a job's log after it is done; while it runs, the page shows its
-  steps moving, not its output. GitLab and Azure serve a running job's log so
-  far — reopen it to read more.
+- **The log opens on its own page.** It no longer unfolds inside the list: a
+  big log there, redrawn every second while a run moved, could freeze the app.
+  [CI log](ci-log.md) reads the whole log and follows a running job.
 - **The token needs CI access.** A GitHub fine-grained token needs *Actions:
   read* to list and *Actions: write* to re-run, cancel or start; a classic one
   needs `repo`. A GitLab token needs `read_api` to list and `api` for the
@@ -132,4 +130,4 @@ that never had CI. That keeps a busy graph inside the host's hourly allowance.
 - **One remote.** The page reads `origin`; runs on a fork's other remote are
   not listed.
 
-**See also:** [Local CI](local-ci.md) · [Hosting & pull requests](hosting.md)
+**See also:** [CI log](ci-log.md) · [Local CI](local-ci.md) · [Hosting & pull requests](hosting.md)
