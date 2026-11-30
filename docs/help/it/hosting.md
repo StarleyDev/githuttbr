@@ -171,6 +171,12 @@ branch, i suoi commit e la conversazione. Una pull request chiusa mostra
 chiamato a revisionarla — e **Pronta per la revisione** fa uscire di nuovo una
 bozza. Ognuno annulla l’altro.
 
+Dopo un merge, una chiusura o un cambio di bozza la pagina mostra subito il
+nuovo stato, e i suoi pulsanti si adeguano. Alcuni host rispondono alla lettura
+successiva con il vecchio stato per un momento — Azure DevOps completa un merge
+in background —, quindi la pagina tiene il nuovo e rilegge la pull request
+alcune volte, nell’arco di circa dieci secondi, finché l’host non concorda.
+
 | Host | Chiusura | Bozza |
 |---|---|---|
 | GitHub, GitHub Enterprise | Chiusa | Lo stato di bozza dell’host |

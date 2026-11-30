@@ -170,6 +170,12 @@ alır.
 kimseden inceleme istenmemiş — ve **İncelemeye hazır** bir taslağı yeniden
 çıkarır. Her biri diğerini geri alır.
 
+Bir birleştirme, kapatma ya da taslak değişikliğinden sonra sayfa yeni durumu
+hemen gösterir ve düğmeleri de ona uyar. Bazı sunucular bir sonraki okumaya bir
+an için eski durumla yanıt verir — Azure DevOps birleştirmeyi arka planda
+tamamlar —, bu yüzden sayfa yeni durumu korur ve sunucu aynı şeyi söyleyene
+kadar pull request’i yaklaşık on saniye boyunca birkaç kez yeniden okur.
+
 | Sunucu | Kapatma | Taslak |
 |---|---|---|
 | GitHub, GitHub Enterprise | Kapatıldı | Sunucunun taslak durumu |

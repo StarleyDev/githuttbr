@@ -169,6 +169,12 @@ wierszu Status paska bocznego, co cofa zamknięcie.
 został poproszony o przegląd — a **Gotowy do przeglądu** wyprowadza szkic z
 powrotem. Jedno cofa drugie.
 
+Po scaleniu, zamknięciu lub zmianie szkicu strona od razu pokazuje nowy stan, a
+jej przyciski za nim nadążają. Niektóre hosty przez chwilę odpowiadają na
+kolejny odczyt starym stanem — Azure DevOps kończy scalanie w tle — więc strona
+trzyma nowy stan i czyta pull request jeszcze kilka razy, przez mniej więcej
+dziesięć sekund, aż host się zgodzi.
+
 | Host | Zamknięcie | Szkic |
 |---|---|---|
 | GitHub, GitHub Enterprise | Zamknięty | Stan szkicu u hosta |

@@ -178,6 +178,13 @@ Seitenleiste **PR wieder öffnen**, das das Schließen rückgängig macht.
 nicht bereit, niemand um ein Review gebeten —, und **Bereit für Review** holt
 einen Entwurf wieder heraus. Jedes macht das andere rückgängig.
 
+Nach einem Merge, einem Schließen oder einem Entwurfswechsel zeigt die Seite den
+neuen Zustand sofort, und ihre Schaltflächen ziehen nach. Manche Hosts
+beantworten die nächste Abfrage noch einen Moment lang mit dem alten Zustand —
+Azure DevOps schließt einen Merge im Hintergrund ab —, also behält die Seite den
+neuen und liest den Pull Request ein paar Mal neu, über etwa zehn Sekunden, bis
+der Host zustimmt.
+
 | Host | Schließen | Entwurf |
 |---|---|---|
 | GitHub, GitHub Enterprise | Geschlossen | Der Entwurfsstatus des Hosts |

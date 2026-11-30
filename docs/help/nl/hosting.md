@@ -174,6 +174,12 @@ heropenen** in de rij Status van de zijbalk, wat het sluiten ongedaan maakt.
 klaar, niemand gevraagd om te reviewen — en **Klaar voor review** haalt een
 concept er weer uit. Elk maakt het andere ongedaan.
 
+Na een merge, een sluiting of een conceptwissel toont de pagina meteen de nieuwe
+staat, en de knoppen volgen. Sommige hosts beantwoorden de volgende opvraging
+nog even met de oude staat — Azure DevOps rondt een merge op de achtergrond af —,
+dus houdt de pagina de nieuwe vast en leest de pull request een paar keer
+opnieuw, over zo'n tien seconden, tot de host het ermee eens is.
+
 | Host | Sluiten | Concept |
 |---|---|---|
 | GitHub, GitHub Enterprise | Gesloten | De conceptstatus van de host |

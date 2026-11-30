@@ -171,6 +171,13 @@ PR** en la fila Estado de la barra lateral, que deshace el cierre.
 nadie llamado a revisarlo — y **Listo para revisión** saca de nuevo un borrador.
 Cada uno deshace el otro.
 
+Tras un merge, un cierre o un cambio de borrador, la página muestra el estado
+nuevo al instante, y sus botones lo siguen. Algunos hosts responden a la
+siguiente lectura con el estado antiguo durante un momento — Azure DevOps
+completa el merge en segundo plano —, así que la página conserva el nuevo y
+vuelve a leer el pull request unas cuantas veces, durante unos diez segundos,
+hasta que el host coincide.
+
 | Host | Cerrar | Borrador |
 |---|---|---|
 | GitHub, GitHub Enterprise | Cerrado | El estado de borrador del host |

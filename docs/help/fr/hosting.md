@@ -174,6 +174,12 @@ annule la fermeture.
 — pas prête, personne n’est sollicité pour la relire — et **Prête pour la
 relecture** sort à nouveau un brouillon. Chacun annule l’autre.
 
+Après un merge, une fermeture ou un changement de brouillon, la page affiche le
+nouvel état tout de suite, et ses boutons suivent. Certains hébergeurs répondent à la
+lecture suivante avec l’ancien état pendant un instant — Azure DevOps termine un
+merge en arrière-plan —, alors la page garde le nouveau et relit la pull request
+quelques fois, sur une dizaine de secondes, jusqu’à ce que l’hébergeur soit d’accord.
+
 | Hébergeur | Fermer | Brouillon |
 |---|---|---|
 | GitHub, GitHub Enterprise | Fermée | L’état brouillon de l’hébergeur |
