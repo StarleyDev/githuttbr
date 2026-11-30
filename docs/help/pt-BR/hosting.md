@@ -13,9 +13,38 @@ source: 1594d32b11147253f612a4748708d01ba57d465a
 
 Crie um pull (ou merge) request sem sair do app: dropdowns de branch, título e
 corpo pré-preenchidos a partir dos commits da branch, um interruptor de rascunho,
-e — no GitHub — revisores, labels e responsáveis aplicados na criação.
+e os revisores, responsáveis e labels com que ele deve chegar. Antes de você
+apertar **Criar**, o diálogo também mostra o que o pull request vai levar e se ele
+entra sem conflito, para que um destino errado ou um rebase esquecido apareça aqui,
+e não no host.
 
-![Criando um pull request](../../screenshots/create-pr.webp)
+![Criando um pull request: o cartão das branches com 4 commits, 4 arquivos e sem conflitos, um título feat, um revisor, um responsável e duas labels](../../screenshots/create-pr.webp)
+
+### O que o diálogo mostra
+
+| Parte | O que ela diz |
+|---|---|
+| **Cabeçalho** | O repositório e o host para onde o pedido vai (GitHub, GitLab, Bitbucket, Azure DevOps, Forgejo) |
+| **De → Para** | As duas branches, cada uma com um ícone: uma branch para a que você tem aqui, uma nuvem para a que só existe no remoto |
+| **O que vai entrar** | Quantos commits e arquivos, as linhas adicionadas e removidas, e **Sem conflitos com main** ou **Conflitos com main** (passe o mouse para ver os arquivos). **Ver os commits** abre os assuntos ali mesmo |
+| **Linha da origem** | Como a origem está no remoto — veja a tabela abaixo |
+| **Título** | O tipo do Conventional Commits num chip colorido, com as mesmas cores da lista de pull requests, e a contagem de caracteres contra 72 |
+| **Descrição** | O editor Markdown com **Rascunho com IA** ao lado do rótulo. Escrever e Visualizar param em uns 280 px e rolam por dentro, então uma descrição longa nunca estica o diálogo |
+| **Revisores, Responsáveis, Labels** | Uma linha cada, num cartão só: as escolhas como chips e depois **+ adicionar** para digitar e escolher mais |
+| **Opções** | **Criar como rascunho** e **Abrir no navegador depois de criar**, lado a lado |
+
+As contagens vêm da mesma comparação que o preenchimento usa, e a checagem de
+conflitos é a mesma do [Conflict Radar](conflict-radar.md): o git mescla as duas
+branches em memória e diz quais arquivos bateriam, sem mexer na sua árvore de
+trabalho, no índice ou em qualquer branch.
+
+*Limites:* a checagem usa o que este computador tem: a sua cópia da origem e o
+destino como veio no último fetch. Um conflito que o host vê com commits que você
+ainda não buscou não aparece aqui. Com um git anterior ao 2.38 (sem
+`merge-tree --write-tree`) a checagem fica em silêncio em vez de chutar. Quando o
+destino já contém a origem inteira, a linha diz **Já está em main** — não há nada
+para o pull request levar. O 72 do contador é onde listas e notificações começam a
+cortar títulos; ele fica âmbar depois disso, mas nunca impede a criação.
 
 ### Quais branches dá para escolher
 
@@ -25,6 +54,7 @@ o PR é aberto. Embaixo da origem, uma linha diz como ela está:
 
 | A origem está… | O que o diálogo faz |
 |---|---|
+| **Aqui e lá, em dia** | *Em dia com o origin.* — nada a fazer |
 | **Só no remoto** | Nada a fazer: o PR é aberto de lá, e o preenchimento lê a cópia do remoto. **Trazer para cá também** cria uma branch local dela, sem trocar para ela |
 | **Só neste computador** | **Criar** espera: o host não tem de onde abrir. **Enviar para origin** manda a branch, e a linha some |
 | **Aqui e lá, com commits não enviados** | Um aviso com a contagem — o PR mostra só o que está no remoto — e o mesmo **Enviar** |
