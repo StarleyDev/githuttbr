@@ -4,7 +4,7 @@ category: Empieza aquí
 order: 3
 summary: Muchos repositorios sin ahogarte: pestañas, grupos, carpetas y espacios de trabajo.
 keywords: espacio de trabajo workspace pestañas tabs grupos groups carpetas folders varios repositorios organizar cambiar layout ir al repositorio selector tamaño de pestañas go to repository switcher tab sizing
-source: 0a7a79bf2fb89d3802683802c172c87da41b1909
+source: b765fb729ec177be5c000de8213ce5b8751286f7
 ---
 
 # Espacios de trabajo, pestañas y grupos
@@ -137,6 +137,17 @@ puntos suspensivos.
   pertenecen, y solo mientras ese repositorio es el seleccionado. Elegir otro
   repo del grupo muestra *ese* repositorio, no la herramienta del vecino.
 - Reabrir la misma página enciende el icono que ya tiene, en vez de añadir otro.
+- **Más páginas de las que caben**: los chips van en una franja propia, con un
+  tope para que el repositorio siga siendo una pestaña. Pasado el tope, la franja
+  se desplaza de lado — la rueda del ratón y el trackpad la mueven — y sus bordes
+  se desvanecen donde hay chips cortados. Un **+N** tras la franja cuenta los
+  chips que no se ven; haz clic en él para ver una lista de todas las páginas
+  abiertas en el repositorio, con la que está en pantalla marcada. Haz clic en una
+  fila para mostrar esa página; su ✕ (o Supr en la fila enfocada) la cierra. La
+  página en pantalla siempre se desplaza a la vista, y también el chip al que
+  llegas con Tab, así que el teclado alcanza todas las páginas.
+
+![La pestaña de un repositorio con ocho páginas abiertas: los chips desplazados hasta la que está en pantalla y el +3 tras ellos abierto en la lista de todas las páginas](../../screenshots/tab-page-overflow.webp)
 
 Un repositorio que no está abierto en ningún sitio no tiene icono que llevar,
 así que una página suya se abre en pestaña propia — abrir algo siempre abre algo.

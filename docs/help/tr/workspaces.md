@@ -4,7 +4,7 @@ category: Buradan başlayın
 order: 3
 summary: Boğulmadan çok sayıda depo: sekmeler, gruplar, klasörler ve çalışma alanları.
 keywords: çalışma alanı sekmeler gruplar klasörler çoklu depo düzenleme geçiş yerleşim workspace tabs groups folders multiple repos organise switch layout depoya git değiştirici sekme boyutu go to repository switcher tab sizing
-source: 0a7a79bf2fb89d3802683802c172c87da41b1909
+source: b765fb729ec177be5c000de8213ce5b8751286f7
 ---
 
 # Çalışma alanları, sekmeler ve gruplar
@@ -128,6 +128,16 @@ Tam ad ipucundadır ve uzun bir etiket ya da başlık üç noktayla kısaltılı
   yalnızca o depo seçiliyken. Gruptan başka bir depo seçmek *o* depoyu gösterir,
   komşusunun aracını değil.
 - Aynı sayfayı yeniden açmak, ikinci bir simge eklemek yerine var olanı yakar.
+- **Sığandan fazla sayfa**: rozetler kendi şeritlerinde durur; deponun bir sekme
+  olarak kalması için şeridin bir üst sınırı vardır. Sınırın ötesinde şerit yana
+  kayar — fare tekerleği de dokunmatik yüzey de onu hareket ettirir — ve
+  rozetlerin kesildiği kenarlar solar. Şeridin ardındaki **+N**, görünmeyen
+  rozetleri sayar; tıklayınca depoda açık her sayfanın listesi açılır, ekrandaki
+  işaretli olarak. Bir satıra tıklamak o sayfayı gösterir; satırın ✕’i (ya da
+  odaklı satırda Delete) onu kapatır. Ekrandaki sayfa her zaman görünür alana
+  kayar, Tab ile ulaştığın rozet de öyle; böylece klavye de her sayfaya ulaşır.
+
+![Sekiz sayfası açık bir deponun sekmesi: rozetler ekrandaki sayfaya kaydırılmış ve ardındaki +3, tüm sayfaların listesinde açık](../../screenshots/tab-page-overflow.webp)
 
 Hiçbir yerde açık olmayan bir deponun taşıyacak simgesi yoktur; ona ait bir
 sayfa o zaman kendi sekmesinde açılır — açmak her zaman bir şey açmalıdır.

@@ -2,76 +2,172 @@
 title: Uruchomienia CI
 category: Synchronizacja i wiele repozytoriów
 order: 59
-summary: Śledź GitHub Actions, pipeline’y GitLaba, Azure Pipelines i Forgejo Actions z aplikacji — każdy job, jego kroki i strona z całym jego logiem, z ponownym uruchomieniem i anulowaniem.
-keywords: uruchomienia ci przebiegi ci ci runs actions workflow potok pipeline build github actions gitlab pipelines azure pipelines forgejo actions joby kroki steps logi ponów rerun re-run anuluj cancel dispatch workflow_dispatch plakietka badge status graf graph nieudany test odsetek sukcesów postęp
-source: cea098b213035179361aa89809dbf86422d82078
+summary: Śledź GitHub Actions, potoki GitLaba, Azure Pipelines i Forgejo Actions w aplikacji — uruchomienia po lewej, po prawej joby wybranego uruchomienia i jego log krok po kroku, z ponownym uruchomieniem, anulowaniem i uruchamianiem workflowu.
+keywords: uruchomienia ci ci runs actions workflow pipeline potok build github actions gitlab pipelines azure pipelines forgejo actions joby kroki steps logi log ci log joba log builda trace konsola szukaj błędy ostrzeżenia śledzenie na żywo live tail surowy log raw logs pobierz kod wyjścia exit code uruchom ponownie rerun re-run anuluj cancel dispatch uruchom workflow workflow_dispatch plakietka badge status graf
+source: 1c90467284add1a1d2fd0673fa3e0f9db4088745
 ---
 
 # Uruchomienia CI
 
-Zrobiłeś push i teraz czekasz: przejście do przeglądarki, szukanie repozytorium,
-otwarcie Actions, znalezienie swojego uruchomienia, otwarcie joba, który zrobił się
-czerwony, przewinięcie do końca logu. **Uruchomienia CI** stawiają tę pętlę obok
-kodu. Jedna strona mówi, jak ostatnio radził sobie każdy workflow, wymienia
-uruchomienia z remote'a od najnowszego i otwiera nieudane uruchomienie od razu na
-teście, który się wysypał — z plikiem i linią, jedno kliknięcie od edytora. Przyciski
-do ponownego uruchomienia albo zatrzymania są na karcie.
+Zrobiłeś push i teraz czekasz: przełączasz się do przeglądarki, szukasz
+repozytorium, otwierasz Actions, szukasz swojego uruchomienia, otwierasz job,
+który zrobił się czerwony, przewijasz na koniec logu długiego na dziesiątki
+tysięcy wierszy. **Uruchomienia CI** stawiają tę pętlę obok kodu, na jednej
+stronie: po lewej uruchomienia z remote, najnowsze na górze; po prawej
+uruchomienie, które wybrałeś, jego joby i log tego, który się nie powiódł —
+otwarty na kroku, który zawiódł, z testem, który wymienia, o jedno kliknięcie od
+edytora. Przyciski do ponownego uruchomienia lub zatrzymania są w nagłówku
+uruchomienia.
 
-Strona rozmawia z własnym API hostingu, tokenem, który już dałeś GitHuttBr. Nic nie
-jest uruchamiane na twoim komputerze — do tego służy [Lokalne CI](local-ci.md).
+Strona rozmawia z własnym API hosta, tokenem, który już dałeś GitHuttBr. Nic nie
+działa na twoim komputerze — do tego zobacz [Lokalne CI](local-ci.md).
 
-![Strona uruchomień CI: karta na każdy workflow z jego ostatnimi uruchomieniami, filtry Nieudane i W toku, postęp trwającego uruchomienia oraz nieudane uruchomienie otwarte na teście, który się wysypał, i na jego jobach](../../screenshots/ci-runs.webp)
+![Strona Uruchomienia CI: pasek filtrów, karty workflowów i uruchomienia po lewej z zaznaczonym nieudanym, jego joby jako pasek i log nieudanego joba z kartą nieudanego kroku otwartą na błędzie](../../screenshots/ci-runs.webp)
 
-## Jak ją otworzyć
+## Otwieranie
 
 **Narzędzia → Uruchomienia CI…** albo *Uruchomienia CI* w palecie poleceń (⌘K).
-Strona otwiera się w karcie repozytorium, jak wiki i statystyki, i czyta remote o
+Strona jedzie na karcie repozytorium, jak wiki i statystyki, i czyta remote o
 nazwie `origin` — albo pierwszy remote, gdy nie ma `origin`.
 
-## Co pokazuje strona
+Otwiera się na najnowszym nieudanym uruchomieniu, na jego nieudanym jobie, z
+nieudanym krokiem otwartym na pierwszym błędzie — to, który test się zepsuł, jest
+tym, po co przyszedłeś. Bez porażek otwiera się na najnowszym uruchomieniu.
 
-| Część | Czym jest |
+## Pasek i lista
+
+| Część | Co to jest |
 |---|---|
-| **Karty workflowów** | Jedna karta na workflow: co go uruchamia, odsetek sukcesów z ostatnich 10 zakończonych uruchomień (zielony od 90 %, bursztynowy od 70 %, czerwony poniżej), te uruchomienia jako kolorowe kwadraty — najstarsze po lewej, więc najnowsze stoi obok „teraz” — średni czas oraz albo najwolniejszy job, albo wynik ostatniego uruchomienia. Kliknij kartę, by wymienić tylko uruchomienia tego workflowu; kliknij ponownie, by pokazać wszystkie |
-| **Wszystkie gałęzie / bieżąca gałąź** | Każde uruchomienie na remote albo tylko te z gałęzi, którą masz wybraną |
-| **Nieudane / W toku** | Szybkie filtry z liczbą uruchomień, które każdy by zostawił. Liczą to, co zostawiają pozostałe filtry, więc liczba to dokładnie to, co pokaże kliknięcie |
-| **Filtr** | Zawęża wczytane uruchomienia po tytule, workflowie, gałęzi, autorze, commicie lub zdarzeniu |
-| **Karta uruchomienia** | Tytuł commita (albo nazwa workflowu), potem gałąź, workflow i numer uruchomienia, co je wywołało (push, pull request, harmonogram, ręcznie…), kto je wywołał i commit — kliknij commit, by go skopiować. Gdy uruchomienie należy do pull requesta, **PR #n** otwiera stronę tego pull requesta. Po prawej: jaki ma stan, ile trwało i jak dawno |
-| **Trwające uruchomienie** | *W toku · krok 3 z 5*, pasek postępu i dotychczasowy czas. Krok należy do trwającego joba; na hostingu bez kroków (GitLab, Forgejo) liczone są zamiast tego joby |
-| **Nieudany test** | Nieudane uruchomienie otwiera się samo, najnowsze pierwsze, z testem, który wskazuje jego log: job, test, pierwsza linia błędu i **ścieżka:linia** — kliknij ją albo *Otwórz w edytorze*, by trafić na tę linię. Ten sam odczyt co [zakładka Checki](hosting.md#zakładka-checki) pull requesta |
-| **Joby** | Pod nim każdy job z jego stanem i czasem trwania, pogrupowane według etapów tam, gdzie host ma etapy (GitLab, Azure). **Zobacz log** otwiera cały log joba na osobnej stronie |
-| **Kroki** | Każdy krok joba, z jego stanem i czasem trwania — GitHub, Azure i Forgejo je zgłaszają; GitLab nie ma kroków. Nieudany job pokazuje kroki rozwinięte; *Pokaż kroki* rozwija pozostałe. **zobacz ten krok w logu** otwiera log na tym kroku — przy nieudanym kroku jest zawsze, przy pozostałych pojawia się, gdy wskażesz krok |
+| **Filtr** | Zawęża uruchomienia po tytule commita, SHA, workflowie, gałęzi, autorze lub zdarzeniu; `#147` znajduje uruchomienie 147. **×** lub Esc go czyści |
+| **Wszystkie · W toku · Sukces · Błąd · Anulowane** | Tylko uruchomienia w tym stanie |
+| **Gałąź** | Uruchomienia jednej gałęzi. Ten filtr pyta hosta, więc znajduje uruchomienia tej gałęzi starsze niż ostatnie 50 z remote |
+| **Workflow · Zdarzenie** | Tylko uruchomienia jednego workflowu albo tylko te, które zaczął push, pull request, harmonogram lub ręczne uruchomienie |
+| **Uruchom workflow** | Uruchamia workflow na gałęzi lub tagu — zobacz niżej |
+| **Workflowy** | Na górze listy jedna karta na workflow: jego odsetek sukcesów z ostatnich 10 zakończonych uruchomień (zielony od 90 %, bursztynowy od 70 %, czerwony poniżej), te uruchomienia jako kolorowe kwadraty — najnowsze po prawej —, średni czas i najwolniejszy job albo to, jak poszło ostatnie uruchomienie. Kliknij kartę, by ustawić filtr Workflow, jeszcze raz, by go zdjąć. Sekcja zwija się przez swój nagłówek |
+| **Wyczyść filtry** | Nad listą, dopóki jakiś filtr jest włączony |
+| **Karta uruchomienia** | Jego stan, workflow i numer uruchomienia, ile trwało (trwające liczy w górę); tytuł commita; gałąź, krótki SHA — kliknij, by skopiować cały — i jedna kropka na job, w kolorze jego wyniku (trwający job pulsuje kolorem akcentu, oczekujący jest szary); kto je uruchomił, co je uruchomiło (z numerem pull requesta, gdy jest) i jak dawno |
 
-Dopóki cokolwiek na stronie czeka w kolejce lub trwa, lista pyta hosting ponownie co
-15 sekund, a razem z nią joby otwartego uruchomienia i każdego trwającego — stąd
-bierze się liczba kroków; czasy trwania tykają co sekundę. Gdy dwie minuty odpowiedzi
-nie przynoszą nic nowego — na przykład uruchomienie czeka na zatwierdzenie
-wdrożenia — zwalnia do raz na minutę i przyspiesza, gdy tylko coś się ruszy. Lista,
-w której wszystko się skończyło, nie pyta o nic, dopóki nie naciśniesz odświeżenia,
-i nic nie jest pobierane, gdy okno jest ukryte.
+↑ i ↓ przechodzą po liście. Karta rysuje kropki jobów, gdy strona przeczyta jej
+joby: karty na ekranie są czytane, gdy wjeżdżają w widok, zakończone
+uruchomienie raz.
 
-Uruchomienie, które hosting wysyła bez tytułu — każdy potok GitLaba, zaplanowany
+## Wybrane uruchomienie
+
+| Część | Co to jest |
+|---|---|
+| **Nagłówek** | Workflow, numer uruchomienia i stan; tytuł commita; gałąź, commit — 12 znaków, kliknij, by skopiować —, kto je uruchomił, co je uruchomiło, pull request (kliknij, by otworzyć jego stronę), ile trwało i kiedy. W trakcie: *W toku · krok 3 z 5* i pasek postępu — krok to krok trwającego joba; na hoście bez kroków (GitLab, Forgejo) liczy joby |
+| **Anuluj uruchomienie** | Gdy czeka w kolejce lub trwa. Najpierw pyta: trwające joby zostają przerwane, a ich praca przepada |
+| **Uruchom ponownie nieudane joby** | Gdy się nie powiodło lub zostało anulowane: ponownie biegną tylko joby, które nie przeszły |
+| **Uruchom wszystko ponownie** | Gdy się zakończyło, na hostach, które na to pozwalają: każdy job biegnie ponownie |
+| **Pokaż commit** | Commit w grafie repozytorium, zaznaczony. Commit, którego ten klon jeszcze nie pobrał, mówi to zamiast tego |
+| **Joby potoku** | Joby uruchomienia po kolei, jako pasek — stan, nazwa, etap tam, gdzie host ma etapy (GitLab, Azure), czas. Kliknij jeden, by czytać jego log. Maszyna, która wykonała wybrany job, jest po prawej, gdy host to podaje |
+
+Wybrane uruchomienie otwiera się na najbardziej wymownym jobie: pierwszym
+nieudanym, inaczej trwającym, inaczej ostatnim.
+
+## Log
+
+Log wybranego joba leży pod paskiem, w **krokach** joba — jeden nagłówek na
+krok z jego stanem, czasem i, dla kroku, który zawiódł, kodem wyjścia, który
+zgłosił (*Kod wyjścia 1*). Kliknij nagłówek, by otworzyć lub zamknąć krok.
+Nieudany krok, trwający i ostatni otwierają się same. Na hoście bez kroków
+(GitLab) nagłówkami są sekcje, które oznacza sam log, jeśli są.
+
+Każdy krok to osobna karta, nieudany z czerwoną krawędzią. Jego wiersze są
+numerowane od 1 — tak jak numeruje je strona hosta — obok czasu, który runner
+przybił każdemu, z dokładnością do milisekundy. Wiersze błędów mają czerwony
+odcień i czerwoną krawędź, ostrzeżenia bursztynowy, polecenia wykonane przez
+krok są pogrubione. **Surowy log** pokazuje cały log płasko, bez kroków,
+numerowany od pierwszego wiersza.
+
+| Na pasku narzędzi | Robi |
+|---|---|
+| **Szukaj w logu** | Każde wystąpienie, bez względu na wielkość liter, z *N z M*; ↑ ↓, Enter i Shift+Enter po nich przechodzą. Trafienie w zamkniętym kroku go otwiera, a każdy nagłówek kroku liczy trafienia w środku |
+| **Pierwszy błąd · wiersz N** | Pierwszy wiersz błędu nieudanego kroku — albo całego logu, gdy żaden krok nie zawiódł. Bez błędów w logu to tylko wyszarzona ikona |
+| **Tylko wiersze z błędami i ostrzeżeniami** | Ukrywa każdy inny wiersz — w każdym otwartym kroku albo w całym logu, gdy jest surowy — zachowując ich numery i nagłówki kroków |
+| **Zawijaj wiersze** | Długie wiersze się zawijają, zamiast przewijać w bok |
+| **Kopiuj krok** | Krok, który czytasz, jako tekst bez kolorów — albo cały log (**Kopiuj log**), gdy jest surowy lub nie ma kroków |
+| **Pobierz log** | Log tak, jak przysłał go host, ze znacznikami czasu i kodami kolorów, jako `<job>.log` |
+| **Śledzenie na żywo** | Gdy job trwa: trzyma najnowszy wiersz w widoku |
+| **Surowy log** | Cały log, bez kroków |
+
+W wąskim oknie pasek narzędzi zachowuje każde narzędzie: *Pierwszy błąd* kurczy
+się do ikony, potem *Śledzenie na żywo* i *Surowy log* do swoich — podpowiedzi
+nadal je nazywają. Strona joba na witrynie hosta jest o jedno kliknięcie, w
+nagłówku uruchomienia.
+
+Gdy log nieudanego joba wymienia nieudane testy (Vitest, Jest, pytest), są
+wypisane nad krokami: test, pierwszy wiersz błędu i **ścieżka:wiersz** — kliknij
+tam albo *Otwórz w edytorze*, by wylądować w tym wierszu. To samo odczytanie co
+w [zakładce Checki](hosting.md#zakładka-checki) pull requesta.
+
+Błędy i ostrzeżenia są odczytywane z tekstu: własne `##[error]` i `##[warning]`
+runnera, nieudane testy, wiersze `Error:` i `SomethingError:`, błędy kompilatora
+(`error TS…`), `npm ERR!`, `fatal:`; oraz `warning:`, `WARN`, `⚠` i komunikaty
+o przestarzałości jako ostrzeżenia.
+
+### Klawisze
+
+Działają, gdy log ma fokus — nigdzie indziej.
+
+| Klawisz | Robi |
+|---|---|
+| **Ctrl+F** (⌘F) | Szukaj w logu |
+| **F3** / **Shift+F3** | Następne / poprzednie trafienie |
+| **E** | Następny wiersz błędu od miejsca, w którym jesteś; wraca na górę |
+
+### Job, który wciąż trwa
+
+![Wybrane trwające uruchomienie: jego joby przesuwające się na pasku i log trwającego joba z włączonym Śledzeniem na żywo](../../screenshots/ci-runs-live.webp)
+
+Log prosi o nowe wiersze co pięć sekund, dopóki okno jest widoczne, a jego kroki
+przesuwają się razem z nim. **Śledzenie na żywo** trzyma najnowszy wiersz w
+widoku i trwający krok otwarty. Przewiń w górę, by czytać, a się zatrzyma:
+przycisk **Nowe wiersze: N · przejdź na koniec** liczy, co w międzyczasie
+przyszło, i zabiera cię z powrotem. Dojście do końca samemu włącza je znowu.
+
+W Azure DevOps prosimy tylko o nowe wiersze. GitHub, GitLab i Forgejo umieją
+wydać tylko cały log, więc jest pobierany ponownie — ale czytane są tylko nowe
+wiersze i rysowane tylko widoczne.
+
+### Dlaczego to pozostaje szybkie
+
+Rysowane są tylko wiersze na ekranie, a kolory każdego wiersza są wyliczane w
+chwili rysowania — nigdy dla całego logu. Nagłówek kroku to wiersz jak każdy
+inny, więc zamknięcie kroku z 40 000 wierszy kosztuje jeden wiersz, a otwarcie
+jeden ekran. Log z 50 000 wierszy otwiera się, przewija, przeszukuje i zamyka jak
+krótki. Nic w logu nie chodzi według zegara: jedyne, co tyka co sekundę, to
+czasy trwania tego, co wciąż trwa.
+
+## Jak często pyta
+
+Dopóki coś na stronie czeka lub trwa, lista pyta hosta ponownie co 15 sekund, a
+z nią joby wybranego uruchomienia i trwających uruchomień w widoku. Gdy dwie
+minuty odpowiedzi nie przynoszą nic nowego — uruchomienie czekające na przykład
+na zatwierdzenie wdrożenia —, zwalnia do raz na minutę i przyspiesza znowu, gdy
+tylko coś się ruszy. Lista, w której wszystko się zakończyło, nie pyta o nic,
+dopóki nie naciśniesz odśwież, a gdy okno jest ukryte, nic nie jest pytane.
+
+Uruchomienie, które host przysyła bez tytułu — każdy potok GitLaba, zaplanowany
 build Azure — dostaje nazwę od tematu swojego commita, gdy commit jest w grafie,
-odczytanego bez kosztów z lokalnego repozytorium; w przeciwnym razie od numeru.
+odczytaną z twojego lokalnego repozytorium bez kosztu; inaczej od swojego
+workflowu.
 
-## Ponawianie, anulowanie, uruchamianie
+## Uruchom workflow
 
-| Przycisk | Widoczny, gdy | Co się dzieje |
-|---|---|---|
-| **Ponów nieudane** | Uruchomienie się nie powiodło lub zostało anulowane | Ponownie ruszają tylko joby, które nie przeszły |
-| **Ponów** (↻) | Uruchomienie się skończyło, na GitHubie — na karcie po najechaniu | Każdy job rusza ponownie |
-| **Otwórz w przeglądarce** | Najeżdżasz na kartę | Uruchomienie na stronie hostingu |
-| **Anuluj** | Uruchomienie czeka w kolejce lub trwa | Najpierw pyta: trwające joby zostają przerwane, a ich praca przepada |
-| **Uruchom workflow** | Hosting pozwala uruchomić go ręcznie | Wybierz workflow i gałąź; rusza tak, jakby ta gałąź została wypchnięta, i po kilku sekundach pojawia się na liście |
+Wybierz workflow i gałąź lub tag — lista zawiera lokalne i zdalne gałęzie
+repozytorium oraz jego tagi — i naciśnij **Uruchom workflow**; startuje, jakby
+ten ref został wypchnięty, i pojawia się na liście kilka sekund później. Pyta
+tylko o to, co przyjmuje API każdego hosta — workflow i ref.
 
-Na co pozwala każdy hosting:
+Co pozwala każdy host:
 
-| Hosting | Lista i joby | Kroki | Log | Ponów wszystko | Ponów nieudane | Anuluj | Uruchom ręcznie |
+| Host | Lista i joby | Kroki | Log | Wszystko ponownie | Nieudane ponownie | Anuluj | Uruchom |
 |---|---|---|---|---|---|---|---|
-| **GitHub** (i Enterprise Server) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ — workflow potrzebuje wyzwalacza `workflow_dispatch` |
-| **GitLab** (i self-managed) | ✓ — potoki, joby według etapu | — | ✓ | — | ✓ (*Retry*) | ✓ | ✓ — uruchamia `.gitlab-ci.yml` na gałęzi |
-| **Azure DevOps** | ✓ — buildy, joby według etapu | ✓ (zadania) | ✓ | — | ✓ | ✓ | ✓ — dowolna definicja buildu repozytorium |
-| **Forgejo / Gitea** | ✓ na serwerach z API uruchomień Actions | ✓ | ✓ gdy serwer udostępnia go tokenowi | — | — | — | — |
+| **GitHub** (i Enterprise Server) | ✓ | ✓ | ✓ gdy job się skończy | ✓ | ✓ | ✓ | ✓ — workflow potrzebuje wyzwalacza `workflow_dispatch` |
+| **GitLab** (i self-managed) | ✓ — potoki, joby według etapów | — | ✓ | — | ✓ (*Retry*) | ✓ | ✓ — uruchamia `.gitlab-ci.yml` na refie |
+| **Azure DevOps** | ✓ — buildy, joby według etapów | ✓ (zadania) | ✓ w trakcie | — | ✓ | ✓ | ✓ — dowolna definicja builda repozytorium |
+| **Forgejo / Gitea** | ✓ na serwerach z API uruchomień Actions | ✓ | ✓ gdy job się skończy, jeśli serwer wydaje go tokenowi | — | — | — | — |
 | **Bitbucket** | — | | | | | | |
 
 ## Plakietki w grafie
@@ -96,22 +192,45 @@ hostingu.
 
 ## Ograniczenia
 
-- **Karty znają tylko uruchomienia wymienione przez stronę.** To ostatnie 50
-  uruchomień dla aktywnego filtra gałęzi — rzadko uruchamiany workflow może mieć mniej
-  niż dziesięć kwadratów, a przełączenie na bieżącą gałąź przelicza każdą kartę.
-  Najwolniejszy job pojawia się, gdy strona przeczyta joby jakiegoś zakończonego
-  uruchomienia (wystarczy nieudane, które otwiera); do tego czasu karta mówi, jak
-  zakończyło się ostatnie uruchomienie.
-- **Nieudany test jest odczytywany z tekstu logu.** Rozpoznawane są Vitest, Jest i
-  pytest; każdy inny runner, błąd buildu albo ucięty log pokazuje samą listę jobów.
-  Ścieżki zapisanej przez runner poza checkoutem nie da się otworzyć.
-- **PR #n zależy od tego, co mówi hosting.** GitHub podaje pull request tylko dla
-  uruchomień z tego samego repozytorium, nie z forka; GitLab podaje go dla potoków
-  merge requestów, a Azure dla buildów PR. Uruchomienia Forgejo nie mają linku.
-- **Log otwiera się na osobnej stronie.** Nie rozwija się już w liście: duży
-  log w tym miejscu, przerysowywany co sekundę, gdy uruchomienie postępowało,
-  mógł zamrozić aplikację. Log CI czyta cały log i śledzi trwający
-  job.
+- **Trzy świadome wybory.** Nieudane testy są wypisane nad krokami, bo plik i
+  wiersz o jedno kliknięcie od edytora to powód, dla którego otwiera się nieudane
+  uruchomienie. *Pierwszy błąd*, tylko błędy, zawijanie, kopiowanie i *Pobierz
+  log* siedzą na pasku narzędzi logu obok wyszukiwania. *Uruchom workflow* pyta
+  tylko o workflow i ref: system runnera czy przełącznik cache nie jest
+  parametrem, który przyjmuje dispatch każdego hosta — workflow, który go chce,
+  deklaruje go jako wejście, u hosta.
+- **Karty workflowów znają tylko uruchomienia, które strona wypisała** — ostatnie
+  50, z bieżącego filtra gałęzi — i podają najwolniejszy job, gdy strona przeczyta
+  joby jakiegoś zakończonego uruchomienia.
+- **Lista zawiera ostatnie 50 uruchomień.** Filtry stanu, workflowu i zdarzenia
+  je zawężają; tylko filtr gałęzi prosi hosta o więcej.
+- **GitHub i Forgejo wydają log joba dopiero po jego zakończeniu.** Gdy taki job
+  trwa, jego kroki przesuwają się w nagłówkach logu, a strona mówi, że log nie
+  jest jeszcze dostępny; wczytuje się, gdy tylko host go poda.
+- **Do 64 MB logu.** Job, który wypisał więcej, pokazuje ostatnie 64 MB i mówi o
+  tym nad logiem — błąd jest na końcu.
+- **Kroki są dopasowywane do logu po znacznikach runnera.** GitHub wypisuje
+  polecenie każdego kroku, nie jego nazwę, więc kroki biorą te otwarcia po
+  kolei; nietypowy workflow (akcja złożona z własnymi grupami) może je przesunąć.
+  Azure wypisuje nazwę zadania i dopasowuje dokładnie. GitLab nie zgłasza kroków.
+- **Kod wyjścia jest odczytywany z wierszy błędów kroku** („exit code 1”,
+  „exited with code '1'”). Krok, który zawiódł, nie wypisując go, pokazuje
+  zamiast tego *Błąd*.
+- **Nieudany test jest odczytywany z tekstu logu.** Rozpoznawane są Vitest, Jest
+  i pytest; każdy inny runner, błąd builda albo ucięty log pokazuje sam log.
+  Ścieżki, którą runner zapisał poza checkoutem, nie da się otworzyć.
+- **Kolory są wyliczane dla każdego wiersza osobno.** Kolor, który narzędzie
+  otworzyło w jednym wierszu, a zamknęło w innym, widać tylko w pierwszym; prawie
+  każdy runner resetuje każdy wiersz, więc rzadko to widać.
+- **Zawijanie zakłada tekst o stałej szerokości.** Wiersz pełen szerokich znaków
+  (emoji, CJK) może się zawinąć trochę przed krawędzią. Bez zawijania długie
+  wiersze przewijają się w bok, a nagłówki kroków zostają na miejscu.
+- **Numery PR zależą od tego, co mówi host.** GitHub podaje pull request tylko
+  dla uruchomień z tego samego repozytorium, nie z forka; GitLab podaje go dla
+  potoków merge requestów, a Azure dla buildów PR. Uruchomienia Forgejo nie mają
+  linku.
+- **Nazwa runnera pochodzi od hosta** — runner GitHuba, opis runnera GitLaba,
+  agent Azure. Serwery Forgejo, które jej nie zgłaszają, nie pokazują żadnej.
 - **Token potrzebuje dostępu do CI.** Szczegółowy token GitHuba potrzebuje *Actions:
   read*, by wymieniać, i *Actions: write*, by ponawiać, anulować lub uruchamiać;
   klasyczny potrzebuje `repo`. Token GitLaba potrzebuje `read_api`, by wymieniać, i

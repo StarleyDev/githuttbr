@@ -4,7 +4,7 @@ category: Zacznij tutaj
 order: 3
 summary: Wiele repozytoriów bez tonięcia w nich: karty, grupy, foldery i przestrzenie robocze.
 keywords: przestrzeń robocza karty grupy foldery wiele repozytoriów układ workspace tabs groups folders multiple repos organise switch layout przejdź do repozytorium przełącznik rozmiar kart go to repository switcher tab sizing
-source: 0a7a79bf2fb89d3802683802c172c87da41b1909
+source: b765fb729ec177be5c000de8213ce5b8751286f7
 ---
 
 # Przestrzenie, karty i grupy
@@ -136,6 +136,17 @@ długi tag lub tytuł jest skracany wielokropkiem.
   *tamto* repozytorium, nie narzędzie sąsiada.
 - Ponowne otwarcie tej samej strony zapala istniejącą ikonę, zamiast dokładać
   drugą.
+- **Więcej stron, niż się mieści**: plakietki siedzą we własnym pasku, z limitem,
+  żeby repozytorium zostało kartą. Za limitem pasek przewija się w bok — rusza
+  nim i kółko myszy, i gładzik — a jego krawędzie zanikają tam, gdzie plakietki są
+  ucięte. **+N** za paskiem liczy plakietki poza widokiem; kliknij je, by zobaczyć
+  listę wszystkich stron otwartych na repozytorium, z zaznaczoną tą na ekranie.
+  Kliknij wiersz, by pokazać tę stronę; jego ✕ (albo Delete na wierszu z fokusem)
+  ją zamyka. Strona na ekranie zawsze przewija się do widoku, podobnie jak
+  plakietka, do której dojdziesz klawiszem Tab — więc klawiatura też sięga każdej
+  strony.
+
+![Karta repozytorium z ośmioma otwartymi stronami: plakietki przewinięte do tej na ekranie, a +3 za nimi otwarte na liście wszystkich stron](../../screenshots/tab-page-overflow.webp)
 
 Repozytorium, które nigdzie nie jest otwarte, nie ma ikony do noszenia — jego
 strona otworzy się wtedy we własnej karcie: otwieranie musi zawsze coś otworzyć.

@@ -2,25 +2,25 @@
 title: CI-runs
 category: Synchroniseren & meerdere repo's
 order: 59
-summary: Volg GitHub Actions, GitLab-pipelines, Azure Pipelines en Forgejo Actions vanuit de app — elke job, zijn stappen en een pagina met zijn hele log, met opnieuw uitvoeren en annuleren.
-keywords: ci-runs ci runs actions workflow pipeline build github actions gitlab pipelines azure pipelines forgejo actions jobs stappen steps logs opnieuw uitvoeren rerun re-run annuleren cancel dispatch workflow_dispatch badge status graaf graph mislukte test slagingspercentage voortgang
-source: cea098b213035179361aa89809dbf86422d82078
+summary: Volg GitHub Actions, GitLab-pipelines, Azure Pipelines en Forgejo Actions vanuit de app — de runs links, rechts de jobs van de gekozen run en zijn log stap voor stap, met opnieuw uitvoeren, annuleren en workflow starten.
+keywords: ci-runs ci runs actions workflow pipeline build github actions gitlab pipelines azure pipelines forgejo actions jobs stappen steps logs ci-log joblog buildlog trace console zoeken fouten waarschuwingen live volgen live tail ruw log raw logs downloaden exitcode exit code opnieuw uitvoeren rerun re-run annuleren cancel dispatch workflow starten workflow_dispatch badge status graaf graph
+source: 1c90467284add1a1d2fd0673fa3e0f9db4088745
 ---
 
 # CI-runs
 
 Je hebt gepusht en nu wacht je: naar de browser, de repository zoeken, Actions
-openen, je run vinden, de job openen die rood werd, naar het eind van de log
-scrollen. **CI-runs** zet die rondgang naast de code. Eén pagina vertelt je hoe
-elke workflow het de laatste tijd deed, toont de runs van de remote met de nieuwste
-bovenaan, en opent een mislukte run meteen op de test die brak — met bestand en
-regel, één klik van je editor. De knoppen om hem opnieuw te draaien of te stoppen
-staan op de kaart.
+openen, je run vinden, de job openen die rood werd, naar het eind scrollen van
+een log van tienduizenden regels. **CI-runs** zet die rondgang naast de code, op
+één pagina: links de runs van de remote, de nieuwste bovenaan; rechts de run die
+je koos, zijn jobs en de log van de job die mislukte — geopend op de stap die
+mislukte, met de test die hij noemt één klik van je editor. De knoppen om hem
+opnieuw te draaien of te stoppen staan in de kop van de run.
 
 Hij praat met de eigen API van de host, met het token dat je GitHuttBr al gaf. Er
 draait niets op je eigen machine — daarvoor is er [Lokale CI](local-ci.md).
 
-![De CI-runspagina: een kaart per workflow met zijn laatste runs, de filters Mislukt en Bezig, de voortgang van een lopende run, en een mislukte run geopend op de test die brak en zijn jobs](../../screenshots/ci-runs.webp)
+![De CI-runspagina: de filterbalk, de workflowkaarten en links de runs met de mislukte geselecteerd, zijn jobs als strook, en de log van de mislukte job met de kaart van de mislukte stap geopend op de fout](../../screenshots/ci-runs.webp)
 
 ## Openen
 
@@ -28,51 +28,148 @@ draait niets op je eigen machine — daarvoor is er [Lokale CI](local-ci.md).
 hoort bij het tabblad van de repository, net als de wiki en de inzichten, en leest
 de remote die `origin` heet — of de eerste remote, als er geen `origin` is.
 
-## Wat de pagina toont
+Hij opent op de nieuwste mislukte run, op zijn mislukte job, met de mislukte stap
+open op zijn eerste fout — welke test brak is waarvoor je kwam. Zonder mislukking
+opent hij op de nieuwste run.
+
+## De balk en de lijst
 
 | Onderdeel | Wat het is |
 |---|---|
-| **Workflowkaarten** | Eén kaart per workflow: wat hem start, zijn slagingspercentage over zijn laatste 10 afgeronde runs (groen vanaf 90 %, oranje vanaf 70 %, rood daaronder), die runs als gekleurde vierkantjes — de oudste links, zodat de nieuwste naast "nu" staat — zijn gemiddelde duur, en ofwel zijn traagste job of hoe zijn laatste run afliep. Klik op een kaart om alleen de runs van die workflow te tonen; klik nog eens om ze weer allemaal te tonen |
-| **Alle branches / huidige branch** | Elke run op de remote, of alleen die van de branch die je hebt uitgecheckt |
-| **Mislukt / Bezig** | Snelfilters met het aantal runs dat elk zou overlaten. Ze tellen wat de andere filters overlaten, dus het getal is wat een klik toont |
-| **Filter** | Beperkt de geladen runs op titel, workflow, branch, auteur, commit of gebeurtenis |
-| **Een runkaart** | De titel van de commit (of de naam van de workflow), dan de branch, de workflow en het runnummer, wat hem startte (push, pull request, schedule, handmatig…), wie hem startte en de commit — klik op de commit om hem te kopiëren. Hoort de run bij een pull request, dan opent **PR #n** de pagina van die pull request. Rechts: hoe hij ervoor staat, hoe lang hij duurde en hoe lang geleden |
-| **Een lopende run** | *Bezig · stap 3 van 5*, een voortgangsbalk en de tijd tot nu toe. De stap is die van de lopende job; op een host zonder stappen (GitLab, Forgejo) telt hij in plaats daarvan jobs |
-| **De mislukte test** | Een mislukte run opent vanzelf, de nieuwste eerst, met de test die zijn log noemt: de job, de test, de eerste regel van de fout en **pad:regel** — klik erop, of op *Openen in editor*, om op die regel te landen. Dezelfde lezing als het [tabblad Checks](hosting.md#het-tabblad-checks) van een pull request |
-| **Jobs** | Daaronder elke job met zijn status en duur, gegroepeerd per stage waar de host stages heeft (GitLab, Azure). **Log bekijken** opent de hele log van de job op een eigen pagina |
-| **Stappen** | Elke stap van een job, met zijn status en duur — GitHub, Azure en Forgejo melden ze; GitLab heeft geen stappen. Een mislukte job toont zijn stappen opengeklapt; *Stappen tonen* klapt de andere open. **deze stap in de log bekijken** opent de log bij die stap — naast de mislukte stap staat het er altijd, naast de andere verschijnt het als je naar de stap wijst |
+| **Filter** | Beperkt de runs op committitel, SHA, workflow, branch, auteur of gebeurtenis; `#147` vindt run 147. **×** of Esc maakt het leeg |
+| **Alle · Bezig · Geslaagd · Mislukt · Geannuleerd** | Alleen de runs in die status |
+| **Branch** | De runs van één branch. Dit filter vraagt het de host, dus het vindt oudere runs van die branch dan de laatste 50 van de remote |
+| **Workflow · Gebeurtenis** | Alleen de runs van één workflow, of alleen de runs die een push, een pull request, een schema of een handmatige start begon |
+| **Workflow starten** | Start een workflow op een branch of tag — zie hieronder |
+| **Workflows** | Boven in de lijst één kaart per workflow: zijn slagingspercentage over zijn laatste 10 afgeronde runs (groen vanaf 90 %, oranje vanaf 70 %, rood daaronder), die runs als gekleurde vierkantjes — de nieuwste rechts —, zijn gemiddelde duur, en zijn traagste job of hoe zijn laatste run afliep. Klik op een kaart om het Workflow-filter te zetten, nog eens om het te wissen. De sectie klapt in via haar kop |
+| **Filters wissen** | Boven de lijst zolang er een filter aan staat |
+| **Een runkaart** | Zijn status, de workflow en het runnummer, hoe lang hij duurde (een lopende telt op); de titel van de commit; de branch, de korte SHA — klik om de hele te kopiëren — en één stip per job, gekleurd naar hoe die afliep (een lopende job pulseert in de accentkleur, een wachtende is grijs); wie hem startte, wat hem startte (met het pull-requestnummer als dat er is) en hoe lang geleden |
 
-Zolang er iets op de pagina in de wachtrij staat of loopt, vraagt de lijst de host
-elke 15 seconden opnieuw, en daarbij ook de jobs van de geopende run en van elke
-lopende run — daar komt de staptelling vandaan; de duur tikt elke seconde door.
-Brengen twee minuten aan antwoorden niets nieuws — een run die op goedkeuring voor
-een deployment wacht, bijvoorbeeld — dan vertraagt hij naar eens per minuut, en
-versnelt weer zodra er iets beweegt. Een lijst waarin alles klaar is vraagt niets
-tot je op vernieuwen drukt, en er wordt niets gevraagd zolang het venster
-verborgen is.
+↑ en ↓ lopen door de lijst. Een kaart tekent zijn jobstippen zodra de pagina
+zijn jobs heeft gelezen: de kaarten op het scherm worden gelezen terwijl ze in
+beeld scrollen, een afgeronde run één keer.
+
+## De geselecteerde run
+
+| Onderdeel | Wat het is |
+|---|---|
+| **Kop** | De workflow, het runnummer en de status; de titel van de commit; de branch, de commit — 12 tekens, klik om te kopiëren —, wie hem startte, wat hem startte, de pull request (klik om zijn pagina te openen), hoe lang hij duurde en wanneer. Terwijl hij loopt: *Bezig · stap 3 van 5* en een voortgangsbalk — de stap is die van de lopende job; op een host zonder stappen (GitLab, Forgejo) telt hij jobs |
+| **Run annuleren** | Zolang hij wacht of loopt. Vraagt eerst: de lopende jobs worden onderbroken en hun werk gaat verloren |
+| **Mislukte jobs opnieuw uitvoeren** | Als hij mislukte of geannuleerd werd: alleen de jobs die niet slaagden draaien opnieuw |
+| **Alles opnieuw uitvoeren** | Als hij klaar is, op hosts die het toestaan: elke job draait opnieuw |
+| **Commit bekijken** | De commit in de graaf van de repository, geselecteerd. Een commit die deze kloon nog niet heeft opgehaald zegt dat in plaats daarvan |
+| **Pipelinejobs** | De jobs van de run op volgorde, als strook — status, naam, stage waar de host stages heeft (GitLab, Azure), tijd. Klik op een job om zijn log te lezen. De machine die de geselecteerde job draaide staat rechts, als de host het zegt |
+
+Een geselecteerde run opent op zijn veelzeggendste job: de eerste die mislukte,
+anders de lopende, anders de laatste.
+
+## De log
+
+De log van de geselecteerde job staat onder de strook, in de **stappen** van de
+job — één kop per stap met zijn status, zijn tijd en, bij de mislukte stap, de
+exitcode die hij meldde (*Exitcode 1*). Klik op een kop om de stap te openen of
+te sluiten. De mislukte stap, een lopende en de laatste stap gaan vanzelf open.
+Op een host zonder stappen (GitLab) zijn de koppen de secties die de log zelf
+markeert, als die er zijn.
+
+Elke stap is een eigen kaart, de mislukte met een rode rand. Zijn regels zijn
+genummerd vanaf 1 — zoals de pagina van de host ze nummert — naast de tijd die de
+runner op elke regel stempelde, tot op de milliseconde. Foutregels zijn rood
+getint met een rode rand, waarschuwingen oranje, de commando's die een stap
+uitvoerde vet. **Ruw log** toont de hele log plat, zonder de stappen, genummerd
+vanaf zijn eerste regel.
+
+| In de werkbalk | Doet |
+|---|---|
+| **Zoeken in de log** | Elke treffer, hoofdletters genegeerd, met *N van M*; ↑ ↓, Enter en Shift+Enter lopen ze door. Een treffer in een gesloten stap opent die, en elke stapkop telt de treffers erin |
+| **Eerste fout · regel N** | De eerste foutregel van de mislukte stap — of van de hele log als geen stap mislukte. Zonder fout in de log is het alleen een grijs pictogram |
+| **Alleen fout- en waarschuwingsregels** | Verbergt elke andere regel — binnen elke open stap, of in de hele log als die ruw is — met behoud van hun nummers en de stapkoppen |
+| **Regels afbreken** | Lange regels lopen door naar de volgende regel in plaats van opzij te scrollen |
+| **Stap kopiëren** | De stap die je leest, als tekst zonder kleuren — of de hele log (**Log kopiëren**), als die ruw is of geen stappen heeft |
+| **Log downloaden** | De log zoals de host hem stuurde, met tijdstempels en kleurcodes, als `<job>.log` |
+| **Live volgen** | Terwijl de job loopt: houdt de nieuwste regel in beeld |
+| **Ruw log** | De hele log, zonder stappen |
+
+In een smal venster houdt de werkbalk elk hulpmiddel: *Eerste fout* krimpt tot
+zijn pictogram, daarna *Live volgen* en *Ruw log* tot de hunne — de tooltips
+noemen ze nog steeds. De pagina van de job op de site van de host is één klik
+weg, in de kop van de run.
+
+Als de log van een mislukte job mislukte tests noemt (Vitest, Jest, pytest),
+staan ze boven de stappen: de test, de eerste regel van de fout en
+**pad:regel** — klik erop, of op *Openen in editor*, om op die regel te landen.
+Dezelfde lezing als het [tabblad Checks](hosting.md#het-tabblad-checks) van een
+pull request.
+
+Fouten en waarschuwingen worden uit de tekst gelezen: de eigen `##[error]` en
+`##[warning]` van de runner, mislukte tests, regels met `Error:` en
+`SomethingError:`, compilerfouten (`error TS…`), `npm ERR!`, `fatal:`; en
+`warning:`, `WARN`, `⚠` en meldingen over verouderd gebruik als waarschuwingen.
+
+### Toetsen
+
+Ze werken zolang de log de focus heeft — nergens anders.
+
+| Toets | Doet |
+|---|---|
+| **Ctrl+F** (⌘F) | Zoeken in de log |
+| **F3** / **Shift+F3** | Volgende / vorige treffer |
+| **E** | Volgende foutregel vanaf waar je bent; begint weer bovenaan |
+
+### Een job die nog loopt
+
+![Een lopende run geselecteerd: zijn jobs die bewegen in de strook, en de log van de lopende job met Live volgen aan](../../screenshots/ci-runs-live.webp)
+
+De log vraagt elke vijf seconden om nieuwe regels zolang het venster zichtbaar
+is, en zijn stappen bewegen mee. **Live volgen** houdt de nieuwste regel in beeld
+en de lopende stap open. Scrol omhoog om te lezen en het stopt: een knop **N
+nieuwe regels · naar het einde** telt wat er intussen binnenkwam en brengt je
+terug. Zelf het einde bereiken zet het weer aan.
+
+Op Azure DevOps worden alleen de nieuwe regels opgevraagd. GitHub, GitLab en
+Forgejo kunnen alleen de hele log leveren, dus die wordt opnieuw gedownload —
+maar alleen de nieuwe regels worden gelezen en alleen de zichtbare getekend.
+
+### Waarom hij snel blijft
+
+Alleen de rijen op het scherm worden getekend, en de kleuren van elke regel
+worden berekend als hij getekend wordt — nooit voor de hele log. Een stapkop is
+een rij zoals elke regel, dus een stap van 40.000 regels sluiten kost één rij en
+openen kost één scherm. Een log van 50.000 regels opent, scrolt, doorzoekt en
+sluit als een korte. Niets in de log loopt op een klok: het enige dat elke
+seconde tikt, zijn de duren van wat nog loopt.
+
+## Hoe vaak hij vraagt
+
+Zolang er op de pagina iets wacht of loopt, vraagt de lijst de host elke 15
+seconden opnieuw, en daarmee de jobs van de geselecteerde run en van de lopende
+runs in beeld. Als twee minuten aan antwoorden niets nieuws brengen — een run
+die bijvoorbeeld op goedkeuring voor een deployment wacht —, vertraagt hij naar
+eens per minuut, en versnelt weer zodra er iets beweegt. Een lijst waarin alles
+klaar is vraagt niets tot je op vernieuwen drukt, en er wordt niets gevraagd
+zolang het venster verborgen is.
 
 Een run die de host zonder titel stuurt — elke GitLab-pipeline, een geplande
 Azure-build — krijgt de onderwerpregel van zijn commit als naam wanneer de commit
-in de graaf staat, kosteloos gelezen uit je lokale repository; anders zijn nummer.
+in de graaf staat, kosteloos gelezen uit je lokale repository; anders die van
+zijn workflow.
 
-## Opnieuw uitvoeren, annuleren, starten
+## Workflow starten
 
-| Knop | Verschijnt wanneer | Wat er gebeurt |
-|---|---|---|
-| **Mislukte opnieuw** | De run is mislukt of geannuleerd | Alleen de jobs die niet slaagden draaien opnieuw |
-| **Opnieuw** (↻) | De run is klaar, op GitHub — op de kaart als je hem aanwijst | Elke job draait opnieuw |
-| **In de browser openen** | Je wijst een kaart aan | De run op de site van de host |
-| **Annuleren** | De run staat in de wachtrij of loopt | Vraagt eerst: de lopende jobs worden onderbroken en hun werk gaat verloren |
-| **Workflow starten** | De host kan er een met de hand starten | Kies de workflow en een branch; hij start alsof die branch was gepusht, en verschijnt een paar seconden later in de lijst |
+Kies de workflow en een branch of tag — de lijst bevat de lokale en remote
+branches van de repository en zijn tags — en druk op **Workflow uitvoeren**; hij
+start alsof die ref gepusht was, en verschijnt een paar seconden later in de
+lijst. Er wordt alleen gevraagd wat de API van elke host aanneemt — de workflow
+en de ref.
 
 Wat elke host toestaat:
 
-| Host | Lijst & jobs | Stappen | Log | Alles opnieuw | Mislukte opnieuw | Annuleren | Met de hand starten |
+| Host | Lijst & jobs | Stappen | Log | Alles opnieuw | Mislukte opnieuw | Annuleren | Starten |
 |---|---|---|---|---|---|---|---|
-| **GitHub** (en Enterprise Server) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ — de workflow heeft een `workflow_dispatch`-trigger nodig |
-| **GitLab** (en self-managed) | ✓ — pipelines, jobs per stage | — | ✓ | — | ✓ (*Retry*) | ✓ | ✓ — draait `.gitlab-ci.yml` op de branch |
-| **Azure DevOps** | ✓ — builds, jobs per stage | ✓ (taken) | ✓ | — | ✓ | ✓ | ✓ — elke builddefinitie van de repository |
-| **Forgejo / Gitea** | ✓ op servers met de Actions-runs-API | ✓ | ✓ als de server hem aan een token geeft | — | — | — | — |
+| **GitHub** (en Enterprise Server) | ✓ | ✓ | ✓ zodra de job klaar is | ✓ | ✓ | ✓ | ✓ — de workflow heeft een `workflow_dispatch`-trigger nodig |
+| **GitLab** (en self-managed) | ✓ — pipelines, jobs per stage | — | ✓ | — | ✓ (*Retry*) | ✓ | ✓ — draait `.gitlab-ci.yml` op de ref |
+| **Azure DevOps** | ✓ — builds, jobs per stage | ✓ (taken) | ✓ terwijl hij loopt | — | ✓ | ✓ | ✓ — elke builddefinitie van de repository |
+| **Forgejo / Gitea** | ✓ op servers met de Actions-runs-API | ✓ | ✓ zodra de job klaar is, als de server hem aan een token levert | — | — | — | — |
 | **Bitbucket** | — | | | | | | |
 
 ## Badges in de graaf
@@ -96,23 +193,48 @@ nooit CI had. Zo blijft een drukke graaf binnen het uurlimiet van de host.
 
 ## Beperkingen
 
-- **De kaarten kennen alleen de runs die de pagina toonde.** Dat zijn de laatste 50
-  runs van het actieve branchfilter — een workflow die zelden draaide kan minder dan
-  tien vierkantjes tonen, en overschakelen naar de huidige branch berekent elke kaart
-  opnieuw. De traagste job verschijnt zodra de pagina de jobs van een afgeronde run
-  heeft gelezen (de mislukte run die hij opent is genoeg); tot dan zegt de kaart hoe
-  de laatste run afliep.
-- **De mislukte test wordt uit de tekst van de log gelezen.** Vitest, Jest en pytest
-  worden herkend; elke andere runner, een buildfout of een afgekapte log toont alleen
-  de jobslijst. Een pad dat de runner buiten de checkout schreef, kan niet worden
-  geopend.
-- **PR #n hangt af van wat de host zegt.** GitHub noemt de pull request alleen bij
-  runs uit dezelfde repository, niet uit een fork; GitLab zegt het bij
-  merge-request-pipelines en Azure bij PR-builds. Forgejo-runs hebben geen link.
-- **De log opent op een eigen pagina.** Hij klapt niet meer open in de lijst:
-  een grote log daar, elke seconde opnieuw getekend zolang een run bewoog, kon
-  de app laten vastlopen. CI-log leest de hele log en volgt een
-  lopende job.
+- **Drie keuzes met opzet.** De mislukte tests staan boven de stappen, want
+  bestand en regel één klik van de editor is waarvoor je een mislukte run opent.
+  *Eerste fout*, alleen fouten, afbreken, kopiëren en *Log downloaden* staan in de
+  werkbalk van de log naast het zoeken. *Workflow starten* vraagt alleen om de
+  workflow en de ref: een besturingssysteem voor de runner of een cacheschakelaar
+  is geen parameter die de dispatch van elke host aanneemt — een workflow die er
+  een wil, declareert hem als invoer, op de host.
+- **De workflowkaarten kennen alleen de runs die de pagina toonde** — de laatste
+  50, van het actieve branchfilter — en noemen een traagste job zodra de pagina
+  de jobs van een afgeronde run heeft gelezen.
+- **De lijst bevat de laatste 50 runs.** De filters op status, workflow en
+  gebeurtenis beperken die; alleen het branchfilter vraagt de host om meer.
+- **GitHub en Forgejo leveren de log van een job pas als hij klaar is.** Zolang
+  zo'n job loopt, bewegen zijn stappen in de koppen van de log en zegt de pagina
+  dat de log nog niet beschikbaar is; hij laadt zodra de host hem levert.
+- **Tot 64 MB van een log.** Een job die meer schreef toont zijn laatste 64 MB en
+  zegt dat boven de log — aan het einde staat een fout.
+- **Stappen worden aan de log gekoppeld via de markeringen van de runner.**
+  GitHub schrijft het commando van elke stap, niet zijn naam, dus de stappen
+  nemen die openingen op volgorde; een ongebruikelijke workflow (een composite
+  action met eigen groepen) kan ze verschuiven. Azure schrijft de naam van de
+  taak en koppelt precies. GitLab meldt geen stappen.
+- **De exitcode wordt gelezen uit de foutregels van de stap** ("exit code 1",
+  "exited with code '1'"). Een stap die mislukte zonder er een te schrijven,
+  toont in plaats daarvan *Mislukt*.
+- **De mislukte test wordt uit de tekst van de log gelezen.** Vitest, Jest en
+  pytest worden herkend; elke andere runner, een buildfout of een afgekapte log
+  toont alleen de log. Een pad dat de runner buiten de checkout schreef, kan niet
+  worden geopend.
+- **Kleuren worden per regel berekend.** Een kleur die een tool op de ene regel
+  opende en op een andere sloot, verschijnt alleen op de eerste; bijna elke
+  runner zet elke regel terug, dus dit valt zelden op.
+- **Afbreken gaat uit van tekst met vaste breedte.** Een regel vol brede tekens
+  (emoji, CJK) kan iets voor de rand afbreken. Zonder afbreken scrollen lange
+  regels opzij terwijl de stapkoppen blijven staan.
+- **PR-nummers hangen af van wat de host zegt.** GitHub noemt de pull request
+  alleen voor runs uit dezelfde repository, niet uit een fork; GitLab noemt hem
+  voor merge-requestpipelines en Azure voor PR-builds. Forgejo-runs hebben geen
+  link.
+- **De naam van de runner komt van de host** — de runner van GitHub, de
+  runnerbeschrijving van GitLab, de agent van Azure. Forgejo-servers die hem niet
+  melden, tonen er geen.
 - **Het token heeft CI-toegang nodig.** Een fine-grained GitHub-token heeft *Actions:
   read* nodig om te tonen en *Actions: write* om opnieuw te draaien, te annuleren of
   te starten; een klassiek token heeft `repo` nodig. Een GitLab-token heeft

@@ -4,7 +4,7 @@ category: Erste Schritte
 order: 3
 summary: Viele Repositorys, ohne unterzugehen: Tabs, Gruppen, Ordner und Workspaces.
 keywords: workspace arbeitsbereich tabs gruppen ordner mehrere repos organisieren wechseln layout zu repository wechseln umschalter tab-größe go to repository switcher tab sizing
-source: 0a7a79bf2fb89d3802683802c172c87da41b1909
+source: b765fb729ec177be5c000de8213ce5b8751286f7
 ---
 
 # Workspaces, Tabs & Gruppen
@@ -141,6 +141,17 @@ Auslassungspunkten gekürzt.
   der Gruppe zeigt *dieses* Repository, nicht das Werkzeug des Nachbarn.
 - Dieselbe Seite erneut zu öffnen erhellt das vorhandene Symbol, statt ein
   zweites hinzuzufügen.
+- **Mehr Seiten, als Platz haben**: Die Chips sitzen in einer eigenen Leiste,
+  die begrenzt ist, damit das Repository ein Tab bleibt. Jenseits dieser Grenze
+  scrollt die Leiste seitwärts — Mausrad und Trackpad bewegen sie beide —, und
+  ihre Ränder blenden aus, wo Chips abgeschnitten sind. Ein **+N** hinter der
+  Leiste zählt die Chips außer Sicht; ein Klick darauf öffnet eine Liste aller auf
+  dem Repository geöffneten Seiten, die gerade gezeigte mit Häkchen. Ein Klick
+  auf eine Zeile zeigt diese Seite; ihr ✕ (oder Entf auf der fokussierten Zeile)
+  schließt sie. Die gezeigte Seite scrollt immer ins Bild, ebenso ein Chip, den
+  du mit Tab erreichst — so erreicht auch die Tastatur jede Seite.
+
+![Der Tab eines Repositorys mit acht geöffneten Seiten: die Chips bis zur gezeigten gescrollt, und das +3 dahinter geöffnet auf der Liste aller Seiten](../../screenshots/tab-page-overflow.webp)
 
 Ein Repository, das nirgends offen ist, kann kein Symbol tragen — eine Seite
 dafür öffnet stattdessen einen eigenen Tab: Öffnen muss immer etwas öffnen.

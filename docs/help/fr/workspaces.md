@@ -4,7 +4,7 @@ category: Pour commencer
 order: 3
 summary: Beaucoup de dépôts sans se noyer : onglets, groupes, dossiers et espaces de travail.
 keywords: espace de travail workspace onglets tabs groupes groups dossiers folders plusieurs dépôts multiple repos organiser switch basculer disposition layout aller au dépôt sélecteur taille des onglets go to repository switcher tab sizing
-source: 0a7a79bf2fb89d3802683802c172c87da41b1909
+source: b765fb729ec177be5c000de8213ce5b8751286f7
 ---
 
 # Espaces de travail, onglets et groupes
@@ -143,6 +143,17 @@ raccourci par des points de suspension.
   du voisin.
 - Rouvrir la même page rallume l’icône existante au lieu d’en ajouter une
   seconde.
+- **Plus de pages que de place** : les pastilles se rangent dans une bande à
+  elles, plafonnée pour que le dépôt reste un onglet. Au-delà, la bande défile
+  latéralement — la molette de la souris comme un pavé tactile la font bouger —
+  et ses bords s’estompent là où des pastilles sont coupées. Un **+N** après la
+  bande compte les pastilles hors de vue ; cliquez dessus pour la liste de toutes
+  les pages ouvertes sur le dépôt, celle à l’écran cochée. Cliquez sur une ligne
+  pour afficher cette page ; sa ✕ (ou Suppr sur la ligne qui a le focus) la
+  ferme. La page à l’écran défile toujours jusqu’à être visible, de même qu’une
+  pastille atteinte avec Tab : le clavier atteint donc chaque page.
+
+![L’onglet d’un dépôt avec huit pages ouvertes : les pastilles défilées jusqu’à celle à l’écran, et le +3 qui les suit ouvert sur la liste de toutes les pages](../../screenshots/tab-page-overflow.webp)
 
 Un dépôt qui n’est ouvert nulle part n’a pas d’icône à porter : une page pour
 lui ouvre alors son propre onglet — ouvrir doit toujours ouvrir quelque chose.

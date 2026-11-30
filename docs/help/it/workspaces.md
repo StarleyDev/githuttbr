@@ -4,7 +4,7 @@ category: Per iniziare
 order: 3
 summary: Tanti repository senza affogare: schede, gruppi, cartelle e aree di lavoro.
 keywords: area di lavoro workspace schede tabs gruppi cartelle più repo organizza cambia layout vai al repository selettore dimensione delle schede go to repository switcher tab sizing
-source: 0a7a79bf2fb89d3802683802c172c87da41b1909
+source: b765fb729ec177be5c000de8213ce5b8751286f7
 ---
 
 # Aree di lavoro, schede e gruppi
@@ -136,6 +136,17 @@ tooltip, e un tag o un titolo lungo viene accorciato con i puntini di sospension
   vicino.
 - Riaprire la stessa pagina accende l’icona che c’è già, invece di aggiungerne
   una seconda.
+- **Più pagine di quante ne stiano**: le targhette stanno in una striscia tutta
+  loro, con un limite perché il repository resti una scheda. Oltre il limite la
+  striscia scorre di lato — la rotella del mouse e il trackpad la muovono
+  entrambi — e i suoi bordi sfumano dove le targhette sono tagliate. Un **+N**
+  dopo la striscia conta le targhette fuori vista; un clic apre l’elenco di ogni
+  pagina aperta sul repository, con quella sullo schermo spuntata. Un clic su una
+  riga mostra quella pagina; la sua ✕ (o Canc sulla riga a fuoco) la chiude. La
+  pagina sullo schermo scorre sempre in vista, e così una targhetta raggiunta con
+  Tab, quindi anche la tastiera arriva a ogni pagina.
+
+![La scheda di un repository con otto pagine aperte: le targhette scorse fino a quella sullo schermo, e il +3 dopo di loro aperto sull’elenco di tutte le pagine](../../screenshots/tab-page-overflow.webp)
 
 Un repository non aperto da nessuna parte non ha un’icona da portare: una sua
 pagina apre allora una scheda propria — aprire deve sempre aprire qualcosa.

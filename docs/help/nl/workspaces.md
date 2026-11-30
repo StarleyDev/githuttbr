@@ -4,7 +4,7 @@ category: Begin hier
 order: 3
 summary: Veel repository's zonder te verdrinken: tabbladen, groepen, mappen en workspaces.
 keywords: workspace werkruimte tabbladen tabs groepen mappen meerdere repos organiseren wisselen indeling ga naar repository wisselaar tabbladgrootte go to repository switcher tab sizing
-source: 0a7a79bf2fb89d3802683802c172c87da41b1909
+source: b765fb729ec177be5c000de8213ce5b8751286f7
 ---
 
 # Workspaces, tabbladen & groepen
@@ -136,6 +136,17 @@ een beletselteken.
   repo kiezen toont *die* repository, niet het gereedschap van de buurman.
 - Dezelfde pagina opnieuw openen laat het bestaande pictogram oplichten in
   plaats van er een tweede bij te zetten.
+- **Meer pagina’s dan er passen**: de chips staan in een eigen strook, begrensd
+  zodat de repository een tabblad blijft. Voorbij die grens scrolt de strook
+  zijwaarts — het muiswiel en een trackpad bewegen hem allebei — en de randen
+  vervagen waar chips afgesneden zijn. Een **+N** na de strook telt de chips
+  buiten beeld; klik erop voor een lijst van elke pagina die op de repository
+  openstaat, met de pagina in beeld aangevinkt. Klik op een regel om die pagina
+  te tonen; het ✕ ervan (of Delete op de regel met focus) sluit hem. De pagina in
+  beeld scrolt altijd in zicht, en een chip die je met Tab bereikt ook, dus ook
+  het toetsenbord bereikt elke pagina.
+
+![Het tabblad van een repository met acht open pagina’s: de chips gescrold naar de pagina in beeld, en de +3 erachter geopend op de lijst van alle pagina’s](../../screenshots/tab-page-overflow.webp)
 
 Een repository die nergens open staat kan geen pictogram dragen: een pagina
 ervoor opent dan een eigen tabblad — openen moet altijd iets openen.
