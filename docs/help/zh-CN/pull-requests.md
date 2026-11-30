@@ -4,7 +4,7 @@ category: 同步与多仓库
 order: 57
 summary: 一个仓库的全部拉取请求集中在一页——按状态分，可按作者、评审者、目标分支和 CI 筛选——在拉取请求内用 ‹ › 逐个浏览筛选后的列表，查看其提交和更新（每次推送、它改了什么、自你上次查看以来的新内容），并可评论其差异中的某一行。 对话以一条时间线呈现，并标出自上次访问以来的新内容。
 keywords: 拉取请求 pull requests 列表 页面 合并请求 merge requests pr mr 筛选 作者 评审者 我的 等待我评审 请求我评审 ci 失败 目标分支 草稿 已合并 已关闭 搜索 分类 上一个 下一个 alt 方向键 导航 检出 checkout 前往源分支 目标分支 复制分支名 获取 fetch 行评论 行内评论 评审评论 差异评论 评论某行 文件标签 代码评审 line comment 提交标签 提交列表 拉取请求的提交 提交历史 打开提交 复制 SHA 拉取 PR 分支 Markdown 编辑器 工具栏 预览 提及 commits tab commit list open commit copy sha markdown editor toolbar preview mention 文件树 文件夹树 树视图 路径视图 已查看文件 将文件夹标为已查看 编辑 删除 移除 已编辑 笔误 file tree viewed files edit delete edited typo 引用 标题 悬停卡片 工作项 AB# issue 编号 工具提示 reference title hover card work item issue number fork 拉取请求的提交 refs/pull head 渲染的评论 图片 跟踪像素 被拦截的图片 点击加载 任务 表格 代码块 rendered comments images blocked image 更新 迭代 推送 强制推送 变基 历史已改写 差异版本 自上次查看以来的变化 新徽章 标记为已查看 比较更新 updates iterations pushes force push rebase history rewritten diff versions what changed since last visit new badge mark as seen compare update 对话 时间线 未解决的讨论串 已解决的讨论串 已批准 请求修改 推送的提交 评审者角色 自上次访问以来的新内容 比较两个提交 提交类型标签 每个提交的 CI 查看差异 下一个未查看 筛选 未查看 有评论 评审进度 查看后已更改 conversation timeline open threads resolved thread approved requested changes pushed commits reviewer role new since last visit compare two commits commit type chips conventional commits ci per commit view diff next unviewed filter unviewed with comments review progress changed since viewed
-source: df28193acd0ea13440dbf756f6503ac37f556fb9
+source: babf7e2062147e08cf733ca01efce91d9a17f35b
 ---
 
 # 拉取请求页面
@@ -151,7 +151,7 @@ source: df28193acd0ea13440dbf756f6503ac37f556fb9
   在它上面提交过，那样它会保持不动。
 
 页眉中也有同样的两个操作按钮：**前往源分支** 和 **前往目标分支**。它们对你当前所在的
-分支同样有效——只是把你带到仓库。 开启 [图标颜色](themes.md#图标颜色) 后，页眉的每个按钮都有自己的颜色：刷新为蓝色，AI 评审为紫色，预览为青色，源分支为绿色，目标分支为橙色（在浏览器中打开仍为灰色）。
+分支同样有效——只是把你带到仓库。 开启 [图标颜色](themes.md#图标颜色) 后，页眉的每个按钮都有自己的颜色：刷新为蓝色，AI 评审为紫色，预览为青色，源分支为绿色，目标分支为橙色（在浏览器中打开仍为灰色）。在浏览器中打开旁边的 **复制链接** 会把拉取请求的地址放到剪贴板上，方便贴到聊天或工单里。
 
 点击之前不会查询任何东西：打开拉取请求不会读取或获取任何分支。
 

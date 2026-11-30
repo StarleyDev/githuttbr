@@ -4,7 +4,7 @@ category: Synchronisation et multi-dépôts
 order: 57.5
 summary: L’éditeur Markdown derrière chaque zone de commentaire — Écrire / Aperçu, une barre de mise en forme avec les raccourcis de GitHub, des listes qui continuent avec Entrée, et la complétion des @mentions / #références.
 keywords: éditeur markdown zone de commentaire barre d’outils gras italique code lien citation titre liste à puces numérotée liste de tâches checklist aperçu écrire raccourci mention arobase référence dièse numéro d’issue autocomplétion réponse description de la pull request corps de l’issue markdown editor comment box toolbar mention reference autocomplete reply
-source: cc7673de22ce745f04a0341c4d263219c432b693
+source: e4cc0fedcb421039a457c53a6b4bc09940b6056e
 ---
 
 # Écrire des commentaires
@@ -104,9 +104,10 @@ apparaît dès qu’il y a quelque chose à envoyer.
 
 ## L’aide-mémoire
 
-**Markdown pris en charge**, sous chaque zone, ouvre un aide-mémoire sur place :
-chaque format, ce qu’il faut taper et son raccourci. Échap ou un clic ailleurs le
-ferme. Rien de ce que vous écrivez ne bouge.
+Le **?** au bout de la barre de chaque zone, après les outils de mise en forme
+(seul dans la barre quand l’Aperçu est affiché), ouvre un aide-mémoire sur
+place : chaque format, ce qu’il faut taper pour l’obtenir et son raccourci.
+Échap ou un clic ailleurs le ferme. Rien de ce que vous écrivez ne bouge.
 
 En bas, **Ouvrir le guide complet** ouvre cette page. Le manuel est un onglet à
 part, donc y aller quitte la page où se trouve la zone, et le texte non envoyé

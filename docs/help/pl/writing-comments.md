@@ -4,7 +4,7 @@ category: Synchronizacja i wiele repozytoriów
 order: 57.5
 summary: Edytor Markdown za każdym polem komentarza — Pisz / Podgląd, pasek formatowania ze skrótami GitHuba, listy, które ciągną się po Enterze, i podpowiadanie @wzmianek / #odwołań.
 keywords: edytor markdown pole komentarza pasek narzędzi pogrubienie kursywa kod link cytat nagłówek lista punktowana numerowana lista zadań checklista podgląd pisz skrót wzmianka małpa odwołanie krzyżyk numer issue autouzupełnianie odpowiedź opis pull requesta treść issue markdown editor comment box toolbar mention reference autocomplete reply
-source: cc7673de22ce745f04a0341c4d263219c432b693
+source: e4cc0fedcb421039a457c53a6b4bc09940b6056e
 ---
 
 # Pisanie komentarzy
@@ -99,9 +99,10 @@ pojawia się, gdy jest co wysłać.
 
 ## Ściągawka
 
-**Obsługuje Markdown**, pod każdym polem, otwiera na miejscu ściągawkę: każdy
-format, co trzeba wpisać i jego skrót. Esc lub kliknięcie gdzie indziej ją zamyka.
-Nic z tego, co piszesz, się nie przesuwa.
+**?** na końcu paska każdego pola, za narzędziami formatowania (sam na pasku,
+gdy widoczny jest Podgląd), otwiera na miejscu ściągawkę: każdy format, co
+trzeba wpisać i jego skrót. Esc lub kliknięcie gdzie indziej ją zamyka. Nic z
+tego, co piszesz, się nie przesuwa.
 
 Na dole **Otwórz pełny przewodnik** otwiera tę stronę. Podręcznik to osobna karta,
 więc przejście do niego opuszcza stronę z polem, a niewysłany tekst by przepadł:

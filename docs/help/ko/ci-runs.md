@@ -2,8 +2,9 @@
 title: CI 실행
 category: 동기화와 여러 저장소
 order: 59
-summary: GitHub Actions, GitLab 파이프라인, Azure Pipelines, Forgejo Actions를 앱에서 따라갑니다 — 각 작업, 그 단계와 로그, 재실행과 취소까지.
+summary: GitHub Actions, GitLab 파이프라인, Azure Pipelines, Forgejo Actions를 앱에서 따라가세요 — 각 작업, 그 단계, 로그 전체를 보여 주는 페이지, 다시 실행과 취소까지.
 keywords: ci 실행 ci runs actions 워크플로 workflow 파이프라인 pipeline 빌드 build github actions gitlab pipelines azure pipelines forgejo actions 작업 jobs 단계 steps 로그 logs 재실행 rerun re-run 취소 cancel dispatch workflow_dispatch 배지 badge 상태 status 그래프 graph 실패한 테스트 통과율 진행률
+source: cea098b213035179361aa89809dbf86422d82078
 ---
 
 # CI 실행
@@ -36,9 +37,8 @@ keywords: ci 실행 ci runs actions 워크플로 workflow 파이프라인 pipeli
 | **실행 카드** | 커밋 제목(또는 워크플로 이름), 이어서 브랜치, 워크플로와 실행 번호, 무엇이 시작했는지(push, pull request, schedule, 수동…), 누가 시작했는지, 커밋 — 커밋을 클릭하면 복사됩니다. 실행이 풀 리퀘스트에 속하면 **PR #n**이 그 풀 리퀘스트의 페이지를 엽니다. 오른쪽에는 현재 상태, 걸린 시간, 얼마 전인지 |
 | **실행 중인 실행** | *실행 중 · 5단계 중 3단계*, 진행 막대, 지금까지의 시간. 단계는 실행 중인 작업의 것이며, 단계가 없는 호스트(GitLab, Forgejo)에서는 대신 작업을 셉니다 |
 | **실패한 테스트** | 실패한 실행은 최신 것이 저절로 열리고, 로그가 가리키는 테스트를 보여 줍니다: 작업, 테스트, 오류의 첫 줄, **경로:줄** — 그것이나 *편집기에서 열기*를 클릭하면 그 줄로 갑니다. 풀 리퀘스트의 [체크 탭](hosting.md#체크-탭)과 같은 읽기 방식입니다 |
-| **작업** | 그 아래에 각 작업과 상태, 소요 시간이 나오며, 호스트에 스테이지가 있으면(GitLab, Azure) 스테이지별로 묶입니다. *단계와 로그 보기*가 작업의 단계와 로그 끝부분을 엽니다 — 실패한 작업에는 항상 있고, 다른 작업에서는 마우스를 올리면 나타납니다 |
-| **단계** | 작업의 각 단계와 상태, 소요 시간 — GitHub, Azure, Forgejo가 보고하며, GitLab에는 단계가 없습니다 |
-| **로그** | 끝난 작업 로그의 끝부분, 색상 유지. 마지막 512 KB만 가져오며 — 실패가 있는 곳 — 앞부분이 생략되면 페이지가 알려 줍니다 |
+| **작업** | 그 아래에 각 작업과 상태·소요 시간이 나오며, 호스트에 스테이지가 있으면(GitLab, Azure) 스테이지별로 묶입니다. **로그 보기**는 작업의 로그 전체를 [전용 페이지](ci-log.md)에서 엽니다 |
+| **단계** | 작업의 각 단계와 상태·소요 시간 — GitHub, Azure, Forgejo가 보고하고, GitLab에는 단계가 없습니다. 실패한 작업은 단계를 펼친 채로 보여 주고, *단계 보기*로 나머지도 펼칩니다. **이 단계를 로그에서 보기**는 그 단계 위치에서 로그를 엽니다 — 실패한 단계 옆에는 항상 있고, 다른 단계에서는 포인터를 올리면 나타납니다 |
 
 페이지에 대기 중이거나 실행 중인 것이 있는 동안, 목록은 15초마다 호스트에 다시 묻고,
 열린 실행과 실행 중인 모든 실행의 작업도 함께 묻습니다 — 단계 수는 거기서 옵니다.
@@ -102,10 +102,9 @@ keywords: ci 실행 ci runs actions 워크플로 workflow 파이프라인 pipeli
 - **PR #n은 호스트가 알려 주는 것에 달려 있습니다.** GitHub는 포크가 아닌 같은
   저장소의 실행에만 풀 리퀘스트를 알려 줍니다. GitLab은 머지 리퀘스트 파이프라인에,
   Azure는 PR 빌드에 알려 줍니다. Forgejo 실행에는 링크가 없습니다.
-- **로그는 끝부분이며, 작업이 끝난 뒤에만 있습니다.** GitHub와 Forgejo는 작업이 끝난
-  뒤에 로그를 내줍니다. 실행 중에는 페이지가 출력이 아니라 진행 중인 단계를 보여
-  줍니다. GitLab과 Azure는 실행 중인 작업의 지금까지의 로그를 줍니다 — 더 읽으려면
-  다시 여세요.
+- **로그는 전용 페이지에서 열립니다.** 더 이상 목록 안에서 펼쳐지지 않습니다:
+  실행이 진행되는 동안 매초 다시 그려지는 목록에 큰 로그가 있으면 앱이 멈출 수
+  있었습니다. [CI 로그](ci-log.md)는 로그 전체를 읽고 실행 중인 작업을 따라갑니다.
 - **토큰에 CI 권한이 필요합니다.** GitHub 세분화된 토큰은 나열에 *Actions: read*,
   재실행·취소·시작에 *Actions: write*가 필요하고, 클래식 토큰은 `repo`가 필요합니다.
   GitLab 토큰은 나열에 `read_api`, 버튼에 `api`가 필요합니다. Azure 토큰은
@@ -127,4 +126,4 @@ keywords: ci 실행 ci runs actions 워크플로 workflow 파이프라인 pipeli
 - **원격 하나.** 페이지는 `origin`을 읽습니다. 포크의 다른 원격에 있는 실행은 나열되지
   않습니다.
 
-**함께 보기:** [로컬 CI](local-ci.md) · [호스팅과 풀 리퀘스트](hosting.md)
+**함께 보기:** [CI 로그](ci-log.md) · [로컬 CI](local-ci.md) · [호스팅과 풀 리퀘스트](hosting.md)

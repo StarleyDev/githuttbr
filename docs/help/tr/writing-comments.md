@@ -4,7 +4,7 @@ category: Eşitleme ve çoklu depo
 order: 57.5
 summary: Her yorum kutusunun ardındaki Markdown düzenleyici — Yaz / Önizleme, GitHub’ın kısayollarıyla bir biçimlendirme çubuğu, Enter’da devam eden listeler ve @bahsetme / #referans tamamlama.
 keywords: markdown düzenleyici yorum kutusu araç çubuğu kalın italik kod bağlantı alıntı başlık madde işaretli numaralı liste görev listesi kontrol listesi önizleme yaz kısayol bahsetme at işareti referans diyez issue numarası otomatik tamamlama yanıt pull request açıklaması issue gövdesi markdown editor comment box toolbar mention reference autocomplete reply
-source: cc7673de22ce745f04a0341c4d263219c432b693
+source: e4cc0fedcb421039a457c53a6b4bc09940b6056e
 ---
 
 # Yorum yazmak
@@ -99,9 +99,10 @@ bir **Yanıtla** düğmesi belirir.
 
 ## Kopya kâğıdı
 
-Her kutunun altındaki **Markdown desteklenir**, yerinde bir kopya kâğıdı açar: her
-biçim, onun için ne yazılacağı ve kısayolu. Esc ya da başka bir yere tıklamak onu
-kapatır. Yazdığınız hiçbir şey yerinden oynamaz.
+Her kutunun çubuğunun sonundaki **?**, biçimlendirme araçlarından sonra
+(Önizleme gösterilirken çubukta tek başına), yerinde bir kopya kâğıdı açar: her
+biçim, onun için ne yazılacağı ve kısayolu. Esc ya da başka bir yere tıklamak
+onu kapatır. Yazdığınız hiçbir şey yerinden oynamaz.
 
 Altında **Tam kılavuzu aç** bu sayfayı açar. El kitabı kendi sekmesidir, bu yüzden
 oraya gitmek kutunun bulunduğu sayfadan ayrılmak demektir ve gönderilmemiş metin

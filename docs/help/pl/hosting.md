@@ -12,10 +12,38 @@ source: 1594d32b11147253f612a4748708d01ba57d465a
 ## Tworzenie
 
 Twórz pull (albo merge) requesty bez opuszczania aplikacji: listy gałęzi, tytuł
-i treść wypełnione wstępnie z commitów gałęzi, przełącznik szkicu i — na
-GitHubie — recenzenci, etykiety i przypisania nadawane od razu przy tworzeniu.
+i treść wypełnione wstępnie z commitów gałęzi, przełącznik szkicu oraz osoby i
+etykiety, z którymi ma trafić na hosta. Zanim naciśniesz **Utwórz PR**, okno
+mówi też, co pull request wniesie i czy scali się bez konfliktów — dzięki temu
+zły cel albo zapomniany rebase wychodzi tutaj, a nie na hoście.
 
-![Tworzenie pull requesta](../../screenshots/create-pr.webp)
+![Tworzenie pull requesta: karta gałęzi z 4 commitami, 4 plikami i bez konfliktów, tytuł feat, recenzent, osoba przypisana i dwie etykiety](../../screenshots/create-pr.webp)
+
+### Co pokazuje okno
+
+| Część | Co ci mówi |
+|---|---|
+| **Nagłówek** | Repozytorium i host, do którego trafi request (GitHub, GitLab, Bitbucket, Azure DevOps, Forgejo) |
+| **Z → Do** | Dwie gałęzie, każda z ikoną: gałąź dla tej, którą masz tutaj, chmura dla tej, która jest tylko na remote’cie |
+| **Co wchodzi** | Ile commitów i plików, dodane i usunięte wiersze, oraz **Brak konfliktów z main** albo **Konflikty z main** (najedź, by zobaczyć pliki). **Pokaż commity** rozwija ich tematy na miejscu |
+| **Wiersz źródła** | Jak źródło wygląda na remote’cie — zob. tabelę niżej |
+| **Tytuł** | Typ Conventional Commits jako kolorowy chip, w tych samych kolorach co lista pull requestów, i licznik znaków względem 72 |
+| **Opis** | Edytor Markdown z **Szkic AI** obok etykiety. Pisz i Podgląd zatrzymują się na około 280 px i przewijają się w środku, więc długi opis nigdy nie rozciąga okna |
+| **Recenzenci, Przypisani, Etykiety** | Po jednym wierszu w jednej karcie: wybrane jako chipy, a potem **+ dodaj**, by wpisać i wybrać więcej |
+| **Opcje** | **Utwórz jako szkic** i **Otwórz pull request w przeglądarce po jego utworzeniu**, obok siebie |
+
+Liczby pochodzą z tego samego porównania, którego używa wstępne wypełnienie, a
+sprawdzanie konfliktów to to samo, które wykonuje [Radar konfliktów](conflict-radar.md):
+git scala obie gałęzie w pamięci i podaje, które pliki by się zderzyły, nie
+dotykając twojego drzewa roboczego, indeksu ani żadnej gałęzi.
+
+*Ograniczenia:* sprawdzanie konfliktów działa na tym, co ma ten komputer: twojej
+kopii źródła i celu z ostatniego fetcha. Konflikt, który host widzi z commitami,
+których nie pobrałeś, tu się nie pokaże. Z gitem starszym niż 2.38 (bez
+`merge-tree --write-tree`) sprawdzanie milczy, zamiast zgadywać. Gdy cel zawiera
+już całe źródło, wiersz mówi **Już jest w main** — pull request nie ma czego
+wnieść. 72 w liczniku to miejsce, w którym listy i powiadomienia zaczynają ucinać
+tytuły; powyżej licznik robi się bursztynowy, ale nigdy nie blokuje tworzenia.
 
 ### Które gałęzie można wybrać
 
@@ -25,6 +53,7 @@ którym otwierany jest pull request. Pod źródłem wiersz mówi, jak z nim jest
 
 | Źródło jest… | Co robi okno |
 |---|---|
+| **Tu i tam, zgodnie** | *Zgodna z origin.* — nic do zrobienia |
 | **Tylko na remote’cie** | Nic do zrobienia: pull request otwiera się stamtąd, a wstępne wypełnienie czyta kopię z remote’a. **Pobierz też tutaj** tworzy z niej lokalną gałąź, bez przełączania się na nią |
 | **Tylko na tym komputerze** | **Utwórz PR** czeka: host nie ma skąd go otworzyć. **Wypchnij do origin** wysyła gałąź, a wiersz znika |
 | **Tu i tam, z niewypchniętymi commitami** | Ostrzeżenie z ich liczbą — pull request pokazuje tylko to, co jest na remote’cie — i to samo **Wypchnij do origin** |

@@ -13,10 +13,39 @@ source: 1594d32b11147253f612a4748708d01ba57d465a
 
 Uygulamadan çıkmadan bir pull (ya da merge) request oluşturun: dal açılır
 listeleri, dalın commit'lerinden önceden doldurulmuş başlık ve gövde, taslak
-düğmesi ve — GitHub'da — oluştururken uygulanan inceleyiciler, etiketler ve
-atananlar.
+düğmesi ve request'in birlikte varması gereken kişiler ve etiketler. **PR
+oluştur** düğmesine basmadan önce iletişim kutusu, pull request'in ne
+getireceğini ve temiz birleşip birleşmeyeceğini de söyler; böylece yanlış bir
+hedef ya da unutulmuş bir rebase sunucuda değil burada ortaya çıkar.
 
-![Bir pull request oluşturma](../../screenshots/create-pr.webp)
+![Bir pull request oluşturma: 4 commit, 4 dosya ve çakışma yok gösteren dal kartı, bir feat başlığı, bir inceleyen, bir atanan ve iki etiket](../../screenshots/create-pr.webp)
+
+### İletişim kutusunun gösterdikleri
+
+| Bölüm | Size söyledikleri |
+|---|---|
+| **Başlık** | Deponun adı ve request'in gideceği sunucu (GitHub, GitLab, Bitbucket, Azure DevOps, Forgejo) |
+| **Kaynak → Hedef** | İki dal, her biri bir simgeyle: burada sahip olduğunuz bir dal için dal simgesi, yalnızca uzak depoda olan için bulut |
+| **Neler giriyor** | Kaç commit ve dosya, eklenen ve silinen satırlar, ve **main ile çakışma yok** ya da **main ile çakışmalar var** (dosyalar için üzerine gelin). **Commit’leri göster** konu satırlarını yerinde açar |
+| **Kaynak satırı** | Kaynağın uzak depodaki durumu — aşağıdaki tabloya bakın |
+| **Başlık** | Conventional Commits türü renkli bir çip olarak, pull request listesindekiyle aynı renklerde, ve 72'ye karşı bir karakter sayacı |
+| **Açıklama** | Etiketinin yanında **Yapay zekâ taslağı** olan Markdown düzenleyici. Yaz ve Önizleme ikisi de yaklaşık 280 px'te durur ve içeride kayar; böylece uzun bir açıklama iletişim kutusunu asla uzatmaz |
+| **İnceleyenler, Atananlar, Etiketler** | Tek bir kartta her biri bir satır: seçilenler çip olarak, ardından daha fazlasını yazıp seçmek için **+ ekle** |
+| **Seçenekler** | **Taslak olarak oluştur** ve **Oluşturduktan sonra pull request’i tarayıcıda aç**, yan yana |
+
+Sayılar ön doldurmanın kullandığı aynı karşılaştırmadan gelir ve çakışma
+denetimi [Çakışma radarı](conflict-radar.md)'nın çalıştırdığı denetimin
+aynısıdır: git iki dalı bellekte birleştirir ve hangi dosyaların çakışacağını
+bildirir; çalışma ağacınıza, indeksinize ya da herhangi bir dala dokunmaz.
+
+*Sınırlar:* çakışma denetimi bu bilgisayarda olanla çalışır: kaynağın sizdeki
+kopyası ve hedefin son fetch'teki hali. Sunucunun, sizin fetch etmediğiniz
+commit'lerle gördüğü bir çakışma burada görünmez. 2.38'den eski bir git ile
+(`merge-tree --write-tree` yok) denetim tahmin yürütmek yerine sessiz kalır.
+Hedef kaynağın tamamını zaten içeriyorsa satır **Zaten main içinde** der —
+pull request'in getireceği bir şey yoktur. Sayaçtaki 72, listelerin ve
+bildirimlerin başlıkları kesmeye başladığı yerdir; bunu aşınca sayaç kehribar
+rengine döner ama oluşturmanızı asla engellemez.
 
 ### Hangi dalları seçebilirsiniz
 
@@ -27,6 +56,7 @@ söyler:
 
 | Kaynak… | İletişim kutusunun yaptığı |
 |---|---|
+| **Hem burada hem orada, eşit** | *origin ile güncel.* — yapılacak bir şey yok |
 | **Yalnızca uzak depoda** | Yapılacak bir şey yok: pull request oradan açılır ve ön doldurma uzak deponun kopyasını okur. **Buraya da al** ondan yerel bir dal oluşturur, ona geçmeden |
 | **Yalnızca bu bilgisayarda** | **PR oluştur** bekler: sunucunun onu açacağı bir şey yok. **origin hedefine gönder** dalı gönderir ve satır kaybolur |
 | **Hem burada hem orada, gönderilmemiş commit’lerle** | Sayıyı veren bir uyarı — pull request yalnızca uzak depoda olanı gösterir — ve aynı **origin hedefine gönder** |

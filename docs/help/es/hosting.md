@@ -13,10 +13,39 @@ source: 1594d32b11147253f612a4748708d01ba57d465a
 
 Crea un pull (o merge) request sin salir de la app: desplegables de ramas,
 título y cuerpo rellenados a partir de los commits de la rama, un interruptor
-de borrador y — en GitHub — revisores, etiquetas y asignados aplicados al
-crearlo.
+de borrador y las personas y etiquetas con las que debe llegar. Antes de pulsar
+**Crear PR**, el diálogo también te dice qué llevará el pull request y si se
+fusiona limpiamente, para que un destino equivocado o un rebase olvidado se vea
+aquí y no en el host.
 
-![Creando un pull request](../../screenshots/create-pr.webp)
+![Creando un pull request: la tarjeta de ramas con 4 commits, 4 archivos y sin conflictos, un título feat, un revisor, un asignado y dos etiquetas](../../screenshots/create-pr.webp)
+
+### Qué muestra el diálogo
+
+| Parte | Qué te dice |
+|---|---|
+| **Cabecera** | El repositorio y el host al que va la solicitud (GitHub, GitLab, Bitbucket, Azure DevOps, Forgejo) |
+| **Desde → Hacia** | Las dos ramas, cada una con un icono: una rama para la que tienes aquí, una nube para la que solo está en el remoto |
+| **Lo que entra** | Cuántos commits y archivos, las líneas añadidas y quitadas, y **Sin conflictos con main** o **Conflictos con main** (pasa el ratón para ver los archivos). **Ver los commits** despliega sus asuntos en el sitio |
+| **Línea del origen** | Cómo está el origen en el remoto — mira la tabla de abajo |
+| **Título** | El tipo de Conventional Commits como chip de color, con los mismos colores que la lista de pull requests, y un contador de caracteres frente a 72 |
+| **Descripción** | El editor Markdown con **Borrador IA** junto a su etiqueta. Escribir y Vista previa se detienen ambos en unos 280 px y se desplazan por dentro, así que una descripción larga nunca estira el diálogo |
+| **Revisores, Asignados, Etiquetas** | Una fila cada uno en una sola tarjeta: lo elegido como chips, y luego **+ añadir** para escribir y elegir más |
+| **Opciones** | **Crear como borrador** y **Abrir el pull request en el navegador después de crearlo**, lado a lado |
+
+Los recuentos salen de la misma comparación que usa el prellenado, y la
+comprobación de conflictos es la que ejecuta el [Radar de conflictos](conflict-radar.md):
+git fusiona las dos ramas en memoria e informa de qué archivos chocarían, sin
+tocar tu árbol de trabajo, tu índice ni ninguna rama.
+
+*Límites:* la comprobación de conflictos trabaja con lo que tiene este equipo:
+tu copia del origen y el destino tal como se trajo en el último fetch. Un
+conflicto que el host ve con commits que no has traído no aparece aquí. Con un
+git anterior a 2.38 (sin `merge-tree --write-tree`) la comprobación calla en vez
+de adivinar. Cuando el destino ya contiene todo el origen, la línea dice **Ya
+está en main** — el pull request no tiene nada que aportar. El 72 del contador
+es donde las listas y las notificaciones empiezan a cortar títulos; pasado ese
+número se vuelve ámbar, pero nunca te impide crear.
 
 ### Qué ramas puedes elegir
 
@@ -27,6 +56,7 @@ está:
 
 | El origen está… | Qué hace el diálogo |
 |---|---|
+| **Aquí y allí, al día** | *Al día con origin.* — nada que hacer |
 | **Solo en el remoto** | Nada que hacer: el pull request se abre desde allí, y el prellenado lee la copia del remoto. **Traerla aquí también** crea una rama local de ella, sin cambiarte a ella |
 | **Solo en este equipo** | **Crear PR** espera: el host no tiene desde dónde abrirlo. **Enviar a origin** la envía, y la línea desaparece |
 | **Aquí y allí, con commits sin enviar** | Un aviso con la cuenta — el pull request muestra solo lo que está en el remoto — y el mismo **Enviar a origin** |

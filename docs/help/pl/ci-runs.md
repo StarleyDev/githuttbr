@@ -2,8 +2,9 @@
 title: Uruchomienia CI
 category: Synchronizacja i wiele repozytoriów
 order: 59
-summary: Śledź GitHub Actions, potoki GitLaba, Azure Pipelines i Forgejo Actions z poziomu aplikacji — każdy job, jego kroki i log, z ponownym uruchomieniem i anulowaniem.
+summary: Śledź GitHub Actions, pipeline’y GitLaba, Azure Pipelines i Forgejo Actions z aplikacji — każdy job, jego kroki i strona z całym jego logiem, z ponownym uruchomieniem i anulowaniem.
 keywords: uruchomienia ci przebiegi ci ci runs actions workflow potok pipeline build github actions gitlab pipelines azure pipelines forgejo actions joby kroki steps logi ponów rerun re-run anuluj cancel dispatch workflow_dispatch plakietka badge status graf graph nieudany test odsetek sukcesów postęp
+source: cea098b213035179361aa89809dbf86422d82078
 ---
 
 # Uruchomienia CI
@@ -38,9 +39,8 @@ nazwie `origin` — albo pierwszy remote, gdy nie ma `origin`.
 | **Karta uruchomienia** | Tytuł commita (albo nazwa workflowu), potem gałąź, workflow i numer uruchomienia, co je wywołało (push, pull request, harmonogram, ręcznie…), kto je wywołał i commit — kliknij commit, by go skopiować. Gdy uruchomienie należy do pull requesta, **PR #n** otwiera stronę tego pull requesta. Po prawej: jaki ma stan, ile trwało i jak dawno |
 | **Trwające uruchomienie** | *W toku · krok 3 z 5*, pasek postępu i dotychczasowy czas. Krok należy do trwającego joba; na hostingu bez kroków (GitLab, Forgejo) liczone są zamiast tego joby |
 | **Nieudany test** | Nieudane uruchomienie otwiera się samo, najnowsze pierwsze, z testem, który wskazuje jego log: job, test, pierwsza linia błędu i **ścieżka:linia** — kliknij ją albo *Otwórz w edytorze*, by trafić na tę linię. Ten sam odczyt co [zakładka Checki](hosting.md#zakładka-checki) pull requesta |
-| **Joby** | Pod nim każdy job ze stanem i czasem trwania, pogrupowany według etapu tam, gdzie hosting ma etapy (GitLab, Azure). *Pokaż kroki i log* otwiera kroki joba i koniec jego logu — przy nieudanym jobie jest zawsze, przy pozostałych pojawia się po najechaniu na job |
-| **Kroki** | Każdy krok joba ze stanem i czasem trwania — zgłaszają je GitHub, Azure i Forgejo; GitLab nie ma kroków |
-| **Log** | Koniec logu zakończonego joba, z kolorami. Pobierane jest tylko ostatnie 512 KB — tam, gdzie jest błąd — a strona mówi, gdy początek pominięto |
+| **Joby** | Pod nim każdy job z jego stanem i czasem trwania, pogrupowane według etapów tam, gdzie host ma etapy (GitLab, Azure). **Zobacz log** otwiera cały log joba na [osobnej stronie](ci-log.md) |
+| **Kroki** | Każdy krok joba, z jego stanem i czasem trwania — GitHub, Azure i Forgejo je zgłaszają; GitLab nie ma kroków. Nieudany job pokazuje kroki rozwinięte; *Pokaż kroki* rozwija pozostałe. **zobacz ten krok w logu** otwiera log na tym kroku — przy nieudanym kroku jest zawsze, przy pozostałych pojawia się, gdy wskażesz krok |
 
 Dopóki cokolwiek na stronie czeka w kolejce lub trwa, lista pyta hosting ponownie co
 15 sekund, a razem z nią joby otwartego uruchomienia i każdego trwającego — stąd
@@ -108,10 +108,10 @@ hostingu.
 - **PR #n zależy od tego, co mówi hosting.** GitHub podaje pull request tylko dla
   uruchomień z tego samego repozytorium, nie z forka; GitLab podaje go dla potoków
   merge requestów, a Azure dla buildów PR. Uruchomienia Forgejo nie mają linku.
-- **Log to koniec i dopiero po zakończeniu joba.** GitHub i Forgejo wydają log joba
-  dopiero, gdy ten się skończy; w trakcie strona pokazuje postępujące kroki, nie jego
-  wyjście. GitLab i Azure udostępniają dotychczasowy log trwającego joba — otwórz go
-  ponownie, by przeczytać więcej.
+- **Log otwiera się na osobnej stronie.** Nie rozwija się już w liście: duży
+  log w tym miejscu, przerysowywany co sekundę, gdy uruchomienie postępowało,
+  mógł zamrozić aplikację. [Log CI](ci-log.md) czyta cały log i śledzi trwający
+  job.
 - **Token potrzebuje dostępu do CI.** Szczegółowy token GitHuba potrzebuje *Actions:
   read*, by wymieniać, i *Actions: write*, by ponawiać, anulować lub uruchamiać;
   klasyczny potrzebuje `repo`. Token GitLaba potrzebuje `read_api`, by wymieniać, i
@@ -136,4 +136,4 @@ hostingu.
 - **Jeden remote.** Strona czyta `origin`; uruchomienia na innym remote forka nie są
   wymieniane.
 
-**Zobacz też:** [Lokalne CI](local-ci.md) · [Hosting i pull requesty](hosting.md)
+**Zobacz też:** [Log CI](ci-log.md) · [Lokalne CI](local-ci.md) · [Hosting i pull requesty](hosting.md)

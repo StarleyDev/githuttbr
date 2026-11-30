@@ -4,7 +4,7 @@ category: Sincronizar y muchos repos
 order: 57.5
 summary: El editor de Markdown detrás de cada cuadro de comentario — Escribir / Vista previa, una barra de formato con los atajos de GitHub, listas que continúan con Enter y autocompletado de @menciones / #referencias.
 keywords: editor markdown cuadro de comentario barra de herramientas negrita cursiva código enlace cita encabezado lista con viñetas numerada tareas checklist vista previa escribir atajo mención arroba referencia almohadilla número de issue autocompletar respuesta descripción de la pull request cuerpo de la issue markdown editor comment box toolbar mention reference autocomplete reply
-source: cc7673de22ce745f04a0341c4d263219c432b693
+source: e4cc0fedcb421039a457c53a6b4bc09940b6056e
 ---
 
 # Escribir comentarios
@@ -103,9 +103,10 @@ enviar.
 
 ## La chuleta
 
-**Admite Markdown**, bajo cada cuadro, abre una chuleta en el sitio: cada formato,
-qué escribir para obtenerlo y su atajo. Esc o un clic en otra parte la cierra. Nada
-de lo que estás escribiendo se mueve.
+El **?** al final de la barra de cada cuadro, tras las herramientas de formato
+(y solo en ella mientras se muestra la Vista previa), abre una chuleta en el sitio:
+cada formato, qué escribir para obtenerlo y su atajo. Esc o un clic en otra parte
+la cierra. Nada de lo que estás escribiendo se mueve.
 
 Al pie, **Abrir la guía completa** abre esta página. El manual es una pestaña
 propia, así que ir allí deja la página en la que está el cuadro, y el texto no

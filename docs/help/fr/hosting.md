@@ -13,10 +13,42 @@ source: 1594d32b11147253f612a4748708d01ba57d465a
 
 Créez une pull request (ou merge request) sans quitter l'application : listes
 déroulantes de branches, titre et corps préremplis depuis les commits de la
-branche, une bascule brouillon, et — sur GitHub — relecteurs, étiquettes et
-assignés appliqués à la création.
+branche, une bascule brouillon, et les personnes et étiquettes avec lesquelles
+elle doit arriver. Avant que vous cliquiez sur **Créer la PR**, la boîte de
+dialogue vous dit aussi ce que la pull request va apporter et si elle fusionne
+proprement, pour qu’une mauvaise cible ou un rebase oublié se voie ici plutôt
+que sur l’hébergeur.
 
-![Création d'une pull request](../../screenshots/create-pr.webp)
+![Création d’une pull request : la carte des branches avec 4 commits, 4 fichiers et aucun conflit, un titre feat, un relecteur, un assigné et deux étiquettes](../../screenshots/create-pr.webp)
+
+### Ce que montre la boîte de dialogue
+
+| Partie | Ce qu’elle vous dit |
+|---|---|
+| **En-tête** | Le dépôt et l’hébergeur où part la demande (GitHub, GitLab, Bitbucket, Azure DevOps, Forgejo) |
+| **De → Vers** | Les deux branches, chacune avec une icône : une branche pour celle que vous avez ici, un nuage pour celle qui n’est que sur le distant |
+| **Ce qui entre** | Combien de commits et de fichiers, les lignes ajoutées et retirées, et **Aucun conflit avec main** ou **Conflits avec main** (survolez pour voir les fichiers). **Voir les commits** déplie leurs sujets sur place |
+| **Ligne de la source** | Où en est la source sur le distant — voir le tableau ci-dessous |
+| **Titre** | Le type Conventional Commits en pastille colorée, aux mêmes couleurs que la liste des pull requests, et un compteur de caractères rapporté à 72 |
+| **Description** | L’éditeur Markdown avec **Brouillon IA** à côté de son libellé. Écrire et Aperçu s’arrêtent tous deux vers 280 px et défilent à l’intérieur, pour qu’une longue description n’étire jamais la boîte de dialogue |
+| **Relecteurs, Assignés, Labels** | Une ligne chacun dans une seule carte : les choix en pastilles, puis **+ ajouter** pour en taper et en choisir d’autres |
+| **Options** | **Créer en brouillon** et **Ouvrir la pull request dans le navigateur après sa création**, côte à côte |
+
+Les comptes viennent de la même comparaison que celle du préremplissage, et la
+vérification des conflits est celle qu’exécute le [Radar de conflits](conflict-radar.md) :
+git fusionne les deux branches en mémoire et indique quels fichiers
+entreraient en conflit, sans toucher à votre copie de travail, à votre index ni
+à aucune branche.
+
+*Limites :* la vérification des conflits travaille avec ce que cet ordinateur
+possède : votre copie de la source, et la cible telle que récupérée au dernier
+fetch. Un conflit que l’hébergeur voit avec des commits que vous n’avez pas
+récupérés n’apparaît pas ici. Avec un git antérieur à 2.38 (sans
+`merge-tree --write-tree`), la vérification se tait plutôt que de deviner. Quand
+la cible contient déjà toute la source, la ligne indique **Déjà dans main** — la
+pull request n’a rien à apporter. Le 72 du compteur est l’endroit où les listes
+et les notifications commencent à couper les titres ; au-delà il passe à
+l’ambre, mais ne vous empêche jamais de créer.
 
 ### Quelles branches choisir
 
@@ -27,6 +59,7 @@ source, une ligne dit où elle en est :
 
 | La source est… | Ce que fait la boîte de dialogue |
 |---|---|
+| **Ici et là-bas, à jour** | *À jour avec origin.* — rien à faire |
 | **Seulement sur le distant** | Rien à faire : la pull request s’ouvre depuis là-bas, et le préremplissage lit la copie du distant. **La récupérer ici aussi** en crée une branche locale, sans basculer dessus |
 | **Seulement sur cet ordinateur** | **Créer la PR** attend : l’hébergeur n’a rien d’où l’ouvrir. **Pousser vers origin** l’envoie, et la ligne disparaît |
 | **Ici et là-bas, avec des commits non poussés** | Un avertissement avec le nombre — la pull request ne montre que ce qui est sur le distant — et le même **Pousser vers origin** |

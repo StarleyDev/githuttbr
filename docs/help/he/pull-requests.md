@@ -4,7 +4,7 @@ category: סנכרון והרבה מאגרים
 order: 57
 summary: כל בקשות המשיכה של מאגר בדף אחד — לפי מצב, מסוננות לפי מחבר, סוקר, יעד ו־CI — ‹ › כדי לעבור על הרשימה המסוננת מתוך בקשה, הקומיטים שלה, העדכונים שלה (כל דחיפה, מה היא שינתה, מה חדש מאז הביקור האחרון שלכם), ותגובות על שורה ב־diff שלה. השיחה כציר זמן אחד, עם מה שחדש מאז הביקור האחרון שלכם.
 keywords: בקשות משיכה pull requests רשימה דף merge requests pr mr מסנן מחבר סוקר שלי ממתינות לסקירה שלי ביקשו את הסקירה שלי ci נכשל ענף יעד טיוטות מוזגו סגורות חיפוש מיון קודם הבא alt חץ ניווט צ׳קאאוט checkout מעבר לענף המקור היעד העתקת שם הענף הבאה fetch תגובה על שורה תגובה בשורה תגובת סקירה תגובה ב־diff הוספת תגובה לשורה לשונית קבצים סקירת קוד line comment לשונית קומיטים רשימת קומיטים קומיטים של pr היסטוריית קומיטים פתיחת קומיט העתקת sha משיכת ענף ה-pr עורך markdown סרגל עיצוב תצוגה מקדימה אזכור commits tab commit list open commit copy sha markdown editor toolbar preview mention עץ קבצים עץ תיקיות תצוגת עץ תצוגת נתיב קבצים שנצפו סימון תיקייה כנצפתה עריכה מחיקה הסרה נערכה שגיאת הקלדה file tree viewed files edit delete edited typo הפניה כותרת כרטיס בריחוף פריט עבודה AB# מספר issue חלונית reference title hover card work item issue number fork קומיטים של pr refs/pull head תגובות מעוצבות תמונות פיקסל מעקב תמונה חסומה לחצו לטעינה משימה טבלה בלוק rendered comments images blocked image עדכונים איטרציות דחיפות דחיפה בכוח rebase ההיסטוריה שוכתבה גרסאות diff מה השתנה מאז הביקור האחרון תג חדש סימון כנצפה השוואת עדכון updates iterations pushes force push history rewritten diff versions what changed since last visit new badge mark as seen compare update שיחה ציר זמן שרשורים פתוחים שרשור שנפתר אישר ביקש שינויים קומיטים שנדחפו תפקיד סוקר חדש מאז הביקור האחרון השוואת שני קומיטים תגי סוג קומיט CI לכל קומיט הצגת diff הבא שלא נצפה סינון לא נצפו עם הערות התקדמות הסקירה השתנה מאז שנצפה conversation timeline open threads resolved thread approved requested changes pushed commits reviewer role new since last visit compare two commits commit type chips conventional commits ci per commit view diff next unviewed filter unviewed with comments review progress changed since viewed
-source: df28193acd0ea13440dbf756f6503ac37f556fb9
+source: babf7e2062147e08cf733ca01efce91d9a17f35b
 ---
 
 # דף בקשות המשיכה
@@ -162,7 +162,7 @@ source: df28193acd0ea13440dbf756f6503ac37f556fb9
   אלא אם עשיתם עליו קומיט מאז, ואז הוא נשאר כמו שהוא.
 
 בכותרת יש את אותן שתי הפעולות ככפתורים: **מעבר לענף המקור** ו**מעבר לענף היעד**.
-הם עובדים גם על הענף שאתם כבר עליו — פשוט לוקחים אתכם למאגר. כש[צבעי הסמלים](themes.md#צבעי-סמלים) פעילים, לכל כפתור בכותרת יש צבע משלו: רענון כחול, סקירת AI סגול, תצוגה מקדימה טורקיז, ענף המקור ירוק, ענף היעד כתום (פתיחה בדפדפן נשארת אפורה).
+הם עובדים גם על הענף שאתם כבר עליו — פשוט לוקחים אתכם למאגר. כש[צבעי הסמלים](themes.md#צבעי-סמלים) פעילים, לכל כפתור בכותרת יש צבע משלו: רענון כחול, סקירת AI סגול, תצוגה מקדימה טורקיז, ענף המקור ירוק, ענף היעד כתום (פתיחה בדפדפן נשארת אפורה). ליד הפתיחה בדפדפן, **העתקת קישור** מעתיק את הכתובת של בקשת המשיכה ללוח, כדי להדביק אותה בצ׳אט או בכרטיס.
 
 שום דבר לא נבדק לפני שלוחצים: פתיחת בקשת משיכה לא קוראת ולא מביאה שום ענף.
 

@@ -4,7 +4,7 @@ category: Sync & viele Repos
 order: 57.5
 summary: Der Markdown-Editor hinter jedem Kommentarfeld — Schreiben / Vorschau, eine Formatierungsleiste mit GitHubs Tastenkürzeln, Listen, die bei Enter weitergehen, und Vervollständigung für @Erwähnungen / #Verweise.
 keywords: markdown-editor kommentarfeld werkzeugleiste fett kursiv code link zitat überschrift aufzählung nummerierte liste aufgabenliste checkliste vorschau schreiben tastenkürzel erwähnung at-zeichen verweis raute issue-nummer autovervollständigung antwort pull-request-beschreibung issue-text markdown editor comment box toolbar mention reference autocomplete reply
-source: cc7673de22ce745f04a0341c4d263219c432b693
+source: e4cc0fedcb421039a457c53a6b4bc09940b6056e
 ---
 
 # Kommentare schreiben
@@ -106,9 +106,10 @@ darin, und ein **Antworten**-Button erscheint, sobald es etwas zu senden gibt.
 
 ## Der Spickzettel
 
-**Markdown wird unterstützt**, unter jedem Feld, öffnet an Ort und Stelle einen
-Spickzettel: jedes Format, was man dafür tippt, und sein Kürzel. Esc oder ein Klick
-anderswohin schließt ihn. Nichts von dem, was du schreibst, verschiebt sich.
+Das **?** am Ende der Leiste jedes Felds, nach den Formatierungswerkzeugen (dort
+allein, solange die Vorschau angezeigt wird), öffnet an Ort und Stelle einen
+Spickzettel: jedes Format, was man dafür tippt, und sein Kürzel. Esc oder ein
+Klick anderswohin schließt ihn. Nichts von dem, was du schreibst, verschiebt sich.
 
 Unten öffnet **Vollständige Anleitung öffnen** diese Seite. Das Handbuch ist ein
 eigener Tab, also verlässt man dabei die Seite, auf der das Feld ist, und der nicht

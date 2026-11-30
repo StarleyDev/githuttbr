@@ -13,10 +13,39 @@ source: 1594d32b11147253f612a4748708d01ba57d465a
 
 Crea una pull request (o merge request) senza uscire dall'app: menu a tendina per
 i branch, titolo e corpo precompilati dai commit del branch, un interruttore per
-la bozza e — su GitHub — revisori, etichette e assegnatari applicati alla
-creazione.
+la bozza e le persone e le etichette con cui deve arrivare. Prima che tu prema
+**Crea la PR**, la finestra ti dice anche cosa porterà la pull request e se si
+unisce senza conflitti, così un target sbagliato o un rebase dimenticato si
+vedono qui invece che sull’host.
 
-![La creazione di una pull request](../../screenshots/create-pr.webp)
+![La creazione di una pull request: la scheda dei branch con 4 commit, 4 file e nessun conflitto, un titolo feat, un revisore, un assegnatario e due etichette](../../screenshots/create-pr.webp)
+
+### Cosa mostra la finestra
+
+| Parte | Cosa ti dice |
+|---|---|
+| **Intestazione** | Il repository e l’host a cui va la richiesta (GitHub, GitLab, Bitbucket, Azure DevOps, Forgejo) |
+| **Da → Verso** | I due branch, ciascuno con un’icona: un branch per quello che hai qui, una nuvola per quello che è solo sul remoto |
+| **Cosa entra** | Quanti commit e file, le righe aggiunte e rimosse, e **Nessun conflitto con main** o **Conflitti con main** (passaci sopra per vedere i file). **Mostra i commit** ne apre gli oggetti sul posto |
+| **Riga dell’origine** | Come sta l’origine sul remoto — vedi la tabella sotto |
+| **Titolo** | Il tipo Conventional Commits come chip colorato, con gli stessi colori dell’elenco delle pull request, e un contatore di caratteri rispetto a 72 |
+| **Descrizione** | L’editor Markdown con **Bozza con l’AI** accanto alla sua etichetta. Scrivi e Anteprima si fermano entrambi a circa 280 px e scorrono all’interno, così una descrizione lunga non allunga mai la finestra |
+| **Revisori, Assegnatari, Etichette** | Una riga ciascuno in un’unica scheda: le scelte come chip, poi **+ aggiungi** per scriverne e sceglierne altre |
+| **Opzioni** | **Crea come bozza** e **Apri la pull request nel browser dopo averla creata**, affiancate |
+
+I conteggi vengono dallo stesso confronto usato dalla precompilazione, e il
+controllo dei conflitti è quello che esegue il [Radar dei conflitti](conflict-radar.md):
+git unisce i due branch in memoria e riporta quali file andrebbero in conflitto,
+senza toccare la tua working tree, il tuo indice o alcun branch.
+
+*Limiti:* il controllo dei conflitti lavora su ciò che ha questo computer: la tua
+copia dell’origine e il target com’era all’ultimo fetch. Un conflitto che l’host
+vede con commit che non hai scaricato non compare qui. Con un git più vecchio
+della 2.38 (senza `merge-tree --write-tree`) il controllo tace invece di
+indovinare. Quando il target contiene già tutta l’origine, la riga dice **Già in
+main** — la pull request non ha niente da portare. Il 72 del contatore è il
+punto in cui elenchi e notifiche iniziano a tagliare i titoli; oltre diventa
+ambra, ma non ti impedisce mai di creare.
 
 ### Quali branch puoi scegliere
 
@@ -27,6 +56,7 @@ riga dice com’è messa:
 
 | L’origine è… | Cosa fa la finestra |
 |---|---|
+| **Qui e lì, allineato** | *Allineato con origin.* — niente da fare |
 | **Solo sul remoto** | Niente da fare: la pull request si apre da lì, e la precompilazione legge la copia del remoto. **Portalo anche qui** ne crea un branch locale, senza passarci sopra |
 | **Solo su questo computer** | **Crea la PR** aspetta: l’host non ha da dove aprirla. **Invia a origin** lo manda, e la riga sparisce |
 | **Qui e lì, con commit non inviati** | Un avviso con il conteggio — la pull request mostra solo ciò che è sul remoto — e lo stesso **Invia a origin** |

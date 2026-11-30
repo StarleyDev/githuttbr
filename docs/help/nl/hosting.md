@@ -13,10 +13,39 @@ source: 1594d32b11147253f612a4748708d01ba57d465a
 
 Maak een pull request (of merge request) aan zonder de app te verlaten:
 branchkeuzelijsten, titel en body voorgevuld vanuit de commits van de branch, een
-conceptschakelaar, en — op GitHub — reviewers, labels en toegewezen personen die
-bij het aanmaken meteen worden toegepast.
+conceptschakelaar, en de mensen en labels waarmee hij moet aankomen. Voordat je
+op **PR aanmaken** drukt, vertelt het venster je ook wat de pull request
+meebrengt en of hij zonder conflicten merget, zodat een verkeerd doel of een
+vergeten rebase hier opvalt in plaats van op de host.
 
-![Een pull request aanmaken](../../screenshots/create-pr.webp)
+![Een pull request aanmaken: de branchkaart met 4 commits, 4 bestanden en geen conflicten, een feat-titel, een reviewer, een toegewezen persoon en twee labels](../../screenshots/create-pr.webp)
+
+### Wat het venster toont
+
+| Onderdeel | Wat het je vertelt |
+|---|---|
+| **Kop** | De repository en de host waar het verzoek heen gaat (GitHub, GitLab, Bitbucket, Azure DevOps, Forgejo) |
+| **Van → In** | De twee branches, elk met een pictogram: een branch voor een die je hier hebt, een wolkje voor een die alleen op de remote staat |
+| **Wat erin gaat** | Hoeveel commits en bestanden, de toegevoegde en verwijderde regels, en **Geen conflicten met main** of **Conflicten met main** (wijs ernaar voor de bestanden). **Commits bekijken** klapt hun onderwerpen ter plekke open |
+| **Bronregel** | Hoe de bron ervoor staat op de remote — zie de tabel hieronder |
+| **Titel** | Het Conventional Commits-type als gekleurde chip, in dezelfde kleuren als de lijst met pull requests, en een tekenteller tegen 72 |
+| **Omschrijving** | De Markdown-editor met **AI-concept** naast zijn label. Schrijven en Voorbeeld stoppen allebei bij ongeveer 280 px en scrollen van binnen, zodat een lange omschrijving het venster nooit oprekt |
+| **Reviewers, Toegewezen aan, Labels** | Elk één rij in één kaart: de keuzes als chips, dan **+ toevoegen** om er meer te typen en te kiezen |
+| **Opties** | **Als concept aanmaken** en **Open de pull request in de browser nadat hij is aangemaakt**, naast elkaar |
+
+De aantallen komen uit dezelfde vergelijking die het vooraf invullen gebruikt, en
+de conflictcontrole is die van [Conflictradar](conflict-radar.md): git merget de
+twee branches in het geheugen en meldt welke bestanden zouden botsen, zonder je
+werkmap, je index of een branch aan te raken.
+
+*Beperkingen:* de conflictcontrole werkt met wat deze computer heeft: jouw kopie
+van de bron, en het doel zoals het laatst is gefetcht. Een conflict dat de host
+ziet met commits die je niet hebt gefetcht, verschijnt hier niet. Met een git
+ouder dan 2.38 (geen `merge-tree --write-tree`) zwijgt de controle in plaats van
+te gokken. Bevat het doel de hele bron al, dan zegt de regel **Al in main** — er
+is niets wat de pull request kan brengen. De 72 van de teller is waar lijsten en
+meldingen titels beginnen af te kappen; daarboven wordt hij oranjegeel, maar hij
+houdt je nooit tegen bij het aanmaken.
 
 ### Welke branches je kunt kiezen
 
@@ -27,6 +56,7 @@ een regel hoe die ervoor staat:
 
 | De bron staat… | Wat het venster doet |
 |---|---|
+| **Hier en daar, gelijk** | *Bij met origin.* — niets te doen |
 | **Alleen op de remote** | Niets te doen: de pull request wordt van daaruit geopend, en het vooraf invullen leest de kopie van de remote. **Ook hierheen halen** maakt er een lokale branch van, zonder ernaar over te schakelen |
 | **Alleen op deze computer** | **PR aanmaken** wacht: de host heeft niets om hem van te openen. **Pushen naar origin** stuurt hem op, en de regel verdwijnt |
 | **Hier en daar, met niet-gepushte commits** | Een waarschuwing met het aantal — de pull request toont alleen wat op de remote staat — en dezelfde **Pushen naar origin** |

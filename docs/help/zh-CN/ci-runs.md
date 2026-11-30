@@ -2,8 +2,9 @@
 title: CI 运行
 category: 同步与多仓库
 order: 59
-summary: 在应用里跟踪 GitHub Actions、GitLab 流水线、Azure Pipelines 和 Forgejo Actions——每个作业、它的步骤和日志，可重新运行和取消。
+summary: 在应用里跟踪 GitHub Actions、GitLab 流水线、Azure Pipelines 和 Forgejo Actions——每个作业、它的步骤和一个显示完整日志的页面，可重新运行和取消。
 keywords: CI 运行 ci runs actions 工作流 workflow 流水线 pipeline 构建 build github actions gitlab pipelines azure pipelines forgejo actions 作业 jobs 步骤 steps 日志 logs 重新运行 rerun re-run 取消 cancel dispatch workflow_dispatch 徽章 badge 状态 status 图 graph 失败的测试 通过率 进度
+source: cea098b213035179361aa89809dbf86422d82078
 ---
 
 # CI 运行
@@ -34,9 +35,8 @@ keywords: CI 运行 ci runs actions 工作流 workflow 流水线 pipeline 构建
 | **运行卡片** | 提交的标题（或工作流名称），然后是分支、工作流和运行编号、触发方式（push、pull request、定时、手动…）、触发者和提交——点击提交即可复制。运行属于某个拉取请求时，**PR #n** 会打开该拉取请求的页面。右侧：当前状态、耗时和距今多久 |
 | **正在进行的运行** | *运行中 · 第 3 步，共 5 步*、进度条和目前的耗时。步骤是正在运行的作业的步骤；在没有步骤的托管平台上（GitLab、Forgejo），改为统计作业 |
 | **失败的测试** | 失败的运行会自动打开，最新的优先，显示其日志指出的测试：作业、测试、错误的第一行以及 **路径:行号**——点击它或 *在编辑器中打开* 即可跳到那一行。与拉取请求的 [检查标签页](hosting.md#检查标签页) 读法相同 |
-| **作业** | 其下是每个作业及其状态和耗时，在有阶段的托管平台上（GitLab、Azure）按阶段分组。*查看步骤和日志* 打开作业的步骤和日志末尾——失败的作业上始终有这个按钮，其他作业在指针悬停时出现 |
-| **步骤** | 作业的每个步骤及其状态和耗时——GitHub、Azure 和 Forgejo 会报告；GitLab 没有步骤 |
-| **日志** | 已结束作业日志的末尾，保留颜色。只获取最后 512 KB——失败所在之处——省略了开头时页面会注明 |
+| **作业** | 下面是每个作业及其状态和耗时，平台有阶段时（GitLab、Azure）按阶段分组。**查看日志** 会在[单独的页面](ci-log.md)中打开该作业的完整日志 |
+| **步骤** | 作业的每个步骤及其状态和耗时——GitHub、Azure 和 Forgejo 会报告；GitLab 没有步骤。失败的作业默认展开步骤；*显示步骤* 可展开其他作业的步骤。**在日志中查看此步骤** 在该步骤处打开日志——失败步骤旁始终有它，其他步骤在指针悬停时出现 |
 
 只要页面上有排队或运行中的内容，列表就会每 15 秒重新询问托管平台，同时询问打开的运行和
 每个正在进行的运行的作业——步骤计数就来自这里；耗时每秒跳动。如果两分钟的回应都没有新内容
@@ -92,9 +92,7 @@ keywords: CI 运行 ci runs actions 工作流 workflow 流水线 pipeline 构建
   构建错误或被截断的日志只显示作业列表。运行器写在检出目录之外的路径无法打开。
 - **PR #n 取决于托管平台给出的信息。** GitHub 只为来自同一仓库（而非 fork）的运行列出拉取
   请求；GitLab 会为合并请求流水线给出，Azure 会为 PR 构建给出。Forgejo 的运行没有链接。
-- **日志只是末尾，而且只在作业结束后才有。** GitHub 和 Forgejo 在作业完成后才提供其日志；
-  运行期间页面显示的是推进中的步骤，而不是输出。GitLab 和 Azure 会提供运行中作业到目前为止
-  的日志——重新打开即可读到更多。
+- **日志在单独的页面中打开。** 它不再在列表里展开：运行进行时列表每秒重绘，那里一份大日志就可能让应用卡死。[CI 日志](ci-log.md) 读取完整日志，并跟随运行中的作业。
 - **令牌需要 CI 权限。** GitHub 细粒度令牌列出运行需要 *Actions: read*，重新运行、取消或
   启动需要 *Actions: write*；经典令牌需要 `repo`。GitLab 令牌列出需要 `read_api`，按钮需要
   `api`。Azure 令牌需要 *Build: read*（按钮需要 *Build: read & execute*）；没有时页面和徽章
@@ -111,4 +109,4 @@ keywords: CI 运行 ci runs actions 工作流 workflow 流水线 pipeline 构建
   Bamboo…）——那个状态就是图中的徽章。不支持 bitbucket.org Pipelines。
 - **只读一个远程。** 页面读取 `origin`；fork 的其他远程上的运行不会列出。
 
-**另请参阅：** [本地 CI](local-ci.md) · [托管与拉取请求](hosting.md)
+**另请参阅：** [CI 日志](ci-log.md) · [本地 CI](local-ci.md) · [托管与拉取请求](hosting.md)

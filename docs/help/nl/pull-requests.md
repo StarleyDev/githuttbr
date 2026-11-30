@@ -4,7 +4,7 @@ category: Synchroniseren & meerdere repo's
 order: 57
 summary: Alle pull requests van een repository op één pagina — per status, gefilterd op auteur, reviewer, doel en CI —, ‹ › om vanuit een PR door de gefilterde lijst te lopen, zijn commits, zijn updates (elke push, wat die veranderde, wat nieuw is sinds je laatste bezoek), en reacties op een regel van zijn diff. Het gesprek als één tijdlijn, met wat nieuw is sinds je laatste bezoek.
 keywords: pull requests lijst pagina merge requests pr mr filter auteur reviewer van mij wacht op mijn review review gevraagd ci faalt doelbranch concepten gemerged gesloten zoeken triage vorige volgende alt pijl navigatie checkout naar de bronbranch doelbranch branchnaam kopiëren fetch regelreactie inline reactie reviewreactie diffreactie reageren op regel tabblad bestanden code review line comment tabblad commits commitlijst pr-commits commitgeschiedenis commit openen sha kopiëren pr-branch ophalen markdown-editor werkbalk voorbeeld vermelding commits tab commit list open commit copy sha markdown editor toolbar preview mention bestandsboom mappenboom boomweergave padweergave bekeken bestanden map als bekeken markeren bewerken verwijderen bewerkt typfout file tree viewed files edit delete edited typo verwijzing titel hoverkaart work item AB# issuenummer tooltip reference title hover card issue number fork pr-commits refs/pull head weergegeven reacties afbeeldingen trackingpixel geblokkeerde afbeelding klik om te laden taak tabel blok rendered comments images blocked image updates iteraties pushes force push rebase geschiedenis herschreven diffversies wat is er veranderd sinds het laatste bezoek nieuw-badge markeren als gezien update vergelijken iterations history rewritten diff versions what changed since last visit new badge mark as seen compare update gesprek tijdlijn open draden opgeloste draad goedgekeurd vroeg om wijzigingen gepushte commits rol reviewer nieuw sinds je laatste bezoek twee commits vergelijken typechips ci per commit diff bekijken volgende niet bekeken filter niet bekeken met opmerkingen reviewvoortgang gewijzigd sinds bekeken conversation timeline open threads resolved thread approved requested changes pushed commits reviewer role new since last visit compare two commits commit type chips conventional commits ci per commit view diff next unviewed filter unviewed with comments review progress changed since viewed
-source: df28193acd0ea13440dbf756f6503ac37f556fb9
+source: babf7e2062147e08cf733ca01efce91d9a17f35b
 ---
 
 # Pull-requestspagina
@@ -187,7 +187,7 @@ voor je:
 
 De kop heeft dezelfde twee stappen als knoppen: **Naar de bronbranch** en **Naar
 de doelbranch**. Ze werken ook op de branch waar je al op staat — dan brengen ze
-je gewoon naar de repository. Met [pictogramkleuren](themes.md#pictogramkleuren) aan heeft elke knop in de kop zijn eigen kleur: vernieuwen blauw, AI-review violet, voorbeeld turquoise, bronbranch groen, doelbranch oranje (in de browser openen blijft grijs).
+je gewoon naar de repository. Met [pictogramkleuren](themes.md#pictogramkleuren) aan heeft elke knop in de kop zijn eigen kleur: vernieuwen blauw, AI-review violet, voorbeeld turquoise, bronbranch groen, doelbranch oranje (in de browser openen blijft grijs). Naast in de browser openen zet **Link kopiëren** het adres van de pull request op het klembord, om te plakken in een chat of een ticket.
 
 Er wordt niets opgezocht tot je klikt: een pull request openen leest of fetcht
 geen enkele branch.

@@ -4,7 +4,7 @@ category: Synchroniseren & meerdere repo's
 order: 57.5
 summary: De Markdown-editor achter elk reactievak — Schrijven / Voorbeeld, een opmaakbalk met de sneltoetsen van GitHub, lijsten die doorgaan bij Enter, en aanvulling van @vermeldingen / #verwijzingen.
 keywords: markdown-editor reactievak werkbalk vet cursief code link citaat kop opsomming genummerde lijst takenlijst checklist voorbeeld schrijven sneltoets vermelding apenstaartje verwijzing hekje issuenummer automatisch aanvullen antwoord pull-requestbeschrijving issuetekst markdown editor comment box toolbar mention reference autocomplete reply
-source: cc7673de22ce745f04a0341c4d263219c432b693
+source: e4cc0fedcb421039a457c53a6b4bc09940b6056e
 ---
 
 # Reacties schrijven
@@ -102,7 +102,8 @@ een knop **Antwoorden** zodra er iets te versturen is.
 
 ## Het spiekbriefje
 
-**Markdown ondersteund**, onder elk vak, opent ter plekke een spiekbriefje: elke
+Het **?** aan het eind van de balk van elk vak, na de opmaakknoppen (daar alleen
+zolang het Voorbeeld zichtbaar is), opent ter plekke een spiekbriefje: elke
 opmaak, wat je ervoor typt en de sneltoets. Esc of een klik ergens anders sluit
 het. Niets van wat je schrijft verschuift.
 

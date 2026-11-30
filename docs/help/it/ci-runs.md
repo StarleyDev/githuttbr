@@ -2,8 +2,9 @@
 title: Esecuzioni CI
 category: Sincronizzazione e più repo
 order: 59
-summary: Segui GitHub Actions, le pipeline di GitLab, Azure Pipelines e Forgejo Actions dall’app — ogni job, i suoi passi e il suo log, con riesegui e annulla.
+summary: Segui GitHub Actions, le pipeline di GitLab, Azure Pipelines e Forgejo Actions dall’app — ogni job, i suoi passi e una pagina con il suo intero log, con riesegui e annulla.
 keywords: esecuzioni ci ci runs actions workflow pipeline build github actions gitlab pipelines azure pipelines forgejo actions job passi steps log riesegui rerun re-run annulla cancel dispatch workflow_dispatch badge stato status grafo graph
+source: cea098b213035179361aa89809dbf86422d82078
 ---
 
 # Esecuzioni CI
@@ -38,9 +39,8 @@ legge il remote chiamato `origin` — o il primo remote, quando non c’è `orig
 | **Una scheda di esecuzione** | Il titolo del commit (o il nome del workflow), poi il branch, il workflow e il numero dell’esecuzione, cosa l’ha avviata (push, pull request, pianificazione, manuale…), chi l’ha avviata e il commit — un clic sul commit lo copia. Quando l’esecuzione appartiene a una pull request, **PR #n** apre la pagina di quella pull request. A destra: a che punto è, quanto è durata e quanto tempo fa |
 | **Un’esecuzione in corso** | *In corso · passo 3 di 5*, una barra di avanzamento e il tempo trascorso. Il passo è quello del job in corso; su un host senza passi (GitLab, Forgejo) conta invece i job |
 | **Il test fallito** | Un’esecuzione fallita si apre da sola, la più recente per prima, con il test che il suo log nomina: il job, il test, la prima riga dell’errore e **percorso:riga** — un clic lì, o su *Apri nell’editor*, ti porta su quella riga. La stessa lettura della [scheda Check](hosting.md#la-scheda-check) di una pull request |
-| **Job** | Sotto, ogni job con il suo stato e la sua durata, raggruppati per stage dove l’host ha gli stage (GitLab, Azure). *Vedi passi e log* apre i passi di un job e la fine del suo log — su un job fallito c’è sempre, sugli altri compare quando punti il job |
-| **Passi** | Ogni passo di un job, con il suo stato e la sua durata — GitHub, Azure e Forgejo li riportano; GitLab non ha passi |
-| **Log** | La fine del log di un job concluso, con i colori. Vengono scaricati solo gli ultimi 512 KB — dove sta il fallimento — e la pagina dice quando l’inizio è stato lasciato fuori |
+| **Job** | Sotto, ogni job con il suo stato e la sua durata, raggruppati per stage dove l’host ha degli stage (GitLab, Azure). **Vedi il log** apre l’intero log del job in una [pagina tutta sua](ci-log.md) |
+| **Passi** | Ogni passo di un job, con stato e durata — GitHub, Azure e Forgejo li riportano; GitLab non ha passi. Un job fallito mostra i suoi passi aperti; *Mostra passi* apre gli altri. **vedi questo passaggio nel log** apre il log su quel passo — accanto al passo fallito c’è sempre, accanto agli altri compare quando punti il passo |
 
 Finché qualcosa sulla pagina è in coda o in corso, la lista richiede all’host ogni
 15 secondi, e con lei i job dell’esecuzione aperta e di ogni esecuzione in corso
@@ -112,10 +112,10 @@ oraria dell’host.
   le esecuzioni dello stesso repository, non da un fork; GitLab la indica per le
   pipeline di merge request e Azure per le build di PR. Le esecuzioni di Forgejo
   non hanno link.
-- **Il log è la fine, e solo quando un job è concluso.** GitHub e Forgejo danno il
-  log di un job quando ha finito; mentre gira, la pagina mostra i suoi passi
-  avanzare, non il suo output. GitLab e Azure servono il log di un job in corso
-  fino a quel momento — riaprilo per leggere di più.
+- **Il log si apre in una pagina sua.** Non si apre più dentro l’elenco: un log
+  grande lì, ridisegnato ogni secondo mentre un’esecuzione avanzava, poteva
+  bloccare l’app. [Log della CI](ci-log.md) legge l’intero log e segue un job in
+  corso.
 - **Il token ha bisogno di accesso alla CI.** Un token GitHub a grana fine ha
   bisogno di *Actions: read* per elencare e di *Actions: write* per rieseguire,
   annullare o avviare; uno classico ha bisogno di `repo`. Un token GitLab ha
@@ -141,4 +141,4 @@ oraria dell’host.
 - **Un solo remote.** La pagina legge `origin`; le esecuzioni sull’altro remote di
   un fork non vengono elencate.
 
-**Vedi anche:** [CI locale](local-ci.md) · [Hosting e pull request](hosting.md)
+**Vedi anche:** [Log della CI](ci-log.md) · [CI locale](local-ci.md) · [Hosting e pull request](hosting.md)

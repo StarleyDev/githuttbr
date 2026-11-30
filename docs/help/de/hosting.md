@@ -13,10 +13,40 @@ source: 1594d32b11147253f612a4748708d01ba57d465a
 
 Erstelle einen Pull (oder Merge) Request, ohne die App zu verlassen:
 Branch-Auswahllisten, Titel und Beschreibung vorausgefüllt aus den Commits des
-Branches, ein Draft-Schalter und — auf GitHub — Reviewer, Labels und
-Verantwortliche, die beim Anlegen gleich mitgesetzt werden.
+Branches, ein Draft-Schalter und die Personen und Labels, mit denen er ankommen
+soll. Bevor du auf **PR erstellen** drückst, sagt dir der Dialog auch, was der
+Pull Request mitbringt und ob er sich sauber mergen lässt — so zeigt sich ein
+falsches Ziel oder ein vergessenes Rebase hier und nicht erst auf dem Host.
 
-![Einen Pull Request erstellen](../../screenshots/create-pr.webp)
+![Einen Pull Request erstellen: die Branch-Karte mit 4 Commits, 4 Dateien und ohne Konflikte, ein feat-Titel, ein Reviewer, eine zuständige Person und zwei Labels](../../screenshots/create-pr.webp)
+
+### Was der Dialog zeigt
+
+| Teil | Was er dir sagt |
+|---|---|
+| **Kopf** | Das Repository und der Host, an den der Request geht (GitHub, GitLab, Bitbucket, Azure DevOps, Forgejo) |
+| **Von → Nach** | Die beiden Branches, jeder mit einem Symbol: ein Branch für einen, den du hier hast, eine Wolke für einen, der nur auf dem Remote liegt |
+| **Was hineinkommt** | Wie viele Commits und Dateien, die hinzugefügten und entfernten Zeilen, und **Keine Konflikte mit main** oder **Konflikte mit main** (darüberfahren zeigt die Dateien). **Commits anzeigen** klappt ihre Betreffzeilen an Ort und Stelle auf |
+| **Quellzeile** | Wie die Quelle auf dem Remote steht — siehe die Tabelle unten |
+| **Titel** | Der Conventional-Commits-Typ als farbiger Chip, in denselben Farben wie in der Pull-Request-Liste, und ein Zeichenzähler gegen 72 |
+| **Beschreibung** | Der Markdown-Editor mit **KI-Entwurf** neben seiner Beschriftung. Schreiben und Vorschau enden beide bei etwa 280 px und scrollen innen, damit eine lange Beschreibung den Dialog nie streckt |
+| **Reviewer:innen, Zuständige, Labels** | Je eine Zeile in einer gemeinsamen Karte: die Auswahl als Chips, dann **+ hinzufügen**, um weitere zu tippen und zu wählen |
+| **Optionen** | **Als Entwurf erstellen** und **Pull Request nach dem Erstellen im Browser öffnen**, nebeneinander |
+
+Die Zahlen stammen aus demselben Vergleich, den die Vorbelegung nutzt, und die
+Konfliktprüfung ist die, die [Konflikt-Radar](conflict-radar.md) ausführt: Git
+mergt die beiden Branches im Speicher und meldet, welche Dateien kollidieren
+würden, ohne dein Arbeitsverzeichnis, deinen Index oder irgendeinen Branch
+anzufassen.
+
+*Grenzen:* Die Konfliktprüfung arbeitet mit dem, was dieser Rechner hat: deiner
+Kopie der Quelle und dem Ziel, wie es zuletzt gefetcht wurde. Ein Konflikt, den
+der Host mit Commits sieht, die du nicht gefetcht hast, erscheint hier nicht.
+Mit einem Git älter als 2.38 (kein `merge-tree --write-tree`) bleibt die Prüfung
+stumm, statt zu raten. Enthält das Ziel schon die ganze Quelle, sagt die Zeile
+**Bereits in main** — der Pull Request hätte nichts mitzubringen. Die 72 des
+Zählers ist die Stelle, an der Listen und Benachrichtigungen Titel abschneiden;
+darüber wird er bernsteinfarben, hindert dich aber nie am Erstellen.
 
 ### Welche Branches du wählen kannst
 
@@ -27,6 +57,7 @@ Quelle sagt eine Zeile, wie es um sie steht:
 
 | Die Quelle ist… | Was der Dialog tut |
 |---|---|
+| **Hier und dort, auf demselben Stand** | *Auf dem Stand von origin.* — nichts zu tun |
 | **Nur auf dem Remote** | Nichts zu tun: Der Pull Request wird von dort geöffnet, und die Vorbelegung liest die Kopie des Remotes. **Auch hierher holen** legt einen lokalen Branch davon an, ohne zu ihm zu wechseln |
 | **Nur auf diesem Rechner** | **PR erstellen** wartet: Der Host hat nichts, wovon er ihn öffnen könnte. **Nach origin pushen** schickt ihn hin, und die Zeile verschwindet |
 | **Hier und dort, mit ungepushten Commits** | Eine Warnung mit der Anzahl — der Pull Request zeigt nur, was auf dem Remote ist — und dasselbe **Nach origin pushen** |

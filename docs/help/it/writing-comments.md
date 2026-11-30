@@ -4,7 +4,7 @@ category: Sincronizzazione e più repo
 order: 57.5
 summary: L’editor Markdown dietro ogni riquadro di commento — Scrivi / Anteprima, una barra di formattazione con le scorciatoie di GitHub, elenchi che continuano con Invio e completamento di @menzioni / #riferimenti.
 keywords: editor markdown riquadro di commento barra degli strumenti grassetto corsivo codice link citazione titolo elenco puntato numerato elenco di attività checklist anteprima scrivi scorciatoia menzione chiocciola riferimento cancelletto numero della issue completamento automatico risposta descrizione della pull request corpo della issue markdown editor comment box toolbar mention reference autocomplete reply
-source: cc7673de22ce745f04a0341c4d263219c432b693
+source: e4cc0fedcb421039a457c53a6b4bc09940b6056e
 ---
 
 # Scrivere commenti
@@ -102,9 +102,11 @@ appena c’è qualcosa da inviare.
 
 ## Il promemoria
 
-**Markdown supportato**, sotto ogni riquadro, apre un promemoria sul posto: ogni
-formato, cosa scrivere per ottenerlo e la sua scorciatoia. Esc o un clic altrove lo
-chiude. Nulla di ciò che stai scrivendo si sposta.
+Il **?** in fondo alla barra di ogni riquadro, dopo gli strumenti di
+formattazione (da solo nella barra mentre è visibile l’Anteprima), apre un
+promemoria sul posto: ogni formato, cosa scrivere per ottenerlo e la sua
+scorciatoia. Esc o un clic altrove lo chiude. Nulla di ciò che stai scrivendo si
+sposta.
 
 In fondo, **Apri la guida completa** apre questa pagina. Il manuale è una scheda a
 sé, quindi andarci lascia la pagina in cui sta il riquadro, e il testo non inviato

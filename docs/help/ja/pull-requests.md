@@ -4,7 +4,7 @@ category: 同期と複数リポジトリ
 order: 57
 summary: リポジトリのプルリクエストをすべて 1 ページに — 状態別に、作成者・レビュアー・マージ先・CI で絞り込み — PR の中から ‹ › で絞り込んだ一覧をたどり、そのコミットと更新（各プッシュ、その変更、前回の訪問以降の新着）を見て、差分の行にコメントできます。会話は 1 本のタイムラインになり、前回の訪問以降の新着がわかります。
 keywords: プルリクエスト pull requests 一覧 ページ マージリクエスト merge requests pr mr フィルター 作成者 レビュアー 自分の 自分のレビュー待ち レビュー依頼 ci 失敗 マージ先ブランチ ドラフト マージ済み クローズ 検索 トリアージ 前 次 alt 矢印 ナビゲーション チェックアウト checkout ソースブランチへ移動 ターゲットブランチ ブランチ名をコピー フェッチ fetch 行コメント インラインコメント レビューコメント 差分コメント 行にコメント ファイルタブ コードレビュー line comment コミットタブ コミット一覧 PR のコミット コミット履歴 コミットを開く SHA をコピー PR のブランチをフェッチ Markdown エディター ツールバー プレビュー メンション commits tab commit list open commit copy sha markdown editor toolbar preview mention ファイルツリー フォルダーツリー ツリー表示 パス表示 確認済みファイル フォルダーを確認済みにする 編集 削除 編集済み タイプミス file tree viewed files edit delete edited typo 参照 タイトル ホバーカード ワークアイテム AB# イシュー番号 ツールチップ reference title hover card work item issue number フォーク PR のコミット refs/pull head 描画されたコメント 画像 トラッキングピクセル ブロックされた画像 クリックして読み込む タスク 表 ブロック rendered comments images blocked image 更新 イテレーション プッシュ フォースプッシュ リベース 履歴の書き換え 差分バージョン 前回以降の変更 新着バッジ 既読にする 更新を比較 updates iterations pushes force push rebase history rewritten diff versions what changed since last visit new badge mark as seen compare update 会話 タイムライン 未解決のスレッド 解決済みスレッド 承認 変更を依頼 プッシュされたコミット レビュアーの役割 前回の訪問以降の新着 2 つのコミットを比較 コミット種別チップ コミットごとの CI 差分を表示 次の未確認 未確認で絞り込み コメントあり レビューの進捗 確認後に変更 conversation timeline open threads resolved thread approved requested changes pushed commits reviewer role new since last visit compare two commits commit type chips conventional commits ci per commit view diff next unviewed filter unviewed with comments review progress changed since viewed
-source: df28193acd0ea13440dbf756f6503ac37f556fb9
+source: babf7e2062147e08cf733ca01efce91d9a17f35b
 ---
 
 # プルリクエストページ
@@ -174,7 +174,7 @@ Wiki や [CI の実行](ci-runs.md) と同じく、このページはリポジ�
 
 ヘッダーにも同じ 2 つの操作がボタンとしてあります: **ソースブランチへ移動** と
 **ターゲットブランチへ移動**。すでにいるブランチでも動作し、その場合はリポジトリ
-へ移るだけです。 [アイコンの色](themes.md#アイコンの色) をオンにすると、ヘッダーのボタンはそれぞれ固有の色になります: 更新は青、AI レビューは紫、プレビューはティール、ソースブランチは緑、ターゲットブランチはオレンジ（ブラウザーで開くは灰色のまま）。
+へ移るだけです。 [アイコンの色](themes.md#アイコンの色) をオンにすると、ヘッダーのボタンはそれぞれ固有の色になります: 更新は青、AI レビューは紫、プレビューはティール、ソースブランチは緑、ターゲットブランチはオレンジ（ブラウザーで開くは灰色のまま）。ブラウザーで開くの横の **リンクをコピー** は、チャットやチケットに貼れるようにプルリクエストのアドレスをクリップボードに入れます。
 
 クリックするまで何も調べません。プルリクエストを開いても、ブランチを読み込んだり
 フェッチしたりはしません。

@@ -2,8 +2,9 @@
 title: CI-runs
 category: Synchroniseren & meerdere repo's
 order: 59
-summary: Volg GitHub Actions, GitLab-pipelines, Azure Pipelines en Forgejo Actions vanuit de app — elke job, zijn stappen en zijn log, met opnieuw uitvoeren en annuleren.
+summary: Volg GitHub Actions, GitLab-pipelines, Azure Pipelines en Forgejo Actions vanuit de app — elke job, zijn stappen en een pagina met zijn hele log, met opnieuw uitvoeren en annuleren.
 keywords: ci-runs ci runs actions workflow pipeline build github actions gitlab pipelines azure pipelines forgejo actions jobs stappen steps logs opnieuw uitvoeren rerun re-run annuleren cancel dispatch workflow_dispatch badge status graaf graph mislukte test slagingspercentage voortgang
+source: cea098b213035179361aa89809dbf86422d82078
 ---
 
 # CI-runs
@@ -38,9 +39,8 @@ de remote die `origin` heet — of de eerste remote, als er geen `origin` is.
 | **Een runkaart** | De titel van de commit (of de naam van de workflow), dan de branch, de workflow en het runnummer, wat hem startte (push, pull request, schedule, handmatig…), wie hem startte en de commit — klik op de commit om hem te kopiëren. Hoort de run bij een pull request, dan opent **PR #n** de pagina van die pull request. Rechts: hoe hij ervoor staat, hoe lang hij duurde en hoe lang geleden |
 | **Een lopende run** | *Bezig · stap 3 van 5*, een voortgangsbalk en de tijd tot nu toe. De stap is die van de lopende job; op een host zonder stappen (GitLab, Forgejo) telt hij in plaats daarvan jobs |
 | **De mislukte test** | Een mislukte run opent vanzelf, de nieuwste eerst, met de test die zijn log noemt: de job, de test, de eerste regel van de fout en **pad:regel** — klik erop, of op *Openen in editor*, om op die regel te landen. Dezelfde lezing als het [tabblad Checks](hosting.md#het-tabblad-checks) van een pull request |
-| **Jobs** | Daaronder elke job met zijn status en duur, gegroepeerd per stage waar de host stages heeft (GitLab, Azure). *Stappen en log bekijken* opent de stappen van een job en het eind van zijn log — bij een mislukte job staat het er altijd, bij de andere verschijnt het als je de job aanwijst |
-| **Stappen** | Elke stap van een job, met zijn status en duur — GitHub, Azure en Forgejo melden ze; GitLab heeft geen stappen |
-| **Log** | Het eind van de log van een afgeronde job, met kleuren. Alleen de laatste 512 KB worden opgehaald — waar een fout staat — en de pagina zegt het als het begin is weggelaten |
+| **Jobs** | Daaronder elke job met zijn status en duur, gegroepeerd per stage waar de host stages heeft (GitLab, Azure). **Log bekijken** opent de hele log van de job op een [eigen pagina](ci-log.md) |
+| **Stappen** | Elke stap van een job, met zijn status en duur — GitHub, Azure en Forgejo melden ze; GitLab heeft geen stappen. Een mislukte job toont zijn stappen opengeklapt; *Stappen tonen* klapt de andere open. **deze stap in de log bekijken** opent de log bij die stap — naast de mislukte stap staat het er altijd, naast de andere verschijnt het als je naar de stap wijst |
 
 Zolang er iets op de pagina in de wachtrij staat of loopt, vraagt de lijst de host
 elke 15 seconden opnieuw, en daarbij ook de jobs van de geopende run en van elke
@@ -109,10 +109,10 @@ nooit CI had. Zo blijft een drukke graaf binnen het uurlimiet van de host.
 - **PR #n hangt af van wat de host zegt.** GitHub noemt de pull request alleen bij
   runs uit dezelfde repository, niet uit een fork; GitLab zegt het bij
   merge-request-pipelines en Azure bij PR-builds. Forgejo-runs hebben geen link.
-- **De log is het eind, en pas als een job klaar is.** GitHub en Forgejo geven de
-  log van een job pas als die klaar is; zolang hij loopt toont de pagina zijn
-  stappen die vorderen, niet zijn uitvoer. GitLab en Azure leveren de log van een
-  lopende job tot nu toe — open hem opnieuw om meer te lezen.
+- **De log opent op een eigen pagina.** Hij klapt niet meer open in de lijst:
+  een grote log daar, elke seconde opnieuw getekend zolang een run bewoog, kon
+  de app laten vastlopen. [CI-log](ci-log.md) leest de hele log en volgt een
+  lopende job.
 - **Het token heeft CI-toegang nodig.** Een fine-grained GitHub-token heeft *Actions:
   read* nodig om te tonen en *Actions: write* om opnieuw te draaien, te annuleren of
   te starten; een klassiek token heeft `repo` nodig. Een GitLab-token heeft
@@ -138,4 +138,4 @@ nooit CI had. Zo blijft een drukke graaf binnen het uurlimiet van de host.
 - **Eén remote.** De pagina leest `origin`; runs op een andere remote van een fork
   worden niet getoond.
 
-**Zie ook:** [Lokale CI](local-ci.md) · [Hosting & pull requests](hosting.md)
+**Zie ook:** [CI-log](ci-log.md) · [Lokale CI](local-ci.md) · [Hosting & pull requests](hosting.md)

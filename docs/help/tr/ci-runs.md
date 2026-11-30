@@ -2,8 +2,9 @@
 title: CI çalıştırmaları
 category: Eşitleme ve çoklu depo
 order: 59
-summary: GitHub Actions, GitLab pipeline'ları, Azure Pipelines ve Forgejo Actions'ı uygulamadan takip edin — her job, adımları ve logu, yeniden çalıştırma ve iptal ile.
+summary: GitHub Actions, GitLab pipeline'ları, Azure Pipelines ve Forgejo Actions'ı uygulamadan izleyin — her job, adımları ve logunun tamamını gösteren bir sayfa, yeniden çalıştırma ve iptalle birlikte.
 keywords: ci çalıştırmaları ci runs actions workflow pipeline derleme build github actions gitlab pipelines azure pipelines forgejo actions job'lar jobs adımlar steps loglar logs yeniden çalıştır rerun re-run iptal cancel dispatch workflow_dispatch rozet badge durum status grafik graph başarısız test başarı oranı ilerleme
+source: cea098b213035179361aa89809dbf86422d82078
 ---
 
 # CI çalıştırmaları
@@ -38,9 +39,8 @@ okur — `origin` yoksa ilk uzak depoyu.
 | **Bir çalıştırma kartı** | Commit'in başlığı (ya da workflow'un adı), ardından dal, workflow ve çalıştırma numarası, onu neyin başlattığı (push, pull request, zamanlama, elle…), kimin başlattığı ve commit — kopyalamak için commit'e tıklayın. Çalıştırma bir pull request'e aitse **PR #n** o pull request'in sayfasını açar. Sağda: hangi durumda olduğu, ne kadar sürdüğü ve ne kadar önce olduğu |
 | **Süren bir çalıştırma** | *Çalışıyor · adım 3 / 5*, bir ilerleme çubuğu ve şimdiye kadarki süre. Adım, çalışan job'unkidir; adımı olmayan bir sunucuda (GitLab, Forgejo) bunun yerine job'ları sayar |
 | **Başarısız test** | Başarısız bir çalıştırma kendiliğinden açılır, en yenisi önce, logunun adını verdiği testle: job, test, hatanın ilk satırı ve **yol:satır** — o satıra gitmek için ona ya da *Düzenleyicide aç*'a tıklayın. Bir pull request'in [Kontroller sekmesi](hosting.md#kontroller-sekmesi) ile aynı okuma |
-| **Job'lar** | Altında her job, durumu ve süresiyle; sunucunun aşamaları olduğu yerde (GitLab, Azure) aşamaya göre gruplanır. *Adımları ve logu gör* bir job'un adımlarını ve logunun sonunu açar — başarısız bir job'da her zaman oradadır, diğerlerinde job'un üzerine geldiğinizde belirir |
-| **Adımlar** | Bir job'un her adımı, durumu ve süresiyle — GitHub, Azure ve Forgejo bunları bildirir; GitLab'de adım yoktur |
-| **Log** | Bitmiş bir job'un logunun sonu, renkleri korunmuş. Yalnızca son 512 KB alınır — hatanın olduğu yer — ve başı atlandığında sayfa bunu söyler |
+| **Job'lar** | Altında her job, durumu ve süresiyle; sunucunun aşamaları olduğu yerde (GitLab, Azure) aşamaya göre gruplanmış. **Logu gör**, job'un logunun tamamını [kendi sayfasında](ci-log.md) açar |
+| **Adımlar** | Bir job'un her adımı, durumu ve süresiyle — GitHub, Azure ve Forgejo bunları bildirir; GitLab'de adım yoktur. Başarısız bir job adımlarını açık gösterir; *Adımları göster* diğerlerini açar. **bu adımı logda gör** logu o adımda açar — başarısız adımın yanında her zaman vardır, diğerlerinin yanında adımın üzerine geldiğinizde belirir |
 
 Sayfada kuyrukta bekleyen ya da çalışan bir şey olduğu sürece liste sunucuya her 15
 saniyede bir yeniden sorar, onunla birlikte açık çalıştırmanın ve süren her
@@ -107,10 +107,10 @@ grafiği sunucunun saatlik kotası içinde tutar.
   depodan gelen çalıştırmalar için listeler, fork'tan gelenler için değil; GitLab bunu
   merge request pipeline'ları için, Azure PR derlemeleri için söyler. Forgejo
   çalıştırmaları bağlantı taşımaz.
-- **Log sondur, ve ancak bir job bittiğinde.** GitHub ve Forgejo bir job'un logunu o
-  bittikten sonra verir; çalışırken sayfa çıktısını değil, ilerleyen adımlarını
-  gösterir. GitLab ve Azure süren bir job'un şimdiye kadarki logunu verir — daha
-  fazlasını okumak için yeniden açın.
+- **Log kendi sayfasında açılır.** Artık listenin içinde açılmıyor: orada büyük
+  bir log, bir çalıştırma ilerlerken her saniye yeniden çizildiğinden
+  uygulamayı dondurabiliyordu. [CI logu](ci-log.md) logun tamamını okur ve
+  çalışan bir job'u takip eder.
 - **Token'ın CI erişimi olmalı.** İnce ayarlı bir GitHub token'ı listelemek için
   *Actions: read*, yeniden çalıştırmak, iptal etmek ya da başlatmak için *Actions:
   write* ister; klasik bir token `repo` ister. Bir GitLab token'ı listelemek için
@@ -136,4 +136,4 @@ grafiği sunucunun saatlik kotası içinde tutar.
 - **Tek uzak depo.** Sayfa `origin`'i okur; bir fork'un diğer uzak deposundaki
   çalıştırmalar listelenmez.
 
-**Ayrıca bakın:** [Yerel CI](local-ci.md) · [Sunucular ve pull request'ler](hosting.md)
+**Ayrıca bakın:** [CI logu](ci-log.md) · [Yerel CI](local-ci.md) · [Sunucular ve pull request'ler](hosting.md)

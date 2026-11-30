@@ -2,8 +2,9 @@
 title: CI-Läufe
 category: Sync & viele Repos
 order: 59
-summary: Verfolge GitHub Actions, GitLab-Pipelines, Azure Pipelines und Forgejo Actions in der App — jeden Job, seine Schritte und sein Log, mit erneut ausführen und abbrechen.
+summary: Verfolge GitHub Actions, GitLab-Pipelines, Azure Pipelines und Forgejo Actions in der App — jeden Job, seine Schritte und eine Seite mit seinem ganzen Log, mit erneut ausführen und abbrechen.
 keywords: ci-läufe ci runs actions workflow pipeline build github actions gitlab pipelines azure pipelines forgejo actions jobs schritte steps logs erneut ausführen rerun re-run abbrechen cancel dispatch workflow_dispatch badge status graph
+source: cea098b213035179361aa89809dbf86422d82078
 ---
 
 # CI-Läufe
@@ -39,9 +40,8 @@ namens `origin` — oder das erste Remote, wenn es kein `origin` gibt.
 | **Eine Laufkarte** | Der Titel des Commits (oder der Name des Workflows), dann der Branch, der Workflow und die Laufnummer, was ihn gestartet hat (Push, Pull Request, Zeitplan, manuell…), wer ihn gestartet hat und der Commit — ein Klick auf den Commit kopiert ihn. Gehört der Lauf zu einem Pull Request, öffnet **PR #n** die Seite dieses Pull Requests. Rechts: wo er steht, wie lange er gedauert hat und wie lange das her ist |
 | **Ein laufender Lauf** | *Läuft · Schritt 3 von 5*, ein Fortschrittsbalken und die bisherige Zeit. Der Schritt ist der des laufenden Jobs; auf einem Host ohne Schritte (GitLab, Forgejo) zählt er stattdessen Jobs |
 | **Der fehlgeschlagene Test** | Ein fehlgeschlagener Lauf öffnet sich von selbst, der neueste zuerst, mit dem Test, den sein Log nennt: der Job, der Test, die erste Zeile des Fehlers und **Pfad:Zeile** — ein Klick darauf oder auf *Im Editor öffnen* bringt dich zu dieser Zeile. Dieselbe Auswertung wie im [Tab Checks](hosting.md#der-tab-checks) eines Pull Requests |
-| **Jobs** | Darunter jeder Job mit seinem Zustand und seiner Dauer, nach Stage gruppiert, wo der Host Stages hat (GitLab, Azure). *Schritte und Log ansehen* öffnet die Schritte eines Jobs und das Ende seines Logs — bei einem fehlgeschlagenen Job ist es immer da, bei den anderen erscheint es, wenn du auf den Job zeigst |
-| **Schritte** | Jeder Schritt eines Jobs, mit seinem Zustand und seiner Dauer — GitHub, Azure und Forgejo melden sie; GitLab hat keine Schritte |
-| **Log** | Das Ende des Logs eines beendeten Jobs, mit Farben. Nur die letzten 512 KB werden geholt — dort, wo ein Fehler steht —, und die Seite sagt, wenn der Anfang weggelassen wurde |
+| **Jobs** | Darunter jeder Job mit seinem Zustand und seiner Dauer, nach Stage gruppiert, wo der Host Stages hat (GitLab, Azure). **Log ansehen** öffnet das ganze Log des Jobs auf einer [eigenen Seite](ci-log.md) |
+| **Schritte** | Jeder Schritt eines Jobs, mit seinem Zustand und seiner Dauer — GitHub, Azure und Forgejo melden sie; GitLab hat keine Schritte. Ein fehlgeschlagener Job zeigt seine Schritte aufgeklappt; *Schritte anzeigen* klappt die anderen auf. **diesen Schritt im Log ansehen** öffnet das Log bei diesem Schritt — neben dem fehlgeschlagenen Schritt ist es immer da, neben den anderen erscheint es, wenn du auf den Schritt zeigst |
 
 Solange auf der Seite etwas wartet oder läuft, fragt die Liste den Host alle 15
 Sekunden erneut, und mit ihr die Jobs des offenen Laufs und jedes laufenden Laufs
@@ -113,11 +113,10 @@ stündlichen Kontingent des Hosts.
   für Läufe aus demselben Repository, nicht aus einem Fork; GitLab nennt ihn bei
   Merge-Request-Pipelines und Azure bei PR-Builds. Forgejo-Läufe tragen keinen
   Link.
-- **Das Log ist das Ende, und erst, wenn ein Job beendet ist.** GitHub und
-  Forgejo geben das Log eines Jobs heraus, wenn er fertig ist; solange er läuft,
-  zeigt die Seite seine Schritte in Bewegung, nicht seine Ausgabe. GitLab und
-  Azure liefern das bisherige Log eines laufenden Jobs — öffne es erneut, um mehr
-  zu lesen.
+- **Das Log öffnet sich auf einer eigenen Seite.** Es klappt nicht mehr in der
+  Liste auf: Ein großes Log dort, jede Sekunde neu gezeichnet, solange sich ein
+  Lauf bewegte, konnte die App einfrieren. [CI-Log](ci-log.md) liest das ganze
+  Log und folgt einem laufenden Job.
 - **Das Token braucht CI-Zugriff.** Ein fein granuliertes GitHub-Token braucht
   *Actions: read* zum Auflisten und *Actions: write* zum erneuten Ausführen,
   Abbrechen oder Starten; ein klassisches braucht `repo`. Ein GitLab-Token braucht
@@ -143,4 +142,4 @@ stündlichen Kontingent des Hosts.
 - **Ein Remote.** Die Seite liest `origin`; Läufe auf dem anderen Remote eines
   Forks werden nicht gelistet.
 
-**Siehe auch:** [Lokale CI](local-ci.md) · [Hosting & Pull Requests](hosting.md)
+**Siehe auch:** [CI-Log](ci-log.md) · [Lokale CI](local-ci.md) · [Hosting & Pull Requests](hosting.md)
