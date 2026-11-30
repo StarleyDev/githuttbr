@@ -5341,6 +5341,9 @@ export const ja: Dict = {
   'titlebar.rename': '名前を変更…',
   'titlebar.fetchAll': 'すべてフェッチ（{count}）',
   'titlebar.backToRepo': 'リポジトリに戻る',
+  'titlebar.morePages': '開いているページをすべて表示（{count} 件が非表示）',
+  // The "+N" after a tab's page chips: how many pages are scrolled out of sight.
+  'titlebar.morePagesShort': '+{count}',
   'titlebar.pullAll': 'すべてプル（{count}）',
   'titlebar.fetchAllTitle': '{count} 件の{repoWord}をすべてフェッチ',
   'titlebar.newFolder': '新しいフォルダー',

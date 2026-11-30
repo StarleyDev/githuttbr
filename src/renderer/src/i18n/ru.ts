@@ -5405,6 +5405,9 @@ export const ru: Dict = {
   'titlebar.rename': 'Переименовать…',
   'titlebar.fetchAll': 'Обновить все ({count})',
   'titlebar.backToRepo': 'Назад к репозиторию',
+  'titlebar.morePages': 'Показать все открытые страницы (скрыто: {count})',
+  // The "+N" after a tab's page chips: how many pages are scrolled out of sight.
+  'titlebar.morePagesShort': '+{count}',
   'titlebar.pullAll': 'Забрать во всех ({count})',
   'titlebar.fetchAllTitle': 'Обновить все {count} {repoWord}',
   'titlebar.newFolder': 'Новая папка',

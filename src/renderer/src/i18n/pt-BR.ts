@@ -5412,6 +5412,9 @@ export const ptBR: Dict = {
   'titlebar.rename': 'Renomear…',
   'titlebar.fetchAll': 'Fetch em todos ({count})',
   'titlebar.backToRepo': 'Voltar ao repositório',
+  'titlebar.morePages': 'Mostrar todas as páginas abertas ({count} ocultas)',
+  // The "+N" after a tab's page chips: how many pages are scrolled out of sight.
+  'titlebar.morePagesShort': '+{count}',
   'titlebar.pullAll': 'Pull em todos ({count})',
   'titlebar.fetchAllTitle': 'Fetch em todos os {count} {repoWord}',
   'titlebar.newFolder': 'Nova pasta',

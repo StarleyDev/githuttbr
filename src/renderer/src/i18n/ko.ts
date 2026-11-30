@@ -5401,6 +5401,9 @@ export const ko: Dict = {
   'titlebar.rename': '이름 변경…',
   'titlebar.fetchAll': '모두 페치 ({count})',
   'titlebar.backToRepo': '저장소로 돌아가기',
+  'titlebar.morePages': '열린 페이지 모두 보기({count}개 숨김)',
+  // The "+N" after a tab's page chips: how many pages are scrolled out of sight.
+  'titlebar.morePagesShort': '+{count}',
   'titlebar.pullAll': '모두 풀 ({count})',
   'titlebar.fetchAllTitle': '{count} {repoWord} 모두 페치',
   'titlebar.newFolder': '새 폴더',

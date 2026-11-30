@@ -31,6 +31,8 @@ export default {
       // The conflict workspace: unmerged codes, the file strip, picks from the result cards.
       'test/conflictWorkspace.test.ts',
       'test/sidebarFilter.test.ts',
+      // The page-chip strip on a repository's tab: what is hidden, the "+N", the active chip.
+      'test/chipStrip.test.ts',
       // Provider drafts, status badges and the masking of provider errors.
       'test/aiAccountDraft.test.ts',
       // What each provider row says under its name.
