@@ -133,7 +133,7 @@ export function RadarPairView({
           <span className={`crp-tile-value ${summary.activeFiles ? 'high' : 'muted'}`}>
             {summary.activeFiles}
           </span>
-          <span className="crp-tile-hint">{interp(t('radar.tile.markers'), { n: summary.markers })}</span>
+          <span className="crp-tile-hint">{interp(t(summary.markers === 1 ? 'radar.tile.markersOne' : 'radar.tile.markers'), { n: summary.markers })}</span>
         </div>
         <div className="crp-tile">
           <span className="crp-tile-label">{t('radar.tile.high')}</span>
@@ -153,7 +153,7 @@ export function RadarPairView({
         <div className="crp-tile crp-tile-dist">
           <span className="crp-tile-label">
             {t('radar.tile.distribution')}
-            <span className="crp-muted">{interp(t('radar.tile.total'), { n: summary.total })}</span>
+            <span className="crp-muted">{interp(t(summary.total === 1 ? 'radar.tile.totalOne' : 'radar.tile.total'), { n: summary.total })}</span>
           </span>
           <div className="crp-dist" role="img" aria-label={t('radar.tile.distribution')}>
             <span className="high" style={{ width: `${(summary.high / total) * 100}%` }} />
@@ -184,7 +184,7 @@ export function RadarPairView({
             ))}
           </div>
           <div className="crp-list-head">
-            <span>{interp(t('radar.filesCount'), { n: shown.length })}</span>
+            <span>{interp(t(shown.length === 1 ? 'radar.filesCountOne' : 'radar.filesCount'), { n: shown.length })}</span>
             <span>{t('radar.worstFirst')}</span>
           </div>
           <div className="crp-rows" role="listbox" aria-label={t('radar.filesLabel')}>
@@ -240,15 +240,15 @@ export function RadarPairView({
                       </span>
                       {r.active && (
                         <span className="crp-chip active">
-                          <AlertCircle size={11} /> {interp(t('radar.markers'), { n: r.markers })}
+                          <AlertCircle size={11} /> {interp(t(r.markers === 1 ? 'radar.markersOne' : 'radar.markers'), { n: r.markers })}
                         </span>
                       )}
                     </div>
                     {r.hotspots.length > 0 && (
                       <div className="crp-chips">
                         {r.hotspots.map((h) => (
-                          <span key={h} className="crp-chip hotspot mono" title={h}>
-                            {h}
+                          <span key={h.name} className="crp-chip hotspot mono" title={h.context}>
+                            {h.name}
                           </span>
                         ))}
                       </div>

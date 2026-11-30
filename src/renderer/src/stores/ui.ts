@@ -254,7 +254,7 @@ export type ModalSpec =
   | { kind: 'ai-config-wizard'; repoPath: string; repoName: string }
   | { kind: 'interactive-rebase'; repoPath: string; base: string; baseSubject: string }
   // The Conflict radar page's merge / rebase simulation.
-  | { kind: 'radar-simulate'; repoPath: string; source: string; target: string }
+  | { kind: 'radar-simulate'; repoPath: string; source: string; target: string; high: number; medium: number }
   | { kind: 'teammate-radar'; repoPath: string }
   | {
       kind: 'reset-to-commit'

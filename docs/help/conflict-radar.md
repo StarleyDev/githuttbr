@@ -67,8 +67,9 @@ clean, amber is a branch git refused. Branches already in the target get none.
 ## One branch, file by file
 
 The list holds every file the source branch changed since it left the target
-(its merge base), plus any other path git reports a conflict on. Each file gets
-a risk level:
+(its merge base), plus any other path git reports a conflict on. A file only the
+target changed is not listed: merging the source brings nothing to it. Each file
+gets a risk level:
 
 | Level | When |
 |---|---|
@@ -125,7 +126,9 @@ above, not a parse of the code.
 ## Simulate merge / rebase
 
 *Simulate merge / rebase* opens a dialog that runs either one in the object
-database and shows what it would meet.
+database and shows what it would meet. It also repeats how many files the radar
+rated high and medium for the pair. *Run simulation* is the dialog's main
+button.
 
 - **Merge** — one real `merge-tree` of the source into the target: the files it
   would stop on, or a clean merge. A merge rewrites no commit and never needs a
@@ -138,7 +141,8 @@ database and shows what it would meet.
   `git push --force-with-lease`.
 
 The dialog prints the equivalent git commands for reference. It never merges or
-rebases on its own: *Merge…* opens [Merge with options](merge-options.md) (only
+rebases on its own. Once a simulation has run, two secondary buttons hand over to
+the app's own flows: *Merge…* opens [Merge with options](merge-options.md) (only
 while the target is checked out, since a merge lands there), and *Rebase…* asks
 first, then runs the app's usual rebase, with undo.
 
@@ -151,8 +155,11 @@ first, then runs the app's usual rebase, with undo.
 - **Line-based, not semantic.** Two edits far apart can still break each other —
   a renamed function and a new call to its old name merge clean and fail to
   build. *Safe* means git will not stop, not that the result works.
-- **Renames are not followed** in the file list: a renamed file shows as removed
-  and added. merge-tree itself does follow renames, so the verdict is still git's.
+- **Renames are not followed** in the file list: a renamed file shows as a delete
+  plus an add, two unrelated rows. merge-tree itself does follow renames, so the
+  verdict is still git's.
+- **Only the source's files are listed.** A file changed only on the target is
+  left out; it cannot conflict with a merge of the source.
 - **The rebase simulation stops at the first conflict.** What later commits meet
   depends on how you resolve that one, so they are not tried. It replays at most
   300 commits, and it does not run hooks or `--exec` steps. It needs git 2.40 or

@@ -2613,7 +2613,13 @@ export function ModalHost(): React.JSX.Element {
                 />
               )}
               {modal.kind === 'radar-simulate' && (
-                <RadarSimulateModal repoPath={modal.repoPath} source={modal.source} target={modal.target} />
+                <RadarSimulateModal
+                  repoPath={modal.repoPath}
+                  source={modal.source}
+                  target={modal.target}
+                  high={modal.high}
+                  medium={modal.medium}
+                />
               )}
               {modal.kind === 'ai-pr-review' && (
                 <AIPRReview repoPath={modal.repoPath} prTitle={modal.prTitle} sourceBranch={modal.sourceBranch} targetBranch={modal.targetBranch} diff={modal.diff} />

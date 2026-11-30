@@ -8,6 +8,7 @@ import { useUIStore } from '../stores/ui'
 import { useT, interp } from '../i18n'
 import type { TranslationKey } from '../i18n'
 import { timeAgo } from '../lib/timeAgo'
+import { assessFile } from '../lib/conflictRadar'
 import { RefPicker, type RefOption } from './RefPicker'
 import { RadarOverview } from './RadarOverview'
 import { RadarPairView } from './RadarPairView'
@@ -209,7 +210,18 @@ export function ConflictRadarPage({ page }: { page: RadarPage }): React.JSX.Elem
           <button
             className="btn primary small"
             disabled={!pair || pair.status !== 'ok'}
-            onClick={() => openModal({ kind: 'radar-simulate', repoPath, source, target })}
+            onClick={() => {
+              // git's levels, before any review mark: the simulation is about git.
+              const levels = (pair?.files ?? []).map((f) => assessFile(f).level)
+              openModal({
+                kind: 'radar-simulate',
+                repoPath,
+                source,
+                target,
+                high: levels.filter((l) => l === 'high').length,
+                medium: levels.filter((l) => l === 'medium').length
+              })
+            }}
           >
             <GitMerge size={13} /> {t('radar.simulate')}
           </button>

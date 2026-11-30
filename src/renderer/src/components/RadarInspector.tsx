@@ -17,6 +17,7 @@ import {
   sideRange,
   sliceLines,
   NEAR_LINES,
+  getSymbolName,
   type HunkPair,
   type RadarRow,
   type RadarSummary
@@ -77,7 +78,7 @@ function rangeText(from: number, to: number): string {
 }
 
 function hunkRange(h: RadarHunk): string {
-  return h.count > 0 ? rangeText(h.start, h.start + h.count - 1) : interp(tr('radar.removedLines'), { n: h.baseCount })
+  return h.count > 0 ? rangeText(h.start, h.start + h.count - 1) : interp(tr(h.baseCount === 1 ? 'radar.removedLinesOne' : 'radar.removedLines'), { n: h.baseCount })
 }
 
 /** The selected file: why it has its level, where each side wrote, and what to do. */
@@ -127,50 +128,54 @@ export function RadarInspector({
   return (
     <main className="crp-inspector">
       <div className="crp-inspector-head">
-        <div className="crp-inspector-title">
-          <h2 className="mono" title={file.path}>
-            {file.path}
-          </h2>
-          <span className={`crp-badge ${row.level}`}>
-            <RiskIcon level={row.level} size={12} />
-            {t(row.reviewed ? 'radar.reviewedSafe' : levelKey(row.level))}
-          </span>
-        </div>
-        <div className="crp-inspector-ranges mono">
-          <span>
-            <span className="side-source">{source}</span>{' '}
-            <strong>
-              {sRange ? rangeText(sRange.from, sRange.to) : t(file.source ? 'radar.deleted' : 'radar.untouched')}
-            </strong>
-          </span>
-          <span className="crp-muted">·</span>
-          <span>
-            <span className="side-target">{target}</span>{' '}
-            <strong>
-              {tRange ? rangeText(tRange.from, tRange.to) : t(file.target ? 'radar.deleted' : 'radar.untouched')}
-            </strong>
-          </span>
-        </div>
-        <div className="crp-actions">
-          <button
-            className="btn primary small"
-            disabled={!row.active}
-            onClick={openResolver}
-            title={t(row.active ? 'radar.resolverTitle' : 'radar.resolverOnlyActive')}
-          >
-            <Layers size={13} /> {t('radar.openResolver')}
-          </button>
-          <button
-            className={`btn small ${row.reviewed ? 'crp-reviewed' : ''}`}
-            aria-pressed={row.reviewed}
-            onClick={() => onReviewed(!row.reviewed)}
-            title={t('radar.reviewedTitle')}
-          >
-            <CheckCheck size={13} /> {t(row.reviewed ? 'radar.reviewed' : 'radar.markReviewed')}
-          </button>
-          <button className="btn small" onClick={copy}>
-            {copied ? <Check size={13} /> : <Copy size={13} />} {t(copied ? 'radar.copiedShort' : 'radar.copySummary')}
-          </button>
+        <div className="crp-inspector-top">
+          <div className="crp-inspector-id">
+            <div className="crp-inspector-title">
+              <h2 className="mono" title={file.path}>
+                {file.path}
+              </h2>
+              <span className={`crp-badge ${row.level}`}>
+                <RiskIcon level={row.level} size={12} />
+                {t(row.reviewed ? 'radar.reviewedSafe' : levelKey(row.level))}
+              </span>
+            </div>
+            <div className="crp-inspector-ranges mono">
+              <span>
+                <span className="side-source">{source}</span>{' '}
+                <strong>
+                  {sRange ? rangeText(sRange.from, sRange.to) : t(file.source ? 'radar.deleted' : 'radar.untouched')}
+                </strong>
+              </span>
+              <span className="crp-muted">·</span>
+              <span>
+                <span className="side-target">{target}</span>{' '}
+                <strong>
+                  {tRange ? rangeText(tRange.from, tRange.to) : t(file.target ? 'radar.deleted' : 'radar.untouched')}
+                </strong>
+              </span>
+            </div>
+          </div>
+          <div className="crp-actions">
+            <button
+              className="btn primary small"
+              disabled={!row.active}
+              onClick={openResolver}
+              title={t(row.active ? 'radar.resolverTitle' : 'radar.resolverOnlyActive')}
+            >
+              <Layers size={13} /> {t('radar.openResolver')}
+            </button>
+            <button
+              className={`btn small ${row.reviewed ? 'crp-reviewed' : ''}`}
+              aria-pressed={row.reviewed}
+              onClick={() => onReviewed(!row.reviewed)}
+              title={t('radar.reviewedTitle')}
+            >
+              <CheckCheck size={13} /> {t(row.reviewed ? 'radar.reviewed' : 'radar.markReviewed')}
+            </button>
+            <button className="btn small" onClick={copy}>
+              {copied ? <Check size={13} /> : <Copy size={13} />} {t(copied ? 'radar.copiedShort' : 'radar.copySummary')}
+            </button>
+          </div>
         </div>
         <nav className="prp-tabs" role="tablist">
           {TABS.map((x) => (
@@ -198,7 +203,7 @@ export function RadarInspector({
                 </div>
                 <p>{interp(t(reason.key), reason.vars)}</p>
                 {row.reviewed && <p className="crp-muted">{t('radar.why.reviewedNote')}</p>}
-                {row.active && <p>{interp(t('radar.why.active'), { n: row.markers })}</p>}
+                {row.active && <p>{interp(t(row.markers === 1 ? 'radar.why.activeOne' : 'radar.why.active'), { n: row.markers })}</p>}
               </div>
             </div>
             {error ? (
@@ -290,7 +295,7 @@ function HunkMap({ row, source, target, baseLines }: { row: RadarRow; source: st
             <div className="crp-bar-label mono">
               <span className={`side-${s.key}`}>{s.name}</span>
               <span className="crp-muted">
-                {s.hunks.length ? interp(t('radar.hunkCount'), { n: s.hunks.length }) : t('radar.untouched')}
+                {s.hunks.length ? interp(t(s.hunks.length === 1 ? 'radar.hunkCountOne' : 'radar.hunkCount'), { n: s.hunks.length }) : t('radar.untouched')}
                 {r ? ` · ${rangeText(r.from, r.to)}` : ''}
               </span>
             </div>
@@ -311,7 +316,7 @@ function HunkMap({ row, source, target, baseLines }: { row: RadarRow; source: st
 
 function Snippet({ text, hunk, mask }: { text: string | null; hunk: RadarHunk; mask: boolean }): React.JSX.Element {
   const t = useT()
-  if (hunk.count === 0) return <div className="crp-muted crp-snippet-note">{interp(t('radar.removedLines'), { n: hunk.baseCount })}</div>
+  if (hunk.count === 0) return <div className="crp-muted crp-snippet-note">{interp(t(hunk.baseCount === 1 ? 'radar.removedLinesOne' : 'radar.removedLines'), { n: hunk.baseCount })}</div>
   if (text === null) return <Loader2 size={14} className="spin" />
   const { lines, more } = sliceLines(text, hunk.start, hunk.count)
   return (
@@ -322,7 +327,7 @@ function Snippet({ text, hunk, mask }: { text: string | null; hunk: RadarHunk; m
           {mask ? maskSecretLine(l) : l}
         </div>
       ))}
-      {more > 0 && <div className="crp-muted">{interp(t('radar.moreLines'), { n: more })}</div>}
+      {more > 0 && <div className="crp-muted">{interp(t(more === 1 ? 'radar.moreLinesOne' : 'radar.moreLines'), { n: more })}</div>}
     </pre>
   )
 }
@@ -347,12 +352,12 @@ function PairCard({
   return (
     <div className="crp-card crp-pair-card">
       <div className="crp-card-head">
-        <span className="mono">
+        <span className="mono" title={label || undefined}>
           {interp(t('radar.hunkN'), { n: index + 1 })}
-          {label ? ` · ${label}` : ''}
+          {label ? ` · ${getSymbolName(label)}` : ''}
         </span>
         <span className={`crp-badge ${pair.relation === 'overlap' ? 'high' : 'medium'}`}>
-          {pair.relation === 'overlap' ? t('radar.rel.overlap') : interp(t('radar.rel.near'), { n: pair.gap })}
+          {pair.relation === 'overlap' ? t('radar.rel.overlap') : interp(t(pair.gap === 1 ? 'radar.rel.nearOne' : 'radar.rel.near'), { n: pair.gap })}
         </span>
       </div>
       <div className="crp-pair-cols">

@@ -120,12 +120,44 @@ export function sideRange(hunks: RadarHunk[]): { from: number; to: number } | nu
   }
 }
 
+/** Words that open a parenthesis without naming anything. */
+const NOT_A_NAME = new Set(['if', 'for', 'while', 'switch', 'catch', 'return', 'function', 'func', 'new', 'await', 'typeof', 'sizeof', 'elif', 'when'])
+/** A long header with no name in it is cut to this. */
+const SYMBOL_FALLBACK_MAX = 40
+
+/**
+ * The symbol a hunk header names: `export function addItem(cart) {` →
+ * `addItem()`, `class Cart extends Base` → `Cart`. Heuristic over git's line,
+ * no parser; when nothing reads as a name, the trimmed line (cut short).
+ */
+export function getSymbolName(context: string): string {
+  const ctx = context.trim()
+  const decl = /\b(?:function\*?|def|fn|sub|proc)\s+([A-Za-z_$][\w$.:]*)/.exec(ctx)
+  if (decl) return `${decl[1]}()`
+  const type = /\b(?:class|interface|struct|enum|trait|type|module|namespace|impl)\s+([A-Za-z_$][\w$.:]*)/.exec(ctx)
+  if (type) return type[1]
+  for (const m of ctx.matchAll(/([A-Za-z_$][\w$.]*)\s*(?:<[^<>()]*>)?\s*\(/g)) {
+    if (!NOT_A_NAME.has(m[1])) return `${m[1]}()`
+  }
+  const bind = /\b(?:const|let|var|val)\s+([A-Za-z_$][\w$]*)/.exec(ctx)
+  if (bind) return bind[1]
+  return ctx.length > SYMBOL_FALLBACK_MAX ? `${ctx.slice(0, SYMBOL_FALLBACK_MAX - 1)}…` : ctx
+}
+
+/** A function git named in a hunk header: the short name, and git's whole line. */
+export interface Hotspot {
+  name: string
+  context: string
+}
+
 /** Functions git named in the hunk headers, the colliding ones first. */
-export function hotspots(a: FileAssessment, max = 4): string[] {
-  const out: string[] = []
+export function hotspots(a: FileAssessment, max = 4): Hotspot[] {
+  const out: Hotspot[] = []
   const add = (ctx: string): void => {
     const c = ctx.trim()
-    if (c && !out.includes(c)) out.push(c)
+    if (!c) return
+    const name = getSymbolName(c)
+    if (!out.some((h) => h.name === name)) out.push({ name, context: c })
   }
   for (const p of a.pairs) {
     add(p.source.context)
@@ -191,7 +223,7 @@ export interface RadarRow {
   active: boolean
   commits: RadarCommit[]
   authors: string[]
-  hotspots: string[]
+  hotspots: Hotspot[]
 }
 
 /** Commits from either side that touched `path`, newest first. */
@@ -240,7 +272,7 @@ export function filterRows(rows: RadarRow[], filter: RadarFilter, query: string)
     if (!q) return true
     return (
       r.a.file.path.toLowerCase().includes(q) ||
-      r.hotspots.some((h) => h.toLowerCase().includes(q)) ||
+      r.hotspots.some((h) => h.context.toLowerCase().includes(q)) ||
       r.authors.some((n) => n.toLowerCase().includes(q))
     )
   })
@@ -384,7 +416,7 @@ export function copySummary(
     const level = tr({ key: levelKey(r.level), vars: {} })
     out.push(tr({ key: 'radar.copy.file', vars: { path: r.a.file.path, level } }))
     out.push(`  ${tr(riskReason(r.a, source, target))}`)
-    if (r.markers) out.push(`  ${tr({ key: 'radar.copy.markers', vars: { n: String(r.markers) } })}`)
+    if (r.markers) out.push(`  ${tr({ key: r.markers === 1 ? 'radar.copy.markersOne' : 'radar.copy.markers', vars: { n: String(r.markers) } })}`)
     if (r.reviewed) out.push(`  ${tr({ key: 'radar.copy.reviewed', vars: {} })}`)
   }
   return out.join('\n')

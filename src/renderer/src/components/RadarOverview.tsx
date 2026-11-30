@@ -64,11 +64,11 @@ export function RadarOverview({
 
   return (
     <>
-      <section className="crp-strip" aria-label={t('radar.summaryLabel')}>
+      <section className="crp-strip crp-strip-overview" aria-label={t('radar.summaryLabel')}>
         <div className={`crp-tile crp-tile-risk ${counts.conflict ? 'high' : counts.error ? 'medium' : 'safe'}`}>
           <span className="crp-tile-label">{t('radar.tile.conflict')}</span>
           <span className="crp-tile-value">{counts.conflict}</span>
-          <span className="crp-tile-hint">{interp(t('radar.tile.ofBranches'), { n: entries.length })}</span>
+          <span className="crp-tile-hint">{interp(t(entries.length === 1 ? 'radar.tile.ofBranchesOne' : 'radar.tile.ofBranches'), { n: entries.length })}</span>
         </div>
         <div className="crp-tile">
           <span className="crp-tile-label">{t('radar.tile.clean')}</span>
@@ -83,13 +83,24 @@ export function RadarOverview({
           <span className="crp-tile-value medium">{counts.error}</span>
         </div>
         <div className="crp-tile crp-tile-dist">
-          <span className="crp-tile-label">{t('radar.tile.distribution')}</span>
+          <span className="crp-tile-label">
+            {t('radar.tile.distribution')}
+            <span className="crp-muted">
+              {interp(t(entries.length === 1 ? 'radar.branchesCountOne' : 'radar.branchesCount'), { n: entries.length })}
+            </span>
+          </span>
           <div className="crp-dist" role="img" aria-label={t('radar.tile.distribution')}>
             <span className="high" style={{ width: `${(counts.conflict / total) * 100}%` }} />
             <span className="medium" style={{ width: `${(counts.error / total) * 100}%` }} />
             <span className="safe" style={{ width: `${(counts.clean / total) * 100}%` }} />
             <span className="muted" style={{ width: `${(counts.merged / total) * 100}%` }} />
           </div>
+          <span className="crp-dist-legend">
+            <span className="high">{interp(t('radar.tile.nConflict'), { n: counts.conflict })}</span>
+            <span className="medium">{interp(t('radar.tile.nError'), { n: counts.error })}</span>
+            <span className="safe">{interp(t('radar.tile.nClean'), { n: counts.clean })}</span>
+            <span className="muted">{interp(t('radar.tile.nMerged'), { n: counts.merged })}</span>
+          </span>
         </div>
       </section>
 
@@ -109,7 +120,7 @@ export function RadarOverview({
             ))}
           </div>
           <div className="crp-list-head">
-            <span>{interp(t('radar.branchesCount'), { n: shown.length })}</span>
+            <span>{interp(t(shown.length === 1 ? 'radar.branchesCountOne' : 'radar.branchesCount'), { n: shown.length })}</span>
             <span>{interp(t('radar.intoTarget'), { target })}</span>
           </div>
           <div className="crp-rows">
@@ -143,7 +154,7 @@ export function RadarOverview({
                     <span className={`crp-badge ${e.status}`}>
                       <VerdictIcon status={e.status} />
                       {e.status === 'conflict'
-                        ? interp(t('radar.conflictFiles'), { n: e.files.length })
+                        ? interp(t(e.files.length === 1 ? 'radar.conflictFilesOne' : 'radar.conflictFiles'), { n: e.files.length })
                         : t(VERDICT_KEY[e.status])}
                     </span>
                   </div>

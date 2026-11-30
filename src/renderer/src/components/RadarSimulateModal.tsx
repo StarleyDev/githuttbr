@@ -18,11 +18,16 @@ type Strategy = 'merge' | 'rebase'
 export function RadarSimulateModal({
   repoPath,
   source,
-  target
+  target,
+  high,
+  medium
 }: {
   repoPath: string
   source: string
   target: string
+  /** The radar's own counts for this pair, for the "files to watch" note. */
+  high: number
+  medium: number
 }): React.JSX.Element {
   const t = useT()
   const closeModal = useUIStore((s) => s.closeModal)
@@ -86,14 +91,16 @@ export function RadarSimulateModal({
       <div className="crp-sim-choices">
         <button className={`crp-sim-choice ${strategy === 'merge' ? 'active' : ''}`} aria-pressed={strategy === 'merge'} onClick={() => pick('merge')}>
           <span className="crp-sim-choice-head">
-            <GitMerge size={14} /> {interp(t('radar.sim.merge'), { source, target })}
+            <GitMerge size={14} />
+            <span className="crp-sim-choice-title">{interp(t('radar.sim.merge'), { source, target })}</span>
             <span className="crp-badge safe">{t('radar.sim.nonDestructive')}</span>
           </span>
           <span className="crp-muted">{t('radar.sim.mergeHint')}</span>
         </button>
         <button className={`crp-sim-choice ${strategy === 'rebase' ? 'active' : ''}`} aria-pressed={strategy === 'rebase'} onClick={() => pick('rebase')}>
           <span className="crp-sim-choice-head">
-            <GitPullRequestArrow size={14} /> {interp(t('radar.sim.rebase'), { source, target })}
+            <GitPullRequestArrow size={14} />
+            <span className="crp-sim-choice-title">{interp(t('radar.sim.rebase'), { source, target })}</span>
             <span className="crp-badge high">{t('radar.sim.rewrites')}</span>
           </span>
           <span className="crp-muted">{t('radar.sim.rebaseHint')}</span>
@@ -112,13 +119,21 @@ export function RadarSimulateModal({
         </div>
       )}
 
+      <div className="crp-reason medium">
+        <AlertTriangle size={15} />
+        <div>
+          <div className="crp-reason-title">{t('radar.sim.hotspotTitle')}</div>
+          <p>{interp(t('radar.sim.hotspotNote'), { high, medium, source, target })}</p>
+        </div>
+      </div>
+
       {strategy === 'merge' && merge && (
         <div className="crp-sim-result">
           <div className="crp-card-head">
             <span>{t('radar.sim.resultTitle')}</span>
             <span className={`crp-badge ${merge.status === 'conflict' ? 'high' : merge.status === 'error' ? 'medium' : 'safe'}`}>
               {merge.status === 'conflict'
-                ? interp(t('radar.conflictFiles'), { n: merge.files.length })
+                ? interp(t(merge.files.length === 1 ? 'radar.conflictFilesOne' : 'radar.conflictFiles'), { n: merge.files.length })
                 : t(`radar.status.${merge.status}` as 'radar.status.clean')}
             </span>
           </div>
@@ -140,7 +155,7 @@ export function RadarSimulateModal({
                 ? t('radar.sim.failed')
                 : rebase.stoppedAt
                   ? interp(t('radar.sim.stops'), { n: rebase.applied + 1, total: rebase.total })
-                  : interp(t('radar.sim.replays'), { n: rebase.applied })}
+                  : interp(t(rebase.applied === 1 ? 'radar.sim.replaysOne' : 'radar.sim.replays'), { n: rebase.applied })}
             </span>
           </div>
           {rebase.status === 'error' ? (
@@ -160,7 +175,7 @@ export function RadarSimulateModal({
           ) : (
             <p className="crp-muted">{t(rebase.total ? 'radar.sim.cleanReplay' : 'radar.sim.nothingToReplay')}</p>
           )}
-          {rebase.skipped > 0 && <p className="crp-muted">{interp(t('radar.sim.skipped'), { n: rebase.skipped })}</p>}
+          {rebase.skipped > 0 && <p className="crp-muted">{interp(t(rebase.skipped === 1 ? 'radar.sim.skippedOne' : 'radar.sim.skipped'), { n: rebase.skipped })}</p>}
           {rebase.capped && <p className="crp-muted">{interp(t('radar.sim.capped'), { n: rebase.applied })}</p>}
         </div>
       )}
@@ -175,30 +190,32 @@ export function RadarSimulateModal({
         <button className="btn ghost" type="button" onClick={closeModal}>
           {t('common.close')}
         </button>
-        <button className="btn" type="button" disabled={busy} onClick={() => void run()}>
-          {busy ? <Loader2 size={13} className="spin" /> : <Play size={13} />} {t('radar.sim.run')}
-        </button>
+        {/* The real operation is a secondary step, open only once this dialog
+            has shown what it would meet; the flows it hands over to ask again. */}
         {strategy === 'merge' ? (
           <button
-            className="btn primary"
+            className="btn"
             type="button"
-            disabled={!canMerge}
-            title={canMerge ? undefined : interp(t('radar.sim.checkoutTarget'), { target })}
+            disabled={!merge || !canMerge}
+            title={!merge ? t('radar.sim.runFirst') : canMerge ? undefined : interp(t('radar.sim.checkoutTarget'), { target })}
             onClick={startMerge}
           >
             <GitMerge size={13} /> {t('radar.sim.startMerge')}
           </button>
         ) : (
           <button
-            className="btn primary"
+            className="btn"
             type="button"
-            disabled={!sourceIsLocal || !current}
-            title={sourceIsLocal ? undefined : t('radar.sim.localOnly')}
+            disabled={!rebase || !sourceIsLocal || !current}
+            title={!rebase ? t('radar.sim.runFirst') : sourceIsLocal ? undefined : t('radar.sim.localOnly')}
             onClick={startRebase}
           >
             <GitPullRequestArrow size={13} /> {t('radar.sim.startRebase')}
           </button>
         )}
+        <button className="btn primary" type="button" disabled={busy} onClick={() => void run()}>
+          {busy ? <Loader2 size={13} className="spin" /> : <Play size={13} />} {t('radar.sim.run')}
+        </button>
       </div>
     </div>
   )

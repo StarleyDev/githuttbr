@@ -16,6 +16,7 @@ import {
   copySummary,
   filterEntries,
   filterRows,
+  getSymbolName,
   hotspots,
   lineCount,
   riskReason,
@@ -183,7 +184,10 @@ describe('conflict radar — risk levels', () => {
     expect(sideRange([hunk(5, 1, 6, 3), hunk(40, 2, 42, 0), hunk(20, 1, 21, 2)])).toEqual({ from: 6, to: 22 })
     expect(sideRange([hunk(5, 2, 4, 0)])).toBeNull()
     const a = assessFile(file('a', [hunk(5, 1, 5, 1, 'function a()'), hunk(90, 1, 90, 1, 'function z()')], [hunk(6, 1, 6, 1, 'function a()')]))
-    expect(hotspots(a)).toEqual(['function a()', 'function z()'])
+    expect(hotspots(a)).toEqual([
+      { name: 'a()', context: 'function a()' },
+      { name: 'z()', context: 'function z()' }
+    ])
   })
 })
 
@@ -245,6 +249,12 @@ describe('conflict radar — rows, filters, summary, copy', () => {
       '  Both branches changed lines 10–11 of the merge base, and git reports a conflict here.',
       '  2 conflict markers on disk'
     ])
+    // One marker reads in the singular (the *One key).
+    const one = rows.map((r) => ({ ...r, markers: 1 }))
+    const single = copySummary({ source: 'feat', target: 'main', rows: one, summary: summarizeRows(one) }, (m) =>
+      interp(en[m.key as keyof typeof en], m.vars)
+    )
+    expect(single.split('\n').at(-1)).toBe('  1 conflict marker on disk')
   })
 })
 
@@ -292,5 +302,31 @@ describe('conflict radar — all-branches overview', () => {
     ])
     expect(filterEntries(entries, 'conflict', 'y').map((e) => e.ref)).toEqual(['a'])
     expect(filterEntries(entries, 'all', 'M').map((e) => e.ref)).toEqual(['m'])
+  })
+})
+
+describe('conflict radar — symbol names from hunk headers', () => {
+  it('names the function, class or binding git found above the hunk', () => {
+    expect(getSymbolName('export function addItem(cart: Line[], sku: string): Line[] {')).toBe('addItem()')
+    expect(getSymbolName('export async function* walk(dir) {')).toBe('walk()')
+    expect(getSymbolName('def parse_config(path):')).toBe('parse_config()')
+    expect(getSymbolName('pub fn merge_tree(&self) -> Tree {')).toBe('merge_tree()')
+    expect(getSymbolName('func (r *Repo) Status() error {')).toBe('Status()')
+    expect(getSymbolName('export class CartStore extends Base {')).toBe('CartStore')
+    expect(getSymbolName('  public void run() {')).toBe('run()')
+    expect(getSymbolName('export const MAX_PERCENT = 50')).toBe('MAX_PERCENT')
+  })
+
+  it('skips control words and falls back to the trimmed line, cut short', () => {
+    expect(getSymbolName('if (ready) {')).toBe('if (ready) {')
+    expect(getSymbolName('  ## Steps  ')).toBe('## Steps')
+    const long = getSymbolName('# '.padEnd(80, 'x'))
+    expect(long.length).toBe(40)
+    expect(long.endsWith('…')).toBe(true)
+  })
+
+  it('names a hunk once even when both sides report it', () => {
+    const a = assessFile(file('a', [hunk(5, 1, 5, 1, 'export function addItem(x) {')], [hunk(5, 1, 5, 1, 'export function addItem(x) {')]))
+    expect(hotspots(a)).toEqual([{ name: 'addItem()', context: 'export function addItem(x) {' }])
   })
 })

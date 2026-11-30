@@ -15885,17 +15885,26 @@ input[type='range']:focus-visible {
 
 /* ── Conflict radar page ──────────────────────────────────────────────────
    A repository page: the pair picker on top, a summary strip, then the file
-   (or branch) list beside the inspector. Risk reads red / the theme's warning
-   hue / green; the source branch wears --purple and the target --accent, the
-   same two hues in every theme. Surfaces are --bg-1 and --bg-2, never --bg-0. */
+   (or branch) list beside the inspector. Risk reads in the theme's red, warning
+   and green. The two branches wear fixed page-local hues instead of theme
+   tokens: a theme's --purple can sit next to its red (Dracula) or its green
+   (the default), and --accent already means "selected" and "primary". Blue for
+   the source and magenta for the target stay clear of red, amber, green and of
+   each other in every built-in theme; light themes get darker shades.
+   Surfaces are --bg-1 and --bg-2, never --bg-0. */
 /* The simulate dialog lives outside the page, so it takes the hues too. */
 .crp-page,
 .crp-sim {
   --crp-high: var(--red);
   --crp-medium: var(--yellow);
   --crp-safe: var(--green);
-  --crp-source: var(--purple);
-  --crp-target: var(--accent);
+  --crp-source: #4da3ff;
+  --crp-target: #d47fe0;
+}
+:root[data-mode='light'] .crp-page,
+:root[data-mode='light'] .crp-sim {
+  --crp-source: #1a64c8;
+  --crp-target: #9a2fa8;
 }
 .crp-page {
   flex: 1;
@@ -15928,9 +15937,9 @@ input[type='range']:focus-visible {
 }
 .crp-all:hover { color: var(--text-0); }
 .crp-all.active {
-  border-color: color-mix(in srgb, var(--crp-source) 60%, var(--border));
-  background: color-mix(in srgb, var(--crp-source) 14%, var(--bg-1));
-  color: var(--text-0);
+  border-color: color-mix(in srgb, var(--accent) 60%, var(--border));
+  background: color-mix(in srgb, var(--accent) 24%, var(--bg-1));
+  color: color-mix(in srgb, var(--accent) 45%, var(--text-0));
   font-weight: 600;
 }
 .crp-seg { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
@@ -15958,6 +15967,8 @@ input[type='range']:focus-visible {
   padding: 12px 18px;
   border-bottom: 1px solid var(--border-soft);
 }
+/* The overview has four count tiles before its distribution. */
+.crp-strip.crp-strip-overview { grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.4fr); }
 .crp-tile {
   display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 9px 12px; border-radius: 10px;
   background: var(--bg-2); border: 1px solid var(--border-soft);
@@ -15988,6 +15999,7 @@ input[type='range']:focus-visible {
 .crp-dist-legend .high { color: var(--crp-high); }
 .crp-dist-legend .medium { color: var(--crp-medium); }
 .crp-dist-legend .safe { color: var(--crp-safe); }
+.crp-dist-legend .muted { color: var(--text-2); }
 
 /* Master / detail */
 .crp-split { flex: 1; min-height: 0; display: flex; }
@@ -16051,6 +16063,8 @@ input[type='range']:focus-visible {
 
 .crp-inspector { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; background: var(--bg-1); }
 .crp-inspector-head { display: flex; flex-direction: column; gap: 9px; padding: 14px 20px 0; border-bottom: 1px solid var(--border-soft); background: var(--bg-2); }
+.crp-inspector-top { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; }
+.crp-inspector-id { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1 1 320px; }
 .crp-inspector-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .crp-inspector-title h2 { margin: 0; font-size: 15px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .crp-inspector-ranges { display: flex; flex-wrap: wrap; gap: 8px; font-size: 12px; color: var(--text-1); }
@@ -16086,6 +16100,10 @@ input[type='range']:focus-visible {
 .crp-legend > span { display: inline-flex; align-items: center; gap: 5px; }
 .crp-legend i { display: inline-block; width: 10px; height: 8px; border-radius: 2px; background: currentColor; }
 .crp-legend .zone { color: var(--crp-high); }
+.crp-legend .zone i {
+  background: repeating-linear-gradient(45deg, currentColor 0 2px, transparent 2px 4px);
+  outline: 1px solid currentColor;
+}
 .crp-map { padding-bottom: 6px; }
 .crp-bar-row { padding: 8px 13px 4px; }
 .crp-bar-label { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; margin-bottom: 4px; }
@@ -16093,7 +16111,14 @@ input[type='range']:focus-visible {
 .crp-bar .seg { position: absolute; top: 0; bottom: 0; border-radius: 2px; }
 .crp-bar .seg.side-source { background: color-mix(in srgb, var(--crp-source) 55%, transparent); }
 .crp-bar .seg.side-target { background: color-mix(in srgb, var(--crp-target) 60%, transparent); }
-.crp-bar .seg.zone { background: color-mix(in srgb, var(--crp-high) 55%, transparent); outline: 1px solid var(--crp-high); }
+.crp-bar .seg.side-source,
+.crp-bar .seg.side-target { top: 2px; bottom: 2px; }
+/* Hatched and outlined, never filled: each side's colour stays visible under it. */
+.crp-bar .seg.zone {
+  background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--crp-high) 70%, transparent) 0 2px, transparent 2px 6px);
+  outline: 1.5px solid var(--crp-high);
+  outline-offset: -1.5px;
+}
 .crp-pair-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .crp-pair-col { min-width: 0; padding: 9px 12px; }
 .crp-pair-col + .crp-pair-col { border-inline-start: 1px solid var(--border-soft); }
@@ -16139,7 +16164,10 @@ input[type='range']:focus-visible {
   border: 1px solid var(--border); background: var(--bg-2); color: var(--text-0); font: inherit; font-size: 12px; cursor: pointer;
 }
 .crp-sim-choice.active { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--bg-2)); }
-.crp-sim-choice-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-weight: 700; }
+.crp-sim-choice-head { display: flex; align-items: center; gap: 6px; font-weight: 700; min-width: 0; }
+.crp-sim-choice-head > svg { flex-shrink: 0; }
+/* The title gives way to the badge: it wraps, the badge keeps its line. */
+.crp-sim-choice-title { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .crp-sim-choice-head .crp-badge { margin-inline-start: auto; }
 .crp-sim-result { border-radius: 10px; border: 1px solid var(--border-soft); background: var(--bg-2); padding-bottom: 8px; font-size: 12px; }
 .crp-sim-result p { margin: 6px 13px 0; }

@@ -3926,8 +3926,8 @@ export const shots = [
             .openPageTab({ type: 'conflict-radar', repoPath: p, source: 'feature/checkout-flow', target: 'main' }),
         repo
       )
-      await page.waitForSelector('.crp-row', { timeout: 15000 }).catch(() => {})
-      await page.waitForSelector('.crp-pair-card .crp-snippet', { timeout: 10000 }).catch(() => {})
+      await page.waitForSelector('.crp-row', { timeout: 15000 })
+      await page.waitForSelector('.crp-pair-card .crp-snippet', { timeout: 10000 })
       await page.waitForTimeout(900)
     }
   },
@@ -3943,7 +3943,7 @@ export const shots = [
         repo
       )
       // One merge-tree per branch, plus a single-ref retry for the orphan branch.
-      await page.waitForSelector('.crp-branch-row', { timeout: 15000 }).catch(() => {})
+      await page.waitForSelector('.crp-branch-row', { timeout: 15000 })
       await page.waitForTimeout(1200)
     }
   },
@@ -3961,12 +3961,12 @@ export const shots = [
             .openPageTab({ type: 'conflict-radar', repoPath: p, source: 'feature/checkout-flow', target: 'main' }),
         repo
       )
-      await page.waitForSelector('.crp-row', { timeout: 15000 }).catch(() => {})
+      await page.waitForSelector('.crp-row', { timeout: 15000 })
       await page.waitForTimeout(500)
       await page.locator('.crp-head .btn.primary').click()
       await page.locator('.crp-sim-choice').nth(1).click()
-      await page.locator('.crp-sim .modal-actions .btn:not(.ghost):not(.primary)').click()
-      await page.waitForSelector('.crp-sim-result', { timeout: 10000 }).catch(() => {})
+      await page.locator('.crp-sim .modal-actions .btn.primary').click()
+      await page.waitForSelector('.crp-sim-result', { timeout: 10000 })
       await page.waitForTimeout(600)
     }
   },
@@ -5811,7 +5811,7 @@ export const clips = [
     repos: ['conflict-radar-pair'],
     themes: ['dark'],
     gif: {
-      durationMs: 8000,
+      durationMs: 10500,
       // Every branch against main, then one branch file by file: the conflict,
       // a nearby clean edit, and the commit trail.
       drive: async (page, repoPaths) => {
@@ -5821,14 +5821,15 @@ export const clips = [
           (p) => window.__shot.settings.getState().openPageTab({ type: 'conflict-radar', repoPath: p, target: 'main' }),
           repo
         )
-        await page.waitForSelector('.crp-branch-row', { timeout: 15000 }).catch(() => {})
+        await page.waitForSelector('.crp-branch-row', { timeout: 15000 })
         await page.waitForTimeout(1400)
-        await page.locator('.crp-branch-row', { hasText: 'feature/checkout-flow' }).click().catch(() => {})
-        await page.waitForSelector('.crp-pair-card .crp-snippet', { timeout: 15000 }).catch(() => {})
+        await page.locator('.crp-branch-row', { hasText: 'feature/checkout-flow' }).click()
+        await page.waitForSelector('.crp-pair-card .crp-snippet', { timeout: 15000 })
         await page.waitForTimeout(1800)
-        await page.locator('.crp-row', { hasText: 'src/pricing.ts' }).click().catch(() => {})
+        await page.locator('.crp-row', { hasText: 'src/pricing.ts' }).click()
         await page.waitForTimeout(1600)
-        await page.locator('.crp-tab').nth(2).click().catch(() => {})
+        await page.locator('.crp-inspector-head .prp-tab').nth(2).click()
+        await page.waitForSelector('.crp-commit', { timeout: 5000 })
         await page.waitForTimeout(1400)
       }
     }

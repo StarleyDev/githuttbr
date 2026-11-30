@@ -4,7 +4,7 @@ category: Branches e cirurgia
 order: 44
 summary: Veja quais branches vão conflitar e, dentro de uma branch, quais arquivos, linhas e funções colidem, antes de fazer merge ou rebase de qualquer coisa.
 keywords: radar de conflitos conflict radar merge prévia preview colisão risco branches merge-tree sobreposição hunk simular simulação dry run rebase revisado pontos quentes
-source: 6ef70ae40124dcbf931709de1d89b07e1396fe19
+source: 04c8d5f32efb056de207c23e91be349483f51eba
 ---
 
 # Radar de conflitos
@@ -70,8 +70,9 @@ Branches já incluídas no destino não ganham ponto.
 ## Uma branch, arquivo por arquivo
 
 A lista traz cada arquivo que a branch de origem mudou desde que saiu do destino
-(a base de merge), mais qualquer outro caminho em que o git reporte conflito.
-Cada arquivo recebe um nível de risco:
+(a base de merge), mais qualquer outro caminho em que o git reporte conflito. Um
+arquivo que só o destino mudou não aparece: o merge da origem não leva nada a
+ele. Cada arquivo recebe um nível de risco:
 
 | Nível | Quando |
 |---|---|
@@ -129,7 +130,9 @@ da linha mais próxima acima, não uma análise do código.
 ## Simular merge / rebase
 
 *Simular merge / rebase* abre um diálogo que roda qualquer um dos dois no banco
-de objetos e mostra o que ele encontraria.
+de objetos e mostra o que ele encontraria. Ele também repete quantos arquivos o
+radar classificou como risco alto e médio no par. *Rodar simulação* é o botão
+principal do diálogo.
 
 - **Merge** — um `merge-tree` de verdade da origem no destino: os arquivos em que
   ele pararia, ou um merge limpo. Um merge não reescreve nenhum commit e nunca
@@ -142,9 +145,10 @@ de objetos e mostra o que ele encontraria.
   `git push --force-with-lease`.
 
 O diálogo mostra os comandos git equivalentes, só para referência. Ele nunca faz
-merge nem rebase sozinho: *Merge…* abre [Opções de merge](merge-options.md) (só
-com o destino em checkout, já que o merge cai nele), e *Rebase…* pergunta antes
-e depois roda o rebase de sempre do app, com desfazer.
+merge nem rebase sozinho. Depois que uma simulação roda, dois botões secundários
+passam para os fluxos do próprio app: *Merge…* abre [Opções de merge](merge-options.md)
+(só com o destino em checkout, já que o merge cai nele), e *Rebase…* pergunta
+antes e depois roda o rebase de sempre do app, com desfazer.
 
 ![A simulação de rebase parando no commit que conflitaria](../../screenshots/conflict-radar-simulate.webp)
 
@@ -157,8 +161,10 @@ e depois roda o rebase de sempre do app, com desfazer.
   fazem merge limpo e não compilam. *Seguro* quer dizer que o git não vai parar,
   não que o resultado funciona.
 - **Renomeações não são seguidas** na lista de arquivos: um arquivo renomeado
-  aparece como removido e adicionado. O merge-tree em si segue renomeações,
-  então o veredito continua sendo o do git.
+  aparece como uma remoção mais uma adição, duas linhas sem relação. O
+  merge-tree em si segue renomeações, então o veredito continua sendo o do git.
+- **Só os arquivos da origem aparecem.** Um arquivo mudado só no destino fica de
+  fora; ele não tem como conflitar com o merge da origem.
 - **A simulação de rebase para no primeiro conflito.** O que os commits
   seguintes encontram depende de como você resolver esse, então eles não são
   testados. Ela reaplica no máximo 300 commits e não roda hooks nem passos
