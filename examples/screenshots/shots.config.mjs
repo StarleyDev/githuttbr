@@ -2671,6 +2671,16 @@ export const shots = [
     out: 'create-pr',
     repos: ['pr-ready-branch'],
     themes: ['light'],
+    // The origin is fake: give it the branches as if both were pushed, so the
+    // dialog shows a source in step with it and Create enabled, not "push first".
+    prepare: async ({ repoPaths, run }) => {
+      const repo = repoPaths['pr-ready-branch']
+      const branch = 'feat/awesome-feature'
+      await run('git', ['-C', repo, 'update-ref', 'refs/remotes/origin/main', 'main'])
+      await run('git', ['-C', repo, 'update-ref', `refs/remotes/origin/${branch}`, branch])
+      await run('git', ['-C', repo, 'config', `branch.${branch}.remote`, 'origin'])
+      await run('git', ['-C', repo, 'config', `branch.${branch}.merge`, `refs/heads/${branch}`])
+    },
     drive: async (page, repoPaths, app) => {
       await app.evaluate(({ ipcMain }) => {
         ipcMain.removeHandler('hosting:prPickerOptions')

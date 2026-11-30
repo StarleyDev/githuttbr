@@ -34,7 +34,7 @@ function getSheetPosition(anchor: HTMLElement): React.CSSProperties {
 }
 
 /**
- * The Markdown cheat sheet a comment box's "Markdown supported" opens in
+ * The Markdown cheat sheet a comment box's ? button (at the end of its bar) opens in
  * place: what to type, and the shortcut that types it. In place because the
  * handbook is another tab, and leaving for it would drop what is being written —
  * the full guide is one link further, and asks first when there is text.

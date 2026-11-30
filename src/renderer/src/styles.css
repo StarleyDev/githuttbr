@@ -6686,11 +6686,15 @@ body.col-resizing .node-ava {
   width: var(--modal-w-md);
 }
 
-/* The standard width: the reviewer, assignee and label chips and the two
-   checkboxes breathe without wrapping. */
+/* 40% over the standard 470px: the two branch pickers side by side, the
+   "what goes in" line, and a row per reviewer / assignee / label field. */
 .modal-create-pr {
-  width: var(--modal-w);
+  width: 658px;
+  padding-top: 18px;
 }
+.modal-create-pr > .modal-scroll { padding-inline: 20px; }
+/* The close button centred on the header's two lines, a 28px target. */
+.modal-create-pr > .modal-close { top: 22px; inset-inline-end: 16px; padding: 6px; }
 
 /* ─── Settings import: choose the parts, translate the paths ───────────── */
 
@@ -15921,7 +15925,8 @@ input[type='range']:focus-visible {
 .wiki-page-tools { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-height: 22px; }
 .wiki-page-tools .comment-actions { margin-inline-start: 0; }
 .wiki-edit { padding: 0 0 12px; }
-.wiki-edit .prd-input { min-height: 55vh; font-family: var(--font-mono, monospace); font-size: 12.5px; }
+/* .comment-edit sets 72px further down: the wiki page keeps its tall field. */
+.comment-edit.wiki-edit .prd-input { min-height: 55vh; font-family: var(--font-mono, monospace); font-size: 12.5px; }
 /* Counted facts: languages, stack, page map */
 .wiki-facts { display: flex; flex-direction: column; gap: 18px; margin-bottom: 22px; }
 .wiki-facts-block h3 { font-size: 12px; font-weight: 600; color: var(--text-1); margin: 0 0 8px; }
@@ -17583,6 +17588,123 @@ mark.find-hit.active {
 .pr-actions-spacer {
   flex: 1;
 }
+/* The redesigned dialog: a header with the repository and host, the branches
+   in a card with what goes in, then the fields, then people and labels as rows. */
+.modal-scroll > .cpr-head:first-child { gap: 10px; padding-bottom: 12px; }
+.cpr-head-icon {
+  flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 8px;
+  background: var(--accent-soft); color: var(--accent);
+}
+.cpr-head-text { display: flex; flex-direction: column; min-width: 0; }
+.modal .cpr-head h3 { margin: 0; font-size: 16px; }
+.cpr-head-sub { font-size: 11.5px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cpr-body { display: flex; flex-direction: column; gap: 14px; }
+.cpr-card {
+  border: 1px solid var(--border); border-radius: 10px; background: var(--bg-1);
+}
+.cpr-branches { display: flex; flex-direction: column; gap: 10px; padding: 12px; }
+.cpr-branches .pr-branch-pick { margin: 0; gap: 8px; }
+.cpr-branches .pr-branch-arrow { flex: 0 0 24px; color: var(--text-2); margin-bottom: 10px; }
+/* Fields, as drawn: typing or focusing opens the list, so no chevron. */
+.cpr-branches .refpick-toggle { display: none; }
+.cpr-branches .refpick-input { padding-inline-end: 10px; }
+.cpr-branches .pr-branch-field > span { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-2); }
+.cpr-branches .pr-branch-field .refpick-input { font-family: var(--mono, monospace); height: 34px; }
+.cpr-branches .pr-source-note, .cpr-branches .pr-warn, .cpr-branches .prmeta-hint { margin: 0; }
+.refpick.with-kind .refpick-input { padding-inline-start: 28px; }
+.refpick-kind { position: absolute; inset-inline-start: 10px; color: var(--text-2); pointer-events: none; }
+.cpr-goes-in { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 12px; color: var(--text-1); }
+.cpr-stat, .cpr-outlook { display: inline-flex; align-items: center; gap: 5px; }
+.cpr-stat > svg { color: var(--accent); flex: none; }
+.cpr-stat b { color: var(--text-0); font-weight: 700; }
+.cpr-add { color: var(--green); }
+.cpr-del { color: var(--red); }
+.cpr-outlook { color: var(--text-2); }
+.cpr-outlook.ok { color: var(--green); }
+.cpr-outlook.bad { color: var(--warn, #d29922); }
+.cpr-gap { flex: 1; }
+.cpr-commits-toggle { font-size: 12px; }
+.cpr-commits {
+  list-style: none; margin: 0; padding: 4px 0; max-height: 180px; overflow-y: auto;
+  border: 1px solid var(--border-soft); border-radius: 8px; background: var(--field-bg);
+}
+.cpr-commits li { display: flex; align-items: center; gap: 8px; padding: 3px 10px; font-size: 12px; min-width: 0; }
+.cpr-commit-subject { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-0); }
+.cpr-commit-sha { flex: none; font-family: var(--mono, monospace); font-size: 11px; color: var(--text-2); }
+.cpr-quiet { color: var(--text-2); }
+.cpr-field { display: flex; flex-direction: column; gap: 5px; }
+.cpr-label-row { display: flex; align-items: center; gap: 8px; min-height: 26px; }
+.cpr-label-row .modal-label {
+  flex: 1; margin: 0; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-2);
+}
+.cpr-count { font-size: 11px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.cpr-count.over { color: var(--warn, #d29922); }
+/* The title's input with its type chip inside: the box is the field, the input is bare. */
+.cpr-title-field {
+  display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 10px;
+  background: var(--field-bg); border: 1px solid var(--border); border-radius: 6px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.cpr-title-field:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.cpr-title-field .prc-type { flex: none; padding: 1px 6px; font-size: 11px; font-weight: 700; }
+.cpr-title-field input {
+  flex: 1; min-width: 0; padding: 0; border: none; background: transparent; box-shadow: none; font-size: 13px;
+}
+.cpr-title-field input:focus { box-shadow: none; }
+.cpr-ai.btn {
+  height: 26px; padding: 0 10px; gap: 5px; border-radius: 6px; font-size: 12px; font-weight: 400;
+  background: var(--accent-soft); color: var(--accent); border-color: transparent;
+}
+.cpr-ai.btn:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 24%, transparent); }
+.modal-create-pr .pr-body { min-height: 150px; max-height: 280px; }
+.cpr-field > .mde-open { margin-bottom: 0; }
+/* People and labels: one row per field, the label on the left, the chips and
+   "+ add" on the right, the picker drawn without a box of its own. */
+.cpr-meta { overflow: hidden; }
+.cpr-meta-row {
+  display: grid; grid-template-columns: 110px minmax(0, 1fr); align-items: center; gap: 10px; padding: 7px 12px;
+}
+.cpr-meta-row + .cpr-meta-row { border-top: 1px solid var(--border-soft); }
+.cpr-meta-label { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-2); }
+.cpr-meta-label > svg { color: var(--text-2); flex: none; }
+.cpr-meta .prmeta-control {
+  margin: 0; min-height: 26px; padding: 0; background: transparent; border: none; border-radius: 0;
+}
+.cpr-meta .prmeta-control .bms-input { min-width: 80px; padding: 2px 0; font-size: 12px; color: var(--text-0); }
+.cpr-meta .prmeta-control .bms-input::placeholder { color: var(--accent); }
+.cpr-meta .prmeta-control .bms-input:focus::placeholder { color: var(--text-3); }
+.cpr-meta .prmeta-chip {
+  gap: 5px; padding: 2px 8px 2px 3px; border-radius: 999px; background: var(--bg-3); color: var(--text-0);
+}
+.cpr-meta .prmeta-chip .prmeta-avatar { width: 18px; height: 18px; }
+.cpr-meta .prmeta-chip.toned {
+  padding-inline-start: 8px;
+  background: color-mix(in srgb, var(--prmeta-tone) 18%, transparent);
+  color: color-mix(in srgb, var(--prmeta-tone) 65%, var(--text-0));
+}
+/* A pale label (#a2eeef) on a white card: darken its words, not its fill. */
+:root[data-mode='light'] .cpr-meta .prmeta-chip.toned {
+  color: color-mix(in srgb, var(--prmeta-tone) 40%, var(--text-0));
+}
+.cpr-meta .prmeta-chip.toned .prmeta-swatch { display: none; }
+.prmeta-initial {
+  display: inline-grid; place-items: center; font-size: 10px; font-weight: 700;
+  background: color-mix(in srgb, var(--accent) 30%, var(--bg-3)); color: var(--text-0);
+}
+.cpr-options { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.cpr-options .pr-draft { margin: 0; gap: 6px; }
+/* The footer under a full-width divider; buttons 32px, radius 6. */
+.modal-create-pr .pr-actions {
+  margin-top: 16px; margin-inline: -20px; padding: 12px 20px 2px; border-top: 1px solid var(--border);
+}
+/* The fade over the pinned footer starts at its padding box, which would paint over the divider. */
+.modal-create-pr > .modal-scroll > .modal-actions.pr-actions:last-child::before {
+  bottom: calc(100% + 1px);
+}
+.modal-create-pr .pr-actions .btn { height: 32px; padding-block: 0; border-radius: 6px; font-size: 12.5px; }
+.modal-create-pr .pr-actions .btn.ghost { font-weight: 400; }
+.modal-create-pr .pr-actions .btn.cpr-open-web { padding-inline: 12px; background: transparent; color: var(--text-1); }
+.modal-create-pr .pr-actions .btn.cpr-open-web:hover:not(:disabled) { background: var(--bg-3); color: var(--text-0); }
 
 /* ─── Project tree (file explorer) ─────────────────────────────────────── */
 .file-tree {
@@ -24416,13 +24538,29 @@ button.ci-job-name { padding: 0; border: none; background: none; font: inherit; 
   display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
   margin-bottom: 4px;
 }
+.mde-bar-end { display: inline-flex; align-items: center; gap: 1px; flex-wrap: wrap; margin-inline-start: auto; }
+/* The open editor is one box: Write / Preview and the tools on a bar over a
+   divider, then the text — the field's own border, fill and resize handle give
+   way to the box's. Not overflow: hidden, which would clip the heading menu. */
+.mde.mde-open {
+  border: 1px solid var(--border); border-radius: 8px; background: var(--field-bg); margin-bottom: 8px;
+  transition: border-color 0.15s;
+}
+.mde.mde-open:focus-within { border-color: var(--accent); }
+.mde.mde-open > .mde-bar { margin: 0; padding: 5px 8px; border-bottom: 1px solid var(--border-soft); }
+.mde.mde-open .mde-input,
+.mde.mde-open .mde-preview {
+  width: 100%; margin: 0; padding: 10px 12px; border: none; border-radius: 0 0 7px 7px;
+  background: transparent; box-shadow: none; resize: none;
+}
+.mde.mde-open .mde-input { font-family: var(--mono, monospace); font-size: 12.5px; line-height: 1.6; }
 .mde-tabs { display: inline-flex; gap: 2px; }
 .mde-tab {
   background: none; border: 1px solid transparent; border-radius: 6px; padding: 3px 9px;
   font-size: 12px; color: var(--text-2); cursor: pointer;
 }
 .mde-tab:hover { color: var(--text-0); }
-.mde-tab.active { color: var(--text-0); background: var(--bg-2); border-color: var(--border); }
+.mde-tab.active { color: var(--text-0); background: var(--bg-3); border-color: transparent; }
 .mde-toolbar { display: inline-flex; align-items: center; gap: 1px; flex-wrap: wrap; }
 .mde-tool { color: var(--text-2); }
 .mde-tool[aria-expanded='true'] { background: var(--bg-4); color: var(--text-0); }
@@ -24444,9 +24582,6 @@ button.ci-job-name { padding: 0; border: none; background: none; font: inherit; 
 .mde-input { display: block; }
 .mde-preview { overflow: auto; white-space: normal; }
 .mde-preview-empty { color: var(--text-3); font-style: italic; font-size: 12.5px; }
-.mde-hint { display: flex; justify-content: flex-start; margin-top: 3px; font-size: 11px; color: var(--text-3); }
-.mde-hint .mde-hint-link { font-size: 11px; color: var(--text-3); }
-.mde-hint .mde-hint-link:hover { color: var(--accent); }
 /* A thread's reply box: just the field until it is used. */
 .mde-compact .mde-input { min-height: 0; max-height: 240px; resize: none; }
 .mde-ac {
@@ -24467,6 +24602,10 @@ button.ci-job-name { padding: 0; border: none; background: none; font: inherit; 
 .issue-editor { margin-top: 6px; }
 .issue-editor .issue-input { margin-top: 0; }
 .prp-footer .mde-preview { max-height: 33vh; }
+/* In a dialog the preview scrolls in its own box, as tall as the write box can
+   get, so a long description does not grow the dialog to its whole length. The
+   changelog dialog's editor fills a fixed height already and keeps doing so. */
+.modal .mde-preview:not(.clgen-preview) { max-height: 280px; }
 .prp-line-composer .mde-preview { margin-bottom: 6px; min-height: 72px; }
 /* The cheat sheet "Markdown supported" opens in place: what to type, and its key. */
 .mde-cheat {
