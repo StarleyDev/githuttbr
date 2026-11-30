@@ -98,6 +98,8 @@ const KNOWN_SETTINGS: { [K in keyof Required<AppSettings>]: true } = {
   autoFetchMinutes: true,
   missionRefreshSeconds: true,
   prMarkViewedOnNext: true,
+  prAutoMarkViewed: true,
+  prAutoMarkViewedSeconds: true,
   missionReleaseTiers: true,
   desktopNotifications: true,
   confirmForcePush: true,

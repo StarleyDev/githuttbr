@@ -4,6 +4,7 @@ import type { PrFile } from '../../../shared/types'
 import { useSettingsStore } from '../stores/settings'
 import { getPrFileOrder, getUnviewedFile, type PrFileFilter } from '../lib/prFilesProgress'
 import { useT, interp, type TranslationKey } from '../i18n'
+import { getAutoViewedSeconds } from '../lib/prViewed'
 
 const FILTERS: { id: PrFileFilter; labelKey: TranslationKey }[] = [
   { id: 'all', labelKey: 'prFiles.filterAll' },
@@ -44,6 +45,8 @@ export function PrFilesProgress({
   const view = useSettingsStore((s) => s.settings.fileListView ?? 'path')
   const viewedCount = useMemo(() => files.reduce((n, f) => n + (viewed.has(f.filename) ? 1 : 0), 0), [files, viewed])
   const markOnNext = useSettingsStore((s) => s.settings.prMarkViewedOnNext === true)
+  const autoMark = useSettingsStore((s) => s.settings.prAutoMarkViewed === true)
+  const autoMarkSeconds = getAutoViewedSeconds(useSettingsStore((s) => s.settings.prAutoMarkViewedSeconds))
   const update = useSettingsStore((s) => s.update)
   const order = useMemo(() => getPrFileOrder(shown, view), [shown, view])
   const prev = getUnviewedFile(order, viewed, selected, -1)
@@ -91,17 +94,31 @@ export function PrFilesProgress({
           <ChevronRight size={14} aria-hidden="true" />
         </button>
       </span>
-      <label className="prf-mark-on-next" title={t('prFiles.markOnNextTitle')}>
-        <input
-          type="checkbox"
-          checked={markOnNext}
-          onChange={(e) => {
-            const on = e.target.checked
-            update((s) => ({ ...s, prMarkViewedOnNext: on }))
-          }}
-        />
-        {t('prFiles.markOnNext')}
-      </label>
+      {/* Stacked: two options side by side took most of the line. */}
+      <span className="prf-mark-options">
+        <label className="prf-mark-on-next" title={t('prFiles.markOnNextTitle')}>
+          <input
+            type="checkbox"
+            checked={markOnNext}
+            onChange={(e) => {
+              const on = e.target.checked
+              update((s) => ({ ...s, prMarkViewedOnNext: on }))
+            }}
+          />
+          {t('prFiles.markOnNext')}
+        </label>
+        <label className="prf-mark-on-next" title={interp(t('prFiles.autoMarkTitle'), { n: autoMarkSeconds })}>
+          <input
+            type="checkbox"
+            checked={autoMark}
+            onChange={(e) => {
+              const on = e.target.checked
+              update((s) => ({ ...s, prAutoMarkViewed: on }))
+            }}
+          />
+          {interp(t('prFiles.autoMark'), { n: autoMarkSeconds })}
+        </label>
+      </span>
       <span className="prf-progress-gap" />
       <span className="prf-filter-label" id="prf-filter-label">
         {t('prFiles.filterLabel')}

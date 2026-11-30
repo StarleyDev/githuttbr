@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronDown, ChevronRight, Folder, FolderOpen, MessageSquare } from 'lucide-react'
+import { ChevronDown, ChevronRight, Folder, FolderOpen, MessageSquare, Search } from 'lucide-react'
 import type { PrFile } from '../../../shared/types'
 import { restoreScrollTop } from '../lib/scrollRestore'
 import { useSettingsStore } from '../stores/settings'
@@ -232,7 +232,9 @@ export const PrFileList = memo(function PrFileList({
   onSetFilesViewed,
   onRowContextMenu,
   initialScroll = 0,
-  onListScroll
+  onListScroll,
+  query = '',
+  onQueryChange
 }: {
   files: PrFile[]
   viewed: Set<string>
@@ -251,6 +253,9 @@ export const PrFileList = memo(function PrFileList({
   /** Where the list was scrolled when the page was last left (lib/prViewState.ts). */
   initialScroll?: number
   onListScroll?: (top: number) => void
+  /** The search box's text; the caller filters `files` by it (lib/prFileSearch.ts). */
+  query?: string
+  onQueryChange?: (query: string) => void
 }): React.JSX.Element {
   const t = useT()
   const view = useSettingsStore((s) => s.settings.fileListView ?? 'path')
@@ -385,6 +390,26 @@ export const PrFileList = memo(function PrFileList({
         {/* The viewed count lives in the header line above (PrFilesProgress). */}
         <span className="prd-section-title">{t('prDetail.filesTitle')}</span>
         <ViewToggle />
+        {onQueryChange && (
+          <label className="prp-file-search">
+            <Search size={12} aria-hidden="true" />
+            <input
+              type="search"
+              value={query}
+              placeholder={t('prFiles.searchPlaceholder')}
+              aria-label={t('prFiles.searchPlaceholder')}
+              spellCheck={false}
+              onChange={(e) => onQueryChange(e.target.value)}
+              onKeyDown={(e) => {
+                // Escape clears the search first; a second one is the page's.
+                if (e.key === 'Escape' && query) {
+                  e.stopPropagation()
+                  onQueryChange('')
+                }
+              }}
+            />
+          </label>
+        )}
       </div>
       <div role="tree" aria-label={t('prPage.filesTree')} ref={listRef} onKeyDown={onKeyDown}>
         {rows.map(({ node, level }, index) =>
@@ -417,7 +442,11 @@ export const PrFileList = memo(function PrFileList({
           )
         )}
       </div>
-      {files.length === 0 && <p className="prp-muted prf-filter-empty">{t('prFiles.filterEmpty')}</p>}
+      {files.length === 0 && (
+        <p className="prp-muted prf-filter-empty">
+          {query.trim() ? interp(t('prFiles.searchNone'), { query: query.trim() }) : t('prFiles.filterEmpty')}
+        </p>
+      )}
     </div>
   )
 })

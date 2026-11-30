@@ -170,6 +170,12 @@ PR** na linha Status da barra lateral, o que desfaz o fechamento.
 não pronto, ninguém chamado para revisar — e **Pronto para revisão** tira do
 rascunho. Um desfaz o outro.
 
+Depois de um merge, de fechar ou de mudar o rascunho, a página mostra o estado
+novo na hora, e os botões acompanham. Alguns hosts respondem a leitura seguinte
+com o estado antigo por um instante — o Azure DevOps conclui o merge em segundo
+plano —, então a página mantém o novo e lê o pull request de novo algumas
+vezes, ao longo de uns dez segundos, até o host concordar.
+
 | Host | Fechar | Rascunho |
 |---|---|---|
 | GitHub, GitHub Enterprise | Fechado | O estado de rascunho do host |

@@ -334,6 +334,12 @@ close.
 asked to review it — and **Ready for review** takes a draft out again. Each
 undoes the other.
 
+After a merge, a close or a draft change the page shows the new state at once,
+and its buttons follow. Some hosts answer the next read with the old state for
+a moment — Azure DevOps completes a merge in the background — so the page keeps
+the new one and reads the pull request again a few times, over about ten
+seconds, until the host agrees.
+
 | Host | Close | Draft |
 |---|---|---|
 | GitHub, GitHub Enterprise | Closed | The host's draft state |

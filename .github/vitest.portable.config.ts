@@ -21,6 +21,7 @@ export default {
     globalSetup: [],
     include: [
       'test/prFileThreads.test.ts',
+      'test/prFilesSearchAndState.test.ts',
       // "← Pull requests" keeps the list's way back to Mission control.
       'test/prListMissionBack.test.ts',
       'test/pureLogic.test.ts',

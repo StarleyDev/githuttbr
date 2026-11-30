@@ -57,6 +57,27 @@ export function getFileFingerprint(file: PrFile): string {
 }
 const fingerprints = new WeakMap<PrFile, string>()
 
+/**
+ * `read` is `from` with a diff this machine read (a host that sends none, like
+ * Azure DevOps): it keeps the version the host's list gave. Otherwise a tick
+ * made after the read would not match the list the next refresh brings, and
+ * the file would show as not viewed again.
+ */
+export function keepFileFingerprint(from: PrFile, read: PrFile): void {
+  fingerprints.set(read, getFileFingerprint(from))
+}
+
+/** How long a file stays open before it is marked viewed, when that is on — in seconds. */
+export const AUTO_VIEWED_DEFAULT_S = 5
+export const AUTO_VIEWED_MIN_S = 3
+export const AUTO_VIEWED_MAX_S = 300
+
+/** The setting's seconds, whole and within bounds; unset or unreadable is the default. */
+export function getAutoViewedSeconds(value: number | undefined): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return AUTO_VIEWED_DEFAULT_S
+  return Math.min(AUTO_VIEWED_MAX_S, Math.max(AUTO_VIEWED_MIN_S, Math.round(value)))
+}
+
 /** Marks from storage; anything unreadable is no marks at all. */
 export function parseViewedMarks(raw: string | null): ViewedMarks {
   if (!raw) return {}
