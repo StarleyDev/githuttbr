@@ -3,8 +3,8 @@ title: Hosting e pull request
 category: Sincronizzazione e più repo
 order: 56
 summary: Crea PR ovunque; su GitHub e GitLab puoi anche recensirle e fonderle.
-keywords: chiudi pull request riapri abbandona rifiuta bozza pronta per la revisione torna a bozza close pull request reopen abandon decline draft ready for review mark ready move to draft pull request PR merge request GitHub GitLab Bitbucket Azure DevOps review revisione approva merge issue
-source: 1594d32b11147253f612a4748708d01ba57d465a
+keywords: chiudi pull request riapri abbandona rifiuta bozza pronta per la revisione torna a bozza revisori assegnatari etichette richiedi revisione close pull request reopen abandon decline draft ready for review mark ready move to draft pull request PR merge request reviewers assignees labels request review GitHub GitLab Bitbucket Azure DevOps review revisione approva merge issue GitHub Enterprise Server GHES self-hosted on-premises self-managed server GitLab più istanze GitLab Data Center Stash HTTP access token
+source: eac4cc7ddcc7022edd096f72429e98fe52fc9b31
 ---
 
 # Hosting e pull request
@@ -29,9 +29,9 @@ vedono qui invece che sull’host.
 | **Cosa entra** | Quanti commit e file, le righe aggiunte e rimosse, e **Nessun conflitto con main** o **Conflitti con main** (passaci sopra per vedere i file). **Mostra i commit** ne apre gli oggetti sul posto |
 | **Riga dell’origine** | Come sta l’origine sul remoto — vedi la tabella sotto |
 | **Titolo** | Il tipo Conventional Commits come chip colorato, con gli stessi colori dell’elenco delle pull request, e un contatore di caratteri rispetto a 72 |
-| **Descrizione** | L’editor Markdown con **Bozza con l’AI** accanto alla sua etichetta. Scrivi e Anteprima si fermano entrambi a circa 280 px e scorrono all’interno, così una descrizione lunga non allunga mai la finestra |
+| **Descrizione** | L’editor Markdown con **Bozza con l’AI** accanto all’etichetta. La scrittura parte da una decina di righe e il bordo inferiore si trascina per allungarla; l’anteprima parte alta uguale e scorre all’interno, così una descrizione lunga non allarga mai la finestra |
 | **Revisori, Assegnatari, Etichette** | Una riga ciascuno in un’unica scheda: le scelte come chip, poi **+ aggiungi** per scriverne e sceglierne altre |
-| **Opzioni** | **Crea come bozza** e **Apri la pull request nel browser dopo averla creata**, affiancate |
+| **Opzioni** | **Crea come bozza** e **Apri nel browser dopo la creazione**, affiancate |
 
 I conteggi vengono dallo stesso confronto usato dalla precompilazione, e il
 controllo dei conflitti è quello che esegue il [Radar dei conflitti](conflict-radar.md):
@@ -64,11 +64,188 @@ riga dice com’è messa:
 I branch remoti sono quelli portati dall’ultimo fetch: un branch inviato da
 un’altra macchina nel frattempo compare dopo un fetch.
 
+### Cosa conta il precompilato
+
+Il titolo, il corpo e **Bozza con l’AI** descrivono ciò che l’host mostrerà come
+modifiche della pull request, quindi vengono misurati come li misura l’host:
+rispetto alla copia **del remoto** del branch di destinazione (`origin/main`), non
+al tuo `main` locale. Conta dopo un `git pull origin main` su un branch di
+funzionalità: il merge porta dentro il lavoro dell’upstream mentre il tuo `main`
+locale resta dov’era, e un confronto con il branch locale elencherebbe ogni
+commit dell’upstream come se fosse tuo.
+
+- All’apertura, la finestra fa il fetch di quel solo branch dal remoto — in
+  silenzio, senza chiedere password e con un timeout breve — così il confronto è
+  aggiornato.
+- Vengono elencati solo i tuoi commit. I commit di merge restano fuori, e così
+  tutto ciò che la destinazione del remoto contiene già.
+- Il diff che legge l’AI sono le modifiche del branch da quando si è staccato
+  dalla destinazione remota (`git diff origin/main...feature`).
+- Il remoto è quello su cui la finestra crea la PR; se non corrisponde nessuno,
+  il remoto upstream del branch di origine, altrimenti `origin`.
+
+*Limiti:* offline, o quando il remoto rifiuta il fetch, il confronto usa
+l’ultimo `origin/main` scaricato e una piccola nota sotto i selettori dei branch
+lo dice — se nel frattempo l’upstream è andato avanti, l’elenco può includere
+commit che l’host non includerebbe. Quando il remoto non ha affatto quel branch,
+al suo posto c’è il branch locale, anche qui con una nota. Il fetch aggiorna
+`origin/<destinazione>` e nient’altro; i tuoi branch locali non vengono mai
+spostati. La pull request in sé non ne risente in nessun caso: l’host calcola i
+propri commit.
+
+### Dopo aver premuto Crea
+
+La nuova pull request compare nell’app: la sezione **PULL REQUEST** della barra
+laterale si aggiorna subito, e un messaggio — *Creata la PR #12. Seguila in PULL
+REQUEST nella barra laterale.* — porta un link **Vedi nell’app** che la apre nella
+sua pagina, la stessa che apre un clic nell’elenco (vedi
+[Revisione](#revisione--github-e-gitlab) per cosa mostra lì ogni host).
+
+Il browser resta chiuso, a meno che tu non lo chieda. Spunta **Apri nel browser
+dopo la creazione** e si apre anche la pagina della nuova richiesta sull’host,
+come prima che questa opzione esistesse. La scelta viene ricordata su questo
+computer per la pull request successiva; all’inizio è disattivata.
+
+**Apri nel browser**, in basso a sinistra, è un’altra cosa: non crea nulla qui e
+apre la pagina *compare* dell’host con i due branch già inseriti.
+
+*Limiti:* la sezione elenca le pull request di `origin`. Se la finestra è stata
+aperta per un altro remoto, **Vedi nell’app** apre comunque la nuova richiesta,
+ma la sezione non la elenca. Il messaggio con il link sparisce dopo qualche
+secondo; la richiesta è poi a un clic nella sezione (origin) o sull’host.
+
+### Revisori, assegnatari ed etichette
+
+Una pull request aperta senza revisori aspetta che qualcuno se ne accorga; una
+aperta senza etichette salta lo smistamento su cui il team fa affidamento. Per
+questo la finestra li chiede subito, come selettori: digita parte di un login, di
+un nome o di un’etichetta, apri l’elenco con ↓ (o Invio), scegli con ↑/↓ e Invio
+(o con il mouse), e ogni scelta diventa un chip che × — o Backspace in un campo
+vuoto — rimuove. Invio non aggiunge mai una riga che non vedi: con l’elenco
+chiuso si limita ad aprirlo, e mentre un metodo di input (giapponese, cinese,
+coreano) sta componendo, i tasti sono suoi. Tab passa oltre e chiude l’elenco. Le
+etichette mostrano il loro colore, le persone la foto, quando l’host la fornisce.
+
+Il testo rimasto in un campo quando premi **Crea** non viene buttato. Se indica
+esattamente una riga dell’elenco (un login o un’etichetta, senza distinguere
+maiuscole e minuscole) viene aggiunta quella riga; se il campo accetta voci
+digitate (una nuova etichetta, o un login dove l’elenco non è stato letto) il
+testo viene aggiunto così com’è. Un campo che accetta solo righe dell’elenco non
+ha niente da aggiungere, quindi lì il testo senza corrispondenze viene scartato
+invece di bloccare la creazione. Un login si può digitare con la sua `@`: `@ana`
+viene inviato come `ana`.
+
+Tutti e tre sono facoltativi. Lasciali vuoti e la richiesta è esattamente quella
+che l’app ha sempre inviato. Le scelte vengono lette all’apertura della finestra
+— nel frattempo compare una piccola riga *Caricamento…* — e tenute per qualche
+minuto, così riaprire la finestra non interroga di nuovo l’host. Questa memoria è
+per account: cambia profilo, o cambia un token, e gli elenchi vengono riletti. Se
+succede con la finestra aperta, anche le scelte fatte fin lì vengono azzerate —
+persone ed etichette scelte dagli elenchi di un account non vengono mai inviate a
+nome di un altro.
+
+Leggere le scelte non tocca mai le tue credenziali salvate. Se il token non può
+leggere un elenco — un PAT di Azure DevOps con il solo ambito Code, per esempio,
+che non legge i team — quel campo lo dice e il resto della finestra funziona come
+prima; l’accesso git salvato che usano la pull request e i tuoi push resta
+intatto.
+
+Lo stesso vale dopo la creazione. Solo la creazione stessa può sostituire un
+accesso git salvato che l’host ha rifiutato (e una sola volta); le chiamate che
+seguono — etichette di Azure DevOps, revisori, assegnatari ed etichette di GitHub
+— usano l’accesso con cui la creazione è riuscita e non rimuovono mai una
+credenziale salvata. Un’etichetta che Azure DevOps rifiuta perché il tuo account
+non può creare definizioni di tag costa le etichette, niente di più.
+
+Un remoto su un Bitbucket Data Center il cui percorso l’app non riesce a leggere
+come repository (`<server>/scm/PROJECT/repo.git`) viene rifiutato con un messaggio
+che lo dice. Non ripiega mai su bitbucket.org, quindi il token del Data Center non
+viene mai inviato lì.
+
+Ogni host accetta un insieme diverso, e la finestra mostra solo i campi che l’host
+del repository supporta:
+
+| Host | Revisori | Assegnatari | Etichette | Le scelte vengono da |
+|---|---|---|---|---|
+| **GitHub**, GitHub Enterprise Server | ✓ | ✓ | ✓ | Gli utenti assegnabili del repository; le sue etichette, o una nuova digitata |
+| **GitLab**, gitlab.com e self-managed | ✓ | ✓ | ✓ | I membri del progetto, ereditati compresi; le sue etichette, o una nuova digitata |
+| **Azure DevOps** | ✓ | — | ✓ | I team del progetto e i loro membri; le etichette si digitano liberamente |
+| **Bitbucket** (bitbucket.org) | ✓ | — | — | I membri del workspace, altrimenti i revisori predefiniti del repository |
+| **Bitbucket Data Center** | ✓ | — | — | Gli utenti che possono leggere il repository |
+| **Forgejo** | — | — | — | Non viene mostrato nessun campo |
+
+Come li imposta ciascuno:
+
+- **GitHub** apre prima la pull request e poi richiede i revisori, aggiunge gli
+  assegnatari e applica le etichette: tre chiamate dopo la creazione.
+- **GitLab**, i revisori di **Azure DevOps** ed entrambi i **Bitbucket** li
+  inviano con la creazione stessa. Le etichette di Azure seguono, una chiamata
+  ciascuna.
+- Se **Azure DevOps** o uno dei due **Bitbucket** rifiuta la creazione per via dei
+  revisori — qualcuno senza accesso, l’autore, un account nel frattempo rimosso —
+  l’app crea la pull request un’altra volta senza di loro e ti avvisa che i
+  revisori non sono stati impostati. Riprova solo dopo una risposta di
+  validazione (400 o 409, o il 404 del Data Center per un nome utente che non
+  conosce) che significa che non è stato creato nulla, quindi una pull request non
+  viene mai aperta due volte; un errore di accesso, un errore del server o una
+  connessione persa vengono riportati così come sono, e un rifiuto che l’host
+  attribuisce a un altro campo (bitbucket.org) o a un’altra causa (una pull
+  request duplicata sul Data Center) non viene ritentato.
+
+*Limiti:*
+
+- **Non vieni proposto come revisore di te stesso** su GitHub né su Bitbucket:
+  entrambi rifiutano l’autore. GitLab e Azure DevOps lo consentono, quindi lì
+  compari.
+- **Gli elenchi si fermano a mille** persone o etichette, lette 100 alla volta.
+  Azure DevOps legge i membri dei primi dieci team del progetto (fino a 500
+  ciascuno); ogni team viene comunque proposto come revisore a sé. Un elenco di
+  Bitbucket Data Center si ferma agli stessi mille. Su bitbucket.org, quando il
+  token non può elencare i membri del workspace e al loro posto vengono proposti
+  solo i revisori predefiniti del repository, l’elenco viene segnalato allo
+  stesso modo. Un elenco troncato per uno di questi motivi — o da un team i cui
+  membri non sono stati letti — dice *Questo elenco potrebbe essere incompleto*
+  sotto il campo, così un nome mancante non viene scambiato per qualcuno senza
+  accesso.
+- **Si possono digitare nuove etichette** su GitHub, GitLab e Azure DevOps: un
+  nome che non è nell’elenco viene proposto come *Aggiungi “…”*, e l’host crea
+  l’etichetta. Azure DevOps non ha alcun elenco di etichette da leggere, quindi lì
+  il campo è solo da digitare. Non ha assegnatari.
+- **Bitbucket non ha assegnatari né etichette** sulle pull request, né in cloud
+  né sul Data Center.
+- **Un elenco che il token non può leggere** — un token GitLab senza l’ambito
+  giusto, un token Bitbucket che non può elencare i membri del workspace su un
+  repository senza revisori predefiniti — riceve una nota che lo dice, e la pull
+  request si può creare comunque. Dove una persona è indicata dal login (GitHub,
+  Bitbucket Data Center), il campo resta utilizzabile: digita il login e premi
+  Invio. Dove l’host vuole un id interno (GitLab, bitbucket.org, revisori di
+  Azure DevOps) che nessuno potrebbe digitare, il campo è disattivato. Le
+  etichette si possono sempre digitare.
+- **Una scelta che l’host rifiuta a cose fatte** non annulla la pull request:
+  viene creata, elencata (e aperta nel browser, se l’hai spuntato) come al
+  solito, e un secondo messaggio dice cosa non è stato possibile impostare
+  (*revisori*, per esempio), così puoi aggiungerlo sull’host. Questo copre GitHub
+  che rifiuta una richiesta di revisione, GitHub che salta in silenzio un
+  assegnatario che non accetta (gli assegnatari della sua risposta vengono
+  confrontati con le tue scelte), GitLab che scarta in silenzio un revisore senza
+  accesso, un revisore che Azure DevOps o Bitbucket rifiuta in blocco (vedi il
+  nuovo tentativo sopra), e un host che lascia fuori un revisore scelto. I
+  revisori che l’host aggiunge da sé — i revisori predefiniti di Bitbucket, per
+  esempio — non contano come tue scelte: ogni scelta viene cercata per nome o id.
+
 Funziona su **GitHub, GitLab, Bitbucket e Azure DevOps**. Le PR/MR aperte di
 tutti e quattro sono elencate nella barra laterale.
 
-Puoi partire dal confronto fra branch, dal grafo, dal `+` nel pannello delle PR,
-oppure da una issue (che compila `Closes #N`).
+Puoi partire dal [confronto fra branch](merging.md#compare-any-two-refs), dal
+grafo, dal `+` nel pannello delle PR, oppure da una issue (che compila
+`Closes #N`).
+
+Il confronto fra branch offre **Crea una PR…** solo quando il profilo usato dal
+repository ha con cosa accedere a quell’host: un token, o un accesso collegato.
+Subito dopo l’avvio, mentre i token salvati sono ancora chiusi nel portachiavi,
+offre comunque il pulsante invece di interrogare il portachiavi solo per
+disegnarlo: il clic sblocca l’archivio, e la finestra dice chiaramente se lì non
+c’è nessun account.
 
 ## Le pile nell’elenco
 
@@ -272,39 +449,324 @@ revocato e non scarta mai la credenziale che usa git.
 
 ## GitLab self-managed
 
-Un GitLab aziendale ha il suo indirizzo. Indicalo a un profilo in
-**Impostazioni → Account collegati → GitLab → Indirizzo GitLab**, ad esempio
-`git.example.org` o `https://example.net/gitlab` se è servito sotto un percorso.
-Da quel momento i remote su quell’host sono GitLab: le merge request si elencano,
-aprono, revisionano e uniscono, il browser di clonazione e *Crea repository*
-parlano con lui, e push e fetch si autenticano con il token di quel profilo.
+> **Beta.** il supporto per GitLab self-managed è nuovo nella 4.38 ed è stato provato contro
+> server simulati, non ancora contro un vero GitLab self-managed. Se qualcosa qui non funziona
+> sul tuo — accesso, clonazione, pull request, gli elenchi dei revisori —
+> [apri una issue](https://github.com/StarleyDev/githuttbr/issues) con la versione del server
+> e quello che hai visto. Lascia fuori token e indirizzi privati.
 
-**Un token GitLab appartiene a una sola istanza.** Il token di un profilo viene
-inviato solo all’indirizzo indicato da quel profilo. Un indirizzo vuoto significa
-gitlab.com. Un token gitlab.com non raggiunge mai il server aziendale, e uno
-aziendale non raggiunge mai gitlab.com. Se l’account di lavoro e quello personale
-sono su istanze diverse, dai a ciascuno il suo profilo. Un repository legato a un
-profilo usa l’istanza di quel profilo.
+Il GitLab di un’azienda vive a un indirizzo suo, e molti lavorano con più di uno:
+gitlab.com per l’open source e il server aziendale per il lavoro, o due server
+aziendali dopo una fusione. Un profilo li tiene tutti insieme — gitlab.com più un
+elenco di server self-managed, ciascuno con il proprio token — così nessuno deve
+cambiare profilo per passare dall’uno all’altro.
 
-**Crea token** apre la pagina dei token della tua istanza con `api` e
-`write_repository` preselezionati. Un token di sola lettura si connette senza
+gitlab.com è il token in cima a **Impostazioni → Account collegati → GitLab**.
+Sotto, in **GitLab self-managed**, digita l’indirizzo di un server — per esempio
+`gitlab.example.corp`, o `https://example.net/gitlab` per uno servito sotto un
+percorso —, premi **Aggiungi server** e incolla un token per quel server. La riga
+dice con quale account accede il token.
+
+![L’elenco dei GitLab self-managed nelle Impostazioni, con due server aggiunti e un indirizzo http semplice rifiutato](../../screenshots/gitlab-servers.webp)
+
+Da lì in poi, un remoto su uno di quei server è GitLab: le merge request vengono
+elencate, aperte, revisionate e unite, e push, fetch e clonazione accedono con il
+token di quel server. Il browser di clonazione e *crea repository* ricevono un
+selettore **Server** con gitlab.com e ogni server del profilo.
+
+**Ogni token va solo al proprio GitLab.** Quale token riceve un remoto dipende da
+dove si trova il remoto: i remoti di gitlab.com ricevono il token di gitlab.com,
+un remoto su un server dell’elenco riceve il token di quel server, e qualunque
+altro host non riceve nulla — l’app non indovina mai che un host sconosciuto «è
+probabilmente GitLab». Un token di gitlab.com non arriva mai a un server
+aziendale, il token di un server non arriva mai a un altro, e nessuno dei due
+arriva mai a gitlab.com. Quando due server condividono un host, per i remoti
+https vince quello con il percorso più lungo (`example.net/gitlab` prima di
+`example.net`). I token sono conservati nel portachiavi del sistema come tutti
+gli altri, archiviati sotto l’indirizzo del loro server, e restano fuori da
+un’esportazione delle impostazioni a meno che tu non spunti l’opzione per
+includere i segreti.
+
+**Crea un token su …** apre la pagina dei token di quel server con `api` e
+`write_repository` già selezionati. Un token di sola lettura si collega senza
 problemi e poi fallisce al primo push.
+
+**Aggiornare da un GitLab per profilo.** Prima che esistesse questo elenco, un
+profilo aveva un solo *indirizzo GitLab* e il suo token apparteneva a
+quell’indirizzo. Un profilo così — su disco, in una vecchia esportazione delle
+impostazioni o nell’archivio cifrato dei token — viene convertito la prima volta
+che viene letto: l’indirizzo diventa il primo server dell’elenco e mantiene il suo
+token (e, se il profilo accedeva tramite un login di questo computer, quel
+collegamento). Il campo di gitlab.com resta poi vuoto, pronto per un token
+gitlab.com tutto suo. Niente viene inviato dove prima non andava: un token viene
+spostato solo all’istanza che l’ha emesso, e uno di cui non si può stabilire
+l’emittente viene scartato invece che indovinato — reinseriscilo se un server
+mostra *Non collegato* dopo l’aggiornamento.
+
+Limiti:
+
+- **Solo https.** Un indirizzo `http://` semplice viene rifiutato, perché il token
+  attraverserebbe la rete in chiaro. Lo stesso vale per un indirizzo con nome
+  utente o password (il token ha il suo campo), o con `?` o `#`.
+- **I server accedono con un token.** *Collega al profilo* trova un accesso a
+  gitlab.com; per un server, incolla un personal access token. Il credential
+  helper di git continua a rispondere per push e fetch dove il profilo non ha
+  nulla, come sempre.
+- Via ssh si confronta l’host, non il percorso, quindi due server sullo stesso
+  host sotto percorsi diversi non si distinguono per un remoto ssh.
+- Gli avatar dei remoti vengono disegnati solo per gitlab.com e github.com. Un
+  remoto self-managed riceve l’icona semplice, così i nomi dei suoi gruppi non
+  vengono mai inviati a un host pubblico.
+
+## GitHub Enterprise Server
+
+> **Beta.** il supporto per GitHub Enterprise Server è nuovo nella 4.38 ed è stato provato
+> contro server simulati, non ancora contro un vero GitHub Enterprise Server. Se qualcosa qui
+> non funziona sul tuo — accesso, clonazione, pull request, gli elenchi dei revisori —
+> [apri una issue](https://github.com/StarleyDev/githuttbr/issues) con la versione del server
+> e quello che hai visto. Lascia fuori token e indirizzi privati.
+
+Un GitHub aziendale che gira su server propri — GitHub Enterprise Server, a un
+indirizzo come `github.acme.corp` — parla la stessa API di github.com, solo in un
+posto diverso: REST sotto `https://<host>/api/v3`, GraphQL su
+`https://<host>/api/graphql`. Senza dirlo all’app, un remoto su un host così è «un
+server git qualsiasi»: push e fetch funzionano, ma niente pull request, issue o
+check.
+
+Aggiungi il server in **Impostazioni → Account collegati → GitHub → GitHub
+Enterprise Server**: digita il suo indirizzo, premi **Aggiungi server** e incolla
+un token per quel server. La riga dice con quale account accede il token. Un
+profilo può contenere più server, ciascuno con il proprio token, accanto al suo
+token di github.com.
+
+![L’elenco GitHub Enterprise Server nelle Impostazioni, con un server aggiunto e un indirizzo http semplice rifiutato](../../screenshots/github-enterprise.webp)
+
+Da lì in poi, un remoto il cui host è quel server è GitHub:
+
+| Funziona sul server | Note |
+|---|---|
+| Pull request aperte, la pagina della pull request, check, revisione, commento, merge | Come su github.com |
+| Creare una pull request, con revisori, etichette e assegnatari | |
+| Issue, milestone, release, creare un branch per una issue | |
+| Pull request collegate e campi Projects su una issue | GraphQL; vedi i limiti |
+| Stato CI nel grafo e nell’elenco delle pull request | |
+| Link a commit, tag e confronto | Si aprono sul server, non su github.com |
+| Push, fetch e clonazione via https | Con il token di quel server |
+| Il browser di clonazione e *crea repository* | Sul server che scegli |
+
+**Ogni token va solo al proprio server.** Il token di github.com non viene mai
+inviato a un Enterprise Server, il token di un server non viene mai inviato a un
+altro, e un server che non è nell’elenco non riceve nulla — l’app non indovina mai
+che un host sconosciuto «è probabilmente GitHub». E un host non conta come
+github.com solo perché finisce così: il token di github.com va soltanto a
+`github.com`, `api.github.com`, `gist.github.com` e `ssh.github.com` (ssh sulla
+porta 443) — lo stesso vale per `gitlab.com` (più `altssh.gitlab.com`) e
+`bitbucket.org` (più `api.bitbucket.org` e `altssh.bitbucket.org`); qualsiasi
+altro sottodominio è un host sconosciuto. La porta del server fa parte della sua
+identità in https, quindi `ghe.example.corp:8443` e `ghe.example.corp` sono due
+server. I token sono conservati nel portachiavi del sistema come tutti gli altri,
+e restano fuori da un’esportazione delle impostazioni a meno che tu non spunti
+l’opzione per includere i segreti.
+
+**Crea un token su …** apre la pagina dei token del server con l’ambito `repo` già
+selezionato, che copre pull request, issue, check e push. Aggiungi `workflow` se
+fai push di modifiche a `.github/workflows`, e `read:org` se la policy del server
+nasconde l’appartenenza alle organizzazioni senza di esso. Funzionano anche i
+token fine-grained, se il tuo server li offre; dai loro accesso in lettura e
+scrittura a *Contents*, *Pull requests* e *Issues*.
 
 Limiti:
 
 - **Solo https.** Un indirizzo `http://` viene rifiutato, perché il token
-  attraverserebbe la rete in chiaro.
-- **Un’istanza GitLab per profilo.** Aggiungi un secondo profilo per una seconda
-  istanza.
-- Via ssh si confronta l’host, non il percorso, quindi due istanze sullo stesso
-  host con percorsi diversi non si distinguono per un remote ssh.
-- Gli avatar dei remote si mostrano solo per gitlab.com e github.com. Un remote
-  self-managed riceve l’icona semplice, così i nomi dei suoi gruppi non vengono mai
-  inviati a un host pubblico.
+  attraverserebbe la rete in chiaro. Gli indirizzi interni e privati vanno bene —
+  è lì che vive la maggior parte degli Enterprise Server.
+- **Solo l’indirizzo.** Un percorso, una query, o nome utente e password
+  nell’indirizzo vengono rifiutati. github.com stesso si configura sopra l’elenco,
+  non al suo interno.
+- **I server più vecchi non hanno le funzioni più nuove.** Ogni versione del
+  server porta l’API del suo tempo. Ciò che un server non ha viene omesso in
+  silenzio invece di far fallire la pagina: pile native, pull request collegate di
+  una issue (mostrano «impossibile caricare») e campi Projects restano vuoti su un
+  server precedente a loro.
+- **Non su un server:** la casella delle notifiche e il caricamento di una chiave
+  SSH restano di github.com, e *Collega al profilo* (GitHub CLI o l’helper di git)
+  collega solo account github.com — un server usa sempre un token.
+- GitHub Enterprise Cloud con residenza dei dati (`<name>.ghe.com`) non è coperto:
+  la sua API vive a un indirizzo diverso, quindi l’elenco lo rifiuta. Enterprise
+  Cloud su github.com stesso è semplicemente github.com.
+
+## Bitbucket Data Center
+
+> **Beta.** il supporto per Bitbucket Data Center è nuovo nella 4.38 ed è stato provato contro
+> server simulati, non ancora contro un vero Bitbucket Data Center. Se qualcosa qui non funziona
+> sul tuo — accesso, clonazione, pull request, gli elenchi dei revisori —
+> [apri una issue](https://github.com/StarleyDev/githuttbr/issues) con la versione del server
+> e quello che hai visto. Lascia fuori token e indirizzi privati.
+
+Bitbucket Data Center — e Bitbucket Server, il suo predecessore, che ne condivide
+l’API — è il Bitbucket che un’azienda gestisce in proprio, a un indirizzo come
+`bitbucket.acme.corp`, spesso sotto un percorso come `/bitbucket`. Non è
+bitbucket.org con un altro nome: ha la sua API REST
+(`https://<host>[/<path>]/rest/api/…`), progetti invece di workspace, e token
+propri. Senza dirlo all’app, un remoto su un server così è «un server git
+qualsiasi»: push e fetch funzionano se git riesce ad accedere da solo, ma non ci
+sono pull request né stato delle build.
+
+Aggiungi il server in **Impostazioni → Account collegati → Bitbucket → Bitbucket
+Data Center**: digita l’indirizzo a cui apri Bitbucket — con il suo percorso, se
+ne ha uno —, premi **Aggiungi server** e incolla un HTTP access token per quel
+server. La riga dice con quale utente accede il token. Un profilo può contenere
+più server, ciascuno con il proprio token, accanto alla sua credenziale di
+bitbucket.org.
+
+![L’elenco Bitbucket Data Center nelle Impostazioni, con un server sotto un context path aggiunto e un indirizzo http semplice rifiutato](../../screenshots/bitbucket-data-center.webp)
+
+Da lì in poi, un remoto su quel server è Bitbucket Data Center — l’URL di
+clonazione https (`https://<host>[/<path>]/scm/<project>/<repo>.git`), quello ssh
+(`ssh://git@<host>:7999/<project>/<repo>.git`) e i repository personali (`~user`)
+allo stesso modo:
+
+| Funziona sul server | Note |
+|---|---|
+| Pull request aperte nella barra laterale, con stato delle build e un 👁 su quelle che aspettano te | Ogni pagina dell’elenco, non solo la prima |
+| La pagina della pull request: conversazione, commenti di riga, file modificati e i loro diff, check | |
+| Commentare, rispondere in un thread di riga, approvare, chiedere modifiche | Il verdetto viene impostato prima e il testo della revisione pubblicato dopo, così un verdetto fallito non lascia un commento orfano |
+| Merge | La pagina mostra il veto di un merge check (*Requires 2 approvals*, …) con le parole del server, separato dai conflitti veri, e tiene **Unisci** disattivato finché non si sblocca; i check vengono richiesti di nuovo prima del merge e con un veto non viene unito nulla |
+| Creare una pull request | Titolo, descrizione, bozza; origine e destinazione nello stesso repository |
+| Stato delle build nel grafo | Una richiesta trova i commit che hanno build, poi vengono letti solo quelli. Nell’elenco delle pull request, le 50 teste più recenti con build vengono lette per intero; le righe più vecchie non ne mostrano |
+| Push, fetch e clonazione via https | Con il token di quel server — anche **Clona → URL**, per un indirizzo sotto un server dell’elenco, con il profilo scelto nella finestra di clonazione, a cui poi viene legato il nuovo repository |
+| La pagina *crea pull request* nel browser | Si apre sul server, sotto il suo percorso |
+
+**Ogni token va solo al proprio server.** La credenziale di bitbucket.org non
+viene mai inviata a un Data Center, il token di un server non viene mai inviato a
+un altro, e un host che non è nell’elenco non riceve nulla. In https la porta *e*
+il percorso fanno parte dell’identità di un server: `bitbucket.acme.corp/bitbucket`
+e `bitbucket.acme.corp` sono due server. In ssh, che non ha percorso e ha una sua
+porta, si confronta il nome host. I token sono conservati nel portachiavi del
+sistema come tutti gli altri, e restano fuori da un’esportazione delle
+impostazioni a meno che tu non spunti l’opzione per includere i segreti.
+
+**Un Data Center che condivide il nome host con un altro server.** Quando un
+GitLab self-managed, un Forgejo o un GitHub Enterprise Server vive sullo stesso
+nome host — `git.acme.corp` per GitLab, `git.acme.corp:7990` o
+`git.acme.corp/bitbucket` per il Data Center —, un remoto https appartiene al
+server sotto il cui indirizzo completo (porta e percorso compresi) si trova, e
+vince il percorso più lungo. Un remoto ssh dice meno. Scritto
+`ssh://git@git.acme.corp:7999/…`, è il Data Center. Un remoto che arriva alla porta
+22 — la forma breve `git@git.acme.corp:team/app.git`, che non può nemmeno indicare
+una porta, e `ssh://git@git.acme.corp/…` o `ssh://git@git.acme.corp:22/…` — arriva
+al demone ssh sulla porta 22, non alla 7999 del Data Center, e conta come l’*altro*
+provider di quel nome host, purché ce ne sia esattamente un altro. Un remoto
+`ssh://` su qualsiasi altra porta, in un nome host condiviso da due provider,
+resta non riconosciuto — niente pull request e nessun token offerto — invece di
+essere indovinato, e la sezione Pull request lo dice invece di mostrare un elenco
+vuoto. In quella configurazione usa il remoto https.
+
+Il limite: un remoto sulla porta 22 viene letto in base a ciò che git stesso ne
+farebbe. Se il tuo `~/.ssh/config` manda quel nome host alla porta 7999, l’app non
+legge quel file e tratta il remoto come dell’altro provider. Scrivi il remoto
+come `ssh://git@host:7999/…`, o usa https.
+
+**Due provider sullo stesso indirizzo.** Se due provider nelle Impostazioni
+indicano esattamente lo stesso indirizzo di server — lo stesso GitLab aggiunto di
+nuovo come Forgejo, per esempio —, anche lì un remoto https non si può
+distinguere, e non riceve token. La sezione Pull request dice che il server è
+configurato sotto due provider; rimuovi quello sbagliato.
+
+**Percorsi che potrebbero voler dire due cose.** Un remoto il cui percorso
+contiene una barra, una barra rovesciata o un punto codificati (`%2F`, `%5C`,
+`%2E`), qualsiasi altra lettera o cifra semplice codificata, una barra rovesciata
+letterale, o un segmento `.` o `..` non corrisponde a nessun server, e non gli
+viene offerto alcun token. Un reverse proxy davanti al server può decodificare un
+percorso così e instradarlo altrove rispetto a dove sembra andare —
+`https://git.acme.corp/bitbucket%2F..%2Fteam/app.git` sembra il Data Center ma può
+finire sul GitLab alla radice. Gli escape normali come `%20` vanno bene.
+
+**Il token.** Crea un HTTP access token in Bitbucket (il tuo avatar → *Manage
+account* → *HTTP access tokens*; **Crea un token su …** apre quella pagina).
+Dagli **Project read** e **Repository write**: coprono elencare, revisionare e
+unire le pull request, e fare push. **Repository read** basta per vedere le pull
+request e fare pull, ma non per approvare, unire o fare push. Funziona anche un
+token di progetto o di repository, con gli stessi permessi.
+
+**Tipo di token e nome utente.** Git invia un nome utente insieme al token, e
+quale dipende da chi è il token — la pagina
+[HTTP access tokens](https://confluence.atlassian.com/bitbucketserver/http-access-tokens-939515499.html)
+di Atlassian fissa la regola. L’app non indovina mai il tipo: è quello che scegli,
+e resta finché non lo cambi.
+
+| Tipo di token | Nome utente che invia git |
+|------------|---------------------|
+| **Non impostato** (il predefinito) | Il campo **Nome utente**; se è vuoto, quello nell’URL del remoto (gli URL di clonazione di Bitbucket stesso sono `https://<tu>@<host>/scm/…`); senza nessuno dei due, `x-token-auth` |
+| **Token personale** | Il campo **Nome utente**, altrimenti quello nell’URL del remoto — mai `x-token-auth`. Senza nessuno dei due non viene inviata alcuna credenziale: git riporta l’accesso fallito, e la verifica di accesso del remoto dice che il token ha bisogno di un nome utente |
+| **Token di progetto o repository** | Sempre `x-token-auth`, che Bitbucket richiede per questi token — anche quando l’URL del remoto riporta chi l’ha copiato. Il campo **Nome utente** è disattivato |
+
+*Non impostato* copre entrambi i tipi purché l’URL del remoto sia uno semplice per
+un token di progetto, o riporti il tuo nome per uno personale. Scegli un tipo
+quando non è così: un token di progetto clonato da un URL che riporta una persona
+richiede **Token di progetto o repository**. Per un token personale, appena la
+riga dice *Connesso come …*, un pulsante **Usa …** inserisce il nome che il server
+ha riportato (non viene offerto per un token di progetto, il cui account è
+l’utente bot del server). Approvare e chiedere modifiche trovano lo *slug* del tuo
+account sul server (un nome in stile email `jdoe@corp.com` ha lo slug
+`jdoe_corp.com`), quindi funzionano anche con nomi così. Quando il server non
+lascia cercare utenti al token, un nome semplice viene provato come slug, e
+tenuto solo se il server risponde per esso — Atlassian non documenta come uno slug
+derivi da un nome, quindi non viene dato per scontato. Se non si trova nessuno
+slug, **Approva** funziona comunque tramite la vecchia risorsa di approvazione, che
+non ne ha bisogno; **Chiedi modifiche** dice allora che il tuo utente non è stato
+trovato, e va fatto sul server.
+
+**Unire.** La pagina della PR chiede al server se la pull request si può unire
+prima di attivare **Unisci**. Un merge check che rifiuta (per esempio *Requires 2
+approvals*) viene mostrato con le parole del server; un rifiuto per cui il server
+non dà motivi viene mostrato come tale, e **Unisci** resta disattivato in
+entrambi i casi.
+
+![Una pull request del Data Center il cui merge check chiede un’altra approvazione, con Unisci disattivato](../../screenshots/bitbucket-merge-blocked.webp)
+
+Le build che il server riporta come *cancelled* o *unknown* vengono contate con
+quei nomi nell’elenco delle pull request, non come saltate.
+
+Limiti:
+
+- **Solo https, e solo l’indirizzo.** Un indirizzo `http://` viene rifiutato,
+  perché il token attraverserebbe la rete in chiaro; lo stesso vale per nome
+  utente e password nell’indirizzo, o per un percorso che non è quello del server
+  (un indirizzo di progetto, repository o REST incollato). Gli indirizzi interni e
+  privati vanno bene.
+- **Scritto sulla documentazione, non su un server vero.** Le chiamate seguono il
+  riferimento REST di Bitbucket Data Center di Atlassian (la documentazione 10.x e
+  la sua API `latest`). Le versioni più vecchie di Bitbucket Server e i server con
+  plugin che cambiano queste risorse possono comportarsi diversamente. Ciò che il
+  server non offre viene omesso in silenzio — niente stato delle build, niente
+  merge check — invece di far fallire la pagina.
+- **ssh su un altro nome host.** L’app riconosce un remoto ssh dal nome host del
+  server stesso. Un’azienda che serve ssh con un nome diverso (per esempio
+  `git.acme.corp` accanto a `bitbucket.acme.corp`) ha push e fetch, ma niente pull
+  request per quei remoti; clona via https, o imposta il remoto sull’URL https, per
+  avere entrambi.
+- **Un certificato di una CA aziendale** (o autofirmato) è una lacuna nota. Git lo
+  verifica con le proprie impostazioni (`http.sslCAInfo`), quindi push e fetch
+  funzionano appena git se ne fida; le chiamate API dell’app si fidano solo dei
+  certificati che porta con sé, quindi pull request e stato delle build possono
+  non caricarsi con un server così. L’app non propone mai di saltare la verifica.
+- **Non coperto:** i revisori predefiniti non vengono aggiunti quando si crea una
+  pull request da qui (aggiungili sul server, o aprila nel browser); non puoi
+  ritirare un’approvazione dall’app; il browser di clonazione e *crea repository*
+  restano di bitbucket.org; i link Jira, le attività e lo stato «risolto» dei
+  thread di commento non vengono mostrati; le voci *Vedi su GitHub* del menu del
+  commit sono solo per GitHub.
+- **Bitbucket Cloud non cambia.** bitbucket.org mantiene il suo token sopra
+  l’elenco, e funziona come prima.
 
 ## Forgejo
 
 Imposta l’indirizzo dell’istanza prima di inserirne il token. Cambiare l’indirizzo cancella l’accesso precedente.
+Il campo del token resta chiuso finché l’indirizzo sopra non è un indirizzo https valido, e lo dice
+sotto il campo; cosa c’è di sbagliato nell’indirizzo compare in rosso sotto l’indirizzo stesso.
+
+![Un indirizzo Forgejo che non è https, e il campo del token sotto che dice perché è chiuso](../../screenshots/forgejo-address-needed.webp)
 
 ![Impostazioni dell’integrazione Forgejo](../../screenshots/forgejo-integration.webp)
 
@@ -421,9 +883,41 @@ all'helper di git o a GitHub CLI, e **Disconnetti** la annulla solo per questo
 profilo: un token viene cancellato (resta valido sul servizio finché non lo
 revochi lì), un collegamento viene rimosso (l'accesso resta in gh o nell'helper).
 
+### Verificare un token
+
+Ogni token che digiti — nella scheda di un servizio o nella riga di un server
+(GitHub Enterprise Server, GitLab self-managed, Bitbucket Data Center) — viene
+verificato chiedendo all’host a chi appartiene. La risposta è una di tre, e
+significano cose diverse:
+
+| Cosa vedi | Cosa è successo | Cosa fare |
+|--------------|---------------|------------|
+| L’account, con la sua foto | L’host ha accettato il token | Niente |
+| **Rosso** — *… ha rifiutato questo token* | L’host ha risposto e l’ha respinto (401 o 403): il token è errato, scaduto o gli manca un ambito necessario | Crea un nuovo token e incollalo sopra il vecchio |
+| **Ambra** — *Impossibile raggiungere … per verificare questo token* | Nessun verdetto: offline, DNS, TLS o un proxy hanno fallito, la richiesta è andata in timeout, il server ha risposto 5xx, o l’host ha limitato la frequenza della verifica | **Riprova** quando la rete o il server tornano |
+
+![La nota ambra quando non è stato possibile raggiungere il server per verificare un token](../../screenshots/token-check-unreachable.webp)
+
+**Un token rifiutato resta salvato.** La verifica non cancella mai quello che hai
+digitato: un token può essere rifiutato per un motivo passeggero (una sessione SSO
+da riautorizzare, un ambito aggiunto sull’host un minuto dopo), e cancellarlo
+perderebbe il token per sempre. Finché non lo sostituisci, tutto ciò che lo usa —
+fetch, push, l’elenco delle pull request — fallisce allo stesso modo. Una nota
+ambra non dice nulla sul token; può benissimo essere valido.
+
+I limiti: la verifica legge solo l’account (e, dove l’host lo offre, le sue
+organizzazioni). Un token che accede ma a cui manca un ambito che serve a
+un’azione successiva — creare una pull request, leggere la CI — si scopre solo
+con quell’azione. GitHub risponde a un limite di frequenza anche con un 403; l’app
+lo distingue da un rifiuto grazie agli header di limite di GitHub, quindi un
+limite senza di essi verrebbe letto come rifiuto.
+
 L'API del servizio — pull request, issue, CI — e fetch, pull e push di git via
-https usano il token o l'account collegato del profilo. La credenziale arriva a
-git solo per quel comando, limitata all'host del remoto, e non viene mai scritta
+https usano il token o l'account collegato del profilo: il profilo a cui il
+repository è [legato](profiles.md#per-repository-binding), altrimenti quello
+attivo. Le azioni di hosting di un repository girano sempre con il suo profilo
+legato, qualunque sia il profilo attivo. La credenziale arriva a git solo per
+quel comando, limitata all'host del remoto, e non viene mai scritta
 in `.git/config`. Un profilo senza nessuno dei due lascia git al suo credential
 helper. Azure DevOps, GitLab e Bitbucket si collegano tramite il credential
 helper di git — Git Credential Manager conserva più account per servizio — o
