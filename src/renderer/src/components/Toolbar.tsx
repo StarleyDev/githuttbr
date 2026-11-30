@@ -316,7 +316,7 @@ export function Toolbar({ repo }: { repo: RepoData }): React.JSX.Element {
           label: t('rangeDiff.open'),
           icon: <History size={15} />,
           onClick: () =>
-            openModal({ kind: 'range-diff', repoPath: path, branch: repo.branches.current || 'HEAD' })
+            useSettingsStore.getState().openPageTab({ type: 'range-diff', repoPath: path, branch: repo.branches.current || 'HEAD' })
         },
         ...(notesMenu().length
           ? [{ label: t('notes.title'), icon: <StickyNote size={15} />, submenu: notesMenu() }]
