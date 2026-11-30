@@ -62,6 +62,9 @@ not move.
 | **Inspector** | The selected branch: why it is listed, the commits only it has, and the files it changes. |
 | **Footer** | How many are ticked, whether any of them holds work found nowhere else, **Close** and **Delete N branches**. |
 
+Ages grow from days to weeks, months and years, so they read against the stale
+threshold, which is in months.
+
 Clicking a row selects it for the inspector without changing its tick; the tick
 box does that. In the list, <kbd>↑</kbd> and <kbd>↓</kbd> move the selection and
 <kbd>Space</kbd> ticks it.
@@ -124,7 +127,13 @@ not.
 
 The check runs again, under the lock, at the moment of deletion: a branch that
 no longer passes it is refused, not deleted. Its verdict also lasts only until
-the list is read again — after a fetch, check again.
+the list is read again — after a delete, a fetch or any branch moving — and a
+branch ticked only because of it loses that tick, so nothing with work of its
+own stays ticked without a fresh decision. Check again after a fetch.
+
+A gone branch the check looked at and could not clear keeps its *N only here*
+chip, and its verdict in the inspector says the check found nothing — publish
+it, or leave it.
 
 ## What is ticked, and what never is
 

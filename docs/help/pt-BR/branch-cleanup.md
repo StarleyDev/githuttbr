@@ -4,7 +4,7 @@ category: Branches e cirurgia
 order: 47
 summary: Apague as branches locais cujo trabalho já está em outro lugar — upstreams removidos, branches mescladas — num único passo desfazível, com um inspetor que diz por que cada uma está na lista.
 keywords: limpar limpeza clean up cleanup prune apagar excluir remover branches locais gone removida mesclada merged squash parada stale mortas antigas pull request organizar lista de branches inspetor commits únicos publicar
-source: ba8e052282f1dde7b5cac977a09301cb54b89090
+source: 3afcbf68d14cc7e922a20c9935b65e441ebb1337
 ---
 
 # Limpeza de branches
@@ -63,6 +63,9 @@ que não se moveu.
 | **Lista** | Uma linha por branch: a marcação, um ponto colorido (verde segura, azul squash, cinza só parada, vermelho trabalho só aqui), o nome, o sha curto e o assunto da ponta, por que está na lista e a idade. As branches com trabalho só aqui vêm primeiro, para que o que fica retido seja a primeira coisa que você vê. |
 | **Inspetor** | A branch selecionada: por que está na lista, os commits que só ela tem e os arquivos que ela muda. |
 | **Rodapé** | Quantas estão marcadas, se alguma delas guarda trabalho que não existe em outro lugar, **Fechar** e **Apagar N branches**. |
+
+As idades crescem de dias para semanas, meses e anos, para serem lidas contra o
+limite de parada, que é em meses.
 
 Clicar numa linha a seleciona para o inspetor sem mudar a marcação; quem muda é
 a caixa de marcação. Na lista, <kbd>↑</kbd> e <kbd>↓</kbd> movem a seleção e
@@ -125,7 +128,14 @@ conta à parte: o conteúdo delas está no `main`, os commits não.
 
 A verificação roda de novo, sob o lock, na hora da exclusão: uma branch que não
 passa mais nela é recusada, não apagada. O veredito também só vale até a lista
-ser lida de novo — depois de um fetch, verifique outra vez.
+ser lida de novo — depois de apagar, de um fetch ou de qualquer branch se mover
+— e uma branch marcada só por causa dele perde a marcação, para que nada com
+trabalho próprio continue marcado sem uma nova decisão. Depois de um fetch,
+verifique outra vez.
+
+Uma branch removida que a verificação olhou e não liberou mantém o selo *N só
+aqui*, e o veredito no inspetor diz que a verificação não achou nada — publique
+a branch ou deixe-a como está.
 
 ## O que vem marcado, e o que nunca vem
 

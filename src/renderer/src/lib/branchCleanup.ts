@@ -246,10 +246,11 @@ export type CleanupPill = 'all' | 'safe' | 'gone' | 'merged' | 'squash' | 'stale
 export const CLEANUP_PILLS: { id: CleanupPill; labelKey: TranslationKey }[] = [
   { id: 'all', labelKey: 'branchCleanup.pillAll' },
   { id: 'safe', labelKey: 'branchCleanup.pillSafe' },
-  { id: 'gone', labelKey: 'branchCleanup.reasonGone' },
-  { id: 'merged', labelKey: 'branchCleanup.reasonMerged' },
-  { id: 'squash', labelKey: 'branchCleanup.reasonSquash' },
-  { id: 'stale', labelKey: 'branchCleanup.reasonStale' },
+  // Plural: a pill names a group, unlike the chip on a single row.
+  { id: 'gone', labelKey: 'branchCleanup.pillGone' },
+  { id: 'merged', labelKey: 'branchCleanup.pillMerged' },
+  { id: 'squash', labelKey: 'branchCleanup.pillSquash' },
+  { id: 'stale', labelKey: 'branchCleanup.pillStale' },
   { id: 'risky', labelKey: 'branchCleanup.pillRisky' }
 ]
 
@@ -391,7 +392,7 @@ export interface CleanupVerdict {
  */
 export function getCleanupVerdict(
   row: CleanupRow,
-  ctx: { mainRef: string; staleMonths: number }
+  ctx: { mainRef: string; staleMonths: number; squashChecked?: boolean }
 ): CleanupVerdict {
   const b = row.branch
   const ref = ctx.mainRef
@@ -401,8 +402,11 @@ export function getCleanupVerdict(
     return {
       tone: 'risky',
       title: { key: 'branchCleanup.verdictRiskyTitle', vars: { count } },
+      // Once the squash check has looked at it and said no, the advice to run it is stale.
       body: b.gone
-        ? { key: 'branchCleanup.verdictRiskyGone', vars: { count, ref, upstream } }
+        ? ctx.squashChecked
+          ? { key: 'branchCleanup.verdictRiskyGoneChecked', vars: { count, ref, upstream } }
+          : { key: 'branchCleanup.verdictRiskyGone', vars: { count, ref, upstream } }
         : { key: 'branchCleanup.verdictRiskyLocal', vars: { count, ref } }
     }
   }

@@ -24501,7 +24501,10 @@ button.ci-job-name { padding: 0; border: none; background: none; font: inherit; 
   background: var(--bg-1);
   font-size: 13px;
   --bcp-safe: var(--green);
-  --bcp-squash: var(--purple);
+  /* Not --purple: in the default theme that token is cyan, a hue too close to
+     the safe green for a dot and a bar segment that carry no text. A fixed
+     violet, as the Time Machine uses, reads apart from green in both themes. */
+  --bcp-squash: #a371f7;
   --bcp-gone: var(--yellow);
   --bcp-stale: var(--text-2);
   --bcp-risky: var(--red);
@@ -24531,6 +24534,7 @@ button.ci-job-name { padding: 0; border: none; background: none; font: inherit; 
 .bcp-head-title { display: flex; flex-direction: column; min-width: 0; }
 .bcp-head-title h1 { margin: 0; font-size: 15px; font-weight: 700; color: var(--text-0); }
 .bcp-head-sub, .bcp-head-note { font-size: 11.5px; color: var(--text-2); }
+.bcp-head-sub .bcp-ref { color: var(--text-1); font-size: 11px; }
 .bcp-search {
   display: flex;
   align-items: center;
@@ -24781,8 +24785,12 @@ button.ci-job-name { padding: 0; border: none; background: none; font: inherit; 
 .bcp-facts {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
-  gap: 8px 18px;
+  gap: 8px 16px;
   margin: 0;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-2);
 }
 .bcp-facts dt { color: var(--text-2); }
 .bcp-facts dd { margin: 0; color: var(--text-0); min-width: 0; overflow-wrap: anywhere; }
@@ -24791,21 +24799,32 @@ button.ci-job-name { padding: 0; border: none; background: none; font: inherit; 
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--bg-2);
-  padding: 10px 12px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  overflow: hidden;
 }
-.bcp-lost-head { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--text-2); }
+.bcp-lost-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--text-2);
+}
 .bcp-lost-head b { color: var(--text-0); }
-.bcp-lost .link-btn { align-self: flex-start; }
+.bcp-lost .link-btn { align-self: flex-start; margin: 8px 14px; }
+.bcp-lost > .bcp-muted { margin: 8px 14px; }
 .bcp-commit {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto 64px;
+  grid-template-columns: auto minmax(0, 1fr) auto 72px;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--border-soft);
   font-size: 12.5px;
 }
+.bcp-commit:last-of-type { border-bottom: 0; }
 .bcp-commit-subject { color: var(--text-0); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bcp-commit-stat { font-size: 11.5px; white-space: nowrap; }
 .bcp-commit-stat .add { color: var(--green); }
@@ -24851,6 +24870,8 @@ button.ci-job-name { padding: 0; border: none; background: none; font: inherit; 
   color: var(--red);
   flex-shrink: 0;
 }
+/* The title row paints its icon in the accent; this one carries the risk tone. */
+.modal-title-row .bcp-confirm-icon svg { color: var(--red); }
 .bcp-confirm { display: flex; flex-direction: column; gap: 12px; font-size: 13px; margin-top: 4px; }
 .bcp-confirm-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .bcp-confirm-tile {
@@ -24863,7 +24884,7 @@ button.ci-job-name { padding: 0; border: none; background: none; font: inherit; 
 }
 .bcp-confirm-tile b { font-family: var(--mono); color: var(--tone); }
 .bcp-confirm-tile.bucket-safe { --tone: var(--green); }
-.bcp-confirm-tile.bucket-squash { --tone: var(--purple); }
+.bcp-confirm-tile.bucket-squash { --tone: #a371f7; }
 .bcp-confirm-tile.bucket-risky { --tone: var(--red); }
 .bcp-confirm-risky {
   padding: 12px 14px;
@@ -24887,8 +24908,12 @@ button.ci-job-name { padding: 0; border: none; background: none; font: inherit; 
   font-size: 11.5px;
   color: var(--text-1);
   line-height: 1.7;
-  overflow-wrap: anywhere;
+  /* A command line never breaks inside a branch name: a hyphen at the edge
+     would read as two arguments. It scrolls instead. */
+  overflow-x: auto;
+  overflow-wrap: normal;
 }
+.bcp-confirm-git > div { white-space: pre; }
 .bcp-prompt { color: var(--accent); }
 .bcp-comment { color: var(--text-2); }
 .bcp-confirm > .bcp-muted { display: block; font-size: 12px; }

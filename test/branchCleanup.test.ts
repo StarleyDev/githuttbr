@@ -12,6 +12,7 @@ import {
   getCleanupConfirmSummary,
   getDeletedShaList,
   getSquashCheckNames,
+  CLEANUP_PILLS,
   getCleanupBucket,
   getCleanupGitCommands,
   getCleanupPillCounts,
@@ -251,6 +252,16 @@ describe('cleanup page logic', () => {
     expect(s.riskyCommitsAtLeast).toBe(7)
   })
 
+  it('names the pills in the plural, unlike the chip on one row', () => {
+    const keys = Object.fromEntries(CLEANUP_PILLS.map((p) => [p.id, p.labelKey]))
+    expect(keys).toMatchObject({
+      gone: 'branchCleanup.pillGone',
+      merged: 'branchCleanup.pillMerged',
+      squash: 'branchCleanup.pillSquash',
+      stale: 'branchCleanup.pillStale'
+    })
+  })
+
   it('filters by pill, with counts that match', () => {
     const counts = getCleanupPillCounts(rows)
     expect(counts).toEqual({ all: 6, safe: 3, gone: 3, merged: 2, squash: 1, stale: 2, risky: 2 })
@@ -297,7 +308,15 @@ describe('cleanup page logic', () => {
       title: { key: 'branchCleanup.verdictRiskyTitle', vars: { count: 3 } },
       body: { key: 'branchCleanup.verdictRiskyGone', vars: { count: 3, ref: 'origin/main', upstream: 'origin/gone-unique' } }
     })
+    // Once checked and not squash-merged, the verdict no longer points at the check.
+    expect(getCleanupVerdict(row('gone-unique'), { ...ctx, squashChecked: true }).body).toEqual({
+      key: 'branchCleanup.verdictRiskyGoneChecked',
+      vars: { count: 3, ref: 'origin/main', upstream: 'origin/gone-unique' }
+    })
     expect(getCleanupVerdict(row('stale-unique'), ctx).body.key).toBe('branchCleanup.verdictRiskyLocal')
+    expect(getCleanupVerdict(row('stale-unique'), { ...ctx, squashChecked: true }).body.key).toBe(
+      'branchCleanup.verdictRiskyLocal'
+    )
     expect(getCleanupVerdict(row('squashed'), ctx)).toMatchObject({
       tone: 'caution',
       title: { key: 'branchCleanup.verdictSquashTitle', vars: { ref: 'origin/main' } }

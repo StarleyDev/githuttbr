@@ -327,7 +327,7 @@ export function BranchCleanupPage({ repoPath }: { repoPath: string }): React.JSX
       wide: true,
       icon: (
         <span className="bcp-confirm-icon" aria-hidden="true">
-          <Trash2 size={15} />
+          {confirm.risky.length ? <AlertTriangle size={15} /> : <Trash2 size={15} />}
         </span>
       ),
       title:
@@ -375,7 +375,7 @@ export function BranchCleanupPage({ repoPath }: { repoPath: string }): React.JSX
   }
 
   const ago = (at: number | null): string => {
-    const a = timeAgo(at, now)
+    const a = timeAgo(at, now, { coarse: true })
     return a ? interp(t(a.key), { n: a.n }) : ''
   }
   const say = (m: CleanupMessage): string => interp(t(m.key), m.vars)
@@ -463,17 +463,42 @@ export function BranchCleanupPage({ repoPath }: { repoPath: string }): React.JSX
     return interp(t('branchCleanup.excludedLead'), { list: list(parts) })
   }
 
-  const headerSub = (): string => {
-    if (!scan) return ''
+  // The refs are code, as everywhere else on the page: the sentence is split
+  // around {ref}, and the list between is the locale's own "a and b".
+  const headerSub = (): React.ReactNode => {
+    if (!scan) return null
     const refs = scan.mainRefs.map((r) => r.replace(/^refs\/(remotes|heads)\//, ''))
-    const measured = refs.length
-      ? interp(t('branchCleanup.headerMeasured'), { ref: list(refs) })
-      : t('branchCleanup.noMain')
+    let measured: React.ReactNode = t('branchCleanup.noMain')
+    if (refs.length) {
+      const [before, after] = t('branchCleanup.headerMeasured').split('{ref}')
+      const parts = new Intl.ListFormat(lang, { type: 'conjunction' }).formatToParts(refs)
+      measured = (
+        <>
+          {before}
+          {parts.map((p, i) =>
+            p.type === 'element' ? (
+              <code key={i} className="bcp-mono bcp-ref">
+                {p.value}
+              </code>
+            ) : (
+              <span key={i}>{p.value}</span>
+            )
+          )}
+          {after}
+        </>
+      )
+    }
     if (!hasRemote) return measured
     const fetched = scan.lastFetchAt
       ? interp(t('branchCleanup.headerFetch'), { when: ago(scan.lastFetchAt) })
       : t('branchCleanup.headerNeverFetched')
-    return `${measured} · ${fetched}`
+    return (
+      <>
+        {measured}
+        {' · '}
+        {fetched}
+      </>
+    )
   }
 
   // The stale toggle reads as one sentence with the month field inside it;
@@ -488,17 +513,17 @@ export function BranchCleanupPage({ repoPath }: { repoPath: string }): React.JSX
       hint: interp(t('branchCleanup.tileOf'), { count: summary.total }),
       tone: 'plain'
     },
-    { id: 'gone', label: t('branchCleanup.reasonGone'), value: summary.gone, hint: t('branchCleanup.tileGoneHint'), tone: 'gone' },
+    { id: 'gone', label: t('branchCleanup.pillGone'), value: summary.gone, hint: t('branchCleanup.tileGoneHint'), tone: 'gone' },
     {
       id: 'merged',
-      label: t('branchCleanup.reasonMerged'),
+      label: t('branchCleanup.pillMerged'),
       value: summary.merged,
       hint: interp(t('branchCleanup.tileMergedHint'), { ref: mainRef }),
       tone: 'merged'
     },
     {
       id: 'squash',
-      label: t('branchCleanup.reasonSquash'),
+      label: t('branchCleanup.pillSquash'),
       value: summary.squash,
       hint: squashChecked
         ? interp(t('branchCleanup.tileSquashHint'), { ref: mainRef })
@@ -507,7 +532,7 @@ export function BranchCleanupPage({ repoPath }: { repoPath: string }): React.JSX
     },
     {
       id: 'stale',
-      label: t('branchCleanup.reasonStale'),
+      label: t('branchCleanup.pillStale'),
       value: summary.stale,
       hint: interp(t('branchCleanup.tileStaleHint'), { months: staleMonths }),
       tone: 'stale'
@@ -825,7 +850,7 @@ function Inspector({
 }): React.JSX.Element {
   const t = useT()
   const b = row.branch
-  const verdict = getCleanupVerdict(row, { mainRef, staleMonths })
+  const verdict = getCleanupVerdict(row, { mainRef, staleMonths, squashChecked })
   const data = detail?.data ?? null
   const loading = !detail || (!detail.data && !detail.error)
   const pending = (
