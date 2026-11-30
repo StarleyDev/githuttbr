@@ -1840,8 +1840,10 @@ function FilesSection({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view, file?.filename])
   // With the setting on, a file left open for the set seconds counts as viewed —
-  // an image as much as a diff. Not while the window is hidden: nobody looked.
-  const autoMarkViewed = useSettingsStore((s) => s.settings.prAutoMarkViewed === true)
+  // an image as much as a diff. Not while the window is hidden: nobody looked,
+  // so the count starts again once it is back. Not on an update's own diff
+  // either (lineCommentsOff): one push is not the whole file of the PR.
+  const autoMarkViewed = useSettingsStore((s) => s.settings.prAutoMarkViewed === true) && !lineCommentsOff
   const autoMarkSeconds = getAutoViewedSeconds(useSettingsStore((s) => s.settings.prAutoMarkViewedSeconds))
   const viewedNow = useRef(viewed)
   viewedNow.current = viewed
@@ -1850,10 +1852,24 @@ function FilesSection({
   useEffect(() => {
     const name = file?.filename
     if (!autoMarkViewed || !name || viewedNow.current.has(name)) return
-    const timer = setTimeout(() => {
-      if (!document.hidden && !viewedNow.current.has(name)) markViewed.current([name], true)
-    }, autoMarkSeconds * 1000)
-    return () => clearTimeout(timer)
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const start = (): void => {
+      clearTimeout(timer)
+      timer = document.hidden
+        ? undefined
+        : setTimeout(() => {
+            if (document.hidden) return
+            if (!viewedNow.current.has(name)) markViewed.current([name], true)
+          }, autoMarkSeconds * 1000)
+    }
+    // Hidden, the count stops; shown again, it starts over from zero.
+    const onVisibility = (): void => (document.hidden ? clearTimeout(timer) : start())
+    start()
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => {
+      clearTimeout(timer)
+      document.removeEventListener('visibilitychange', onVisibility)
+    }
   }, [autoMarkViewed, autoMarkSeconds, file?.filename])
 
   const imageFile = !!file && isPreviewableImage(file.filename)

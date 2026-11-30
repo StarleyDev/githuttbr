@@ -470,7 +470,9 @@ viewed. Tick **Mark as viewed when moving on** and **Next unviewed** ticks the
 open file for you before moving on — reading straight through, you never touch
 the boxes; the choice is remembered. Tick **Mark as viewed after 5 seconds**
 and a file left open that long is ticked on its own — an image as much as a
-diff; not while the window is hidden. The two options sit one over the other.
+diff. Hiding the window stops the count, and it starts over when the window is
+back; an update's own diff (Updates tab) never ticks anything, since one push
+is not the whole file. The two options sit one over the other.
 The time is yours to set, from 3 to 300 seconds, in **Settings › Git & sync ›
 Pull request review**, where the same switch lives. **Show** narrows the list
 to **Unviewed** files or files **With comments** (any review conversation on

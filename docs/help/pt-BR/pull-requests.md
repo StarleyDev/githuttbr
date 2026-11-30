@@ -487,8 +487,10 @@ tudo o que está listado já foi visto. Com **Marcar como visto ao avançar**
 ligado, o **Próximo não visto** marca o arquivo aberto antes de seguir — lendo
 em sequência, você não precisa mexer nas caixinhas; a escolha fica guardada.
 Com **Marcar como visto após 5 segundos** ligado, um arquivo aberto por esse
-tempo é marcado sozinho — uma imagem tanto quanto um diff; não enquanto a
-janela está escondida. As duas opções ficam uma sobre a outra. O tempo é você
+tempo é marcado sozinho — uma imagem tanto quanto um diff. Esconder a janela
+para a contagem, e ela recomeça quando a janela volta; o diff de uma
+atualização (aba Atualizações) não marca nada, porque um push não é o arquivo
+inteiro. As duas opções ficam uma sobre a outra. O tempo é você
 quem escolhe, de 3 a 300 segundos, em **Configurações › Git e sincronização ›
 Revisão de pull requests**, onde fica a mesma chave. **Mostrar** reduz a lista aos arquivos **Não vistos** ou
 **Com comentários** (qualquer conversa de revisão neles), e volta para
