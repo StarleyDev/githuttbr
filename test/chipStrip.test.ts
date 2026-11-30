@@ -5,6 +5,7 @@ import {
   getOverflowCount,
   getRevealDelta,
   getWheelScroll,
+  getEdgeScrollSpeed,
   type Span
 } from '../src/renderer/src/lib/chipStrip'
 
@@ -76,5 +77,26 @@ describe('getWheelScroll', () => {
 
   it('converts line deltas to pixels', () => {
     expect(getWheelScroll(0, 3, 1)).toBe(99)
+  })
+})
+
+describe('getEdgeScrollSpeed', () => {
+  const view = { left: 100, right: 500 }
+  it('rests in the middle', () => {
+    expect(getEdgeScrollSpeed(300, view, true, true)).toBe(0)
+  })
+  it('scrolls right near the right edge, faster closer to it', () => {
+    const near = getEdgeScrollSpeed(495, view, true, true)
+    const far = getEdgeScrollSpeed(460, view, true, true)
+    expect(near).toBeGreaterThan(far)
+    expect(far).toBeGreaterThan(0)
+  })
+  it('scrolls left near the left edge', () => {
+    expect(getEdgeScrollSpeed(105, view, true, true)).toBeLessThan(0)
+  })
+  it('stays put where nothing is hidden, or outside the strip', () => {
+    expect(getEdgeScrollSpeed(495, view, true, false)).toBe(0)
+    expect(getEdgeScrollSpeed(105, view, false, true)).toBe(0)
+    expect(getEdgeScrollSpeed(520, view, true, true)).toBe(0)
   })
 })

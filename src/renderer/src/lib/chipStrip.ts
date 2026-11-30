@@ -69,3 +69,27 @@ export function getWheelScroll(deltaX: number, deltaY: number, deltaMode = 0): n
   const delta = Math.abs(deltaX) > Math.abs(deltaY) ? deltaX : deltaY
   return delta * (deltaMode === 1 ? 33 : 1)
 }
+
+/** How far a press must travel before it is a drag rather than a click. */
+export const DRAG_THRESHOLD = 4
+
+/**
+ * Pixels per frame to scroll a horizontal strip while the pointer rests near
+ * one of its edges: 0 in the middle, growing toward `max` at the very edge,
+ * negative on the left. Only an edge with something hidden behind it scrolls.
+ */
+export function getEdgeScrollSpeed(
+  pointerX: number,
+  view: Span,
+  canLeft: boolean,
+  canRight: boolean,
+  zone = 56,
+  max = 9
+): number {
+  const fromLeft = pointerX - view.left
+  const fromRight = view.right - pointerX
+  if (fromLeft < 0 || fromRight < 0) return 0
+  if (canRight && fromRight < zone) return Math.ceil(max * (1 - fromRight / zone))
+  if (canLeft && fromLeft < zone) return -Math.ceil(max * (1 - fromLeft / zone))
+  return 0
+}

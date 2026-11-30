@@ -23855,6 +23855,8 @@ button.pck-chip:hover { color: var(--text-0); }
 .cis-wf-head:hover .cis-caption { color: var(--text-0); }
 .cis-wf-count { font-family: var(--mono); font-size: 11px; color: var(--text-2); }
 .cis-wf-strip { display: flex; gap: 8px; overflow-x: auto; padding: 0 14px 10px; }
+.cis-wf-strip.dragging { cursor: grabbing; user-select: none; }
+.cis-wf-strip.dragging .cis-wf-card { cursor: grabbing; }
 .cis-wf-card {
   flex: 0 0 220px; display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border: 1px solid var(--border);
   border-radius: 8px; background: var(--bg-1); color: var(--text-1); font: inherit; text-align: start; cursor: pointer;
