@@ -4,7 +4,7 @@ category: Sincronização e vários repositórios
 order: 59
 summary: Acompanhe GitHub Actions, pipelines do GitLab, Azure Pipelines e Forgejo Actions pelo app — as execuções à esquerda, os jobs da execução escolhida e o log passo a passo à direita, com reexecutar, cancelar e disparar workflow.
 keywords: execuções de ci ci runs actions workflow pipeline build github actions gitlab pipelines azure pipelines forgejo actions jobs passos steps logs log do ci log do job log de build trace console buscar erros avisos acompanhar ao vivo live tail log bruto raw baixar código de saída exit code reexecutar re-run cancelar dispatch disparar workflow_dispatch selo badge status grafo
-source: 1afef36fc0eb5f866db3dc45428296a23cb0dd8f
+source: 1c90467284add1a1d2fd0673fa3e0f9db4088745
 ---
 
 # Execuções de CI
@@ -83,10 +83,18 @@ passos, numerado a partir da primeira linha.
 | Na barra do log | Faz |
 |---|---|
 | **Buscar no log** | Todas as ocorrências, sem diferenciar maiúsculas, com *N de M*; ↑ ↓, Enter e Shift+Enter percorrem. Uma ocorrência num passo fechado abre o passo, e cada cabeçalho conta as ocorrências dentro dele |
-| **Primeiro erro** (!) | A primeira linha de erro do passo que falhou — ou do log inteiro, quando nenhum passo falhou |
+| **Primeiro erro · linha N** | A primeira linha de erro do passo que falhou — ou do log inteiro, quando nenhum passo falhou. Sem erro no log, fica só o ícone, apagado |
+| **Só linhas de erro e aviso** | Esconde as outras linhas — dentro de cada passo aberto, ou no log inteiro quando ele está bruto — mantendo os números e os cabeçalhos dos passos |
+| **Quebrar linhas** | Linhas longas quebram em vez de rolar para o lado |
+| **Copiar** | O passo que você está lendo, como texto sem cores — ou o log inteiro, quando ele está bruto ou não tem passos |
 | **Baixar log** | O log como o serviço mandou, com horários e códigos de cor, como `<job>.log` |
 | **Acompanhar ao vivo** | Enquanto o job roda: mantém a linha mais nova à vista |
 | **Log bruto** | O log inteiro, sem passos |
+
+Numa janela estreita a barra mantém todas as ferramentas: *Primeiro erro* vira
+só o ícone, depois *Acompanhar ao vivo* e *Log bruto* também — as dicas ainda
+dizem o nome. A página do job no site do serviço fica a um clique no cabeçalho
+da execução.
 
 Quando o log de um job que falhou aponta testes que falharam (Vitest, Jest,
 pytest), eles aparecem acima dos passos: o teste, a primeira linha do erro e
@@ -187,8 +195,8 @@ dentro da cota por hora do serviço.
 
 - **Três escolhas de propósito.** Os testes que falharam aparecem acima dos
   passos, porque o arquivo e a linha a um clique do editor são o motivo de abrir
-  uma execução que falhou. *Primeiro erro* e *Baixar log* ficam na barra do
-  log, ao lado da busca. *Disparar workflow* pede só o workflow e a ref: sistema
+  uma execução que falhou. *Primeiro erro*, só erros, quebrar linhas, copiar e
+  *Baixar log* ficam na barra do log, ao lado da busca. *Disparar workflow* pede só o workflow e a ref: sistema
   do runner ou limpeza de cache não são parâmetros que o dispatch de todo
   serviço aceita — um workflow que queira um declara como entrada, no serviço.
 - **Os cartões de workflow só conhecem as execuções que a página listou** — as
@@ -214,8 +222,10 @@ dentro da cota por hora do serviço.
 - **As cores são calculadas por linha.** Uma cor que uma ferramenta abriu numa
   linha e fechou em outra só aparece na primeira; quase todo runner reinicia a
   cor a cada linha, então isso raramente aparece.
-- **Linhas longas rolam para o lado.** O log não as quebra; os cabeçalhos dos
-  passos ficam no lugar enquanto as linhas andam.
+- **A quebra de linha supõe texto de largura fixa.** Uma linha cheia de
+  caracteres largos (emoji, CJK) pode quebrar um pouco antes da borda. Sem
+  quebra, linhas longas rolam para o lado e os cabeçalhos dos passos ficam no
+  lugar.
 - **O número do PR depende do que o serviço informa.** O GitHub só aponta o
   pull request em execuções do mesmo repositório, não de um fork; o GitLab
   informa em pipelines de merge request e o Azure em builds de PR. Execuções do

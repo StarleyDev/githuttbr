@@ -1,5 +1,5 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
-import { AlertCircle, ChevronDown, ChevronRight, ChevronUp, Download, ExternalLink, FileText, Loader2, Radio, Search, Terminal, X } from 'lucide-react'
+import { AlertCircle, ChevronDown, ChevronRight, ChevronUp, Copy, Download, ExternalLink, FileText, ListFilter, Loader2, Radio, Search, Terminal, WrapText, X } from 'lucide-react'
 import type { CiJobLog as CiJobLogText, CiRunJob } from '../../../shared/types'
 import { hostingApi, shellApi } from '../infrastructure/api'
 import { useUIStore } from '../stores/ui'
@@ -9,6 +9,8 @@ import {
   findLogSections,
   getDefaultOpenSteps,
   getFirstErrorLine,
+  getLineNumber,
+  getLinesText,
   getLogRows,
   getMatchFrom,
   getNewChunkLines,
@@ -190,10 +192,8 @@ export function CiJobLog({
   const [query, setQuery] = useState('')
   const deferredQuery = useDeferredValue(query)
   const [raw, setRaw] = useState(false)
-  // Errors only and wrapping stay in the view and the row model (tested), with
-  // no switch on this toolbar: the approved design has no room for them.
-  const onlyProblems = false
-  const wrap = false
+  const [onlyProblems, setOnlyProblems] = useState(false)
+  const [wrap, setWrap] = useState(false)
   const [follow, setFollow] = useState(running)
   const [open, setOpen] = useState<Set<number>>(() => new Set())
   const [jump, setJump] = useState<LogJump | null>(null)
@@ -297,6 +297,17 @@ export function CiJobLog({
     }
   }
 
+  // The step being read — the one at the top of the view, else the failed one —
+  // or the whole log when it is shown raw or has no steps.
+  const copyStep = (): void => {
+    if (!log) return
+    const at = accordion ? getStepAtLine(rail, topLine.current) : -1
+    const index = at >= 0 && open.has(at) ? at : accordion && failedStep >= 0 ? failedStep : at
+    const range = accordion && index >= 0 ? getStepRange(rail, index, log.raw.length) : null
+    const text = range ? getLinesText(log.plain, range.from, range.to) : getLinesText(log.plain, 0, log.raw.length - 1)
+    void navigator.clipboard.writeText(text).then(() => toast('success', t(range ? 'ciLog.stepCopied' : 'prChecks.logCopied')))
+  }
+
   const downloadLog = async (): Promise<void> => {
     const name = `${job.name.replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '') || 'job'}.log`
     const saved = await shellApi.saveTextFile(name, textRef.current, [{ name: t('ciLog.downloadFilter'), extensions: ['log', 'txt'] }])
@@ -382,6 +393,11 @@ export function CiJobLog({
   )
 
   const browserUrl = job.url
+  // The number the gutter shows for the first error: within its step, or in the whole log.
+  const firstErrorText =
+    firstError >= 0 && rows
+      ? interp(t('ciLog.firstError'), { line: fmt.format(getLineNumber(rows, firstError)) })
+      : ''
   const stepCount = interp(t('ciLog.stepCount'), { count: fmt.format(rail.length) })
 
   let body: React.JSX.Element
@@ -475,17 +491,49 @@ export function CiJobLog({
           <ChevronDown size={13} />
         </button>
         <span className="cil-sep" aria-hidden="true" />
+        {firstError >= 0 ? (
+          <button
+            className="cij-first-error"
+            title={firstErrorText}
+            onClick={() => {
+              setFollow(false)
+              showLine(firstError)
+            }}
+          >
+            <AlertCircle size={12} aria-hidden="true" />
+            <span className="cij-first-error-text">{firstErrorText}</span>
+          </button>
+        ) : (
+          <button className="cil-icon-btn" aria-label={t('ciLog.noErrors')} title={t('ciLog.noErrors')} disabled>
+            <AlertCircle size={13} />
+          </button>
+        )}
         <button
-          className="cil-icon-btn danger"
-          aria-label={firstError >= 0 ? interp(t('ciLog.firstError'), { line: fmt.format(firstError + 1) }) : t('ciLog.noErrors')}
-          title={firstError >= 0 ? interp(t('ciLog.firstError'), { line: fmt.format(firstError + 1) }) : t('ciLog.noErrors')}
-          disabled={firstError < 0}
-          onClick={() => {
-            setFollow(false)
-            showLine(firstError)
-          }}
+          className={`cil-icon-btn toggle${onlyProblems ? ' on' : ''}`}
+          aria-pressed={onlyProblems}
+          aria-label={t('ciLog.onlyProblems')}
+          title={t('ciLog.onlyProblems')}
+          onClick={() => setOnlyProblems((v) => !v)}
         >
-          <AlertCircle size={13} />
+          <ListFilter size={13} />
+        </button>
+        <button
+          className={`cil-icon-btn toggle${wrap ? ' on' : ''}`}
+          aria-pressed={wrap}
+          aria-label={t('ciLog.wrap')}
+          title={t('ciLog.wrap')}
+          onClick={() => setWrap((v) => !v)}
+        >
+          <WrapText size={13} />
+        </button>
+        <button
+          className="cil-icon-btn"
+          aria-label={t(accordion ? 'ciLog.copyStep' : 'ciLog.copyLog')}
+          title={t(accordion ? 'ciLog.copyStep' : 'ciLog.copyLog')}
+          disabled={!log || log.raw.length === 0}
+          onClick={copyStep}
+        >
+          <Copy size={13} />
         </button>
         <button className="cil-icon-btn" aria-label={t('ciLog.download')} title={t('ciLog.download')} disabled={!log} onClick={() => void downloadLog()}>
           <Download size={13} />
@@ -493,21 +541,24 @@ export function CiJobLog({
         <button
           className={`cij-toggle live${running && follow ? ' on' : ''}`}
           aria-pressed={running && follow}
+          aria-label={t('ciLog.liveTail')}
           disabled={!running}
-          title={running ? undefined : t('ciLog.liveTailDone')}
+          title={running ? t('ciLog.liveTail') : t('ciLog.liveTailDone')}
           onClick={() => setFollow((v) => !v)}
         >
           <Radio size={12} className={running && follow ? 'cij-pulse' : undefined} aria-hidden="true" />
-          {t('ciLog.liveTail')}
+          <span>{t('ciLog.liveTail')}</span>
         </button>
         <button
           className={`cij-toggle raw${raw || rail.length === 0 ? ' on' : ''}`}
           aria-pressed={raw || rail.length === 0}
+          aria-label={t('ciLog.rawLogs')}
+          title={t('ciLog.rawLogs')}
           disabled={rail.length === 0}
           onClick={() => setRaw((v) => !v)}
         >
           <FileText size={12} aria-hidden="true" />
-          {t('ciLog.rawLogs')}
+          <span>{t('ciLog.rawLogs')}</span>
         </button>
       </div>
       {failures.length > 0 && (

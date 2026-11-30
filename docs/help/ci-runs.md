@@ -79,10 +79,17 @@ the whole log flat, without the steps, numbered from its first line.
 | In the toolbar | Does |
 |---|---|
 | **Search the log** | Every occurrence, case aside, with *N of M*; ↑ ↓, Enter and Shift+Enter walk them. A match in a closed step opens it, and each step header counts the matches inside it |
-| **First error** (!) | The first error line of the failed step — or of the whole log when no step failed |
+| **First error · line N** | The first error line of the failed step — or of the whole log when no step failed. With no error in the log it is only a greyed-out icon |
+| **Only error and warning lines** | Hides every other line — inside each open step, or in the whole log when it is raw — keeping their numbers and the step headers |
+| **Wrap lines** | Long lines wrap instead of scrolling sideways |
+| **Copy** | The step you are reading, as text without colours — or the whole log, when it is raw or has no steps |
 | **Download log** | The log as the host sent it, timestamps and colour codes included, as `<job>.log` |
 | **Live tail** | While the job runs: keeps the newest line in view |
 | **Raw logs** | The whole log, no steps |
+
+On a narrow window the toolbar keeps every tool: *First error* shrinks to its
+icon, then *Live tail* and *Raw logs* to theirs — the tooltips still name them.
+The job's page on the host's site is one click away in the run's header.
 
 When a failed job's log names failed tests (Vitest, Jest, pytest), they are
 listed above the steps: the test, the first line of the error and **path:line** —
@@ -180,8 +187,8 @@ that never had CI. That keeps a busy graph inside the host's hourly allowance.
 
 - **Three choices on purpose.** The failed tests are listed above the steps,
   because the file and line one click from the editor is what a failed run is
-  opened for. *First error* and *Download log* sit in the log's toolbar beside
-  the search. *Trigger workflow* asks only for the workflow and the ref: a
+  opened for. *First error*, errors only, wrap, copy and *Download log* sit in
+  the log's toolbar beside the search. *Trigger workflow* asks only for the workflow and the ref: a
   runner OS or a cache switch is not a parameter every host's dispatch takes —
   a workflow that wants one declares it as an input, on the host.
 - **The workflow cards only know the runs the page listed** — the last 50, of
@@ -207,8 +214,9 @@ that never had CI. That keeps a busy graph inside the host's hourly allowance.
 - **Colours are worked out per line.** A colour a tool opened on one line and
   closed on another shows only on the first; almost every runner resets each
   line, so this rarely shows.
-- **Long lines scroll sideways.** The log does not wrap them; the step
-  headers stay in place while the lines move.
+- **Wrapping assumes fixed-width text.** A line full of wide characters
+  (emoji, CJK) can wrap a little short of the edge. Unwrapped, long lines
+  scroll sideways while the step headers stay in place.
 - **PR numbers depend on what the host says.** GitHub lists the pull request
   only for runs from the same repository, not from a fork; GitLab says it for
   merge request pipelines and Azure for PR builds. Forgejo runs carry no link.
