@@ -1,5 +1,14 @@
 
 
+## [4.67.1](https://github.com/StarleyDev/githuttbr/compare/v4.67.0...v4.67.1) (2026-11-30)
+
+### Features
+
+* **pr:** create a pull request from any branch; viewed timer refinements ([db83e94](https://github.com/StarleyDev/githuttbr/commit/db83e9493574b997d571d56a42fb750482068ba8))
+  - the create pull request dialog lists every branch, the local ones and those only on the remote; a branch only on the remote opens as it is, with "bring it here too" to make a local copy, and a branch only here waits for "push to origin" before create and open in browser
+  - the mark-viewed timer starts over when the window is back, and an update's own diff no longer ticks the pull request's file
+  - the handbook passages of this release and of 4.67.0 in every language
+
 ## [4.67.0](https://github.com/StarleyDev/githuttbr/compare/v4.66.0...v4.67.0) (2026-11-30)
 
 ### Features
