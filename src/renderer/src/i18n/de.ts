@@ -3421,7 +3421,7 @@ export const de: Dict = {
   'teamRadar.conflictTitle': 'Würde mit deinem Branch kollidieren in',
   'teamRadar.overlapToast': 'Upstream-Commits berühren {files} deiner geänderten Dateien ({branches} Branches) — siehe Team-Radar',
   'act.fetchedAll': 'Alle Remotes abgerufen',
-  'sync.forcedOne': '{ref} wurde mit Force gepusht — Rechtsklick zeigt, was sich geändert hat',
+  'sync.forcedOne': '{ref} wurde mit Force gepusht',
   'sync.forcedMany': '{n} Branches wurden mit Force gepusht — Rechtsklick auf einen zeigt, was sich geändert hat',
 
   // Semantic diff
@@ -3579,8 +3579,8 @@ export const de: Dict = {
   'rangeDiff.copy.added': 'Neu: {subject} ({after})',
   'rangeDiff.copy.removed': 'Entfallen: {subject} ({before})',
   'rangeDiff.copy.unchanged': 'Unverändert: {subject} ({before} → {after}), nur der SHA',
-  'tab.rangeDiff': 'Änderungen · {ref}',
-  'chip.rangeDiff': 'Änderungen',
+  'tab.rangeDiff': 'Was sich geändert hat · {ref}',
+  'chip.rangeDiff': 'Was sich geändert hat',
 
   // Absorb (staged hunks → fixup! commits)
   'absorb.title': 'Gestagte Änderungen einarbeiten',

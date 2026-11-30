@@ -3421,7 +3421,7 @@ export const ptBR: Dict = {
   'teamRadar.conflictTitle': 'Conflitaria com a sua branch em',
   'teamRadar.overlapToast': 'Commits do upstream tocam {files} dos seus arquivos modificados ({branches} branches) — veja o Radar do time',
   'act.fetchedAll': 'Fetch em todos os remotos',
-  'sync.forcedOne': '{ref} recebeu um force push — clique com o botão direito para ver o que mudou',
+  'sync.forcedOne': '{ref} recebeu um force push',
   'sync.forcedMany': '{n} branches receberam um force push — clique com o botão direito numa delas para ver o que mudou',
 
   // Diff semântico
@@ -3579,8 +3579,8 @@ export const ptBR: Dict = {
   'rangeDiff.copy.added': 'Novo: {subject} ({after})',
   'rangeDiff.copy.removed': 'Removido: {subject} ({before})',
   'rangeDiff.copy.unchanged': 'Inalterado: {subject} ({before} → {after}), só o SHA',
-  'tab.rangeDiff': 'Mudanças · {ref}',
-  'chip.rangeDiff': 'Mudanças',
+  'tab.rangeDiff': 'O que mudou · {ref}',
+  'chip.rangeDiff': 'O que mudou',
 
   // Absorb (trechos em stage → commits fixup!)
   'absorb.title': 'Absorver as alterações em stage',

@@ -12,7 +12,7 @@ import type { RangeDiffEntry, RangeDiffKind, RefTip } from '../../../shared/type
 
 /** One line of an interdiff. `mark` is range-diff's own (+ entered the patch,
  *  − left it); `text` is the patch line it marks, with that patch's own marker.
- *  A `gap` separates two stretches of the same section. */
+ *  A `gap` marks lines range-diff skipped between two stretches of one section. */
 export type InterdiffLine = { mark: ' ' | '+' | '-'; text: string } | { mark: 'gap'; text: '' }
 
 /** A section of the interdiff: the commit's metadata, its message, or one file. */
@@ -25,6 +25,8 @@ export interface InterdiffSection {
   removed: number
   /** The section itself entered or left (a file renamed, added or dropped from the patch). */
   headerChanged: boolean
+  /** Any line in or out, counted before blank edges are trimmed for display. */
+  changed: boolean
 }
 
 const SECTION_LINE = /^ ## (.+) ##$/
@@ -49,7 +51,7 @@ export function parseInterdiff(body: string): InterdiffSection[] {
     const { kind, path } = sectionFor(name)
     let s = sections.find((x) => x.kind === kind && x.path === path)
     if (!s) {
-      s = { kind, path, lines: [], added: 0, removed: 0, headerChanged: false }
+      s = { kind, path, lines: [], added: 0, removed: 0, headerChanged: false, changed: false }
       sections.push(s)
     } else if (s.lines.length && s.lines[s.lines.length - 1].mark !== 'gap') {
       s.lines.push({ mark: 'gap', text: '' })
@@ -71,21 +73,35 @@ export function parseInterdiff(body: string): InterdiffSection[] {
       if (!(cur && cur.kind === next.kind && cur.path === next.path && cur.lines.length === 0)) {
         cur = sections.find((x) => x.kind === next.kind && x.path === next.path) ?? null
         if (!cur) {
-          cur = { ...next, lines: [], added: 0, removed: 0, headerChanged: false }
+          cur = { ...next, lines: [], added: 0, removed: 0, headerChanged: false, changed: false }
           sections.push(cur)
         }
       }
-      if (mark !== ' ') cur.headerChanged = true
+      if (mark !== ' ') cur.headerChanged = cur.changed = true
       continue
     }
     if (!cur) cur = open('Metadata')
-    cur.lines.push({ mark, text })
+    // A patch hunk header with no function context names nothing: drop it.
+    if (cur.kind === 'file' && mark === ' ' && text.trim() === '@@') continue
+    // range-diff indents the message and metadata by four spaces; read them flush.
+    cur.lines.push({ mark, text: cur.kind === 'file' ? text : text.replace(/^ {4}/, '') })
     if (mark === '+') cur.added++
     else if (mark === '-') cur.removed++
+    if (mark !== ' ') cur.changed = true
   }
-  // Trailing blank context and gaps say nothing.
-  const isFiller = (l: InterdiffLine | undefined): boolean => !!l && (l.mark === 'gap' || (l.mark === ' ' && !l.text.trim()))
-  for (const s of sections) while (isFiller(s.lines[s.lines.length - 1])) s.lines.pop()
+  for (const s of sections) {
+    // Trailing blank lines and gaps say nothing; in the message a blank line in
+    // or out (the paragraph break git adds) is noise too, so it goes and is uncounted.
+    const isFiller = (l: InterdiffLine | undefined): boolean =>
+      !!l && (l.mark === 'gap' || (!l.text.trim() && (l.mark === ' ' || s.kind !== 'file')))
+    for (let l = s.lines[s.lines.length - 1]; isFiller(l); l = s.lines[s.lines.length - 1]) {
+      if (l.mark === '+') s.added--
+      else if (l.mark === '-') s.removed--
+      s.lines.pop()
+    }
+    // A gap right at the top, left by a dropped empty hunk header, separates nothing.
+    while (s.lines[0]?.mark === 'gap') s.lines.shift()
+  }
   return sections
 }
 
@@ -104,8 +120,7 @@ export function getPairChange(entry: RangeDiffEntry): PairChange | null {
   let code = false
   let message = false
   for (const s of parseInterdiff(entry.body)) {
-    const changed = s.added + s.removed > 0 || s.headerChanged
-    if (!changed) continue
+    if (!s.changed) continue
     if (s.kind === 'file') code = true
     else message = true
   }

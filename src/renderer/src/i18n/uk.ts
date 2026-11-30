@@ -3415,7 +3415,7 @@ export const uk: Dict = {
   'teamRadar.conflictTitle': 'Конфліктуватиме з вашою гілкою у',
   'teamRadar.overlapToast': 'Коміти з віддалених гілок зачіпають {files} з ваших змінених файлів (гілок: {branches}) — див. Радар команди',
   'act.fetchedAll': 'Отримано з усіх віддалених',
-  'sync.forcedOne': '{ref} перезаписано через force push — клацніть її правою кнопкою, щоб побачити, що змінилося',
+  'sync.forcedOne': '{ref} перезаписано через force push',
   'sync.forcedMany': '{n} гілок перезаписано через force push — клацніть якусь правою кнопкою, щоб побачити, що змінилося',
 
   // Семантичний diff
@@ -3573,8 +3573,8 @@ export const uk: Dict = {
   'rangeDiff.copy.added': 'Новий: {subject} ({after})',
   'rangeDiff.copy.removed': 'Прибраний: {subject} ({before})',
   'rangeDiff.copy.unchanged': 'Без змін: {subject} ({before} → {after}), лише SHA',
-  'tab.rangeDiff': 'Зміни · {ref}',
-  'chip.rangeDiff': 'Зміни',
+  'tab.rangeDiff': 'Що змінилося · {ref}',
+  'chip.rangeDiff': 'Що змінилося',
 
   // Absorb (проіндексовані фрагменти → коміти fixup!)
   'absorb.title': 'Увібрати проіндексовані зміни',

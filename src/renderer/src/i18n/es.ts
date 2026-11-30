@@ -3414,7 +3414,7 @@ export const es: Dict = {
   'teamRadar.conflictTitle': 'Entraría en conflicto con tu rama en',
   'teamRadar.overlapToast': 'Commits del remoto tocan {files} de tus archivos modificados ({branches} ramas) — mira el Radar del equipo',
   'act.fetchedAll': 'Fetch de todos los remotos hecho',
-  'sync.forcedOne': '{ref} recibió un force push — haz clic derecho para ver qué cambió',
+  'sync.forcedOne': '{ref} recibió un force push',
   'sync.forcedMany': '{n} ramas recibieron un force push — haz clic derecho en una para ver qué cambió',
 
   // Semantic diff
@@ -3572,8 +3572,8 @@ export const es: Dict = {
   'rangeDiff.copy.added': 'Nuevo: {subject} ({after})',
   'rangeDiff.copy.removed': 'Eliminado: {subject} ({before})',
   'rangeDiff.copy.unchanged': 'Sin cambios: {subject} ({before} → {after}), solo el SHA',
-  'tab.rangeDiff': 'Cambios · {ref}',
-  'chip.rangeDiff': 'Cambios',
+  'tab.rangeDiff': 'Qué cambió · {ref}',
+  'chip.rangeDiff': 'Qué cambió',
 
   // Absorb (hunks staged → commits fixup!)
   'absorb.title': 'Absorber cambios staged',

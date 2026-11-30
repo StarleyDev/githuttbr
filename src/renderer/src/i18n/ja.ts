@@ -3367,7 +3367,7 @@ export const ja: Dict = {
   'teamRadar.conflictTitle': 'あなたのブランチと衝突するファイル',
   'teamRadar.overlapToast': 'アップストリームのコミットが、あなたの変更したファイル {files} 件に触れています（{branches} ブランチ）— チームメイトレーダーで確認してください',
   'act.fetchedAll': 'すべてのリモートをフェッチしました',
-  'sync.forcedOne': '{ref} が強制プッシュされました — 右クリックで何が変わったかを確認できます',
+  'sync.forcedOne': '{ref} が強制プッシュされました',
   'sync.forcedMany': '{n} 件のブランチが強制プッシュされました — 右クリックで何が変わったかを確認できます',
 
   'sem.title': '何が変わったか',
@@ -3522,8 +3522,8 @@ export const ja: Dict = {
   'rangeDiff.copy.added': '新規: {subject} ({after})',
   'rangeDiff.copy.removed': '削除: {subject} ({before})',
   'rangeDiff.copy.unchanged': '変更なし: {subject} ({before} → {after})、SHA だけ',
-  'tab.rangeDiff': '変更 · {ref}',
-  'chip.rangeDiff': '変更',
+  'tab.rangeDiff': '何が変わったか · {ref}',
+  'chip.rangeDiff': '何が変わったか',
 
   'absorb.title': 'ステージ済みの変更を吸収',
   'absorb.open': 'ステージ済みの変更を吸収…',

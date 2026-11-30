@@ -3416,7 +3416,7 @@ export const he: Dict = {
   'teamRadar.overlapToast':
     'קומיטים במעלה הזרם נוגעים ב-{files} מהקבצים ששינית ({branches} ענפים) — ראו מכ״ם עמיתים',
   'act.fetchedAll': 'הובא מכל המאגרים המרוחקים',
-  'sync.forcedOne': '{ref} נדחף בכוח — לחיצה ימנית עליו תציג מה השתנה',
+  'sync.forcedOne': '{ref} נדחף בכוח',
   'sync.forcedMany': '{n} ענפים נדחפו בכוח — לחיצה ימנית על אחד מהם תציג מה השתנה',
 
   // Semantic diff
@@ -3574,8 +3574,8 @@ export const he: Dict = {
   'rangeDiff.copy.added': 'חדש: {subject} ({after})',
   'rangeDiff.copy.removed': 'הוסר: {subject} ({before})',
   'rangeDiff.copy.unchanged': 'ללא שינוי: {subject} ({before} ← {after}), רק ה־SHA',
-  'tab.rangeDiff': 'שינויים · {ref}',
-  'chip.rangeDiff': 'שינויים',
+  'tab.rangeDiff': 'מה השתנה · {ref}',
+  'chip.rangeDiff': 'מה השתנה',
 
   // Absorb (staged hunks → fixup! commits)
   'absorb.title': 'ספיגת השינויים שבסטייג׳',

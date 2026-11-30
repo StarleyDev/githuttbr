@@ -110,6 +110,23 @@ describe('range-diff pairs: what changed', () => {
     expect(file.lines.find((l) => l.mark === '-')?.text).toBe('+  if (job.attempts > 5) return')
   })
 
+  it('drops a patch hunk header with no context, and keeps a gap only between stretches', () => {
+    const file = parseInterdiff(bySubject('retry queue').body)[2]
+    expect(file.lines.some((l) => l.mark !== 'gap' && l.text.trim() === '@@')).toBe(false)
+    expect(file.lines[0]).toEqual({ mark: ' ', text: '+export interface Job {' })
+    expect(file.lines.findIndex((l) => l.mark === 'gap')).toBe(1)
+  })
+
+  it('reads the message flush, without the trailing blank line git adds', () => {
+    const message = parseInterdiff(bySubject('retry queue').body)[1]
+    expect(message.lines).toEqual([
+      { mark: ' ', text: 'feat(sync): retry queue for offline writes' },
+      { mark: ' ', text: '' },
+      { mark: '+', text: 'Three tries, then the job waits for the next launch.' }
+    ])
+    expect([message.added, message.removed, message.changed]).toEqual([1, 0, true])
+  })
+
   it('keeps a path with accents as git spells it', () => {
     const sections = parseInterdiff(bySubject('retry policy').body)
     expect(sections.map((s) => s.path)).toEqual(['docs/sincronização.md'])

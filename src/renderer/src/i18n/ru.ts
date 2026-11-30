@@ -3415,7 +3415,7 @@ export const ru: Dict = {
   'teamRadar.conflictTitle': 'Будет конфликтовать с вашей веткой в',
   'teamRadar.overlapToast': 'Коммиты из удалённых веток затрагивают {files} из ваших изменённых файлов (веток: {branches}) — см. Радар команды',
   'act.fetchedAll': 'Получены изменения со всех удалённых',
-  'sync.forcedOne': '{ref} перезаписана через force push — щёлкните её правой кнопкой, чтобы увидеть, что изменилось',
+  'sync.forcedOne': '{ref} перезаписана через force push',
   'sync.forcedMany': '{n} веток перезаписано через force push — щёлкните любую правой кнопкой, чтобы увидеть, что изменилось',
 
   // Семантический дифф
@@ -3573,8 +3573,8 @@ export const ru: Dict = {
   'rangeDiff.copy.added': 'Новый: {subject} ({after})',
   'rangeDiff.copy.removed': 'Убран: {subject} ({before})',
   'rangeDiff.copy.unchanged': 'Без изменений: {subject} ({before} → {after}), только SHA',
-  'tab.rangeDiff': 'Изменения · {ref}',
-  'chip.rangeDiff': 'Изменения',
+  'tab.rangeDiff': 'Что изменилось · {ref}',
+  'chip.rangeDiff': 'Что изменилось',
 
   // Absorb (проиндексированные блоки → коммиты fixup!)
   'absorb.title': 'Впитать проиндексированные изменения',

@@ -3422,7 +3422,7 @@ export const nl: Dict = {
   'teamRadar.conflictTitle': 'Zou conflicteren met jouw branch in',
   'teamRadar.overlapToast': 'Upstream-commits raken {files} van je gewijzigde bestanden ({branches} branches) — zie Teamradar',
   'act.fetchedAll': 'Alle remotes gefetcht',
-  'sync.forcedOne': '{ref} is force-gepusht — rechtsklik erop om te zien wat er is veranderd',
+  'sync.forcedOne': '{ref} is force-gepusht',
   'sync.forcedMany': '{n} branches zijn force-gepusht — rechtsklik op één ervan om te zien wat er is veranderd',
 
   // Semantische diff
@@ -3580,8 +3580,8 @@ export const nl: Dict = {
   'rangeDiff.copy.added': 'Nieuw: {subject} ({after})',
   'rangeDiff.copy.removed': 'Weggevallen: {subject} ({before})',
   'rangeDiff.copy.unchanged': 'Ongewijzigd: {subject} ({before} → {after}), alleen de SHA',
-  'tab.rangeDiff': 'Wijzigingen · {ref}',
-  'chip.rangeDiff': 'Wijzigingen',
+  'tab.rangeDiff': 'Wat er veranderde · {ref}',
+  'chip.rangeDiff': 'Wat er veranderde',
 
   // Absorberen (gestagede hunks → fixup!-commits)
   'absorb.title': 'Gestagede wijzigingen absorberen',

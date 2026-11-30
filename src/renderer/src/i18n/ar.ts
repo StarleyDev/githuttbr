@@ -3417,7 +3417,7 @@ export const ar: Dict = {
   'teamRadar.overlapToast':
     'التزامات المنبع تمسّ {files} من ملفاتك المعدّلة ({branches} فروع) — انظر رادار الزملاء',
   'act.fetchedAll': 'جُلب من جميع المستودعات البعيدة',
-  'sync.forcedOne': 'أُرسل {ref} قسريًا — انقر عليه بزر الفأرة الأيمن لرؤية ما تغيّر',
+  'sync.forcedOne': 'أُرسل {ref} قسريًا',
   'sync.forcedMany': 'أُرسلت {n} فروع قسريًا — انقر على أحدها بزر الفأرة الأيمن لرؤية ما تغيّر',
 
   // Semantic diff
@@ -3575,8 +3575,8 @@ export const ar: Dict = {
   'rangeDiff.copy.added': 'جديد: {subject} ({after})',
   'rangeDiff.copy.removed': 'مُسقَط: {subject} ({before})',
   'rangeDiff.copy.unchanged': 'بلا تغيير: {subject} ({before} ← {after})، المعرّف SHA فقط',
-  'tab.rangeDiff': 'التغييرات · {ref}',
-  'chip.rangeDiff': 'التغييرات',
+  'tab.rangeDiff': 'ما الذي تغيّر · {ref}',
+  'chip.rangeDiff': 'ما الذي تغيّر',
 
   // Absorb (staged hunks → fixup! commits)
   'absorb.title': 'امتصاص التغييرات المحضَّرة',

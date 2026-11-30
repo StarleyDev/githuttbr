@@ -3414,7 +3414,7 @@ export const pl: Dict = {
   'teamRadar.conflictTitle': 'Będzie konfliktować z twoim branchem w',
   'teamRadar.overlapToast': 'Commity ze zdalnych branchy dotykają {files} z twoich zmodyfikowanych plików ({branches} branchy) — zobacz Radar zespołu',
   'act.fetchedAll': 'Pobrano ze wszystkich remote’ów',
-  'sync.forcedOne': 'Na {ref} zrobiono force push — kliknij go prawym przyciskiem, aby zobaczyć, co się zmieniło',
+  'sync.forcedOne': 'Na {ref} zrobiono force push',
   'sync.forcedMany': 'Na {n} branchy zrobiono force push — kliknij któryś prawym przyciskiem, aby zobaczyć, co się zmieniło',
 
   // Diff semantyczny
@@ -3572,8 +3572,8 @@ export const pl: Dict = {
   'rangeDiff.copy.added': 'Nowy: {subject} ({after})',
   'rangeDiff.copy.removed': 'Usunięty: {subject} ({before})',
   'rangeDiff.copy.unchanged': 'Bez zmian: {subject} ({before} → {after}), tylko SHA',
-  'tab.rangeDiff': 'Zmiany · {ref}',
-  'chip.rangeDiff': 'Zmiany',
+  'tab.rangeDiff': 'Co się zmieniło · {ref}',
+  'chip.rangeDiff': 'Co się zmieniło',
 
   // Absorb (fragmenty z indeksu → commity fixup!)
   'absorb.title': 'Wchłoń zmiany z indeksu',

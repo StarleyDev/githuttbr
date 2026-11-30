@@ -15530,12 +15530,16 @@ input[type='range']:focus-visible {
 .ab-actions { display: flex; justify-content: flex-end; gap: 8px; }
 
 /* ── What changed since (range-diff page) ──
-   Surfaces: the page on --bg-1, bands and cards on --bg-2, their heads on --bg-3.
+   Surfaces: header on --bg-2; reflog band and pair list one step under it
+   (--rdp-panel); the inspector on the page's --bg-1; cards --bg-2, heads --bg-3.
    Before reads in --warn, After in --purple, the review in --accent. */
 .rdp-page {
   --rdp-before: var(--warn);
   --rdp-after: var(--purple);
   --rdp-border: var(--border);
+  /* One step under the header's --bg-2: the reflog band and the pair list. The
+     inspector reads on the page's own --bg-1, a step darker still. */
+  --rdp-panel: color-mix(in srgb, var(--bg-2) 50%, var(--bg-1));
   flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--bg-1); color: var(--text-1); font-size: 13px;
 }
 .rdp-mono, .rdp-page code { font-family: var(--mono); }
@@ -15576,7 +15580,7 @@ input[type='range']:focus-visible {
 /* The reflog track. */
 .rdp-track {
   display: flex; flex-direction: column; gap: 8px; padding: 12px 20px 10px;
-  background: var(--bg-2); border-bottom: 1px solid var(--rdp-border);
+  background: var(--rdp-panel); border-bottom: 1px solid var(--rdp-border);
 }
 .rdp-track-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; font-size: 12px; }
 .rdp-track-head b { color: var(--text-0); }
@@ -15635,7 +15639,10 @@ input[type='range']:focus-visible {
 /* Body: the pairs on the left, the inspector on the right. */
 .rdp-state { flex: 1; display: flex; align-items: center; justify-content: center; padding: 40px; color: var(--text-2); font-size: 13px; }
 .rdp-body { flex: 1; min-height: 0; display: flex; }
-.rdp-list { width: 560px; max-width: 45%; flex: none; display: flex; flex-direction: column; border-inline-end: 1px solid var(--rdp-border); }
+.rdp-list {
+  width: 560px; max-width: 45%; flex: none; display: flex; flex-direction: column;
+  background: var(--rdp-panel); border-inline-end: 1px solid var(--rdp-border);
+}
 .rdp-filters { display: flex; flex-wrap: wrap; gap: 4px; padding: 10px 14px; border-bottom: 1px solid var(--rdp-border); }
 .rdp-pill {
   padding: 4px 10px; border-radius: 999px; border: 1px solid var(--rdp-border); background: none;
@@ -15684,7 +15691,7 @@ input[type='range']:focus-visible {
 .rdp-list-foot { padding: 8px 14px; border-top: 1px solid var(--rdp-border); font-size: 11.5px; color: var(--text-2); }
 
 /* The inspector. */
-.rdp-inspector { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.rdp-inspector { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--bg-1); }
 .rdp-inspector-empty { flex: 1; }
 .rdp-insp-head {
   display: flex; flex-direction: column; gap: 10px; padding: 14px 20px;
@@ -15733,7 +15740,7 @@ input[type='range']:focus-visible {
 .rdp-interdiff, .rdp-message { padding: 6px 0; width: auto; overflow-x: auto; }
 .rdp-interdiff .diff-sign { width: 34px; }
 .rdp-interdiff .diff-line.hunk { margin: 2px 0; }
-.rdp-gap .diff-text { color: var(--text-2); }
+.rdp-gap { height: 0; margin: 4px 0; border-top: 1px dashed var(--border); }
 .rdp-message .diff-line { padding-inline: 12px; white-space: pre-wrap; }
 .rdp-side { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .rdp-side-col { min-width: 0; display: flex; flex-direction: column; }

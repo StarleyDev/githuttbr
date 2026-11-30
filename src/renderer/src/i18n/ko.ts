@@ -3411,7 +3411,7 @@ export const ko: Dict = {
   'teamRadar.conflictTitle': '내 브랜치와 충돌하는 위치',
   'teamRadar.overlapToast': '업스트림 커밋이 내가 수정한 파일 {files}개를 건드립니다 (브랜치 {branches}개) — 팀원 레이더를 확인하세요',
   'act.fetchedAll': '모든 원격을 가져왔습니다',
-  'sync.forcedOne': '{ref}가 강제 푸시되었습니다 — 우클릭해서 무엇이 바뀌었는지 확인하세요',
+  'sync.forcedOne': '{ref}가 강제 푸시되었습니다',
   'sync.forcedMany': '브랜치 {n}개가 강제 푸시되었습니다 — 하나를 우클릭해서 무엇이 바뀌었는지 확인하세요',
 
   // 의미 기반 diff
@@ -3569,8 +3569,8 @@ export const ko: Dict = {
   'rangeDiff.copy.added': '새로 생김: {subject} ({after})',
   'rangeDiff.copy.removed': '빠짐: {subject} ({before})',
   'rangeDiff.copy.unchanged': '그대로: {subject} ({before} → {after}), SHA만',
-  'tab.rangeDiff': '변경 · {ref}',
-  'chip.rangeDiff': '변경',
+  'tab.rangeDiff': '무엇이 바뀌었나 · {ref}',
+  'chip.rangeDiff': '무엇이 바뀌었나',
 
   // 흡수 (스테이징된 덩어리 → fixup! 커밋)
   'absorb.title': '스테이징된 변경 흡수',

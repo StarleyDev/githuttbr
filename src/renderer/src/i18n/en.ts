@@ -3412,7 +3412,7 @@ export const en = {
   'teamRadar.conflictTitle': 'Would conflict with your branch in',
   'teamRadar.overlapToast': 'Upstream commits touch {files} of your modified files ({branches} branches) — see Teammate radar',
   'act.fetchedAll': 'Fetched all remotes',
-  'sync.forcedOne': '{ref} was force-pushed — right-click it to see what changed',
+  'sync.forcedOne': '{ref} was force-pushed',
   'sync.forcedMany': '{n} branches were force-pushed — right-click one to see what changed',
 
   // Semantic diff
@@ -3570,8 +3570,8 @@ export const en = {
   'rangeDiff.copy.added': 'New: {subject} ({after})',
   'rangeDiff.copy.removed': 'Dropped: {subject} ({before})',
   'rangeDiff.copy.unchanged': 'Unchanged: {subject} ({before} → {after}), only the SHA',
-  'tab.rangeDiff': 'Changes · {ref}',
-  'chip.rangeDiff': 'Changes',
+  'tab.rangeDiff': 'What changed · {ref}',
+  'chip.rangeDiff': 'What changed',
 
   // Absorb (staged hunks → fixup! commits)
   'absorb.title': 'Absorb staged changes',

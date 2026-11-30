@@ -3411,7 +3411,7 @@ export const zhCN: Dict = {
   'teamRadar.conflictTitle': '会与你的分支产生冲突的文件',
   'teamRadar.overlapToast': '上游提交涉及你已修改的 {files} 个文件（{branches} 个分支）——请查看队友雷达',
   'act.fetchedAll': '已获取所有远程',
-  'sync.forcedOne': '{ref} 被强制推送了——右键点击它查看发生了什么变化',
+  'sync.forcedOne': '{ref} 被强制推送了',
   'sync.forcedMany': '{n} 个分支被强制推送了——右键点击其中一个查看发生了什么变化',
 
   // Semantic diff
@@ -3569,8 +3569,8 @@ export const zhCN: Dict = {
   'rangeDiff.copy.added': '新增:{subject}({after})',
   'rangeDiff.copy.removed': '已移除:{subject}({before})',
   'rangeDiff.copy.unchanged': '未改变:{subject}({before} → {after}),只有 SHA',
-  'tab.rangeDiff': '变化 · {ref}',
-  'chip.rangeDiff': '变化',
+  'tab.rangeDiff': '改了什么 · {ref}',
+  'chip.rangeDiff': '改了什么',
 
   // Absorb (staged hunks → fixup! commits)
   'absorb.title': '吸收暂存的改动',

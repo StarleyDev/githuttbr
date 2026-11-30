@@ -236,7 +236,7 @@ function InterdiffView({ entry, sections }: { entry: RangeDiffEntry; sections: I
       </p>
     )
   }
-  const shown = sections.filter((s) => s.lines.length > 0 && (s.added + s.removed > 0 || s.headerChanged))
+  const shown = sections.filter((s) => s.lines.length > 0 && s.changed)
   return (
     <>
       <p className="rdp-note">
@@ -266,14 +266,8 @@ function InterdiffView({ entry, sections }: { entry: RangeDiffEntry; sections: I
             </div>
             <div className="diff-viewer rdp-interdiff">
               {s.lines.map((l, i) => {
-                if (l.mark === 'gap') {
-                  return (
-                    <div key={i} className="diff-line hunk rdp-gap">
-                      <span className="diff-sign" />
-                      <span className="diff-text">⋯</span>
-                    </div>
-                  )
-                }
+                // Lines range-diff skipped: a rule across the block, not a row of its own.
+                if (l.mark === 'gap') return <div key={i} className="rdp-gap" aria-hidden="true" />
                 // The patch's own hunk headers read as hunks inside the interdiff;
                 // every other line starts with that patch's marker, kept unmasked.
                 const isHunk = l.text.startsWith('@@')

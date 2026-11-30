@@ -3374,7 +3374,7 @@ export const tr: Dict = {
   'teamRadar.overlapToast':
     'Yukarı akıştaki commit’ler değiştirdiğiniz dosyalardan {files} tanesine dokunuyor ({branches} dal) — Ekip arkadaşı radarına bakın',
   'act.fetchedAll': 'Tüm uzak depolardan getirildi',
-  'sync.forcedOne': 'Force push yapıldı: {ref} — nelerin değiştiğini görmek için sağ tıklayın',
+  'sync.forcedOne': 'Force push yapıldı: {ref}',
   'sync.forcedMany': '{n} dala force push yapıldı — nelerin değiştiğini görmek için birine sağ tıklayın',
 
   'sem.title': 'Ne değişti',
@@ -3529,8 +3529,8 @@ export const tr: Dict = {
   'rangeDiff.copy.added': 'Yeni: {subject} ({after})',
   'rangeDiff.copy.removed': 'Çıkarıldı: {subject} ({before})',
   'rangeDiff.copy.unchanged': 'Değişmedi: {subject} ({before} → {after}), yalnızca SHA',
-  'tab.rangeDiff': 'Değişiklikler · {ref}',
-  'chip.rangeDiff': 'Değişiklikler',
+  'tab.rangeDiff': 'Ne değişti · {ref}',
+  'chip.rangeDiff': 'Ne değişti',
 
   'absorb.title': 'Stage’lenmiş değişiklikleri emdir',
   'absorb.open': 'Stage’lenmiş değişiklikleri emdir…',

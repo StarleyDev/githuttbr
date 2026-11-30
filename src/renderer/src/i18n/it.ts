@@ -3377,7 +3377,7 @@ export const it: Dict = {
   'teamRadar.conflictTitle': 'Andrebbe in conflitto con il tuo branch in',
   'teamRadar.overlapToast': 'I commit upstream toccano {files} dei tuoi file modificati ({branches} branch) — vedi Radar del team',
   'act.fetchedAll': 'Fetch fatto su tutti i remoti',
-  'sync.forcedOne': 'Su {ref} è stato fatto un force push — clic destro per vedere cosa è cambiato',
+  'sync.forcedOne': 'Su {ref} è stato fatto un force push',
   'sync.forcedMany': 'Su {n} branch è stato fatto un force push — clic destro su uno per vedere cosa è cambiato',
 
   'sem.title': 'Cosa è cambiato',
@@ -3532,8 +3532,8 @@ export const it: Dict = {
   'rangeDiff.copy.added': 'Nuovo: {subject} ({after})',
   'rangeDiff.copy.removed': 'Rimosso: {subject} ({before})',
   'rangeDiff.copy.unchanged': 'Invariato: {subject} ({before} → {after}), solo lo SHA',
-  'tab.rangeDiff': 'Modifiche · {ref}',
-  'chip.rangeDiff': 'Modifiche',
+  'tab.rangeDiff': 'Cosa è cambiato · {ref}',
+  'chip.rangeDiff': 'Cosa è cambiato',
 
   'absorb.title': 'Assorbi le modifiche in staging',
   'absorb.open': 'Assorbi le modifiche in staging…',
