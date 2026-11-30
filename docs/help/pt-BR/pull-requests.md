@@ -486,8 +486,16 @@ baixo, que você ainda não marcou, dando a volta na lista; ficam apagados quand
 tudo o que está listado já foi visto. Com **Marcar como visto ao avançar**
 ligado, o **Próximo não visto** marca o arquivo aberto antes de seguir — lendo
 em sequência, você não precisa mexer nas caixinhas; a escolha fica guardada.
-**Mostrar** reduz a lista aos arquivos **Não vistos** ou **Com comentários**
-(qualquer conversa de revisão neles), e volta para **Todos**.
+Com **Marcar como visto após 5 segundos** ligado, um arquivo aberto por esse
+tempo é marcado sozinho — uma imagem tanto quanto um diff; não enquanto a
+janela está escondida. As duas opções ficam uma sobre a outra. O tempo é você
+quem escolhe, de 3 a 300 segundos, em **Configurações › Git e sincronização ›
+Revisão de pull requests**, onde fica a mesma chave. **Mostrar** reduz a lista aos arquivos **Não vistos** ou
+**Com comentários** (qualquer conversa de revisão neles), e volta para
+**Todos**. A caixa **Buscar arquivos** acima da lista deixa os arquivos cujo
+caminho tem todas as palavras digitadas, em qualquer ordem — `api test` acha
+`src/api/client.test.ts`, e um arquivo renomeado também é achado pelo caminho
+antigo; Esc limpa a busca. Anterior / Próximo não visto andam pelo que ela mostra.
 
 A lista da aba **Arquivos** tem a mesma chave **Caminho / Árvore**
 do painel de commit, e a escolha vale para o app inteiro. Em **Árvore**, os

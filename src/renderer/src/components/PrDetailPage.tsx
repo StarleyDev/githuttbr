@@ -44,6 +44,14 @@ import { PrNavBar } from './PrNavBar'
 import { PrCommitsSection, usePrCommits } from './PrCommitsSection'
 import { PrConversationTimeline, PrReviewerVerdict, TimeAgoLabel } from './PrConversationTimeline'
 import { getLastVisit, getPrVisitKey, recordVisit } from '../lib/prVisits'
+import { getAutoViewedSeconds, keepFileFingerprint } from '../lib/prViewed'
+import { filterFilesByQuery } from '../lib/prFileSearch'
+import {
+  applyPrStateChange,
+  isPrStateChangeSettled,
+  PR_STATE_RECHECK_DELAYS,
+  type PrStateChange
+} from '../lib/prStateChange'
 import { PrUpdatesSection, usePrUpdates, usePrUpdatesSeen } from './PrUpdatesSection'
 import { PrUpdateDiffBanner, usePrUpdateDiff, type UpdateDiffView } from './PrUpdateDiff'
 import { forgetFinished } from '../stores/prList'
@@ -152,6 +160,14 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
   const provider = useRepoStore((s) => s.repos[repoPath]?.prProvider)
 
   const [pr, setPr] = useState<PrDetail | null>(null)
+  // Re-reads after a write stop when the page goes away.
+  const mountedRef = useRef(true)
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+    }
+  }, [])
   const [checks, setChecks] = useState<PrCheck[] | null>(null)
   const [files, setFiles] = useState<PrFile[] | null>(null)
   // The revision those files' diff was read at: a line comment carries it.
@@ -260,7 +276,7 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
   // not after every comment or review the page posts.
   const [refreshes, setRefreshes] = useState(0)
   // `fetchMode`: the first load may fetch the PR's missing commits once, Refresh again; a reload after a write never.
-  const load = useCallback(async (fetchMode: PrFilesFetchMode = 'none'): Promise<void> => {
+  const load = useCallback(async (fetchMode: PrFilesFetchMode = 'none', change?: PrStateChange): Promise<void> => {
     setError(null)
     setReloads((n) => n + 1)
     try {
@@ -273,7 +289,9 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
         filePaths: null
       })
       if (moved) setOrphans([...view.orphans])
-      setPr(detail)
+      // Right after a merge, close or draft the host may still answer with the old
+      // state: show the one the write made until it agrees.
+      setPr(change && !isPrStateChangeSettled(detail, change) ? applyPrStateChange(detail, change) : detail)
       // Checks and files fill in after the conversation: the page is usable first.
       void hostingApi.prChecks(repoPath, remoteUrl, tokens, number).then(setChecks).catch(() => setChecks([]))
       void hostingApi
@@ -322,20 +340,49 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
     if (!read.patch || !src) return
     setFiles(
       (list) =>
-        list?.map((f) =>
-          f.filename === read.filename && f.diffSource?.headSha === src.headSha && f.diffSource?.baseSha === src.baseSha ? read : f
-        ) ?? list
+        list?.map((f) => {
+          if (f.filename !== read.filename || f.diffSource?.headSha !== src.headSha || f.diffSource?.baseSha !== src.baseSha) return f
+          // A viewed tick follows the host's version of the file, not the diff read here.
+          keepFileFingerprint(f, read)
+          return read
+        }) ?? list
     )
   }, [])
   const reloadFiles = useCallback(() => void load(), [load])
 
 
+  /**
+   * Read the pull request again a few times while the host still shows the
+   * state from before a write (an Azure DevOps merge completes in the
+   * background). Stops once it agrees, or when the page is left; if it never
+   * does, the page ends on the host's own answer.
+   */
+  const recheckPrState = async (change: PrStateChange): Promise<void> => {
+    for (const delay of PR_STATE_RECHECK_DELAYS) {
+      await new Promise((done) => setTimeout(done, delay))
+      if (!mountedRef.current) return
+      const detail = await hostingApi.prDetail(repoPath, remoteUrl, tokens, number).catch(() => null)
+      if (!detail || !mountedRef.current) continue
+      if (isPrStateChangeSettled(detail, change)) {
+        await load()
+        void useRepoStore.getState().refreshPRs(repoPath, { silent: true })
+        return
+      }
+    }
+    // Never agreed — an Azure DevOps merge can fail in the background (a
+    // conflict): show what the host says rather than the state hoped for.
+    if (mountedRef.current) await load()
+  }
+
   /** Run a write, refresh, toast. True when it went through. */
-  const act = async (fn: () => Promise<void>, ok: string): Promise<boolean> => {
+  const act = async (fn: () => Promise<void>, ok: string, change?: PrStateChange): Promise<boolean> => {
     setBusy(true)
     try {
       await fn()
-      await load()
+      // The buttons follow the write at once, whatever the first read says.
+      if (change) setPr((cur) => (cur ? applyPrStateChange(cur, change) : cur))
+      await load('none', change)
+      if (change) void recheckPrState(change)
       void useRepoStore.getState().refreshPRs(repoPath, { silent: true })
       // A merge (or close) moves it between the list page's tabs.
       forgetFinished(repoPath)
@@ -363,7 +410,7 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
       t('prDetail.reviewSubmitted')
     )
   const merge = (): void =>
-    void act(() => hostingApi.prMerge(repoPath, remoteUrl, tokens, number, mergeMethod), t('prDetail.prMerged'))
+    void act(() => hostingApi.prMerge(repoPath, remoteUrl, tokens, number, mergeMethod), t('prDetail.prMerged'), 'merged')
   /**
    * Closes without merging — for a pull request opened by mistake or no longer
    * wanted. It asks first and says what stays: the branch, the commits and the
@@ -378,16 +425,17 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
       danger: true,
       confirmLabel: t('prDetail.closePr'),
       onConfirm: () =>
-        void act(() => hostingApi.prSetState(repoPath, remoteUrl, tokens, number, 'closed'), t('prDetail.prClosed'))
+        void act(() => hostingApi.prSetState(repoPath, remoteUrl, tokens, number, 'closed'), t('prDetail.prClosed'), 'closed')
     })
   }
   const reopenPullRequest = (): void =>
-    void act(() => hostingApi.prSetState(repoPath, remoteUrl, tokens, number, 'open'), t('prDetail.prReopened'))
+    void act(() => hostingApi.prSetState(repoPath, remoteUrl, tokens, number, 'open'), t('prDetail.prReopened'), 'reopened')
   /** Back to draft (not ready, reviewers not asked yet), or a draft marked ready — each undoes the other. */
   const setPullRequestDraft = (draft: boolean): void =>
     void act(
       () => hostingApi.prSetDraft(repoPath, remoteUrl, tokens, number, draft),
-      t(draft ? 'prDetail.movedToDraft' : 'prDetail.markedReady')
+      t(draft ? 'prDetail.movedToDraft' : 'prDetail.markedReady'),
+      draft ? 'draft' : 'ready'
     )
   /**
    * Reply in a review thread. True once the host took the reply — even when
@@ -1750,7 +1798,11 @@ function FilesSection({
   const file = files.find((f) => f.filename === selected) ?? files[0]
   const diffRef = useRef<HTMLDivElement>(null)
   const [filter, setFilter] = useState<PrFileFilter>('all')
-  const shownFiles = useMemo(() => filterPrFiles(files, filter, viewed, threadCounts), [files, filter, viewed, threadCounts])
+  const [query, setQuery] = useState('')
+  const shownFiles = useMemo(
+    () => filterFilesByQuery(filterPrFiles(files, filter, viewed, threadCounts), query),
+    [files, filter, viewed, threadCounts, query]
+  )
   useEffect(() => {
     if (file) view.selectedFile = file.filename
   }, [view, file])
@@ -1787,6 +1839,23 @@ function FilesSection({
     return () => root.removeEventListener('scroll', onScroll, { capture: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view, file?.filename])
+  // With the setting on, a file left open for the set seconds counts as viewed —
+  // an image as much as a diff. Not while the window is hidden: nobody looked.
+  const autoMarkViewed = useSettingsStore((s) => s.settings.prAutoMarkViewed === true)
+  const autoMarkSeconds = getAutoViewedSeconds(useSettingsStore((s) => s.settings.prAutoMarkViewedSeconds))
+  const viewedNow = useRef(viewed)
+  viewedNow.current = viewed
+  const markViewed = useRef(onSetFilesViewed)
+  markViewed.current = onSetFilesViewed
+  useEffect(() => {
+    const name = file?.filename
+    if (!autoMarkViewed || !name || viewedNow.current.has(name)) return
+    const timer = setTimeout(() => {
+      if (!document.hidden && !viewedNow.current.has(name)) markViewed.current([name], true)
+    }, autoMarkSeconds * 1000)
+    return () => clearTimeout(timer)
+  }, [autoMarkViewed, autoMarkSeconds, file?.filename])
+
   const imageFile = !!file && isPreviewableImage(file.filename)
   const isSvg = imageFile && getImageMime(file.filename) === 'image/svg+xml'
 
@@ -1900,6 +1969,8 @@ function FilesSection({
           onListScroll={(top) => {
             view.fileListScroll = top
           }}
+          query={query}
+          onQueryChange={setQuery}
         />
 
         <div className="prp-file-diff" ref={diffRef}>

@@ -468,9 +468,16 @@ unviewed** / **Next unviewed** step to the nearest file you have not ticked,
 up or down, wrapping round the list; they grey out once everything listed is
 viewed. Tick **Mark as viewed when moving on** and **Next unviewed** ticks the
 open file for you before moving on — reading straight through, you never touch
-the boxes; the choice is remembered. **Show** narrows the list
+the boxes; the choice is remembered. Tick **Mark as viewed after 5 seconds**
+and a file left open that long is ticked on its own — an image as much as a
+diff; not while the window is hidden. The two options sit one over the other.
+The time is yours to set, from 3 to 300 seconds, in **Settings › Git & sync ›
+Pull request review**, where the same switch lives. **Show** narrows the list
 to **Unviewed** files or files **With comments** (any review conversation on
-them), and back to **All**.
+them), and back to **All**. The **Search files** box over the list keeps the
+files whose path holds every word typed, in any order — `api test` finds
+`src/api/client.test.ts`, and a renamed file is found by its old path too;
+Escape clears it. Previous / Next unviewed step through what it shows.
 
 The **Files** tab's list has the same **Path / Tree** switch as the commit
 panel, and the choice is the same one app-wide. In **Tree**, files sit under

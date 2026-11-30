@@ -66,8 +66,8 @@ import {
   Lock,
   EyeOff,
   History,
-  PanelTop
-} from 'lucide-react'
+  PanelTop, Eye } from 'lucide-react'
+import { AUTO_VIEWED_MAX_S, AUTO_VIEWED_MIN_S, getAutoViewedSeconds } from '../lib/prViewed'
 import { WINDOWS_TERMINAL_SHELLS } from '../lib/terminalShells'
 import { MISSION_REFRESH_MIN_S } from '../lib/missionControl'
 import { AzureLogo, BitbucketLogo, ForgejoLogo, GithubLogo, GitlabLogo } from './HostLogos'
@@ -3410,6 +3410,40 @@ function GitSyncPage(): React.JSX.Element {
           <span className="settings-hint">{t('settings.mergeCommitHint')}</span>
         </span>
       </label>
+
+      <h4 className="settings-section-title">
+        <Eye size={13} style={{ marginRight: 6, verticalAlign: '-2px' }} />
+        {t('settings.prReview')}
+      </h4>
+      <label className="settings-toggle-card">
+        <input
+          type="checkbox"
+          checked={settings.prAutoMarkViewed === true}
+          onChange={(e) => {
+            const on = e.target.checked
+            update((s) => ({ ...s, prAutoMarkViewed: on }))
+          }}
+        />
+        <span className="settings-toggle-control" aria-hidden="true">
+          <span className="settings-toggle-thumb" />
+        </span>
+        <span className="settings-toggle-copy">
+          <strong>{t('settings.prAutoMark')}</strong>
+          <span className="settings-hint">{t('settings.prAutoMarkHint')}</span>
+        </span>
+      </label>
+      <div className="settings-grid two settings-grid-numbers">
+        <label className="settings-field">
+          <span className="settings-field-label">{t('settings.prAutoMarkSeconds')}</span>
+          <NumberField
+            min={AUTO_VIEWED_MIN_S}
+            max={AUTO_VIEWED_MAX_S}
+            value={getAutoViewedSeconds(settings.prAutoMarkViewedSeconds)}
+            onChange={(n) => update((s) => ({ ...s, prAutoMarkViewedSeconds: getAutoViewedSeconds(n) }))}
+          />
+          <span className="settings-hint">{t('settings.prAutoMarkSecondsHint')}</span>
+        </label>
+      </div>
 
       <h4 className="settings-section-title">
         <Repeat2 size={13} style={{ marginRight: 6, verticalAlign: '-2px' }} />

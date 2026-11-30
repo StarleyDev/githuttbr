@@ -16152,6 +16152,8 @@ input[type='range']:focus-visible {
 .prf-next { display: inline-flex; align-items: center; gap: 4px; }
 .prf-mark-on-next { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-1); cursor: pointer; }
 .prf-mark-on-next input { margin: 0; accent-color: var(--accent); }
+/* The two viewed options one over the other: side by side they took most of the line. */
+.prf-mark-options { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 3px; }
 .prf-progress-gap { flex: 1; }
 .prf-filter-label { font-size: 12px; color: var(--text-2); }
 .prf-filter { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; font-size: 12px; }
@@ -23120,8 +23122,19 @@ button.pck-chip:hover { color: var(--text-0); }
 /* Pinned while the list scrolls under it: the viewed count and the Path/Tree switch stay at hand. */
 .prp-file-list-head {
   position: sticky; top: 0; z-index: 2; background: var(--bg-1);
-  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
   margin-bottom: 2px; padding-bottom: 4px;
+}
+/* The search sits on its own line under the title, inside the pinned header. */
+.prp-file-search {
+  flex: 1 0 100%; display: flex; align-items: center; gap: 6px; box-sizing: border-box;
+  height: 28px; padding: 0 8px; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--field-bg); color: var(--text-2);
+}
+.prp-file-search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.prp-file-search input {
+  flex: 1; min-width: 0; border: none; outline: none; background: none; padding: 0;
+  font: inherit; font-size: 12px; color: var(--text-0);
 }
 .prp-file-list-head .prd-section-title { margin: 0; }
 /* A folder row: same columns as a file row, so the checkboxes and the +/- line up. */

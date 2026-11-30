@@ -141,6 +141,8 @@ const PART_OF_KEY: Record<keyof AppSettings, ImportPart> = {
   autoFetchMinutes: 'prefs',
   missionRefreshSeconds: 'prefs',
   prMarkViewedOnNext: 'prefs',
+  prAutoMarkViewed: 'prefs',
+  prAutoMarkViewedSeconds: 'prefs',
   missionReleaseTiers: 'prefs',
   desktopNotifications: 'prefs',
   confirmForcePush: 'prefs',

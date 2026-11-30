@@ -4291,6 +4291,10 @@ export interface AppSettings {
   missionRefreshSeconds?: number
   /** Pull request Files tab: "Next unviewed" marks the open file viewed before moving on. */
   prMarkViewedOnNext?: boolean
+  /** Pull request Files tab: a file left open for 10 seconds is marked viewed. */
+  prAutoMarkViewed?: boolean
+  /** How long a file stays open before prAutoMarkViewed marks it, in seconds (3–300, 5 by default). */
+  prAutoMarkViewedSeconds?: number
   /** How Mission Control colours "N commits since the tag", by range. */
   missionReleaseTiers?: ReleaseNoteTiers
   /** Raise an OS notification for new review-requested / CI inbox items. */
