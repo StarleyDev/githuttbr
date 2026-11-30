@@ -1,5 +1,16 @@
 
 
+## [4.67.0](https://github.com/StarleyDev/githuttbr/compare/v4.66.0...v4.67.0) (2026-11-30)
+
+### Features
+
+* **pr:** search the files tab, mark files viewed after a set time, buttons follow actions ([9bde706](https://github.com/StarleyDev/githuttbr/commit/9bde706ac1552e6210cc518c11420e4e68bf8768))
+  - a search box over a pull request's files list finds files by every word typed, in any order, and a renamed file by its old path
+  - "mark as viewed after 5 seconds": a file left open that long is ticked on its own, an image as much as a diff; the switch and the seconds (3 to 300) are also in Settings, Git & sync
+  - the two viewed options in the Files tab sit one over the other
+  - a viewed tick on Azure DevOps no longer comes undone at the next refresh
+  - after a merge, close or draft change the page shows the new state at once and confirms it with the host, so the buttons no longer come back after the action
+
 ## [4.66.0](https://github.com/StarleyDev/githuttbr/compare/v4.65.0...v4.66.0) (2026-11-29)
 
 ### Features
