@@ -40,7 +40,7 @@ namens `origin` — oder das erste Remote, wenn es kein `origin` gibt.
 | **Eine Laufkarte** | Der Titel des Commits (oder der Name des Workflows), dann der Branch, der Workflow und die Laufnummer, was ihn gestartet hat (Push, Pull Request, Zeitplan, manuell…), wer ihn gestartet hat und der Commit — ein Klick auf den Commit kopiert ihn. Gehört der Lauf zu einem Pull Request, öffnet **PR #n** die Seite dieses Pull Requests. Rechts: wo er steht, wie lange er gedauert hat und wie lange das her ist |
 | **Ein laufender Lauf** | *Läuft · Schritt 3 von 5*, ein Fortschrittsbalken und die bisherige Zeit. Der Schritt ist der des laufenden Jobs; auf einem Host ohne Schritte (GitLab, Forgejo) zählt er stattdessen Jobs |
 | **Der fehlgeschlagene Test** | Ein fehlgeschlagener Lauf öffnet sich von selbst, der neueste zuerst, mit dem Test, den sein Log nennt: der Job, der Test, die erste Zeile des Fehlers und **Pfad:Zeile** — ein Klick darauf oder auf *Im Editor öffnen* bringt dich zu dieser Zeile. Dieselbe Auswertung wie im [Tab Checks](hosting.md#der-tab-checks) eines Pull Requests |
-| **Jobs** | Darunter jeder Job mit seinem Zustand und seiner Dauer, nach Stage gruppiert, wo der Host Stages hat (GitLab, Azure). **Log ansehen** öffnet das ganze Log des Jobs auf einer [eigenen Seite](ci-log.md) |
+| **Jobs** | Darunter jeder Job mit seinem Zustand und seiner Dauer, nach Stage gruppiert, wo der Host Stages hat (GitLab, Azure). **Log ansehen** öffnet das ganze Log des Jobs auf einer eigenen Seite |
 | **Schritte** | Jeder Schritt eines Jobs, mit seinem Zustand und seiner Dauer — GitHub, Azure und Forgejo melden sie; GitLab hat keine Schritte. Ein fehlgeschlagener Job zeigt seine Schritte aufgeklappt; *Schritte anzeigen* klappt die anderen auf. **diesen Schritt im Log ansehen** öffnet das Log bei diesem Schritt — neben dem fehlgeschlagenen Schritt ist es immer da, neben den anderen erscheint es, wenn du auf den Schritt zeigst |
 
 Solange auf der Seite etwas wartet oder läuft, fragt die Liste den Host alle 15
@@ -115,7 +115,7 @@ stündlichen Kontingent des Hosts.
   Link.
 - **Das Log öffnet sich auf einer eigenen Seite.** Es klappt nicht mehr in der
   Liste auf: Ein großes Log dort, jede Sekunde neu gezeichnet, solange sich ein
-  Lauf bewegte, konnte die App einfrieren. [CI-Log](ci-log.md) liest das ganze
+  Lauf bewegte, konnte die App einfrieren. CI-Log liest das ganze
   Log und folgt einem laufenden Job.
 - **Das Token braucht CI-Zugriff.** Ein fein granuliertes GitHub-Token braucht
   *Actions: read* zum Auflisten und *Actions: write* zum erneuten Ausführen,
@@ -142,4 +142,4 @@ stündlichen Kontingent des Hosts.
 - **Ein Remote.** Die Seite liest `origin`; Läufe auf dem anderen Remote eines
   Forks werden nicht gelistet.
 
-**Siehe auch:** [CI-Log](ci-log.md) · [Lokale CI](local-ci.md) · [Hosting & Pull Requests](hosting.md)
+**Siehe auch:** [Lokale CI](local-ci.md) · [Hosting & Pull Requests](hosting.md)

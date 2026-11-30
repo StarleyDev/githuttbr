@@ -39,7 +39,7 @@ de remote die `origin` heet — of de eerste remote, als er geen `origin` is.
 | **Een runkaart** | De titel van de commit (of de naam van de workflow), dan de branch, de workflow en het runnummer, wat hem startte (push, pull request, schedule, handmatig…), wie hem startte en de commit — klik op de commit om hem te kopiëren. Hoort de run bij een pull request, dan opent **PR #n** de pagina van die pull request. Rechts: hoe hij ervoor staat, hoe lang hij duurde en hoe lang geleden |
 | **Een lopende run** | *Bezig · stap 3 van 5*, een voortgangsbalk en de tijd tot nu toe. De stap is die van de lopende job; op een host zonder stappen (GitLab, Forgejo) telt hij in plaats daarvan jobs |
 | **De mislukte test** | Een mislukte run opent vanzelf, de nieuwste eerst, met de test die zijn log noemt: de job, de test, de eerste regel van de fout en **pad:regel** — klik erop, of op *Openen in editor*, om op die regel te landen. Dezelfde lezing als het [tabblad Checks](hosting.md#het-tabblad-checks) van een pull request |
-| **Jobs** | Daaronder elke job met zijn status en duur, gegroepeerd per stage waar de host stages heeft (GitLab, Azure). **Log bekijken** opent de hele log van de job op een [eigen pagina](ci-log.md) |
+| **Jobs** | Daaronder elke job met zijn status en duur, gegroepeerd per stage waar de host stages heeft (GitLab, Azure). **Log bekijken** opent de hele log van de job op een eigen pagina |
 | **Stappen** | Elke stap van een job, met zijn status en duur — GitHub, Azure en Forgejo melden ze; GitLab heeft geen stappen. Een mislukte job toont zijn stappen opengeklapt; *Stappen tonen* klapt de andere open. **deze stap in de log bekijken** opent de log bij die stap — naast de mislukte stap staat het er altijd, naast de andere verschijnt het als je naar de stap wijst |
 
 Zolang er iets op de pagina in de wachtrij staat of loopt, vraagt de lijst de host
@@ -111,7 +111,7 @@ nooit CI had. Zo blijft een drukke graaf binnen het uurlimiet van de host.
   merge-request-pipelines en Azure bij PR-builds. Forgejo-runs hebben geen link.
 - **De log opent op een eigen pagina.** Hij klapt niet meer open in de lijst:
   een grote log daar, elke seconde opnieuw getekend zolang een run bewoog, kon
-  de app laten vastlopen. [CI-log](ci-log.md) leest de hele log en volgt een
+  de app laten vastlopen. CI-log leest de hele log en volgt een
   lopende job.
 - **Het token heeft CI-toegang nodig.** Een fine-grained GitHub-token heeft *Actions:
   read* nodig om te tonen en *Actions: write* om opnieuw te draaien, te annuleren of
@@ -138,4 +138,4 @@ nooit CI had. Zo blijft een drukke graaf binnen het uurlimiet van de host.
 - **Eén remote.** De pagina leest `origin`; runs op een andere remote van een fork
   worden niet getoond.
 
-**Zie ook:** [CI-log](ci-log.md) · [Lokale CI](local-ci.md) · [Hosting & pull requests](hosting.md)
+**Zie ook:** [Lokale CI](local-ci.md) · [Hosting & pull requests](hosting.md)

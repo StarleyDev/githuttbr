@@ -42,7 +42,7 @@ d’`origin`.
 | **Une carte d’exécution** | Le titre du commit (ou le nom du workflow), puis la branche, le workflow et le numéro d’exécution, ce qui l’a lancée (push, pull request, planification, manuel…), qui l’a lancée et le commit — cliquez sur le commit pour le copier. Quand l’exécution appartient à une pull request, **PR #n** ouvre la page de cette pull request. À droite : où elle en est, combien de temps elle a pris et il y a combien de temps |
 | **Une exécution en cours** | *En cours · étape 3 sur 5*, une barre de progression et le temps écoulé. L’étape est celle du job en cours ; sur un hébergeur sans étapes (GitLab, Forgejo), elle compte les jobs à la place |
 | **Le test en échec** | Une exécution en échec s’ouvre d’elle-même, la plus récente d’abord, avec le test que nomme son log : le job, le test, la première ligne de l’erreur et **chemin:ligne** — cliquez dessus, ou sur *Ouvrir dans l’éditeur*, pour arriver sur cette ligne. La même lecture que l’[onglet Checks](hosting.md#onglet-checks) d’une pull request |
-| **Jobs** | En dessous, chaque job avec son état et sa durée, groupés par stage là où l’hébergeur a des stages (GitLab, Azure). **Voir le log** ouvre le log complet du job sur une [page à part](ci-log.md) |
+| **Jobs** | En dessous, chaque job avec son état et sa durée, groupés par stage là où l’hébergeur a des stages (GitLab, Azure). **Voir le log** ouvre le log complet du job sur une page à part |
 | **Étapes** | Chaque étape d’un job, avec son état et sa durée — GitHub, Azure et Forgejo les fournissent ; GitLab n’a pas d’étapes. Un job en échec montre ses étapes dépliées ; *Afficher les étapes* déplie les autres. **voir cette étape dans le log** ouvre le log sur cette étape — à côté de l’étape en échec il est toujours là, à côté des autres il apparaît quand vous pointez l’étape |
 
 Tant que quelque chose sur la page est en file ou en cours, la liste interroge à
@@ -118,7 +118,7 @@ le quota horaire de l’hébergeur.
   Forgejo ne portent pas de lien.
 - **Le log s’ouvre sur sa propre page.** Il ne se déplie plus dans la liste :
   un gros log à cet endroit, redessiné chaque seconde tant qu’une exécution
-  avançait, pouvait figer l’application. [Log CI](ci-log.md) lit le log complet
+  avançait, pouvait figer l’application. Log CI lit le log complet
   et suit un job en cours.
 - **Le jeton doit avoir accès à la CI.** Un jeton GitHub à granularité fine a
   besoin de *Actions: read* pour lister et de *Actions: write* pour relancer,
@@ -147,4 +147,4 @@ le quota horaire de l’hébergeur.
 - **Un seul remote.** La page lit `origin` ; les exécutions sur l’autre remote
   d’un fork ne sont pas listées.
 
-**Voir aussi :** [Log CI](ci-log.md) · [CI locale](local-ci.md) · [Hébergement et pull requests](hosting.md)
+**Voir aussi :** [CI locale](local-ci.md) · [Hébergement et pull requests](hosting.md)
