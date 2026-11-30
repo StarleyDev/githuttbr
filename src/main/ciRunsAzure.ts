@@ -49,6 +49,8 @@ export interface AzRecord {
   startTime?: string | null
   finishTime?: string | null
   log?: { id?: number } | null
+  /** The agent that ran a Job record. */
+  workerName?: string | null
 }
 
 const V = 'api-version=7.1'
@@ -149,6 +151,7 @@ export function azureJobs(records: readonly AzRecord[], buildUrl: string): CiRun
         finishedAt: isoToMs(job.finishTime),
         url: buildUrl,
         steps,
+        ...(job.workerName ? { runner: job.workerName } : {}),
         hasLog: typeof job.log?.id === 'number'
       }
     })

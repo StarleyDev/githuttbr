@@ -1,18 +1,23 @@
 import { describe, expect, it } from 'vitest'
 import type { CiRun, CiRunJob, CiRunStep } from '../src/shared/types'
 import {
-  RECENT_RUNS,
+  NO_FILTERS,
+  filterRuns,
   getDurationPhrase,
-  getFailedJob,
+  getEventKind,
+  getRunFilterOptions,
   getPassRateTone,
-  getQuickFilterCounts,
   getRunProgress,
   getRunSquare,
   getSlowestJob,
   getWorkflowKey,
   getWorkflowSummaries,
-  runMatchesQuickFilter
+  hasRunFilters,
+  pickJob,
+  RECENT_RUNS,
+  runMatchesStatus
 } from '../src/renderer/src/lib/ciRunsOverview'
+import { ciTone, runMatches } from '../src/renderer/src/lib/ciRuns'
 import { pullRequestFromRef } from '../src/main/ciRuns'
 import { githubRun } from '../src/main/ciRunsGithub'
 import { gitlabRun } from '../src/main/ciRunsGitlab'
@@ -52,6 +57,80 @@ const job = (over: Partial<CiRunJob> = {}): CiRunJob => ({
   steps: [],
   hasLog: true,
   ...over
+})
+
+describe('CI runs list — status, filters and options', () => {
+  const running = run({ phase: 'running', outcome: null })
+  const failed = run({ outcome: 'failure', branch: 'feature/x', event: 'pull_request', number: 147 })
+  const cancelled = run({ outcome: 'cancelled', name: 'Nightly', workflowId: '11', event: 'schedule' })
+  const passed = run({ number: 12 })
+  const all = [running, failed, cancelled, passed]
+
+  it('sorts runs into the status pills', () => {
+    expect(all.filter((r) => runMatchesStatus(r, 'running'))).toEqual([running])
+    expect(all.filter((r) => runMatchesStatus(r, 'failed'))).toEqual([failed])
+    expect(all.filter((r) => runMatchesStatus(r, 'cancelled'))).toEqual([cancelled])
+    expect(all.filter((r) => runMatchesStatus(r, 'success'))).toEqual([passed])
+    expect(all.filter((r) => runMatchesStatus(r, 'all'))).toEqual(all)
+  })
+
+  it('combines every filter, and says when one is on', () => {
+    expect(filterRuns(all, NO_FILTERS)).toEqual(all)
+    expect(hasRunFilters(NO_FILTERS)).toBe(false)
+    expect(filterRuns(all, { ...NO_FILTERS, branch: 'feature/x' })).toEqual([failed])
+    expect(filterRuns(all, { ...NO_FILTERS, workflow: '11' })).toEqual([cancelled])
+    expect(filterRuns(all, { ...NO_FILTERS, event: 'pull_request', status: 'failed' })).toEqual([failed])
+    expect(filterRuns(all, { ...NO_FILTERS, event: 'pull_request', status: 'success' })).toEqual([])
+    expect(hasRunFilters({ ...NO_FILTERS, query: '  ' })).toBe(false)
+    expect(hasRunFilters({ ...NO_FILTERS, event: 'push' })).toBe(true)
+  })
+
+  it('finds a run by its number written #147, and only by its number', () => {
+    expect(runMatches(failed, '#147')).toBe(true)
+    expect(runMatches(failed, '#14')).toBe(true)
+    expect(runMatches(passed, '#147')).toBe(false)
+    expect(runMatches(failed, 'abcdef1')).toBe(true)
+  })
+
+  it('offers each branch, workflow and event once', () => {
+    const o = getRunFilterOptions(all, ['develop'])
+    expect(o.branches).toEqual(['develop', 'feature/x', 'main'])
+    expect(o.workflows).toEqual([
+      { key: '7', name: 'CI' },
+      { key: '11', name: 'Nightly' }
+    ])
+    expect(o.events[0]).toBe('push')
+    expect(new Set(o.events)).toEqual(new Set(['push', 'pull_request', 'schedule']))
+    expect(getWorkflowKey(run({ workflowId: undefined, name: 'Build' }))).toBe('Build')
+  })
+})
+
+describe('CI runs list — the job a run opens on, and the card', () => {
+  it('opens a run on its failed job, else the running one, else the last', () => {
+    const lint = job({ name: 'lint' })
+    const test = job({ name: 'test', outcome: 'failure' })
+    const e2e = job({ name: 'e2e', phase: 'running', outcome: null })
+    const build = job({ name: 'build' })
+    expect(pickJob([lint, e2e, test])?.name).toBe('test')
+    expect(pickJob([lint, e2e, build])?.name).toBe('e2e')
+    expect(pickJob([lint, build])?.name).toBe('build')
+    expect(pickJob([])).toBeNull()
+  })
+
+  it('reads the event every host names its own way', () => {
+    expect(getEventKind('push')).toBe('push')
+    expect(getEventKind('pull_request')).toBe('pull-request')
+    expect(getEventKind('merge_request_event')).toBe('pull-request')
+    expect(getEventKind('workflow_dispatch')).toBe('manual')
+    expect(getEventKind('schedule')).toBe('schedule')
+    expect(getEventKind(null)).toBe('other')
+  })
+
+  it('says a whole minute without its seconds', () => {
+    expect(getDurationPhrase(8 * min)).toEqual({ key: 'ciRuns.durationMinutesOnly', vars: { m: '8' } })
+    expect(getDurationPhrase(4 * min + 24_000)).toEqual({ key: 'prChecks.durationMinutes', vars: { m: '4', s: '24' } })
+    expect(getDurationPhrase(58_000)).toEqual({ key: 'prChecks.durationSeconds', vars: { s: '58' } })
+  })
 })
 
 describe('CI runs overview — squares and tones', () => {
@@ -138,23 +217,7 @@ describe('CI runs overview — workflow summaries', () => {
   })
 })
 
-describe('CI runs overview — quick filters', () => {
-  const runs = [
-    run({ outcome: 'failure' }),
-    run({ phase: 'running', outcome: null }),
-    run({ phase: 'queued', outcome: null }),
-    run()
-  ]
-  it('counts failed and still-moving runs', () => {
-    expect(getQuickFilterCounts(runs)).toEqual({ failed: 1, running: 2 })
-  })
-  it('matches every run without a filter', () => {
-    expect(runs.filter((r) => runMatchesQuickFilter(r, null))).toHaveLength(4)
-    expect(runs.filter((r) => runMatchesQuickFilter(r, 'failed'))).toHaveLength(1)
-  })
-})
-
-describe('CI runs overview — progress and failed job', () => {
+describe('CI runs overview — the progress of a running run', () => {
   it('reads the step the running job is on', () => {
     const jobs = [
       job(),
@@ -172,18 +235,15 @@ describe('CI runs overview — progress and failed job', () => {
     expect(getRunProgress([job({ phase: 'queued', outcome: null })])).toBeNull()
     expect(getRunProgress([])).toBeNull()
   })
+})
 
-  it('picks the first failed job with a log', () => {
-    const noLog = job({ outcome: 'failure', hasLog: false })
-    const withLog = job({ outcome: 'failure', name: 'test' })
-    expect(getFailedJob([job(), noLog, withLog])?.name).toBe('test')
-    expect(getFailedJob([job()])).toBeNull()
-  })
-
-  it('says a whole minute without its seconds', () => {
-    expect(getDurationPhrase(8 * min)).toEqual({ key: 'ciRuns.durationMinutesOnly', vars: { m: '8' } })
-    expect(getDurationPhrase(4 * min + 24_000)).toEqual({ key: 'prChecks.durationMinutes', vars: { m: '4', s: '24' } })
-    expect(getDurationPhrase(58_000)).toEqual({ key: 'prChecks.durationSeconds', vars: { s: '58' } })
+describe('CI runs — tones', () => {
+  it('tells a running run from a queued one', () => {
+    expect(ciTone('running', null)).toBe('running')
+    expect(ciTone('queued', null)).toBe('queued')
+    expect(ciTone('completed', 'success')).toBe('pass')
+    expect(ciTone('completed', 'failure')).toBe('fail')
+    expect(ciTone('completed', 'cancelled')).toBe('neutral')
   })
 })
 

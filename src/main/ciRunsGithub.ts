@@ -52,6 +52,7 @@ interface GhJob {
   completed_at?: string | null
   html_url?: string | null
   steps?: GhStep[]
+  runner_name?: string | null
 }
 
 /** GitHub's status → phase. `waiting`, `requested` and `pending` have not started. */
@@ -124,6 +125,7 @@ export function githubJob(j: GhJob): CiRunJob {
     finishedAt: isoToMs(j.completed_at),
     url: j.html_url ?? '',
     steps,
+    ...(j.runner_name ? { runner: j.runner_name } : {}),
     // The log exists once the job has finished; before that the endpoint 404s.
     hasLog: phase === 'completed'
   }

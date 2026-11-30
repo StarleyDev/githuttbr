@@ -77,6 +77,7 @@ interface FjJob {
   completed_at?: string | null
   html_url?: string
   steps?: FjStep[]
+  runner_name?: string | null
 }
 
 /** Statuses that already say how a run ended (Forgejo's single field, or a Gitea conclusion). */
@@ -161,6 +162,7 @@ export function forgejoJob(j: FjJob, base: string): CiRunJob {
     finishedAt: isoToMs(j.completed_at),
     url: j.html_url ?? '',
     steps,
+    ...(j.runner_name ? { runner: j.runner_name } : {}),
     // The log is read from the job's web page address, and only one on this instance.
     hasLog: phase === 'completed' && !!forgejoJobLogUrl(base, j.html_url ?? '')
   }

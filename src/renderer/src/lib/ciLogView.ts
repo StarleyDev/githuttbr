@@ -2,16 +2,17 @@ import type { CiRunStep } from '../../../shared/types'
 import type { AnsiSpan } from './ansi'
 import { isFailureLine } from './testFailures'
 
-// The CI log page's arithmetic, kept out of the component so it can be tested
-// at the size that froze the old inline log (50,000 lines): the log split into
+// The CI log's arithmetic, kept out of the component so it can be tested at
+// the size that froze the old inline log (50,000 lines): the log split into
 // lines once, each line classified once, the steps found by the runner's own
-// markers, search positions, and the rows a virtual list draws. Nothing here
-// parses colours — the page does that per drawn line, never for the whole log.
+// markers, search positions, the step accordion and the rows a virtual list
+// draws. Nothing here parses colours — the view does that per drawn line,
+// never for the whole log.
 
 // eslint-disable-next-line no-control-regex
 const ANSI = /\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[()#][0-9A-Z]|\x1b[=>DM78E-HLMNPXZ\\^_]/g
 // GitHub Actions and Azure Pipelines stamp every line of a downloaded log with its time.
-const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z ?/
+const TIMESTAMP = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z) ?/
 // The runners' line commands: `##[group]`, `##[error]`, `##[section]`… read by the page, not printed.
 const MARKER = /^##\[([a-z]+)\]/
 
@@ -27,6 +28,8 @@ export interface CiLogLines {
   plain: string[]
   /** LINE_PLAIN, LINE_ERROR or LINE_WARNING per line. */
   kinds: Uint8Array
+  /** The runner's timestamp per line (ISO, '' for a line without one); null when the log has none. */
+  times: string[] | null
 }
 
 /**
@@ -35,17 +38,30 @@ export interface CiLogLines {
  * what was drawn last is kept, as a terminal would show it.
  */
 export function splitLogLines(text: string): string[] {
-  if (!text) return []
+  return splitLogText(text).lines
+}
+
+/** The log as lines, as `splitLogLines` cuts it, with the timestamp the runner put on each. */
+export function splitLogText(text: string): { lines: string[]; times: string[] | null } {
+  if (!text) return { lines: [], times: null }
   const lines = text.split('\n')
   if (lines[lines.length - 1] === '') lines.pop()
+  const times = new Array<string>(lines.length)
+  let stamped = false
   for (let i = 0; i < lines.length; i++) {
     let line = lines[i]
     if (line.endsWith('\r')) line = line.slice(0, -1)
+    const stamp = TIMESTAMP.exec(line)
+    if (stamp) {
+      line = line.slice(stamp[0].length)
+      stamped = true
+    }
+    times[i] = stamp ? stamp[1] : ''
     const cr = line.lastIndexOf('\r')
     if (cr >= 0 && cr < line.length - 1) line = line.slice(cr + 1)
-    lines[i] = line.replace(TIMESTAMP, '')
+    lines[i] = line
   }
-  return lines
+  return { lines, times: stamped ? times : null }
 }
 
 /** The runner marker a line opens with (`group`, `error`, `section`…), or null. */
@@ -82,29 +98,40 @@ export function classifyLogLine(plain: string, marker: string | null = null): Lo
 }
 
 /** Lines already split, read once each: their text and their kind. */
-export function buildLogLines(raw: string[]): CiLogLines {
+export function buildLogLines(raw: string[], times: string[] | null = null): CiLogLines {
   const plain = new Array<string>(raw.length)
   const kinds = new Uint8Array(raw.length)
   for (let i = 0; i < raw.length; i++) {
     plain[i] = getPlainLine(raw[i])
     kinds[i] = classifyLogLine(plain[i], getLineMarker(raw[i]))
   }
-  return { raw, plain, kinds }
+  return { raw, plain, kinds, times }
 }
 
 /** The log text read into lines. */
 export function readLog(text: string): CiLogLines {
-  return buildLogLines(splitLogLines(text))
+  const { lines, times } = splitLogText(text)
+  return buildLogLines(lines, times)
+}
+
+function joinTimes(a: string[] | null, aLen: number, b: string[] | null, bLen: number): string[] | null {
+  if (!a && !b) return null
+  return (a ?? new Array<string>(aLen).fill('')).concat(b ?? new Array<string>(bLen).fill(''))
 }
 
 /** `lines` with `more` after them; only the new lines are read. */
-export function appendLogLines(lines: CiLogLines, more: string[]): CiLogLines {
+export function appendLogLines(lines: CiLogLines, more: string[], moreTimes: string[] | null = null): CiLogLines {
   if (more.length === 0) return lines
-  const extra = buildLogLines(more)
+  const extra = buildLogLines(more, moreTimes)
   const kinds = new Uint8Array(lines.kinds.length + extra.kinds.length)
   kinds.set(lines.kinds)
   kinds.set(extra.kinds, lines.kinds.length)
-  return { raw: lines.raw.concat(extra.raw), plain: lines.plain.concat(extra.plain), kinds }
+  return {
+    raw: lines.raw.concat(extra.raw),
+    plain: lines.plain.concat(extra.plain),
+    kinds,
+    times: joinTimes(lines.times, lines.raw.length, extra.times, more.length)
+  }
 }
 
 /**
@@ -128,14 +155,23 @@ export function getRefetchedLines(
  * The held lines updated with a whole log fetched again, and how many lines
  * are new. Unchanged, the held object comes back as it is, so nothing redraws.
  */
-export function mergeWholeLog(held: CiLogLines | null, next: string[]): { lines: CiLogLines; added: number } {
-  if (!held) return { lines: buildLogLines(next), added: next.length }
+export function mergeWholeLog(
+  held: CiLogLines | null,
+  next: string[],
+  nextTimes: string[] | null = null
+): { lines: CiLogLines; added: number } {
+  if (!held) return { lines: buildLogLines(next, nextTimes), added: next.length }
   const n = held.raw.length
   const fit = getRefetchedLines(held.raw, next)
-  if (!fit) return { lines: buildLogLines(next), added: Math.max(0, next.length - n) }
+  if (!fit) return { lines: buildLogLines(next, nextTimes), added: Math.max(0, next.length - n) }
   if (next.length === n && (n === 0 || next[n - 1] === held.raw[n - 1])) return { lines: held, added: 0 }
-  const base: CiLogLines = { raw: held.raw.slice(0, fit.keep), plain: held.plain.slice(0, fit.keep), kinds: held.kinds.slice(0, fit.keep) }
-  return { lines: appendLogLines(base, fit.append), added: next.length - n }
+  const base: CiLogLines = {
+    raw: held.raw.slice(0, fit.keep),
+    plain: held.plain.slice(0, fit.keep),
+    kinds: held.kinds.slice(0, fit.keep),
+    times: held.times ? held.times.slice(0, fit.keep) : null
+  }
+  return { lines: appendLogLines(base, fit.append, nextTimes ? nextTimes.slice(fit.keep) : null), added: next.length - n }
 }
 
 /**
@@ -328,53 +364,218 @@ export function getMatchFrom(matches: readonly LogMatch[], from: number): number
   return lo < matches.length ? lo : 0
 }
 
+// ─── the step accordion ──────────────────────────────────────────────────
+
+/**
+ * The steps open when a job's log first shows: the ones that failed or are
+ * running, and the last one that wrote lines — where a reader looks first. A
+ * failed job whose host reports no step states (GitLab, Forgejo) opens the
+ * step holding its first error instead.
+ */
+export function getDefaultOpenSteps(rail: readonly RailStep[], kinds: Uint8Array, jobFailed: boolean): Set<number> {
+  const open = new Set<number>()
+  let last = -1
+  rail.forEach((s, i) => {
+    if (s.line === null) return
+    last = i
+    if (s.step?.outcome === 'failure' || s.step?.phase === 'running') open.add(i)
+  })
+  if (last >= 0) open.add(last)
+  if (jobFailed && !rail.some((s) => s.step?.outcome === 'failure')) {
+    const first = getFirstErrorLine(kinds)
+    const at = first >= 0 ? getStepAtLine(rail, first) : -1
+    if (at >= 0) open.add(at)
+  }
+  return open
+}
+
+const EXIT_CODE = /\bexit(?:ed with)? code '?(-?\d+)'?/i
+
+/**
+ * The exit code a failed step's log reports — "Process completed with exit
+ * code 1." (GitHub), "exited with code '1'" (Azure), "Job failed: exit code 1"
+ * (GitLab) — read from its last error line that says one. Null when none does.
+ */
+export function getStepExitCode(
+  plain: readonly string[],
+  kinds: Uint8Array,
+  range: { from: number; to: number } | null
+): string | null {
+  if (!range) return null
+  for (let i = Math.min(range.to, plain.length - 1); i >= range.from; i--) {
+    if (kinds[i] !== LINE_ERROR) continue
+    const m = EXIT_CODE.exec(plain[i])
+    if (m) return m[1]
+  }
+  return null
+}
+
+/** How many search matches fall in each step, for the count its header shows. */
+export function getStepMatchCounts(matches: readonly LogMatch[], rail: readonly RailStep[]): Int32Array {
+  const counts = new Int32Array(rail.length)
+  if (rail.length === 0) return counts
+  let line = -1
+  let step = -1
+  for (const m of matches) {
+    // Matches come in line order: one lookup per line, not per match.
+    if (m.line !== line) {
+      line = m.line
+      step = getStepAtLine(rail, line)
+    }
+    if (step >= 0) counts[step]++
+  }
+  return counts
+}
+
 // ─── the virtual list ────────────────────────────────────────────────────
 
 /**
- * Where each drawn line starts, in visual rows, when long lines wrap: entry i
- * is the row line i starts on, the last entry the total. Monospace text wraps
- * every `cols` characters, so the height is known without measuring the DOM.
+ * What the log view draws, one entry per row: a line (its index, 0 or more),
+ * or a step's header (a negative number, `getHeaderRow(step)`). The headers
+ * are rows of the same virtual list as the lines, so a closed step costs one
+ * row and a 40,000-line step opened costs what the screen shows of it.
  */
-export function getWrapRowStarts(lengths: ArrayLike<number>, cols: number): Int32Array {
-  const width = Math.max(1, Math.floor(cols))
-  const starts = new Int32Array(lengths.length + 1)
-  let row = 0
-  for (let i = 0; i < lengths.length; i++) {
-    starts[i] = row
-    row += Math.max(1, Math.ceil(lengths[i] / width))
-  }
-  starts[lengths.length] = row
-  return starts
+export interface LogRows {
+  rows: Int32Array
+  /**
+   * Per line of the log, the row that shows it. A line inside a closed step
+   * (or filtered out) points at its step's header, so a jump to it lands on
+   * the step; a filtered line outside any step points at the next row drawn.
+   */
+  rowOfLine: Int32Array
+  /** Per step, its header row; -1 when the rows are flat (no headers). */
+  rowOfStep: Int32Array
+  /**
+   * Per line, the first line of the step it is in — a step's lines are
+   * numbered from 1, as the runner's own page numbers them. -1 for a line in
+   * no step (before the first, or every line of a flat log).
+   */
+  stepStart: Int32Array
 }
 
-/** The drawn line a visual row falls in (binary search over `getWrapRowStarts`). */
-export function getLineAtRow(starts: Int32Array, row: number): number {
-  const count = starts.length - 1
+/** The number a line shows: from 1 within its step, else its line in the whole log. */
+export function getLineNumber(rows: LogRows, line: number): number {
+  const start = rows.stepStart[line] ?? -1
+  return start >= 0 ? line - start + 1 : line + 1
+}
+
+export function getHeaderRow(step: number): number {
+  return -1 - step
+}
+
+/** The step a header row stands for, or -1 for a line. */
+export function getRowStep(row: number): number {
+  return row < 0 ? -1 - row : -1
+}
+
+/**
+ * The rows for a log, flat (`rail` null: the raw log) or as an accordion of
+ * steps where only the steps in `open` show their lines. `onlyProblems` keeps
+ * only error and warning lines. Lines before the first step have no header and
+ * always show. Linear in the log's length; nothing here touches the DOM.
+ */
+export function getLogRows(
+  kinds: Uint8Array,
+  rail: readonly RailStep[] | null,
+  open: ReadonlySet<number>,
+  onlyProblems = false
+): LogRows {
+  const total = kinds.length
+  const keep = (i: number): boolean => !onlyProblems || kinds[i] !== LINE_PLAIN
+  const steps = rail ?? []
+  const rows = new Int32Array(total + steps.length)
+  const rowOfLine = new Int32Array(total).fill(-1)
+  const rowOfStep = new Int32Array(steps.length).fill(-1)
+  const stepStart = new Int32Array(total).fill(-1)
+  let n = 0
+
+  let firstStart = total
+  if (rail) for (const s of steps) if (s.line !== null && s.line < firstStart) firstStart = s.line
+  for (let i = 0; i < firstStart; i++) {
+    if (keep(i)) {
+      rowOfLine[i] = n
+      rows[n++] = i
+    }
+  }
+  if (rail) {
+    steps.forEach((s, k) => {
+      const header = n
+      rowOfStep[k] = header
+      rows[n++] = getHeaderRow(k)
+      const range = getStepRange(steps, k, total)
+      if (!range) return
+      const shown = open.has(k)
+      for (let i = range.from; i <= range.to; i++) {
+        // Two steps placed on the same line (a host that repeats a name) share it once.
+        if (rowOfLine[i] !== -1) continue
+        stepStart[i] = range.from
+        if (shown && keep(i)) {
+          rowOfLine[i] = n
+          rows[n++] = i
+        } else rowOfLine[i] = header
+      }
+    })
+  }
+  // A filtered-out line points at the next row drawn, as the flat list always did.
+  let next = n > 0 ? n - 1 : 0
+  for (let i = total - 1; i >= 0; i--) {
+    if (rowOfLine[i] === -1) rowOfLine[i] = next
+    else next = rowOfLine[i]
+  }
+  return { rows: rows.slice(0, n), rowOfLine, rowOfStep, stepStart }
+}
+
+/**
+ * Where each row starts, in pixels: entry k is row k's top, the last entry the
+ * total height. A header is `headH` tall; a line `lineH`, or a whole number of
+ * them when `cols` is set and it wraps — monospace text wraps every `cols`
+ * characters, so heights are known without measuring the DOM.
+ */
+export function getRowTops(
+  rows: Int32Array,
+  plain: readonly string[],
+  cols: number | null,
+  lineH: number,
+  headH: number
+): Int32Array {
+  const width = cols ? Math.max(1, Math.floor(cols)) : 0
+  const tops = new Int32Array(rows.length + 1)
+  let y = 0
+  for (let k = 0; k < rows.length; k++) {
+    tops[k] = y
+    const row = rows[k]
+    if (row < 0) y += headH
+    else y += width ? lineH * Math.max(1, Math.ceil(plain[row].length / width)) : lineH
+  }
+  tops[rows.length] = y
+  return tops
+}
+
+/** The row at a vertical offset (binary search over `getRowTops`), clamped to the rows there are. */
+export function getRowAt(tops: Int32Array, y: number): number {
+  const count = tops.length - 1
   if (count <= 0) return 0
   let lo = 0
   let hi = count - 1
   while (lo < hi) {
     const mid = (lo + hi + 1) >> 1
-    if (starts[mid] <= row) lo = mid
+    if (tops[mid] <= y) lo = mid
     else hi = mid - 1
   }
   return lo
 }
 
-/** The slice of drawn lines a viewport shows, with a few extra above and below so a fast scroll does not flash. */
-export function getVisibleRange(
+/** The slice of rows a viewport shows, with a few extra above and below so a fast scroll does not flash. */
+export function getVisibleRows(
+  tops: Int32Array,
   scrollTop: number,
   viewHeight: number,
-  lineHeight: number,
-  count: number,
-  starts: Int32Array | null,
   overscan = 12
 ): { first: number; last: number } {
-  if (count === 0) return { first: 0, last: -1 }
-  const topRow = Math.max(0, Math.floor(scrollTop / lineHeight))
-  const bottomRow = Math.ceil((scrollTop + viewHeight) / lineHeight)
-  const first = starts ? getLineAtRow(starts, topRow) : Math.min(count - 1, topRow)
-  const last = starts ? getLineAtRow(starts, bottomRow) : Math.min(count - 1, bottomRow)
+  const count = tops.length - 1
+  if (count <= 0) return { first: 0, last: -1 }
+  const first = getRowAt(tops, Math.max(0, scrollTop))
+  const last = getRowAt(tops, scrollTop + viewHeight)
   return { first: Math.max(0, first - overscan), last: Math.min(count - 1, last + overscan) }
 }
 

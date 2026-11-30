@@ -40,7 +40,7 @@ insights, y lee el remoto llamado `origin` — o el primer remoto, cuando no hay
 | **Una tarjeta de ejecución** | El título del commit (o el nombre del workflow), luego la rama, el workflow y el número de ejecución, qué la inició (push, pull request, programada, manual…), quién la inició y el commit — un clic en el commit lo copia. Cuando la ejecución pertenece a una pull request, **PR #n** abre la página de esa pull request. A la derecha: en qué estado está, cuánto tardó y hace cuánto |
 | **Una ejecución en curso** | *En curso · paso 3 de 5*, una barra de progreso y el tiempo transcurrido. El paso es el del job en curso; en un host sin pasos (GitLab, Forgejo) cuenta jobs en su lugar |
 | **El test fallido** | Una ejecución fallida se abre sola, la más nueva primero, con el test que nombra su log: el job, el test, la primera línea del error y **ruta:línea** — haz clic en ella, o en *Abrir en el editor*, para llegar a esa línea. La misma lectura que la [pestaña Checks](hosting.md#la-pestaña-checks) de una pull request |
-| **Jobs** | Debajo, cada job con su estado y su duración, agrupados por etapa donde el host tiene etapas (GitLab, Azure). **Ver el log** abre el log entero del job en una [página propia](ci-log.md) |
+| **Jobs** | Debajo, cada job con su estado y su duración, agrupados por etapa donde el host tiene etapas (GitLab, Azure). **Ver el log** abre el log entero del job en una página propia |
 | **Pasos** | Cada paso de un job, con su estado y su duración — GitHub, Azure y Forgejo los informan; GitLab no tiene pasos. Un job fallido muestra sus pasos abiertos; *Mostrar pasos* abre los demás. **ver este paso en el log** abre el log en ese paso — junto al paso fallido siempre está, junto a los demás aparece al apuntar al paso |
 
 Mientras algo de la página está en cola o en curso, la lista vuelve a preguntar
@@ -114,7 +114,7 @@ dentro de la cuota por hora del host.
   Forgejo no llevan enlace.
 - **El log se abre en su propia página.** Ya no se despliega dentro de la
   lista: un log grande ahí, redibujado cada segundo mientras una ejecución
-  avanzaba, podía congelar la app. [Log de CI](ci-log.md) lee el log entero y
+  avanzaba, podía congelar la app. Log de CI lee el log entero y
   sigue un job en curso.
 - **El token necesita acceso a la CI.** Un token de GitHub de grano fino
   necesita *Actions: read* para listar y *Actions: write* para reejecutar,
@@ -142,4 +142,4 @@ dentro de la cuota por hora del host.
 - **Un solo remoto.** La página lee `origin`; las ejecuciones en el otro remoto
   de un fork no se listan.
 
-**Ver también:** [Log de CI](ci-log.md) · [CI local](local-ci.md) · [Hosting y pull requests](hosting.md)
+**Ver también:** [CI local](local-ci.md) · [Hosting y pull requests](hosting.md)

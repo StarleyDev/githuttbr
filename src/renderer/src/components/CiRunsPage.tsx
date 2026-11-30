@@ -1,79 +1,94 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AlignLeft, ExternalLink, Loader2, Play, RefreshCw, Workflow } from 'lucide-react'
-import type { CiRun, CiRunAction, CiRunJob, CiRunList, CiWorkflow } from '../../../shared/types'
-import { hostingApi, shellApi } from '../infrastructure/api'
-import { useRepoStore } from '../stores/repo'
+import { Filter, FolderGit2, GitBranch, Layers, Loader2, Play, RefreshCw, Search, X } from 'lucide-react'
+import type { CiRun, CiRunAction, CiRunJob, CiRunList as CiRunListData, PageContent } from '../../../shared/types'
+import { gitApi, hostingApi } from '../infrastructure/api'
+import { repoActions, useRepoStore } from '../stores/repo'
 import { useSettingsStore } from '../stores/settings'
 import { useUIStore } from '../stores/ui'
-import { PageHead } from './PageHead'
-import { interp, t as translateNow, useT } from '../i18n'
+import { interp, useT, type TranslationKey } from '../i18n'
+import { ciPollDelayMs, hasActiveRuns, runActions, runHeadline, runsSignature } from '../lib/ciRuns'
 import {
-  ciDot,
-  ciElapsedMs,
-  ciPollDelayMs,
-  ciJobStateKey,
-  ciStateKey,
-  groupJobsByStage,
-  hasActiveRuns,
-  runActions,
-  runHeadline,
-  runMatches,
-  runMetaName,
-  runsSignature
-} from '../lib/ciRuns'
-import {
-  getDurationPhrase,
-  getFailedJob,
-  getPassRateTone,
-  getQuickFilterCounts,
-  getRunProgress,
-  getWorkflowKey,
+  NO_FILTERS,
+  STATUS_FILTERS,
+  filterRuns,
+  getRunFilterOptions,
   getWorkflowSummaries,
-  runMatchesQuickFilter,
-  type QuickFilter,
-  type WorkflowSummary
+  hasRunFilters,
+  pickJob,
+  type RunFilters,
+  type StatusFilter
 } from '../lib/ciRunsOverview'
-import { getFailedTests } from '../lib/testFailures'
-import { timeAgo } from '../lib/timeAgo'
-import { FailedTests } from './PrChecksSection'
-import { useCiHost, type CiTokens as Tokens } from './useCiHost'
+import { CiDispatchDialog } from './CiDispatchDialog'
+import { CiRunDetail } from './CiRunDetail'
+import { CiRunList } from './CiRunList'
+import { CiWorkflowCards } from './CiWorkflowCards'
+import type { StepFocus } from './CiJobLog'
+import { useCiHost } from './useCiHost'
 
-/** A duration as the page writes it: "4 min 24 s". */
-function sayDuration(ms: number): string {
-  const p = getDurationPhrase(ms)
-  return interp(translateNow(p.key), p.vars)
+type CiRunsPageContent = Extract<PageContent, { type: 'ci-runs' }>
+
+const STATUS_LABEL: Record<StatusFilter, TranslationKey> = {
+  all: 'ciRuns.statusAll',
+  running: 'ciRuns.stateRunning',
+  success: 'ciRuns.statusSuccess',
+  failed: 'ciRuns.stateFailure',
+  cancelled: 'ciRuns.statusCancelled'
+}
+
+// Relative times ("3 min ago") move on this clock; a running duration ticks on its own.
+const AGO_CLOCK_MS = 30_000
+
+function errorText(err: unknown): string {
+  return err instanceof Error ? err.message : String(err)
 }
 
 /**
  * The repository's CI runs — GitHub Actions, GitLab pipelines, Azure Pipelines
- * builds, Forgejo Actions — on one page: a card per workflow with its recent
- * history, then what ran, how it ended, each job and its log, and re-run /
- * cancel / start where the host allows it.
+ * builds, Forgejo Actions — on one split page: the runs on the left, filtered
+ * from the bar above; the selected run on the right with its jobs as a strip
+ * and the selected job's log under it, step by step. Re-run, cancel and
+ * "Trigger workflow" where the host allows them.
  */
-export function CiRunsPage({ repoPath }: { repoPath: string }): React.JSX.Element {
+export function CiRunsPage({ page }: { page: CiRunsPageContent }): React.JSX.Element {
   const t = useT()
   const toast = useUIStore((s) => s.toast)
   const openModal = useUIStore((s) => s.openModal)
+  const { repoPath } = page
   const { repoLoaded, remoteUrl, tokens } = useCiHost(repoPath)
   const commits = useRepoStore((s) => s.repos[repoPath]?.commits)
   const currentBranch = useRepoStore((s) => s.repos[repoPath]?.branches.current) ?? ''
 
-  const [list, setList] = useState<CiRunList | null>(null)
+  const [list, setList] = useState<CiRunListData | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
-  const [onlyBranch, setOnlyBranch] = useState(false)
-  const [query, setQuery] = useState('')
-  const [workflowFilter, setWorkflowFilter] = useState<string | null>(null)
-  const [quickFilter, setQuickFilter] = useState<QuickFilter | null>(null)
-  const [openRun, setOpenRun] = useState<string | null>(null)
+  const [filters, setFilters] = useState<RunFilters>(NO_FILTERS)
+  const [selectedRun, setSelectedRun] = useState<string | null>(page.runId ?? null)
+  const [selectedJob, setSelectedJob] = useState<string | null>(page.jobId ?? null)
+  const [stepFocus, setStepFocus] = useState<StepFocus | null>(
+    page.step !== undefined ? { step: page.step, seq: 1 } : null
+  )
   const [dispatchOpen, setDispatchOpen] = useState(false)
+  const [workflowsOpen, setWorkflowsOpen] = useState(true)
   const [now, setNow] = useState(() => Date.now())
-  // Bumped after an action and on every poll, so the jobs the page holds reload with the list.
   const [jobsTick, setJobsTick] = useState(0)
   const [jobsByRun, setJobsByRun] = useState<Record<string, CiRunJob[]>>({})
   const [jobErrors, setJobErrors] = useState<Record<string, string>>({})
+  const [visible, setVisible] = useState('')
+  // Every branch a list has shown, so the dropdown keeps them while one is picked.
+  const [seenBranches, setSeenBranches] = useState<string[]>([])
 
-  const branch = onlyBranch && currentBranch ? currentBranch : undefined
+  // A link into the page (a tab restored from the old log page, say) names a
+  // run, a job and a step: a fresh page object is a fresh request.
+  const lastPage = useRef(page)
+  useEffect(() => {
+    if (lastPage.current === page) return
+    lastPage.current = page
+    if (!page.runId) return
+    setSelectedRun(page.runId)
+    setSelectedJob(page.jobId ?? null)
+    const step = page.step
+    setStepFocus(step !== undefined ? (f) => ({ step, seq: (f?.seq ?? 0) + 1 }) : null)
+  }, [page])
 
   // The commit subjects the graph already loaded: GitLab's runs come without a title.
   const subjectOf = useMemo(() => {
@@ -84,6 +99,7 @@ export function CiRunsPage({ repoPath }: { repoPath: string }): React.JSX.Elemen
   // How many polls in a row came back unchanged — the poll slows down after a few.
   const unchangedPolls = useRef(0)
   const lastSignature = useRef('')
+  const branch = filters.branch ?? undefined
 
   const loadRuns = useCallback(async (): Promise<void> => {
     if (!remoteUrl) return
@@ -95,8 +111,12 @@ export function CiRunsPage({ repoPath }: { repoPath: string }): React.JSX.Elemen
       lastSignature.current = signature
       setList(next)
       setError(null)
+      setSeenBranches((cur) => {
+        const add = [...new Set(next.runs.map((r) => r.branch).filter((b): b is string => !!b && !cur.includes(b)))]
+        return add.length ? [...cur, ...add] : cur
+      })
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(errorText(err))
     } finally {
       setLoading(false)
       setNow(Date.now())
@@ -126,42 +146,57 @@ export function CiRunsPage({ repoPath }: { repoPath: string }): React.JSX.Elemen
       }, ciPollDelayMs(unchangedPolls.current))
     }
     scheduleNextPoll()
-    // The elapsed time of a running job moves every second even between polls.
-    const clock = window.setInterval(() => setNow(Date.now()), 1000)
     return () => {
       live = false
       window.clearTimeout(timer)
-      window.clearInterval(clock)
     }
   }, [active, loadRuns])
 
-  // The newest failed run opens on its own the first time the list arrives:
-  // which test broke is what someone opens this page for.
-  const autoOpened = useRef(false)
   useEffect(() => {
-    if (!list || autoOpened.current) return
-    autoOpened.current = true
-    const failed = list.runs.find((r) => r.phase === 'completed' && r.outcome === 'failure')
-    if (failed) setOpenRun((cur) => cur ?? failed.id)
-  }, [list])
+    const clock = window.setInterval(() => setNow(Date.now()), AGO_CLOCK_MS)
+    return () => window.clearInterval(clock)
+  }, [])
 
-  // Jobs are asked only for the open run and for running runs — a running run's
-  // card shows which step it is on. Everything else stays one request: the list.
-  const jobsWanted = useMemo(() => {
-    const ids = new Set((list?.runs ?? []).filter((r) => r.phase !== 'completed').map((r) => r.id))
-    if (openRun) ids.add(openRun)
-    return [...ids].sort().join(',')
-  }, [list, openRun])
-  const jobsAskedAt = useRef<Record<string, number>>({})
+  const runs = useMemo(() => filterRuns(list?.runs ?? [], filters, subjectOf), [list, filters, subjectOf])
+  // The cards count the whole list, not the filtered one: a card is a workflow's health, not a search result.
+  const workflows = useMemo(() => getWorkflowSummaries(list?.runs ?? [], jobsByRun, now), [list, jobsByRun, now])
+  const options = useMemo(
+    () => getRunFilterOptions(list?.runs ?? [], [currentBranch, ...seenBranches]),
+    [list, currentBranch, seenBranches]
+  )
+
+  // With nothing asked for, the page opens on the newest failed run — which
+  // test broke is what someone opens it for — else on the newest run.
   useEffect(() => {
-    if (!remoteUrl || !jobsWanted) return
+    if (!list || selectedRun) return
+    const first = list.runs.find((r) => r.phase === 'completed' && r.outcome === 'failure') ?? list.runs[0]
+    if (first) setSelectedRun(first.id)
+  }, [list, selectedRun])
+
+  const run = useMemo(() => list?.runs.find((r) => r.id === selectedRun) ?? null, [list, selectedRun])
+
+  // Jobs are asked for the selected run and for the cards in view (their dots).
+  // A finished run's jobs do not change: asked once. A running one's again on
+  // every poll, and any after an action on it.
+  const settled = useRef<Record<string, boolean>>({})
+  const askedAt = useRef<Record<string, number>>({})
+  const jobsWanted = useMemo(() => {
+    const ids = new Set(visible ? visible.split(',') : [])
+    if (selectedRun) ids.add(selectedRun)
+    return [...ids].sort().join(',')
+  }, [visible, selectedRun])
+  useEffect(() => {
+    if (!remoteUrl || !jobsWanted || !list) return
     for (const id of jobsWanted.split(',')) {
-      // Once per tick: opening another run must not ask again for the ones already held.
-      if (jobsAskedAt.current[id] === jobsTick) continue
-      jobsAskedAt.current[id] = jobsTick
+      const listed = list.runs.find((r) => r.id === id)
+      if (!listed) continue
+      if (askedAt.current[id] === jobsTick) continue
+      if (settled.current[id] && askedAt.current[id] !== undefined) continue
+      askedAt.current[id] = jobsTick
       hostingApi
         .ciRunJobs(repoPath, remoteUrl, tokens, id)
         .then((jobs) => {
+          settled.current[id] = listed.phase === 'completed' && jobs.every((j) => j.phase === 'completed')
           setJobsByRun((m) => ({ ...m, [id]: jobs }))
           setJobErrors((m) => {
             if (!(id in m)) return m
@@ -170,681 +205,322 @@ export function CiRunsPage({ repoPath }: { repoPath: string }): React.JSX.Elemen
             return next
           })
         })
-        .catch((err) => setJobErrors((m) => ({ ...m, [id]: err instanceof Error ? err.message : String(err) })))
+        .catch((err) => setJobErrors((m) => ({ ...m, [id]: errorText(err) })))
     }
-  }, [jobsWanted, jobsTick, repoPath, remoteUrl, tokens])
+  }, [jobsWanted, jobsTick, list, repoPath, remoteUrl, tokens])
 
-  const runAction = async (run: CiRun, action: CiRunAction): Promise<void> => {
+  // A selected run opens on its most relevant job: failed, else running, else the last.
+  const runJobs = selectedRun ? jobsByRun[selectedRun] : undefined
+  useEffect(() => {
+    if (!runJobs || runJobs.length === 0) return
+    if (selectedJob && runJobs.some((j) => j.id === selectedJob)) return
+    setSelectedJob(pickJob(runJobs)?.id ?? null)
+  }, [runJobs, selectedJob])
+
+  const selectRun = useCallback(
+    (id: string): void => {
+      if (id === selectedRun) return
+      setSelectedRun(id)
+      setSelectedJob(null)
+      setStepFocus(null)
+    },
+    [selectedRun]
+  )
+
+  const onJobUpdate = useCallback(
+    (job: CiRunJob): void => {
+      if (!selectedRun) return
+      setJobsByRun((m) => {
+        const jobs = m[selectedRun]
+        if (!jobs) return m
+        return { ...m, [selectedRun]: jobs.map((j) => (j.id === job.id ? job : j)) }
+      })
+    },
+    [selectedRun]
+  )
+
+  const onVisible = useCallback((ids: string[]): void => setVisible([...ids].sort().join(',')), [])
+
+  const runAction = async (target: CiRun, action: CiRunAction): Promise<void> => {
     if (!remoteUrl) return
     try {
-      await hostingApi.ciRunAction(repoPath, remoteUrl, tokens, run.id, action)
+      await hostingApi.ciRunAction(repoPath, remoteUrl, tokens, target.id, action)
       toast('success', t(action === 'cancel' ? 'ciRuns.cancelled' : 'ciRuns.rerunStarted'))
+      settled.current[target.id] = false
       await loadRuns()
       setJobsTick((n) => n + 1)
     } catch (err) {
-      toast('error', interp(t('ciRuns.actionFailed'), { error: err instanceof Error ? err.message : String(err) }))
+      toast('error', interp(t('ciRuns.actionFailed'), { error: errorText(err) }))
     }
   }
 
   // Stopping a run throws away the work in progress — say so before doing it.
-  const confirmCancel = (run: CiRun): void =>
+  const onAction = (target: CiRun, action: CiRunAction): void => {
+    if (action !== 'cancel') {
+      void runAction(target, action)
+      return
+    }
     openModal({
       kind: 'confirm',
       title: t('ciRuns.cancelTitle'),
-      message: interp(t('ciRuns.cancelMessage'), { run: runHeadline(run, subjectOf) }),
+      message: interp(t('ciRuns.cancelMessage'), { run: runHeadline(target, subjectOf) }),
       danger: true,
       confirmLabel: t('ciRuns.cancel'),
-      onConfirm: () => void runAction(run, 'cancel')
+      onConfirm: () => void runAction(target, 'cancel')
     })
+  }
 
-  const workflows = useMemo(() => getWorkflowSummaries(list?.runs ?? [], jobsByRun, now), [list, jobsByRun, now])
-  // The quick filters count what the other filters leave, so each number is what a click shows.
-  const narrowed = useMemo(
-    () =>
-      (list?.runs ?? []).filter(
-        (r) =>
-          (workflowFilter === null || getWorkflowKey(r) === workflowFilter) &&
-          runMatches(r, query, runHeadline(r, subjectOf))
-      ),
-    [list, query, subjectOf, workflowFilter]
-  )
-  const quickCounts = useMemo(() => getQuickFilterCounts(narrowed), [narrowed])
-  const runs = useMemo(() => narrowed.filter((r) => runMatchesQuickFilter(r, quickFilter)), [narrowed, quickFilter])
-  const filtering = !!query.trim() || workflowFilter !== null || quickFilter !== null
-  // The controls only make sense once there is a host to ask: same gate as the list below.
-  const ready = repoLoaded && !!remoteUrl && !(list && !list.supported)
+  // The commit in the repository's graph, when this clone has it; a run on a
+  // branch never fetched here says so instead of opening nothing.
+  const viewCommit = async (target: CiRun): Promise<void> => {
+    const found = await gitApi.getLocalCommits(repoPath, [target.sha]).catch(() => [] as string[])
+    if (found.length > 0) await repoActions.showCommitInRepo(repoPath, target.sha)
+    else toast('info', interp(t('ciRuns.commitNotHere'), { sha: target.sha.slice(0, 7) }))
+  }
 
-  const openPullRequest = (run: CiRun): void => {
-    if (!remoteUrl || run.pullRequest == null) return
+  const openPullRequest = (target: CiRun): void => {
+    if (!remoteUrl || target.pullRequest == null) return
     useSettingsStore.getState().openPageTab({
       type: 'pr',
       repoPath,
       remoteUrl,
-      number: run.pullRequest,
-      title: runHeadline(run, subjectOf)
+      number: target.pullRequest,
+      title: runHeadline(target, subjectOf)
     })
   }
 
-  return (
-    <div className="changelog-page ci-runs-page">
-      <div className="changelog-inner">
-        <PageHead>
-          <header className="ci-runs-header">
-            <Workflow size={22} className="ci-runs-icon" aria-hidden="true" />
-            <div className="ci-runs-heading">
-              <h1>{t('ciRuns.title')}</h1>
-              <span className="ci-runs-subtitle">{t('ciRuns.subtitle')}</span>
-            </div>
+  const setFilter = <K extends keyof RunFilters>(key: K, value: RunFilters[K]): void =>
+    setFilters((f) => ({ ...f, [key]: value }))
+  const filtering = hasRunFilters(filters)
+  const ready = repoLoaded && !!remoteUrl && !(list && !list.supported)
+
+  let content: React.JSX.Element
+  if (!repoLoaded) {
+    content = (
+      <div className="ci-runs-empty cis-pad">
+        <Loader2 size={15} className="spin" /> {t('common.loading')}
+      </div>
+    )
+  } else if (!remoteUrl) {
+    content = <p className="ci-runs-empty cis-pad">{t('ciRuns.noRemote')}</p>
+  } else if (list && !list.supported) {
+    content = <p className="ci-runs-empty cis-pad">{t('ciRuns.unsupported')}</p>
+  } else {
+    content = (
+      <div className="cis-split">
+        <aside className="cis-list-pane" aria-label={t('ciRuns.recent')}>
+          {workflows.length > 0 && (
+            <CiWorkflowCards
+              workflows={workflows}
+              selected={filters.workflow}
+              now={now}
+              open={workflowsOpen}
+              onToggleOpen={() => setWorkflowsOpen((v) => !v)}
+              onSelect={(key) => setFilter('workflow', filters.workflow === key ? null : key)}
+            />
+          )}
+          <div className="cis-list-head">
+            <span className="cis-caption">{t('ciRuns.recent')}</span>
             <span className="ci-runs-spacer" />
-            {ready && (
-              <button className="btn ghost small" onClick={() => void loadRuns()} disabled={loading} title={t('ciRuns.refresh')}>
-                <RefreshCw size={13} className={loading ? 'spin' : undefined} />
+            {filtering && (
+              <button className="cis-link" onClick={() => setFilters(NO_FILTERS)}>
+                {t('ciRuns.resetFilters')}
               </button>
             )}
-            {ready && list?.capabilities.dispatch && (
-              <button className="ci-runs-btn" onClick={() => setDispatchOpen((v) => !v)} aria-expanded={dispatchOpen}>
-                {t('ciRuns.runWorkflow')}
-              </button>
-            )}
-          </header>
-        </PageHead>
-
-        {!repoLoaded ? (
-          <div className="ci-runs-empty">
-            <Loader2 size={15} className="spin" /> {t('common.loading')}
           </div>
-        ) : !remoteUrl ? (
-          <p className="ci-runs-empty">{t('ciRuns.noRemote')}</p>
-        ) : list && !list.supported ? (
-          <p className="ci-runs-empty">{t('ciRuns.unsupported')}</p>
-        ) : (
-          <div className="ci-runs-body">
-            {dispatchOpen && list?.capabilities.dispatch && (
-              <DispatchForm
-                repoPath={repoPath}
-                remoteUrl={remoteUrl}
-                tokens={tokens}
-                defaultRef={currentBranch}
-                onDone={() => {
-                  setDispatchOpen(false)
-                  // A dispatched run shows up a moment later, not in the same answer.
-                  window.setTimeout(() => void loadRuns(), 3000)
-                }}
-              />
-            )}
-
-            {workflows.length > 0 && (
-              <WorkflowCards
-                workflows={workflows}
-                selected={workflowFilter}
-                now={now}
-                onSelect={(key) => setWorkflowFilter((cur) => (cur === key ? null : key))}
-              />
-            )}
-
-            <div className="ci-runs-controls">
-              <span className="ci-seg" role="group">
-                <button className={`ci-seg-btn ${!onlyBranch ? 'active' : ''}`} aria-pressed={!onlyBranch} onClick={() => setOnlyBranch(false)}>
-                  {t('ciRuns.allBranches')}
-                </button>
-                <button
-                  className={`ci-seg-btn ${onlyBranch ? 'active' : ''}`}
-                  aria-pressed={onlyBranch}
-                  onClick={() => setOnlyBranch(true)}
-                  disabled={!currentBranch}
-                >
-                  {currentBranch || t('ciRuns.currentBranch')}
-                </button>
-              </span>
-              <span className="ci-quick">
-                <button
-                  className={`ci-quick-chip fail ${quickFilter === 'failed' ? 'active' : ''}`}
-                  aria-pressed={quickFilter === 'failed'}
-                  disabled={quickCounts.failed === 0 && quickFilter !== 'failed'}
-                  onClick={() => setQuickFilter((f) => (f === 'failed' ? null : 'failed'))}
-                >
-                  {interp(t('ciRuns.quickFailed'), { count: String(quickCounts.failed) })}
-                </button>
-                <button
-                  className={`ci-quick-chip running ${quickFilter === 'running' ? 'active' : ''}`}
-                  aria-pressed={quickFilter === 'running'}
-                  disabled={quickCounts.running === 0 && quickFilter !== 'running'}
-                  onClick={() => setQuickFilter((f) => (f === 'running' ? null : 'running'))}
-                >
-                  {interp(t('ciRuns.quickRunning'), { count: String(quickCounts.running) })}
-                </button>
-              </span>
-              <input
-                className="ci-runs-filter"
-                value={query}
-                placeholder={t('ciRuns.filter')}
-                aria-label={t('ciRuns.filter')}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-            </div>
-
+          <div className="cis-list-scroll">
             {error && (
-              <div className="ci-runs-error">
+              <div className="ci-runs-error cis-pad">
                 {error}{' '}
                 <button className="prp-link" onClick={() => void loadRuns()}>
                   {t('ciRuns.retry')}
                 </button>
               </div>
             )}
-
             {!list && !error ? (
-              <div className="ci-runs-empty">
+              <div className="ci-runs-empty cis-pad">
                 <Loader2 size={15} className="spin" /> {t('common.loading')}
               </div>
             ) : list && runs.length === 0 && !error ? (
-              <p className="ci-runs-empty">{filtering ? t('ciRuns.noMatches') : t('ciRuns.empty')}</p>
+              <div className="cis-empty">
+                <p>{filtering ? t('ciRuns.noMatches') : t('ciRuns.empty')}</p>
+                {filtering && <p className="cis-empty-hint">{t('ciRuns.noMatchesHint')}</p>}
+              </div>
             ) : (
-              <ul className="ci-runs-list">
-                {runs.map((run) => (
-                  <RunCard
-                    key={run.id}
-                    run={run}
-                    headline={runHeadline(run, subjectOf)}
-                    now={now}
-                    open={openRun === run.id}
-                    onToggle={() => setOpenRun(openRun === run.id ? null : run.id)}
-                    actions={list ? runActions(run, list.capabilities) : { rerun: false, rerunFailed: false, cancel: false }}
-                    onAction={(action) => (action === 'cancel' ? confirmCancel(run) : void runAction(run, action))}
-                    onOpenPullRequest={() => openPullRequest(run)}
-                    jobs={jobsByRun[run.id]}
-                    jobsError={jobErrors[run.id] ?? null}
-                    repoPath={repoPath}
-                    remoteUrl={remoteUrl}
-                    tokens={tokens}
-                  />
-                ))}
-              </ul>
+              <CiRunList
+                runs={runs}
+                selected={selectedRun}
+                jobsByRun={jobsByRun}
+                subjectOf={subjectOf}
+                now={now}
+                onSelect={selectRun}
+                onVisible={onVisible}
+              />
             )}
           </div>
-        )}
-      </div>
-    </div>
-  )
-}
-
-/** One card per workflow: its triggers, pass rate, last runs as squares, and how long it takes. */
-function WorkflowCards({
-  workflows,
-  selected,
-  now,
-  onSelect
-}: {
-  workflows: WorkflowSummary[]
-  selected: string | null
-  now: number
-  onSelect: (key: string) => void
-}): React.JSX.Element {
-  const t = useT()
-  return (
-    <div className="ci-wf-grid" role="group" aria-label={t('ciRuns.workflows')}>
-      {workflows.map((w) => {
-        const name = w.name || t('ciRuns.unnamedWorkflow')
-        const note = w.note
-        const noteText = !note
-          ? null
-          : note.kind === 'slowest'
-            ? interp(t('ciRuns.slowestJob'), { job: note.job })
-            : note.kind === 'cancelled'
-              ? t('ciRuns.lastRunCancelled')
-              : note.kind === 'failed'
-                ? t('ciRuns.lastRunFailed')
-                : (() => {
-                    const ago = timeAgo(note.at, now)
-                    return ago ? interp(t('ciRuns.lastRunAgo'), { ago: interp(t(ago.key), { n: ago.n }) }) : null
-                  })()
-        const foot = [w.averageMs !== null ? interp(t('ciRuns.averageTime'), { duration: sayDuration(w.averageMs) }) : null, noteText]
-          .filter(Boolean)
-          .join(' · ')
-        return (
-          <button
-            key={w.key}
-            className={`ci-wf-card ${selected === w.key ? 'active' : ''}`}
-            aria-pressed={selected === w.key}
-            title={interp(t('ciRuns.filterByWorkflow'), { workflow: name })}
-            onClick={() => onSelect(w.key)}
-          >
-            <span className="ci-wf-top">
-              <b className="ci-wf-name">{name}</b>
-              {w.triggers.length > 0 && <span className="ci-wf-triggers">{w.triggers.join(' · ')}</span>}
-              <span className="ci-runs-spacer" />
-              {w.passRate !== null && (
-                <span className={`ci-wf-rate ${getPassRateTone(w.passRate)}`}>
-                  {interp(t('ciRuns.passRate'), { rate: String(w.passRate) })}
-                </span>
-              )}
-            </span>
-            <span
-              className="ci-wf-squares"
-              role="img"
-              aria-label={interp(t('ciRuns.recentRuns'), {
-                count: String(w.recent.length),
-                passed: String(w.passed),
-                failed: String(w.failed)
-              })}
-            >
-              {w.recent.map((square, i) => (
-                <span key={i} className={`ci-wf-square ${square}`} />
-              ))}
-            </span>
-            {foot && <span className="ci-wf-foot">{foot}</span>}
-          </button>
-        )
-      })}
-    </div>
-  )
-}
-
-function RunCard({
-  run,
-  headline,
-  now,
-  open,
-  onToggle,
-  actions,
-  onAction,
-  onOpenPullRequest,
-  jobs,
-  jobsError,
-  repoPath,
-  remoteUrl,
-  tokens
-}: {
-  run: CiRun
-  headline: string
-  now: number
-  open: boolean
-  onToggle: () => void
-  actions: { rerun: boolean; rerunFailed: boolean; cancel: boolean }
-  onAction: (action: CiRunAction) => void
-  onOpenPullRequest: () => void
-  jobs: CiRunJob[] | undefined
-  jobsError: string | null
-  repoPath: string
-  remoteUrl: string
-  tokens: Tokens
-}): React.JSX.Element {
-  const t = useT()
-  const dot = ciDot(run.phase, run.outcome)
-  const elapsed = ciElapsedMs(run, now)
-  const ago = timeAgo(run.createdAt, now)
-  const metaName = runMetaName(run, headline)
-  // "CI #147": the workflow and its run number read as one name.
-  const workflowLabel = [metaName, run.number != null ? `#${run.number}` : null].filter(Boolean).join(' ')
-  const progress = run.phase === 'running' && jobs ? getRunProgress(jobs) : null
-  const stateLine = [
-    t(ciStateKey(run.phase, run.outcome)),
-    elapsed !== null ? sayDuration(elapsed) : null,
-    ago && run.phase === 'completed' ? interp(t(ago.key), { n: ago.n }) : null
-  ]
-    .filter(Boolean)
-    .join(' · ')
-
-  const copySha = (): void => {
-    void navigator.clipboard.writeText(run.sha).then(() => useUIStore.getState().toast('success', t('ciRuns.shaCopied')))
-  }
-
-  // The whole header opens the run, except the links and buttons inside it.
-  const onHeadClick = (e: React.MouseEvent<HTMLElement>): void => {
-    if ((e.target as HTMLElement).closest('button, a, input')) return
-    onToggle()
-  }
-
-  return (
-    <li className={`ci-run ${dot}${open ? ' open' : ''}`}>
-      <header className="ci-run-head" onClick={onHeadClick}>
-        <span className={`ci-run-dot ${dot}`} aria-hidden="true" />
-        <span className="ci-run-info">
-          <button className="ci-run-title" onClick={onToggle} aria-expanded={open}>
-            {headline}
-          </button>
-          <span className="ci-run-meta">
-            {run.branch && <span className="mono">{run.branch}</span>}
-            {workflowLabel && <span>{workflowLabel}</span>}
-            {run.event && <span>{run.event}</span>}
-            {run.actor && <span>{run.actor}</span>}
-            {open && run.sha && (
-              <span>
-                <button className="ci-run-link mono" title={t('ciRuns.copySha')} onClick={copySha}>
-                  {run.sha.slice(0, 7)}
-                </button>
-              </span>
-            )}
-            {run.pullRequest != null && (
-              <span>
-                <button
-                  className="ci-run-link"
-                  title={interp(t('ciRuns.openPullRequest'), { number: String(run.pullRequest) })}
-                  onClick={onOpenPullRequest}
-                >
-                  {interp(t('ciRuns.pullRequest'), { number: String(run.pullRequest) })}
-                </button>
-              </span>
-            )}
-          </span>
-        </span>
-        <span className="ci-runs-spacer" />
-        {progress ? (
-          <span className="ci-run-progress">
-            {interp(t(progress.unit === 'step' ? 'ciRuns.runningStep' : 'ciRuns.runningJob'), {
-              current: String(progress.current),
-              total: String(progress.total)
-            })}
-            <span className="ci-run-bar" aria-hidden="true">
-              <span style={{ width: `${Math.round((progress.current / progress.total) * 100)}%` }} />
-            </span>
-            {elapsed !== null && sayDuration(elapsed)}
-          </span>
-        ) : (
-          <span className={`ci-run-state ${dot}`}>{stateLine}</span>
-        )}
-        {actions.rerunFailed && (
-          <button className="ci-runs-btn" title={t('ciRuns.rerunFailed')} onClick={() => onAction('rerun-failed')}>
-            {t('ciRuns.rerunFailedShort')}
-          </button>
-        )}
-        {actions.cancel && (
-          <button className="ci-runs-btn" title={t('ciRuns.cancel')} onClick={() => onAction('cancel')}>
-            {t('ciRuns.cancelShort')}
-          </button>
-        )}
-        {/* Run everything again and the host's page: one hover away, so the card reads as drawn. */}
-        <span className="ci-run-more">
-          {actions.rerun && (
-            <button className="btn ghost small" title={t('ciRuns.rerun')} onClick={() => onAction('rerun')}>
-              <RefreshCw size={13} />
-            </button>
+        </aside>
+        <main className="cis-detail">
+          {run && remoteUrl ? (
+            <CiRunDetail
+              run={run}
+              headline={runHeadline(run, subjectOf)}
+              jobs={jobsByRun[run.id]}
+              jobsError={jobErrors[run.id] ?? null}
+              jobId={selectedJob}
+              actions={list ? runActions(run, list.capabilities) : { rerun: false, rerunFailed: false, cancel: false }}
+              now={now}
+              repoPath={repoPath}
+              remoteUrl={remoteUrl}
+              tokens={tokens}
+              focus={stepFocus}
+              onSelectJob={(id) => {
+                setSelectedJob(id)
+                setStepFocus(null)
+              }}
+              onAction={(action) => onAction(run, action)}
+              onViewCommit={() => void viewCommit(run)}
+              onOpenPullRequest={() => openPullRequest(run)}
+              onJobUpdate={onJobUpdate}
+            />
+          ) : (
+            list && <p className="ci-runs-empty cis-pad">{t('ciRuns.selectRun')}</p>
           )}
-          {run.url && (
-            <button className="btn ghost small" title={t('common.openInBrowser')} onClick={() => void shellApi.openExternal(run.url)}>
-              <ExternalLink size={13} />
-            </button>
-          )}
-        </span>
-      </header>
-      {open && (
-        <RunBody run={run} jobs={jobs} jobsError={jobsError} now={now} repoPath={repoPath} remoteUrl={remoteUrl} tokens={tokens} />
-      )}
-    </li>
-  )
-}
-
-function RunBody({
-  run,
-  jobs,
-  jobsError,
-  now,
-  repoPath,
-  remoteUrl,
-  tokens
-}: {
-  run: CiRun
-  jobs: CiRunJob[] | undefined
-  jobsError: string | null
-  now: number
-  repoPath: string
-  remoteUrl: string
-  tokens: Tokens
-}): React.JSX.Element {
-  const t = useT()
-  if (jobsError && !jobs) return <div className="ci-run-body ci-runs-error">{jobsError}</div>
-  if (!jobs) {
-    return (
-      <div className="ci-run-body prp-muted">
-        <Loader2 size={13} className="spin" /> {t('common.loading')}
+        </main>
       </div>
     )
   }
-  if (jobs.length === 0) return <div className="ci-run-body prp-muted">{t('ciRuns.noJobs')}</div>
-  const failedJob = run.outcome === 'failure' ? getFailedJob(jobs) : null
 
   return (
-    <>
-      {failedJob && (
-        <FailedJobTests key={failedJob.id} runId={run.id} job={failedJob} repoPath={repoPath} remoteUrl={remoteUrl} tokens={tokens} />
-      )}
-      <div className="ci-run-body">
-        {groupJobsByStage(jobs).map((group) => (
-          <section key={group.stage || '-'} className="ci-stage">
-            {group.stage && <div className="ci-stage-name">{group.stage}</div>}
-            {group.jobs.map((job) => (
-              <JobRow key={job.id} job={job} runId={run.id} now={now} repoPath={repoPath} />
-            ))}
-          </section>
-        ))}
-      </div>
-    </>
-  )
-}
-
-/** The tests the failed job's log names, as the PR's Checks tab shows them. Nothing when the log names none. */
-function FailedJobTests({
-  runId,
-  job,
-  repoPath,
-  remoteUrl,
-  tokens
-}: {
-  runId: string
-  job: CiRunJob
-  repoPath: string
-  remoteUrl: string
-  tokens: Tokens
-}): React.JSX.Element | null {
-  const t = useT()
-  const [log, setLog] = useState<string | null>(null)
-  useEffect(() => {
-    let live = true
-    hostingApi
-      .ciJobLog(repoPath, remoteUrl, tokens, runId, job.id)
-      .then((text) => live && setLog(text))
-      // A log the host will not hand over leaves the job list to speak for itself.
-      .catch(() => live && setLog(null))
-    return () => {
-      live = false
-    }
-  }, [repoPath, remoteUrl, tokens, runId, job.id])
-  const failures = useMemo(() => (log ? getFailedTests(log) : []), [log])
-  if (failures.length === 0) return null
-  return (
-    <FailedTests
-      failures={failures}
-      repoPath={repoPath}
-      prFiles={null}
-      onShowFile={() => undefined}
-      heading={(tests) => interp(t('ciRuns.jobTestsFailed'), { job: job.name, tests })}
-    />
-  )
-}
-
-function JobRow({
-  job,
-  runId,
-  now,
-  repoPath
-}: {
-  job: CiRunJob
-  runId: string
-  now: number
-  repoPath: string
-}): React.JSX.Element {
-  const t = useT()
-  const elapsed = ciElapsedMs(job, now)
-  const dot = ciDot(job.phase, job.outcome)
-  // A failed job opens on its steps: the one that broke is what the row is read for.
-  const [open, setOpen] = useState(dot === 'fail')
-  // The log has a page of its own: a big one drawn here froze the list it sat in.
-  const canViewLog = job.hasLog || job.phase !== 'completed'
-  const openLog = (step?: number): void =>
-    useSettingsStore.getState().openPageTab({
-      type: 'ci-log',
-      repoPath,
-      runId,
-      jobId: job.id,
-      job: job.name,
-      ...(step !== undefined ? { step } : {})
-    })
-  const stateLine = [t(ciJobStateKey(job.phase, job.outcome)), elapsed !== null ? sayDuration(elapsed) : null]
-    .filter(Boolean)
-    .join(' · ')
-  const canOpen = job.steps.length > 0 || canViewLog || !!job.url
-  // The row itself opens and closes the job, except the buttons inside it.
-  const onLineClick = (e: React.MouseEvent<HTMLElement>): void => {
-    if (!canOpen || (e.target as HTMLElement).closest('button:not(.ci-job-name)')) return
-    setOpen((v) => !v)
-  }
-
-  return (
-    <div className={`ci-job ${dot}${open ? ' open' : ''}`}>
-      <div className={`ci-job-line${canOpen ? ' openable' : ''}`} onClick={onLineClick}>
-        <span className={`ci-job-dot ${dot}`} aria-hidden="true" />
-        {canOpen ? (
-          <button className="ci-job-name" aria-expanded={open}>
-            {job.name}
-          </button>
-        ) : (
-          <span className="ci-job-name">{job.name}</span>
-        )}
-        <span className="ci-runs-spacer" />
-        <span className={`ci-job-state ${dot}`}>{stateLine}</span>
-        {/* Only an open job shows the way to its log; a closed one keeps the space, as drawn. */}
-        {canViewLog && (
-          <button
-            className={`ci-job-log${dot === 'fail' ? ' primary' : ''}${open ? '' : ' closed'}`}
-            onClick={() => openLog()}
-            tabIndex={open ? 0 : -1}
-            aria-hidden={open ? undefined : true}
-          >
-            <AlignLeft size={12} /> {t('ciRuns.viewLog')}
-          </button>
-        )}
-      </div>
-      {open && (
-        <div className="ci-job-detail">
-          <ol className="ci-steps">
-            {job.steps.map((step, i) => {
-              const stepElapsed = ciElapsedMs(step, now)
-              const stepDot = ciDot(step.phase, step.outcome)
-              const wrote = step.outcome !== 'skipped' && step.phase !== 'queued'
-              const glyph = stepDot === 'pass' ? '✓' : stepDot === 'fail' ? '✕' : stepDot === 'pending' ? '•' : '–'
-              return (
-                <li key={i} className={`ci-step ${stepDot}`} title={t(ciStateKey(step.phase, step.outcome))}>
-                  <span className={`ci-step-glyph ${stepDot}`} aria-hidden="true">
-                    {glyph}
-                  </span>
-                  <span className="ci-step-name">{step.name}</span>
-                  {canViewLog && wrote && (
-                    <button className="ci-step-log" onClick={() => openLog(i)}>
-                      {t('ciRuns.viewStepInLog')}
-                    </button>
-                  )}
-                  {/* The glyph says how it went; the row says how long — or that it was skipped. */}
-                  <span className="ci-step-time">
-                    {step.outcome === 'skipped'
-                      ? t('ciRuns.jobStateSkipped')
-                      : stepElapsed !== null
-                        ? sayDuration(stepElapsed)
-                        : t(ciJobStateKey(step.phase, step.outcome))}
-                  </span>
-                </li>
-              )
-            })}
-          </ol>
-          {job.url && (
-            <button className="pck-link" onClick={() => void shellApi.openExternal(job.url)}>
-              <ExternalLink size={11} /> {t('common.openInBrowser')}
-            </button>
-          )}
+    <div className="ci-runs-page">
+      <header className="cis-bar">
+        <div className="cis-title">
+          {/* The repository is the tab's; the bar names it, as a path to the page. */}
+          <span className="cis-repo" title={repoPath}>
+            <FolderGit2 size={14} aria-hidden="true" />
+            <span>{repoPath.replace(/[\\/]+$/, '').split(/[\\/]/).pop()}</span>
+          </span>
+          <span className="cis-slash" aria-hidden="true">
+            /
+          </span>
+          <h1>{t('ciRuns.title')}</h1>
+          {list && <span className="cis-count">{runs.length}</span>}
         </div>
+        <span className="ci-runs-spacer" />
+        {ready && (
+          <>
+            <label className="cis-search">
+              <Search size={13} aria-hidden="true" />
+              <input
+                type="text"
+                value={filters.query}
+                placeholder={t('ciRuns.filter')}
+                aria-label={t('ciRuns.filter')}
+                onChange={(e) => setFilter('query', e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape' && filters.query) {
+                    e.stopPropagation()
+                    setFilter('query', '')
+                  }
+                }}
+              />
+              {filters.query && (
+                <button className="cij-clear" aria-label={t('ciRuns.clearSearch')} title={t('ciRuns.clearSearch')} onClick={() => setFilter('query', '')}>
+                  <X size={12} />
+                </button>
+              )}
+            </label>
+            <span className="cis-seg" role="group" aria-label={t('ciRuns.status')}>
+              {STATUS_FILTERS.map((s) => (
+                <button
+                  key={s}
+                  className={`cis-seg-btn ${s}${filters.status === s ? ' active' : ''}`}
+                  aria-pressed={filters.status === s}
+                  onClick={() => setFilter('status', s)}
+                >
+                  {t(STATUS_LABEL[s])}
+                </button>
+              ))}
+            </span>
+            <label className="cis-select mono">
+              <GitBranch size={12} aria-hidden="true" />
+              <select
+                aria-label={t('ciRuns.branch')}
+                title={t('ciRuns.branch')}
+                value={filters.branch ?? ''}
+                onChange={(e) => setFilter('branch', e.target.value || null)}
+              >
+                <option value="">{t('ciRuns.allBranches')}</option>
+                {options.branches.map((b) => (
+                  <option key={b} value={b}>
+                    {b}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="cis-select">
+              <Layers size={12} aria-hidden="true" />
+              <select
+                aria-label={t('ciRuns.workflow')}
+                title={t('ciRuns.workflow')}
+                value={filters.workflow ?? ''}
+                onChange={(e) => setFilter('workflow', e.target.value || null)}
+              >
+                <option value="">{t('ciRuns.allWorkflows')}</option>
+                {options.workflows.map((w) => (
+                  <option key={w.key} value={w.key}>
+                    {w.name || t('ciRuns.unnamedWorkflow')}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="cis-select mono">
+              <Filter size={12} aria-hidden="true" />
+              <select
+                aria-label={t('ciRuns.event')}
+                title={t('ciRuns.event')}
+                value={filters.event ?? ''}
+                onChange={(e) => setFilter('event', e.target.value || null)}
+              >
+                <option value="">{t('ciRuns.allEvents')}</option>
+                {options.events.map((ev) => (
+                  <option key={ev} value={ev}>
+                    {ev}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              className="cil-icon-btn"
+              onClick={() => void loadRuns()}
+              disabled={loading}
+              aria-label={t('ciRuns.refresh')}
+              title={t('ciRuns.refresh')}
+            >
+              <RefreshCw size={13} className={loading ? 'spin' : undefined} />
+            </button>
+            {list?.capabilities.dispatch && (
+              <button className="cis-btn primary" onClick={() => setDispatchOpen(true)}>
+                <Play size={12} fill="currentColor" /> {t('ciRuns.runWorkflow')}
+              </button>
+            )}
+          </>
+        )}
+      </header>
+      {content}
+      {dispatchOpen && remoteUrl && (
+        <CiDispatchDialog
+          repoPath={repoPath}
+          remoteUrl={remoteUrl}
+          tokens={tokens}
+          defaultRef={currentBranch}
+          onClose={() => setDispatchOpen(false)}
+          onStarted={() => {
+            setDispatchOpen(false)
+            // A dispatched run shows up a moment later, not in the same answer.
+            window.setTimeout(() => void loadRuns(), 3000)
+          }}
+        />
       )}
-    </div>
-  )
-}
-
-function DispatchForm({
-  repoPath,
-  remoteUrl,
-  tokens,
-  defaultRef,
-  onDone
-}: {
-  repoPath: string
-  remoteUrl: string
-  tokens: Tokens
-  defaultRef: string
-  onDone: () => void
-}): React.JSX.Element {
-  const t = useT()
-  const [workflows, setWorkflows] = useState<CiWorkflow[] | null>(null)
-  const [workflowId, setWorkflowId] = useState('')
-  const [ref, setRef] = useState(defaultRef)
-  const [busy, setBusy] = useState(false)
-
-  useEffect(() => {
-    let live = true
-    hostingApi
-      .ciWorkflows(repoPath, remoteUrl, tokens)
-      .then((list) => {
-        if (!live) return
-        setWorkflows(list)
-        setWorkflowId((cur) => cur || list[0]?.id || '')
-      })
-      .catch((err) => {
-        if (!live) return
-        setWorkflows([])
-        // The non-reactive t and the store's toast: `useT()` hands out a new
-        // function every render, and as a dependency here it re-ran this fetch
-        // after every answer — a request loop for as long as the form was open.
-        useUIStore
-          .getState()
-          .toast('error', interp(translateNow('ciRuns.actionFailed'), { error: err instanceof Error ? err.message : String(err) }))
-      })
-    return () => {
-      live = false
-    }
-  }, [repoPath, remoteUrl, tokens])
-
-  const startWorkflow = async (): Promise<void> => {
-    const toast = useUIStore.getState().toast
-    setBusy(true)
-    try {
-      await hostingApi.ciDispatch(repoPath, remoteUrl, tokens, workflowId, ref.trim())
-      toast('success', interp(t('ciRuns.dispatched'), { ref: ref.trim() }))
-      onDone()
-    } catch (err) {
-      toast('error', interp(t('ciRuns.actionFailed'), { error: err instanceof Error ? err.message : String(err) }))
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <div className="ci-dispatch">
-      <p className="settings-hint">{t('ciRuns.dispatchHint')}</p>
-      <div className="ci-dispatch-row">
-        <label>
-          {t('ciRuns.workflow')}
-          <select value={workflowId} onChange={(e) => setWorkflowId(e.target.value)} disabled={!workflows?.length}>
-            {(workflows ?? []).map((w) => (
-              <option key={w.id} value={w.id} title={w.path}>
-                {w.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          {t('ciRuns.branch')}
-          <input value={ref} onChange={(e) => setRef(e.target.value)} />
-        </label>
-        <button className="btn primary small" onClick={() => void startWorkflow()} disabled={busy || !workflowId || !ref.trim()}>
-          {busy ? <Loader2 size={13} className="spin" /> : <Play size={13} />} {t('ciRuns.start')}
-        </button>
-      </div>
-      {workflows !== null && workflows.length === 0 && <p className="prp-muted">{t('ciRuns.noWorkflows')}</p>}
     </div>
   )
 }

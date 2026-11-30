@@ -5,14 +5,17 @@ import { ansiToSpans, type AnsiSpan } from '../lib/ansi'
 import {
   LINE_ERROR,
   LINE_WARNING,
-  getLineAtRow,
   getLineMarker,
-  getVisibleRange,
-  getWrapRowStarts,
+  getLineNumber,
+  getRowAt,
+  getRowStep,
+  getRowTops,
+  getVisibleRows,
   markSpans,
   stripLineMarker,
   type CiLogLines,
-  type LogMatch
+  type LogMatch,
+  type LogRows
 } from '../lib/ciLogView'
 
 /** A request to bring a line into view; `seq` makes the same line a new request. `mark` outlines it. */
@@ -22,13 +25,16 @@ export interface LogJump {
   mark: boolean
 }
 
-// Every line is LINE_H tall (a wrapped one a whole number of them), so where a
-// line sits is arithmetic and only the lines in view are in the DOM. The
-// sizes match .cil-line in styles.css.
+// Every line is LINE_H tall (a wrapped one a whole number of them) and every
+// step header HEAD_H — its card's 36px plus the 8px between cards — so where a
+// row sits is arithmetic and only the rows in view are in the DOM. The sizes
+// match .cil-line and .cil-head-row in styles.css.
 const LINE_H = 20
-const PAD_TOP = 6
+const HEAD_H = 44
+const PAD_TOP = 8
 const PAD_X = 12
-const GUTTER = 56
+// A step's lines sit inside its card, this far in from each side.
+const CARD_X = 12
 const GAP = 12
 // The terminal's dim standard colours are hard to read on the app's dark
 // surfaces (dark red on a red-tinted error line); they take the theme's own.
@@ -42,6 +48,8 @@ const THEME_COLOURS: Record<string, string> = {
   '#555555': 'var(--text-3)',
   '#aaaaaa': 'var(--text-2)'
 }
+// A line the runner ran as a command: `[command]…`, `$ …`, `> …` — drawn in the accent colour.
+const COMMAND = /^(?:\[command\]|\$ |> )/
 
 function themeSpans(spans: AnsiSpan[]): AnsiSpan[] {
   return spans.map((s) => {
@@ -54,10 +62,11 @@ function themeSpans(spans: AnsiSpan[]): AnsiSpan[] {
 const SPAN_CACHE_MAX = 4000
 
 /**
- * The log's lines as a virtual list: the scroll area is as tall as the whole
- * log, and only the slice in view — plus a few lines either side — is drawn,
- * each line's colours parsed when it is drawn. A 50,000-line log costs what one
- * screen of it costs.
+ * The log as a virtual list: the scroll area is as tall as every row, and only
+ * the slice in view — plus a few rows either side — is drawn, each line's
+ * colours parsed when it is drawn. A step's header is a row like any line, so
+ * the accordion of steps and the raw log are the same list with different
+ * rows; a 50,000-line log costs what one screen of it costs.
  */
 export function CiLogLinesView({
   log,
@@ -65,22 +74,22 @@ export function CiLogLinesView({
   wrap,
   query,
   current,
-  stepStarts,
+  renderHeader,
   jump,
   live,
   follow,
   onFollowChange,
   onTopLine,
-  formatNumber
+  formatNumber,
+  formatTime
 }: {
   log: CiLogLines
-  /** The lines to draw, when filtered (errors and warnings only); null for all. */
-  rows: number[] | null
+  rows: LogRows
   wrap: boolean
   query: string
   current: LogMatch | null
-  /** Line → step name, where a step opens. */
-  stepStarts: Map<number, string>
+  /** A step header's content: the view draws the row, the page what is in it. */
+  renderHeader: (step: number) => React.ReactNode
   jump: LogJump | null
   /** The job is still running: new lines may arrive. */
   live: boolean
@@ -88,6 +97,8 @@ export function CiLogLinesView({
   onFollowChange: (follow: boolean) => void
   onTopLine: (line: number) => void
   formatNumber: (n: number) => string
+  /** The runner's ISO timestamp as the gutter shows it; null hides the column. */
+  formatTime: ((iso: string) => string) | null
 }): React.JSX.Element {
   const t = useT()
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -112,66 +123,69 @@ export function CiLogLinesView({
     return () => ro.disconnect()
   }, [])
 
-  const count = rows ? rows.length : log.raw.length
-  const lineAt = (k: number): number => (rows ? rows[k] : k)
-  const cols = Math.max(20, Math.floor((view.w - PAD_X * 2 - GUTTER - GAP) / charW))
-  const starts = useMemo(() => {
-    if (!wrap) return null
-    const lengths = new Int32Array(count)
-    for (let k = 0; k < count; k++) lengths[k] = log.plain[rows ? rows[k] : k].length
-    return getWrapRowStarts(lengths, cols)
-  }, [wrap, cols, log, rows, count])
-  // Unwrapped, the canvas is as wide as the longest line, so it scrolls sideways.
+  const list = rows.rows
+  const count = list.length
+  const showTimes = !!formatTime && !!log.times
+  const carded = rows.rowOfStep.length > 0
+  // The number column is as narrow as the largest number it shows: a step counts from 1.
+  const numDigits = useMemo(() => {
+    let max = 1
+    for (let k = 0; k < count; k++) if (list[k] >= 0) max = Math.max(max, getLineNumber(rows, list[k]))
+    return String(max).length
+  }, [rows, list, count])
+  const numW = Math.ceil(Math.max(2, numDigits) * charW)
+  const timeW = Math.ceil(12 * charW)
+  const gutter = numW + (showTimes ? timeW + GAP : 0) + (carded ? CARD_X * 2 : 0)
+  const cols = Math.max(20, Math.floor((view.w - PAD_X * 2 - gutter - GAP) / charW))
+  const tops = useMemo(() => getRowTops(list, log.plain, wrap ? cols : null, LINE_H, HEAD_H), [list, log, wrap, cols])
+  // Unwrapped, the canvas is as wide as the longest line drawn, so it scrolls sideways.
   const longest = useMemo(() => {
     if (wrap) return 0
     let max = 0
-    for (let k = 0; k < count; k++) max = Math.max(max, log.plain[rows ? rows[k] : k].length)
+    for (let k = 0; k < count; k++) if (list[k] >= 0) max = Math.max(max, log.plain[list[k]].length)
     return max
-  }, [wrap, log, rows, count])
-  const totalRows = starts ? starts[count] : count
-  const rowOf = (k: number): number => (starts ? starts[k] : k)
+  }, [wrap, log, list, count])
+  const totalHeight = tops[count]
 
-  /** The drawn index of `line`, or of the first drawn line after it when it is filtered out. */
-  const indexOfLine = (line: number): number => {
-    if (!rows) return Math.min(line, count - 1)
-    let lo = 0
-    let hi = rows.length
-    while (lo < hi) {
-      const mid = (lo + hi) >> 1
-      if (rows[mid] < line) lo = mid + 1
-      else hi = mid
-    }
-    return Math.min(lo, rows.length - 1)
-  }
-
-  const scrollToIndex = (k: number, at: 'third' | 'top'): void => {
+  const scrollToRow = (k: number, at: 'third' | 'top'): void => {
     const el = scrollRef.current
-    if (!el || k < 0) return
-    const top = PAD_TOP + rowOf(k) * LINE_H
+    if (!el || k < 0 || k >= count) return
+    const top = PAD_TOP + tops[k]
     el.scrollTop = Math.max(0, at === 'top' ? top - PAD_TOP : top - el.clientHeight / 3)
     setScrollTop(el.scrollTop)
   }
 
-  // A jump from the page: a step, an error, a match.
+  // A jump from the page: a step, an error, a match. It often arrives with the
+  // rows of the step it opened, in the same commit: the jump wins over keeping
+  // the top row in place, below.
+  const jumped = useRef(false)
   useLayoutEffect(() => {
     if (!jump || count === 0) return
-    scrollToIndex(indexOfLine(jump.line), 'third')
+    scrollToRow(rows.rowOfLine[jump.line] ?? count - 1, 'third')
     setFocusLine(jump.mark ? jump.line : null)
+    jumped.current = true
     // Keyed on the request alone: a new filter or wrap must not repeat it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [jump])
+  useEffect(() => {
+    jumped.current = false
+  })
 
-  // Filtering or wrapping keeps the line at the top where it was.
-  const topLineRef = useRef(0)
-  const layoutKey = useRef({ rows, starts })
+  // Opening a step, filtering or wrapping keeps the row at the top where it was:
+  // the line it showed, or the step header it showed.
+  const topRef = useRef(0)
+  const layoutKey = useRef({ rows, tops })
   useLayoutEffect(() => {
-    if (layoutKey.current.rows === rows && layoutKey.current.starts === starts) return
+    if (layoutKey.current.rows === rows && layoutKey.current.tops === tops) return
     const rowsChanged = layoutKey.current.rows !== rows
-    layoutKey.current = { rows, starts }
-    if (!rowsChanged && !wrap) return
-    scrollToIndex(indexOfLine(topLineRef.current), 'top')
+    layoutKey.current = { rows, tops }
+    if (jumped.current || (!rowsChanged && !wrap)) return
+    const top = topRef.current
+    const step = getRowStep(top)
+    const k = step >= 0 ? (rows.rowOfStep[step] ?? -1) : (rows.rowOfLine[top] ?? -1)
+    if (k >= 0) scrollToRow(k, 'top')
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rows, starts])
+  }, [rows, tops])
 
   // Following the end of a running job; scrolled up, new lines are counted instead.
   const seenLines = useRef(log.raw.length)
@@ -185,7 +199,7 @@ export function CiLogLinesView({
       setScrollTop(el.scrollTop)
       setUnseen(0)
     } else if (grown > 0) setUnseen((n) => n + grown)
-  }, [log, live, follow])
+  }, [log, rows, live, follow])
 
   const frame = useRef(0)
   const onScroll = (): void => {
@@ -196,7 +210,7 @@ export function CiLogLinesView({
       setScrollTop(el.scrollTop)
       if (!live) return
       const atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - LINE_H
-      // Scrolling up to read stops the jumping; coming back down picks it up again.
+      // Scrolling up to read stops the following; coming back down picks it up again.
       if (!atEnd && follow) onFollowChange(false)
       else if (atEnd && !follow) {
         setUnseen(0)
@@ -206,13 +220,14 @@ export function CiLogLinesView({
   }
   useEffect(() => () => cancelAnimationFrame(frame.current), [])
 
-  const { first, last } = getVisibleRange(scrollTop, view.h, LINE_H, count, starts)
+  const { first, last } = getVisibleRows(tops, scrollTop - PAD_TOP, view.h)
 
-  // The line at the top of the view: the rail marks its step, E and search start from it.
-  const topIndex = starts ? getLineAtRow(starts, Math.floor(scrollTop / LINE_H)) : Math.floor(scrollTop / LINE_H)
-  const topLine = count > 0 ? lineAt(Math.min(count - 1, Math.max(0, topIndex))) : 0
+  // The row at the top of the view: search and "next error" start from its line.
+  const topIndex = count > 0 ? getRowAt(tops, Math.max(0, scrollTop - PAD_TOP)) : -1
+  const topRow = topIndex >= 0 ? list[topIndex] : 0
+  topRef.current = topRow
+  const topLine = topRow >= 0 ? topRow : 0
   useEffect(() => {
-    topLineRef.current = topLine
     onTopLine(topLine)
   }, [topLine, onTopLine])
 
@@ -229,34 +244,40 @@ export function CiLogLinesView({
 
   const drawn: React.JSX.Element[] = []
   for (let k = first; k <= last; k++) {
-    const i = lineAt(k)
+    const row = list[k]
+    const top = PAD_TOP + tops[k]
+    const height = tops[k + 1] - tops[k]
+    if (row < 0) {
+      const step = getRowStep(row)
+      drawn.push(
+        <div key={`h${step}`} className="cil-head-row" style={{ top, height }}>
+          {renderHeader(step)}
+        </div>
+      )
+      continue
+    }
+    const i = row
     const kind = log.kinds[i]
-    const height = starts ? (starts[k + 1] - starts[k]) * LINE_H : LINE_H
-    const stepName = stepStarts.get(i)
     const marker = getLineMarker(log.raw[i])
     const plain = log.plain[i]
-    const isHead = stepName !== undefined && (marker === 'group' || marker === 'section' || plain.startsWith('⭐'))
+    // Inside a step's card: the last line closes the card.
+    const inCard = carded && k > rows.rowOfStep[0]
+    const closesCard = inCard && (k + 1 >= count || list[k + 1] < 0)
     const cls =
       'cil-line' +
-      (kind === LINE_ERROR ? ' err' : kind === LINE_WARNING ? ' warn' : '') +
+      (inCard ? ' in-step' : '') +
+      (closesCard ? ' last' : '') +
+      (kind === LINE_ERROR ? ' err' : kind === LINE_WARNING ? ' warn' : COMMAND.test(plain) ? ' cmd' : '') +
       (marker === 'error' ? ' runner-err' : '') +
-      (isHead ? ' head' : '') +
+      (marker === 'group' || marker === 'section' ? ' group' : '') +
       (focusLine === i ? ' focus' : '')
-    let text: React.ReactNode
-    if (isHead) {
-      // The step's name, then the command it ran, as the runner printed it.
-      const cmd = plain.replace(/^(?:⭐ )?(?:Run |Starting: )/, '')
-      text = (
-        <span className="cil-text">
-          <span aria-hidden="true">▾ </span>
-          {stepName}
-          {cmd && cmd !== stepName && <span className="cil-head-cmd">{cmd}</span>}
-        </span>
-      )
-    } else {
-      const spans = spansOf(i)
-      const marked = query ? markSpans(spans, query, current && current.line === i ? current.nth : -1) : null
-      text = (
+    const spans = spansOf(i)
+    const marked = query ? markSpans(spans, query, current && current.line === i ? current.nth : -1) : null
+    const stamp = showTimes ? log.times![i] : ''
+    drawn.push(
+      <div key={i} className={cls} style={{ top, height }}>
+        <span className="cil-num">{formatNumber(getLineNumber(rows, i))}</span>
+        {showTimes && <span className="cil-time">{stamp ? formatTime!(stamp) : ''}</span>}
         <span className="cil-text">
           {/* GitHub shows its `##[error]` lines as "Error: …"; the marker itself is never shown. */}
           {marker === 'error' && <span>{t('ciLog.errorPrefix')} </span>}
@@ -279,17 +300,11 @@ export function CiLogLinesView({
               ))}
           {spans.length === 0 && ' '}
         </span>
-      )
-    }
-    drawn.push(
-      <div key={i} className={cls} style={{ top: PAD_TOP + rowOf(k) * LINE_H, height }}>
-        <span className="cil-num">{formatNumber(i + 1)}</span>
-        {text}
       </div>
     )
   }
 
-  const width = wrap ? '100%' : `max(100%, ${Math.ceil(PAD_X * 2 + GUTTER + GAP + longest * charW + 8)}px)`
+  const width = wrap ? '100%' : `max(100%, ${Math.ceil(PAD_X * 2 + gutter + GAP + longest * charW + 8)}px)`
 
   return (
     <>
@@ -297,7 +312,19 @@ export function CiLogLinesView({
         <span ref={probeRef} className="cil-probe" aria-hidden="true">
           {'0'.repeat(100)}
         </span>
-        <div className="cil-canvas" style={{ height: PAD_TOP * 2 + totalRows * LINE_H, width }}>
+        {/* The view's width rides along so a step header stays in view while the lines scroll sideways. */}
+        <div
+          className="cil-canvas"
+          style={
+            {
+              height: PAD_TOP * 2 + totalHeight,
+              width,
+              ['--cil-view-w' as string]: `${view.w}px`,
+              ['--cil-num-w' as string]: `${numW}px`,
+              ['--cil-time-w' as string]: `${timeW}px`
+            } as React.CSSProperties
+          }
+        >
           {drawn}
         </div>
       </div>

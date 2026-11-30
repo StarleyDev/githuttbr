@@ -39,7 +39,7 @@ okur — `origin` yoksa ilk uzak depoyu.
 | **Bir çalıştırma kartı** | Commit'in başlığı (ya da workflow'un adı), ardından dal, workflow ve çalıştırma numarası, onu neyin başlattığı (push, pull request, zamanlama, elle…), kimin başlattığı ve commit — kopyalamak için commit'e tıklayın. Çalıştırma bir pull request'e aitse **PR #n** o pull request'in sayfasını açar. Sağda: hangi durumda olduğu, ne kadar sürdüğü ve ne kadar önce olduğu |
 | **Süren bir çalıştırma** | *Çalışıyor · adım 3 / 5*, bir ilerleme çubuğu ve şimdiye kadarki süre. Adım, çalışan job'unkidir; adımı olmayan bir sunucuda (GitLab, Forgejo) bunun yerine job'ları sayar |
 | **Başarısız test** | Başarısız bir çalıştırma kendiliğinden açılır, en yenisi önce, logunun adını verdiği testle: job, test, hatanın ilk satırı ve **yol:satır** — o satıra gitmek için ona ya da *Düzenleyicide aç*'a tıklayın. Bir pull request'in [Kontroller sekmesi](hosting.md#kontroller-sekmesi) ile aynı okuma |
-| **Job'lar** | Altında her job, durumu ve süresiyle; sunucunun aşamaları olduğu yerde (GitLab, Azure) aşamaya göre gruplanmış. **Logu gör**, job'un logunun tamamını [kendi sayfasında](ci-log.md) açar |
+| **Job'lar** | Altında her job, durumu ve süresiyle; sunucunun aşamaları olduğu yerde (GitLab, Azure) aşamaya göre gruplanmış. **Logu gör**, job'un logunun tamamını kendi sayfasında açar |
 | **Adımlar** | Bir job'un her adımı, durumu ve süresiyle — GitHub, Azure ve Forgejo bunları bildirir; GitLab'de adım yoktur. Başarısız bir job adımlarını açık gösterir; *Adımları göster* diğerlerini açar. **bu adımı logda gör** logu o adımda açar — başarısız adımın yanında her zaman vardır, diğerlerinin yanında adımın üzerine geldiğinizde belirir |
 
 Sayfada kuyrukta bekleyen ya da çalışan bir şey olduğu sürece liste sunucuya her 15
@@ -109,7 +109,7 @@ grafiği sunucunun saatlik kotası içinde tutar.
   çalıştırmaları bağlantı taşımaz.
 - **Log kendi sayfasında açılır.** Artık listenin içinde açılmıyor: orada büyük
   bir log, bir çalıştırma ilerlerken her saniye yeniden çizildiğinden
-  uygulamayı dondurabiliyordu. [CI logu](ci-log.md) logun tamamını okur ve
+  uygulamayı dondurabiliyordu. CI logu logun tamamını okur ve
   çalışan bir job'u takip eder.
 - **Token'ın CI erişimi olmalı.** İnce ayarlı bir GitHub token'ı listelemek için
   *Actions: read*, yeniden çalıştırmak, iptal etmek ya da başlatmak için *Actions:
@@ -136,4 +136,4 @@ grafiği sunucunun saatlik kotası içinde tutar.
 - **Tek uzak depo.** Sayfa `origin`'i okur; bir fork'un diğer uzak deposundaki
   çalıştırmalar listelenmez.
 
-**Ayrıca bakın:** [CI logu](ci-log.md) · [Yerel CI](local-ci.md) · [Sunucular ve pull request'ler](hosting.md)
+**Ayrıca bakın:** [Yerel CI](local-ci.md) · [Sunucular ve pull request'ler](hosting.md)

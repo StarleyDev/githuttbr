@@ -54,7 +54,7 @@ import { planWorktreeGroup, shouldResolveWorktreeFamily, worktreeOpening } from 
 import { applyRepoAlias, canonicalRepoPath, migrateRepoAliases, repoDisplayName } from '../lib/repoAlias'
 import { sortBookmarks } from '../lib/bookmarks'
 import { prRemoteIdentity } from '../lib/hosting'
-import { planAttach, planClose, planReplace, samePage } from '../lib/tabPages'
+import { migrateSavedPage, migrateSavedPages, planAttach, planClose, planReplace, samePage } from '../lib/tabPages'
 import {
   clearDoneTodos,
   createTodo,
@@ -672,10 +672,15 @@ function normalizeSettings(settings: AppSettings): { settings: AppSettings; noti
   // Group folders are organisation-only, so reconcile every tree with its
   // group's repo list on load: a repo removed by another build (or a
   // hand-edited settings file) must not leave a dangling folder entry.
+  // Pages saved by an older version load as this one opens them (`migrateSavedPage`).
   const normalizeTabs = (tabs: TabState[]): TabState[] =>
-    tabs.map((t) =>
-      t.kind === 'group' && t.folders?.length ? { ...t, folders: pruneFolders(t.folders, t.repos) } : t
-    )
+    tabs
+      .map((t) => (t.kind === 'group' && t.folders?.length ? { ...t, folders: pruneFolders(t.folders, t.repos) } : t))
+      .map((t): TabState => {
+        if (t.kind === 'page') return { ...t, page: migrateSavedPage(t.page) }
+        if ((t.kind === 'repo' || t.kind === 'group') && t.pages?.length) return { ...t, ...migrateSavedPages(t.pages, t.activePage) }
+        return t
+      })
   settings.workspaces = settings.workspaces.map((w) => ({ ...w, tabs: normalizeTabs(w.tabs ?? []) }))
   settings.tabs = normalizeTabs(settings.tabs)
   return { settings: migrateRepoAliases(settings), noticeAccounts }
@@ -1199,11 +1204,6 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
           // A wiki belongs to one repo, so each repo gets its own tab.
           (page.type !== 'wiki' || (t.page.type === 'wiki' && t.page.repoPath === page.repoPath)) &&
           (page.type !== 'ci-runs' || (t.page.type === 'ci-runs' && t.page.repoPath === page.repoPath)) &&
-          (page.type !== 'ci-log' ||
-            (t.page.type === 'ci-log' &&
-              t.page.repoPath === page.repoPath &&
-              t.page.runId === page.runId &&
-              t.page.jobId === page.jobId)) &&
           (page.type !== 'pull-requests' ||
             (t.page.type === 'pull-requests' && t.page.repoPath === page.repoPath)) &&
           // DevTools belongs to one launch session, not to the repo: two apps
@@ -1214,8 +1214,11 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       // there. A fresh page object is what tells HelpPage the link was followed.
       // The PR list also takes the new page: it remembers where it was opened
       // from, for its "back to Mission control".
-      // A job's log takes the new page too: it names the step to show.
-      if (existing && (page.type === 'help' ? !!page.page : page.type === 'pull-requests' || page.type === 'ci-log')) {
+      // CI runs takes the new page too when it names a run, a job or a step to show.
+      if (
+        existing &&
+        (page.type === 'help' ? !!page.page : page.type === 'pull-requests' || (page.type === 'ci-runs' && !!page.runId))
+      ) {
         return { ...s, activeTabId: existing.id, tabs: s.tabs.map((t) => (t.id === existing.id ? { ...t, page } : t)) }
       }
       if (existing) return { ...s, activeTabId: existing.id }

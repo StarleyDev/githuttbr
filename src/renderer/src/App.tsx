@@ -59,7 +59,6 @@ import { NotificationsPage } from './components/NotificationsPage'
 import { InsightsPage } from './components/InsightsPage'
 import { WikiPageView } from './components/WikiPageView'
 import { CiRunsPage } from './components/CiRunsPage'
-import { CiLogPage } from './components/CiLogPage'
 import { PullRequestsPage } from './components/PullRequestsPage'
 import { VaultPage } from './components/VaultPage'
 import { RepositoriesPage } from './components/RepositoriesPage'
@@ -258,9 +257,7 @@ function PageBody({ page }: { page: PageContent }): React.JSX.Element | null {
     case 'wiki':
       return <WikiPageView repoPath={page.repoPath} />
     case 'ci-runs':
-      return <CiRunsPage repoPath={page.repoPath} />
-    case 'ci-log':
-      return <CiLogPage key={`${page.repoPath}\n${page.runId}\n${page.jobId}`} page={page} />
+      return <CiRunsPage key={page.repoPath} page={page} />
     case 'pull-requests':
       return <PullRequestsPage repoPath={page.repoPath} fromMission={page.from === 'mission'} />
     case 'devtools':
@@ -300,9 +297,7 @@ function PageView({ tab }: { tab: PageTab }): React.JSX.Element {
     case 'wiki':
       return <WikiPageView repoPath={tab.page.repoPath} />
     case 'ci-runs':
-      return <CiRunsPage repoPath={tab.page.repoPath} />
-    case 'ci-log':
-      return <CiLogPage key={`${tab.page.repoPath}\n${tab.page.runId}\n${tab.page.jobId}`} page={tab.page} />
+      return <CiRunsPage key={tab.page.repoPath} page={tab.page} />
     case 'pull-requests':
       return <PullRequestsPage repoPath={tab.page.repoPath} fromMission={tab.page.from === 'mission'} />
     case 'vault':
