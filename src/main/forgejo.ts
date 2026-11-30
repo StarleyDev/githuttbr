@@ -691,7 +691,12 @@ const LOG_TAIL_BYTES = 512 * 1024
  * token (the route is a web one: some servers only serve it to a signed-in
  * browser). Only the last LOG_TAIL_BYTES are kept.
  */
-export async function forgejoJobLog(base: string, token: string, target: string): Promise<string | null> {
+export async function forgejoJobLog(
+  base: string,
+  token: string,
+  target: string,
+  max = LOG_TAIL_BYTES
+): Promise<string | null> {
   const url = forgejoJobLogUrl(base, target)
   if (!url) return null
   const res = await fetch(url, { redirect: 'error', headers: { Authorization: `token ${token}`, Accept: 'text/plain' } }).catch(
@@ -699,7 +704,7 @@ export async function forgejoJobLog(base: string, token: string, target: string)
   )
   // A redirect to the sign-in page throws (redirect: 'error'); an HTML answer is that page served directly.
   if (!res || !res.ok || (res.headers.get('content-type') ?? '').includes('text/html')) return null
-  return readTail(res, LOG_TAIL_BYTES)
+  return readTail(res, max)
 }
 
 /**

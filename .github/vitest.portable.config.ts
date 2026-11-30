@@ -56,6 +56,8 @@ export default {
       'test/ciRunsLogic.test.ts',
       // The CI runs overview: workflow cards, quick filters, a running run's progress.
       'test/ciRunsOverview.test.ts',
+      // The CI log page: lines, steps, search and the virtual list, at 50,000 lines.
+      'test/ciLogView.test.ts',
       // The PR Checks tab: failed tests read from vitest, jest and pytest logs.
       'test/prChecks.test.ts',
       'test/prPickerLogic.test.ts',

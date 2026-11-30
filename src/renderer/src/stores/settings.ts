@@ -1199,6 +1199,11 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
           // A wiki belongs to one repo, so each repo gets its own tab.
           (page.type !== 'wiki' || (t.page.type === 'wiki' && t.page.repoPath === page.repoPath)) &&
           (page.type !== 'ci-runs' || (t.page.type === 'ci-runs' && t.page.repoPath === page.repoPath)) &&
+          (page.type !== 'ci-log' ||
+            (t.page.type === 'ci-log' &&
+              t.page.repoPath === page.repoPath &&
+              t.page.runId === page.runId &&
+              t.page.jobId === page.jobId)) &&
           (page.type !== 'pull-requests' ||
             (t.page.type === 'pull-requests' && t.page.repoPath === page.repoPath)) &&
           // DevTools belongs to one launch session, not to the repo: two apps
@@ -1209,7 +1214,8 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       // there. A fresh page object is what tells HelpPage the link was followed.
       // The PR list also takes the new page: it remembers where it was opened
       // from, for its "back to Mission control".
-      if (existing && (page.type === 'help' ? !!page.page : page.type === 'pull-requests')) {
+      // A job's log takes the new page too: it names the step to show.
+      if (existing && (page.type === 'help' ? !!page.page : page.type === 'pull-requests' || page.type === 'ci-log')) {
         return { ...s, activeTabId: existing.id, tabs: s.tabs.map((t) => (t.id === existing.id ? { ...t, page } : t)) }
       }
       if (existing) return { ...s, activeTabId: existing.id }

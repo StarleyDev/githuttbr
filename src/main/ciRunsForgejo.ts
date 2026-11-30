@@ -1,5 +1,5 @@
 import type { CiJob, CiRun, CiRunJob, CiRunOutcome, CiRunPhase, CiRunStep, CiState } from '../shared/types'
-import { CI_RUNS_PAGE, NO_CI_CAPABILITIES, isoToMs, type CiRunsAdapter } from './ciRuns'
+import { CI_LOG_TAIL_BYTES, CI_RUNS_PAGE, NO_CI_CAPABILITIES, isoToMs, type CiRunsAdapter } from './ciRuns'
 import type { CiLookup } from './ciCache'
 import { aggregateCiState } from './ciStatusState'
 import { forgejoJobLogUrl } from './forgejo'
@@ -18,7 +18,7 @@ export interface ForgejoCiDeps {
   /** A JSON GET with the token; throws on an error. */
   json: <T>(url: string, init?: RequestInit) => Promise<T>
   /** A job's log from its web address (forgejoJobLog), or null when refused. */
-  logTail: (target: string) => Promise<string | null>
+  logTail: (target: string, max: number) => Promise<string | null>
 }
 
 /** The server has no Actions runs API (an older Forgejo or Gitea, or Actions turned off). */
@@ -218,12 +218,12 @@ export function forgejoCiRuns(deps: ForgejoCiDeps): CiRunsAdapter {
       return (await listJobsRaw(runId)).map((j) => forgejoJob(j, base))
     },
 
-    async getJobLog(runId, jobId) {
+    async getJobLog(runId, jobId, maxBytes = CI_LOG_TAIL_BYTES) {
       // The web log route counts jobs by their position in the run, not by the
       // API id; the job's own `html_url` carries the right address, so it is
       // read again rather than built from the id.
       const job = (await listJobsRaw(runId)).find((j) => String(j.id) === numericId(jobId))
-      return job?.html_url ? logTail(job.html_url) : null
+      return job?.html_url ? logTail(job.html_url, maxBytes) : null
     },
 
     async runAction() {

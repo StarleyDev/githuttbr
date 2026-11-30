@@ -2,9 +2,9 @@
 title: Execuções de CI
 category: Sincronização e vários repositórios
 order: 59
-summary: Acompanhe GitHub Actions, pipelines do GitLab, Azure Pipelines e Forgejo Actions pelo app — cada job, seus passos e seu log, com reexecutar e cancelar.
+summary: Acompanhe GitHub Actions, pipelines do GitLab, Azure Pipelines e Forgejo Actions pelo app — cada job, seus passos e uma página com o log inteiro, com reexecutar e cancelar.
 keywords: execuções de ci ci runs actions workflow pipeline build github actions gitlab pipelines azure pipelines forgejo actions jobs passos steps logs reexecutar re-run cancelar dispatch workflow_dispatch selo badge status grafo
-source: c2212bcfa43b533553085d1fd72c02cd4dea9b4c
+source: cea098b213035179361aa89809dbf86422d82078
 ---
 
 # Execuções de CI
@@ -39,9 +39,8 @@ remoto chamado `origin` — ou o primeiro remoto, quando não há `origin`.
 | **Um cartão de execução** | O título do commit (ou o nome do workflow), depois a branch, o workflow e o número da execução, o que a disparou (push, pull request, agendamento, manual…), quem disparou e o commit — clique no commit para copiá-lo. Quando a execução é de um pull request, **PR #n** abre a página desse pull request. À direita: em que pé está, quanto tempo levou e há quanto tempo |
 | **Uma execução rodando** | *Rodando · passo 3 de 5*, uma barra de progresso e o tempo até agora. O passo é o da job que está rodando; num serviço sem passos (GitLab, Forgejo) conta jobs |
 | **O teste que falhou** | Uma execução que falhou já abre sozinha, a mais nova, com o teste que o log aponta: a job, o teste, a primeira linha do erro e **caminho:linha** — clique nele, ou em *Abrir no editor*, para cair naquela linha. A mesma leitura da [aba Checks](hosting.md#a-aba-checks) de um pull request |
-| **Jobs** | Embaixo, cada job com estado e duração, agrupados por estágio onde o serviço tem estágios (GitLab, Azure). *Ver passos e log* abre os passos de uma job e o fim do log — numa job que falhou ele está sempre visível, nas outras aparece ao passar o mouse |
-| **Passos** | Cada passo de um job, com estado e duração — GitHub, Azure e Forgejo informam; o GitLab não tem passos |
-| **Log** | O fim do log de um job terminado, com as cores. Só os últimos 512 KB são baixados — onde a falha está — e a página avisa quando o começo ficou de fora |
+| **Jobs** | Embaixo, cada job com estado e duração, agrupados por estágio onde o serviço tem estágios (GitLab, Azure). **Ver o log** abre o log inteiro do job numa [página própria](ci-log.md) |
+| **Passos** | Cada passo de um job, com estado e duração — GitHub, Azure e Forgejo informam; o GitLab não tem passos. Um job que falhou já mostra os passos abertos; *Ver os passos* abre os dos outros. **ver este passo no log** abre o log naquele passo — ao lado do passo que falhou ele está sempre visível, nos outros aparece ao passar o mouse |
 
 Enquanto algo na página está na fila ou rodando, a lista pergunta ao serviço de
 novo a cada 15 segundos, e junto os jobs da execução aberta e de cada execução
@@ -110,10 +109,10 @@ dentro da cota por hora do serviço.
   request em execuções do mesmo repositório, não de um fork; o GitLab informa
   em pipelines de merge request e o Azure em builds de PR. Execuções do Forgejo
   não trazem o link.
-- **O log é o final, e só quando o job termina.** GitHub e Forgejo só entregam
-  o log de um job depois que ele acaba; enquanto roda, a página mostra os
-  passos andando, não a saída. GitLab e Azure entregam o log parcial de um job
-  em andamento — reabra para ler mais.
+- **O log abre numa página própria.** Ele não se desdobra mais dentro da
+  lista: um log grande ali, redesenhado a cada segundo enquanto uma execução
+  andava, podia travar o app. O [Log do CI](ci-log.md) lê o log inteiro e
+  acompanha um job em andamento.
 - **O token precisa de acesso à CI.** Um token fine-grained do GitHub precisa
   de *Actions: read* para listar e *Actions: write* para reexecutar, cancelar
   ou iniciar; um clássico precisa de `repo`. Um token do GitLab precisa de
@@ -139,4 +138,4 @@ dentro da cota por hora do serviço.
 - **Um remoto.** A página lê o `origin`; execuções em outro remoto, de um fork,
   não são listadas.
 
-**Veja também:** [CI local](local-ci.md) · [Hosting e pull requests](hosting.md)
+**Veja também:** [Log do CI](ci-log.md) · [CI local](local-ci.md) · [Hosting e pull requests](hosting.md)

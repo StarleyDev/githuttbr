@@ -80,6 +80,9 @@ function applySgr(state: SgrState, codes: number[]): void {
  *  0x40–0x7E; `[@-ln-~]` is that range minus `m`, so SGR sequences survive. */
 const OTHER_ESCAPES = /\x1b\[[0-?]*[ -/]*[@-ln-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[()#][0-9A-Z]|\x1b[=>DM78E-HLMNPXZ\\^_]/g
 
+// eslint-disable-next-line no-control-regex
+const SGR = /\x1b\[([\d;]*)m/y
+
 export function ansiToSpans(data: string): AnsiSpan[] {
   const cleaned = data.replace(OTHER_ESCAPES, '').replace(/\r\n?/g, '\n')
   const spans: AnsiSpan[] = []
@@ -102,7 +105,9 @@ export function ansiToSpans(data: string): AnsiSpan[] {
   while (i < cleaned.length) {
     const ch = cleaned[i]
     if (ch === '\x1b' && cleaned[i + 1] === '[') {
-      const m = /^\x1b\[([\d;]*)m/.exec(cleaned.slice(i))
+      // Sticky, not `cleaned.slice(i)`: a copy of the rest per escape made a long log quadratic.
+      SGR.lastIndex = i
+      const m = SGR.exec(cleaned)
       if (m) {
         flush()
         const codes = m[1] === '' ? [0] : m[1].split(';').map((s) => (s === '' ? 0 : parseInt(s, 10)))

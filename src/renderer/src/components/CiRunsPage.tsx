@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ExternalLink, Loader2, Play, RefreshCw, Workflow } from 'lucide-react'
+import { AlignLeft, ExternalLink, Loader2, Play, RefreshCw, Workflow } from 'lucide-react'
 import type { CiRun, CiRunAction, CiRunJob, CiRunList, CiWorkflow } from '../../../shared/types'
 import { hostingApi, shellApi } from '../infrastructure/api'
 import { useRepoStore } from '../stores/repo'
@@ -35,10 +35,8 @@ import {
 } from '../lib/ciRunsOverview'
 import { getFailedTests } from '../lib/testFailures'
 import { timeAgo } from '../lib/timeAgo'
-import { CheckLogPanel } from './CheckLogPanel'
 import { FailedTests } from './PrChecksSection'
-
-type Tokens = { github?: string; gitlab?: string; forgejo?: string; azure?: string }
+import { useCiHost, type CiTokens as Tokens } from './useCiHost'
 
 /** A duration as the page writes it: "4 min 24 s". */
 function sayDuration(ms: number): string {
@@ -56,24 +54,9 @@ export function CiRunsPage({ repoPath }: { repoPath: string }): React.JSX.Elemen
   const t = useT()
   const toast = useUIStore((s) => s.toast)
   const openModal = useUIStore((s) => s.openModal)
-  const profile = useSettingsStore((s) => s.activeProfile())
-  const repoLoaded = useRepoStore((s) => !!s.repos[repoPath])
-  const remotes = useRepoStore((s) => s.repos[repoPath]?.remotes)
+  const { repoLoaded, remoteUrl, tokens } = useCiHost(repoPath)
   const commits = useRepoStore((s) => s.repos[repoPath]?.commits)
   const currentBranch = useRepoStore((s) => s.repos[repoPath]?.branches.current) ?? ''
-  const remoteUrl = useMemo(
-    () => (remotes?.find((r) => r.name === 'origin') ?? remotes?.[0])?.url ?? null,
-    [remotes]
-  )
-  const tokens = useMemo<Tokens>(
-    () => ({
-      github: profile.githubToken || undefined,
-      gitlab: profile.gitlabToken || undefined,
-      forgejo: profile.forgejoToken || undefined,
-      azure: profile.azureToken || undefined
-    }),
-    [profile.githubToken, profile.gitlabToken, profile.forgejoToken, profile.azureToken]
-  )
 
   const [list, setList] = useState<CiRunList | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -629,7 +612,7 @@ function RunBody({
           <section key={group.stage || '-'} className="ci-stage">
             {group.stage && <div className="ci-stage-name">{group.stage}</div>}
             {group.jobs.map((job) => (
-              <JobRow key={job.id} job={job} runId={run.id} now={now} repoPath={repoPath} remoteUrl={remoteUrl} tokens={tokens} />
+              <JobRow key={job.id} job={job} runId={run.id} now={now} repoPath={repoPath} />
             ))}
           </section>
         ))}
@@ -682,70 +665,100 @@ function JobRow({
   job,
   runId,
   now,
-  repoPath,
-  remoteUrl,
-  tokens
+  repoPath
 }: {
   job: CiRunJob
   runId: string
   now: number
   repoPath: string
-  remoteUrl: string
-  tokens: Tokens
 }): React.JSX.Element {
   const t = useT()
-  const [showDetail, setShowDetail] = useState(false)
   const elapsed = ciElapsedMs(job, now)
   const dot = ciDot(job.phase, job.outcome)
-  // Stable across renders: a new function would make the panel fetch the log again.
-  const jobId = job.id
-  const loadLog = useCallback(
-    () => hostingApi.ciJobLog(repoPath, remoteUrl, tokens, runId, jobId),
-    [repoPath, remoteUrl, tokens, runId, jobId]
-  )
-  const hasDetail = job.steps.length > 0 || job.hasLog || !!job.url
+  // A failed job opens on its steps: the one that broke is what the row is read for.
+  const [open, setOpen] = useState(dot === 'fail')
+  // The log has a page of its own: a big one drawn here froze the list it sat in.
+  const canViewLog = job.hasLog || job.phase !== 'completed'
+  const openLog = (step?: number): void =>
+    useSettingsStore.getState().openPageTab({
+      type: 'ci-log',
+      repoPath,
+      runId,
+      jobId: job.id,
+      job: job.name,
+      ...(step !== undefined ? { step } : {})
+    })
   const stateLine = [t(ciJobStateKey(job.phase, job.outcome)), elapsed !== null ? sayDuration(elapsed) : null]
     .filter(Boolean)
     .join(' · ')
+  const canOpen = job.steps.length > 0 || canViewLog || !!job.url
+  // The row itself opens and closes the job, except the buttons inside it.
+  const onLineClick = (e: React.MouseEvent<HTMLElement>): void => {
+    if (!canOpen || (e.target as HTMLElement).closest('button:not(.ci-job-name)')) return
+    setOpen((v) => !v)
+  }
 
   return (
-    <div className={`ci-job ${dot}`}>
-      <div className="ci-job-line">
+    <div className={`ci-job ${dot}${open ? ' open' : ''}`}>
+      <div className={`ci-job-line${canOpen ? ' openable' : ''}`} onClick={onLineClick}>
         <span className={`ci-job-dot ${dot}`} aria-hidden="true" />
-        <span className="ci-job-name">{job.name}</span>
+        {canOpen ? (
+          <button className="ci-job-name" aria-expanded={open}>
+            {job.name}
+          </button>
+        ) : (
+          <span className="ci-job-name">{job.name}</span>
+        )}
         <span className="ci-runs-spacer" />
-        {hasDetail && (
-          <button className="ci-job-view" aria-expanded={showDetail} onClick={() => setShowDetail((v) => !v)}>
-            {showDetail ? t('ciRuns.hideStepsAndLog') : t('ciRuns.viewStepsAndLog')}
+        <span className={`ci-job-state ${dot}`}>{stateLine}</span>
+        {/* Only an open job shows the way to its log; a closed one keeps the space, as drawn. */}
+        {canViewLog && (
+          <button
+            className={`ci-job-log${dot === 'fail' ? ' primary' : ''}${open ? '' : ' closed'}`}
+            onClick={() => openLog()}
+            tabIndex={open ? 0 : -1}
+            aria-hidden={open ? undefined : true}
+          >
+            <AlignLeft size={12} /> {t('ciRuns.viewLog')}
           </button>
         )}
-        <span className={`ci-job-state ${dot}`}>{stateLine}</span>
       </div>
-      {showDetail && (
+      {open && (
         <div className="ci-job-detail">
-          {job.steps.length > 0 && (
-            <ol className="ci-steps">
-              {job.steps.map((step, i) => {
-                const stepElapsed = ciElapsedMs(step, now)
-                return (
-                  <li key={i} className="ci-step">
-                    <span className={`prd-check-dot ${ciDot(step.phase, step.outcome)}`} />
-                    <span className="ci-step-name">{step.name}</span>
-                    <span className="prd-check-state">
-                      {t(ciStateKey(step.phase, step.outcome))}
-                      {stepElapsed !== null && <span className="ci-run-time">{sayDuration(stepElapsed)}</span>}
-                    </span>
-                  </li>
-                )
-              })}
-            </ol>
-          )}
+          <ol className="ci-steps">
+            {job.steps.map((step, i) => {
+              const stepElapsed = ciElapsedMs(step, now)
+              const stepDot = ciDot(step.phase, step.outcome)
+              const wrote = step.outcome !== 'skipped' && step.phase !== 'queued'
+              const glyph = stepDot === 'pass' ? '✓' : stepDot === 'fail' ? '✕' : stepDot === 'pending' ? '•' : '–'
+              return (
+                <li key={i} className={`ci-step ${stepDot}`} title={t(ciStateKey(step.phase, step.outcome))}>
+                  <span className={`ci-step-glyph ${stepDot}`} aria-hidden="true">
+                    {glyph}
+                  </span>
+                  <span className="ci-step-name">{step.name}</span>
+                  {canViewLog && wrote && (
+                    <button className="ci-step-log" onClick={() => openLog(i)}>
+                      {t('ciRuns.viewStepInLog')}
+                    </button>
+                  )}
+                  {/* The glyph says how it went; the row says how long — or that it was skipped. */}
+                  <span className="ci-step-time">
+                    {step.outcome === 'skipped'
+                      ? t('ciRuns.jobStateSkipped')
+                      : stepElapsed !== null
+                        ? sayDuration(stepElapsed)
+                        : t(ciJobStateKey(step.phase, step.outcome))}
+                  </span>
+                </li>
+              )
+            })}
+          </ol>
           {job.url && (
             <button className="pck-link" onClick={() => void shellApi.openExternal(job.url)}>
               <ExternalLink size={11} /> {t('common.openInBrowser')}
             </button>
           )}
-          {job.hasLog && <CheckLogPanel repoPath={repoPath} remoteUrl={remoteUrl} tokens={tokens} url={job.url} loadLog={loadLog} />}
         </div>
       )}
     </div>

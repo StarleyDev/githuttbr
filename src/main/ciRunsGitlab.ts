@@ -148,8 +148,8 @@ export function gitlabCiRuns(deps: GitlabCiDeps): CiRunsAdapter {
       return (jobs ?? []).map(gitlabJob)
     },
 
-    async getJobLog(_runId, jobId) {
-      const trace = await text(`${base}/jobs/${numericId(jobId)}/trace`, CI_LOG_TAIL_BYTES)
+    async getJobLog(_runId, jobId, maxBytes = CI_LOG_TAIL_BYTES) {
+      const trace = await text(`${base}/jobs/${numericId(jobId)}/trace`, maxBytes)
       return trace === null ? null : cleanGitlabTrace(trace)
     },
 

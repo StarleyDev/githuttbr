@@ -194,8 +194,8 @@ export function githubCiRuns(deps: GithubCiDeps): CiRunsAdapter {
       return (data.jobs ?? []).map(githubJob)
     },
 
-    getJobLog(_runId, jobId) {
-      return logTail(`${api}/actions/jobs/${numericId(jobId)}/logs`, CI_LOG_TAIL_BYTES)
+    getJobLog(_runId, jobId, maxBytes = CI_LOG_TAIL_BYTES) {
+      return logTail(`${api}/actions/jobs/${numericId(jobId)}/logs`, maxBytes)
     },
 
     async runAction(runId, action) {

@@ -1111,6 +1111,11 @@ export const shellApi = {
    *  the equivalent of running `code <path>` from a terminal. */
   openWithApp: (targetPath: string, appPath: string) => window.api.shell.openWithApp(targetPath, appPath),
   openExternal: (url: string) => window.api.openExternal(url),
+  /** The OS, for the words a shortcut hint uses (⌘ or Ctrl). */
+  platform: window.api.platform,
+  /** Saves text where the user picks; the path, or null when cancelled. Filter names are shown: pass them translated. */
+  saveTextFile: (defaultName: string, text: string, filters?: { name: string; extensions: string[] }[]) =>
+    window.api.saveBinary(defaultName, new TextEncoder().encode(text), filters),
   writeFiles: (repoPath: string, files: GeneratedFile[]) =>
     window.api.shell.writeFiles(repoPath, files) as Promise<void>,
   // A key, not the label: this object is built once at import, and a string
@@ -1323,6 +1328,11 @@ export const hostingApi = {
     window.api.hosting.ciRunJobs(repoPath, remoteUrl, tokens, runId) as Promise<import('../../../shared/types').CiRunJob[]>,
   ciJobLog: (repoPath: string, remoteUrl: string, tokens: PrTokens, runId: string, jobId: string) =>
     window.api.hosting.ciJobLog(repoPath, remoteUrl, tokens, runId, jobId) as Promise<string | null>,
+  /** A job's whole log for the log page; with `startLine`, only what follows it where the host can. */
+  ciJobLogFull: (repoPath: string, remoteUrl: string, tokens: PrTokens, runId: string, jobId: string, startLine?: number) =>
+    window.api.hosting.ciJobLogFull(repoPath, remoteUrl, tokens, runId, jobId, startLine) as Promise<
+      import('../../../shared/types').CiJobLog | null
+    >,
   ciRunAction: (repoPath: string, remoteUrl: string, tokens: PrTokens, runId: string, action: import('../../../shared/types').CiRunAction) =>
     window.api.hosting.ciRunAction(repoPath, remoteUrl, tokens, runId, action) as Promise<void>,
   ciWorkflows: (repoPath: string, remoteUrl: string, tokens: PrTokens) =>
