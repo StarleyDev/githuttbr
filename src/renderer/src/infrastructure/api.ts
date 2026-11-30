@@ -11,6 +11,9 @@ import type {
 } from '../../../shared/types'
 import type {
   AskPlan,
+  RadarFileContent,
+  RadarPairResult,
+  RadarRebaseResult,
   DoctorCheck,
   EnvCheck,
   DoctorFix,
@@ -739,6 +742,12 @@ export const gitApi = {
     call<PrComparison>('prComparison', path, source, target, remote),
   mergePreview: (path: string, base: string, refs: string[]) =>
     call<MergePreviewResult>('mergePreview', path, base, refs),
+  scanConflictPair: (path: string, source: string, target: string) =>
+    call<RadarPairResult>('scanConflictPair', path, source, target),
+  getConflictPairFile: (path: string, blobs: { base: string; source: string; target: string }) =>
+    call<RadarFileContent>('getConflictPairFile', path, blobs),
+  simulateRebase: (path: string, source: string, target: string) =>
+    call<RadarRebaseResult>('simulateRebase', path, source, target),
   teammateRadar: (path: string) => call<TeammateRadarResult>('teammateRadar', path),
   stackPruneMerged: (path: string, alsoMerged?: string[], leaf?: string) =>
     call<string[]>('stackPruneMerged', path, alsoMerged, leaf),

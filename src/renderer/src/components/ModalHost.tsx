@@ -31,7 +31,7 @@ import { confirmRemoveRecentRepo, confirmRemoveRepoFromGroup } from '../lib/repo
 import { planWorktreeGroup, worktreeOpening, worktreeGroupName } from '../lib/worktrees'
 import { AIConfigWizard } from './AIConfigWizard'
 import { InteractiveRebase } from './InteractiveRebase'
-import { ConflictRadar } from './ConflictRadar'
+import { RadarSimulateModal } from './RadarSimulateModal'
 import { TeammateRadarModal } from './TeammateRadarModal'
 import { ResetToCommitModal } from './ResetToCommitModal'
 import { WorkItemBranchModal } from './WorkItemBranchModal'
@@ -2510,12 +2510,11 @@ export function ModalHost(): React.JSX.Element {
                   ? 'modal-wide modal-settings'
                   : modal.kind === 'settings-import' || modal.kind === 'settings-export'
                   ? 'modal-settings-import'
-                  : modal.kind === 'ai-config-wizard'
+                  : modal.kind === 'ai-config-wizard' || modal.kind === 'radar-simulate'
                   ? 'modal-wide'
                   : modal.kind === 'launcher' || modal.kind === 'scanned-repos'
                   ? 'modal-launcher'
                   : modal.kind === 'interactive-rebase' ||
-                      modal.kind === 'conflict-radar' ||
                       modal.kind === 'range-diff' ||
                       modal.kind === 'time-machine' ||
                       modal.kind === 'timelapse' ||
@@ -2613,8 +2612,8 @@ export function ModalHost(): React.JSX.Element {
                   initialBranch={modal.branch}
                 />
               )}
-              {modal.kind === 'conflict-radar' && (
-                <ConflictRadar repoPath={modal.repoPath} initialBase={modal.base} />
+              {modal.kind === 'radar-simulate' && (
+                <RadarSimulateModal repoPath={modal.repoPath} source={modal.source} target={modal.target} />
               )}
               {modal.kind === 'ai-pr-review' && (
                 <AIPRReview repoPath={modal.repoPath} prTitle={modal.prTitle} sourceBranch={modal.sourceBranch} targetBranch={modal.targetBranch} diff={modal.diff} />

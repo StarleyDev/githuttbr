@@ -41,6 +41,8 @@ export function pageTabLabel(page: PageContent, t: (key: TranslationKey) => stri
       return interp(t('tab.ciLog'), { job: page.job })
     case 'pull-requests':
       return interp(t('tab.pullRequests'), { repo: basename(page.repoPath) })
+    case 'conflict-radar':
+      return interp(t('tab.conflictRadar'), { repo: basename(page.repoPath) })
     case 'issue':
       return `#${page.issue.number} ${page.issue.title}`
     case 'milestone':
@@ -67,6 +69,8 @@ export function pageChipLabel(page: PageContent, t: (key: TranslationKey) => str
       return t('chip.ciRuns')
     case 'pull-requests':
       return t('chip.pullRequests')
+    case 'conflict-radar':
+      return t('chip.conflictRadar')
     case 'wiki':
       return t('chip.wiki')
     case 'release':

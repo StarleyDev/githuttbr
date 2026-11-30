@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { requestClosePrPage } from '../stores/prView'
-import { Plus, FolderGit2, X, Minus, Square, Settings, Sparkles, LifeBuoy, FileText, Bell, BarChart3, BookOpen, ScrollText, CircleDot, Flag, GitPullRequest, Tag, Download, ArrowDownToLine, KeyRound, Folder, FolderOpen, FolderPlus, FolderTree, Trash2, Scale, Wrench, Ungroup, Workflow, AlignLeft } from 'lucide-react'
+import { Plus, FolderGit2, X, Minus, Square, Settings, Sparkles, LifeBuoy, FileText, Bell, BarChart3, BookOpen, ScrollText, CircleDot, Flag, GitPullRequest, Tag, Download, ArrowDownToLine, KeyRound, Folder, FolderOpen, FolderPlus, FolderTree, Trash2, Scale, Wrench, Ungroup, Workflow, AlignLeft, Radar } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { colorMenuItems } from './colorMenu'
 import { menuActionIcon } from '../lib/menuActionIcons'
@@ -61,6 +61,8 @@ function pageTabIcon(type: string): React.JSX.Element {
       return <AlignLeft size={13} />
     case 'pull-requests':
       return <GitPullRequest size={13} />
+    case 'conflict-radar':
+      return <Radar size={13} />
     case 'vault':
       return <KeyRound size={13} />
     case 'repositories':

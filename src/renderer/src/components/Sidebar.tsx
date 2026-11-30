@@ -1148,11 +1148,17 @@ export function Sidebar({ repo }: { repo: RepoData }): React.JSX.Element {
     // ref badges render, from one place so the two cannot drift apart.
     ...refIntegrationItems(path, b.name, repo.branches.current),
     {
-      // Scan every branch against *this* one, i.e. "what would break if I land
-      // things on top of it".
+      // This branch against the checked-out one, file by file: "what would
+      // break if I landed it here". On the checked-out branch itself, every
+      // other branch against it instead.
       ...menuActionIcon('conflictRadar'),
       label: t('radar.open'),
-      onClick: () => openModal({ kind: 'conflict-radar', repoPath: path, base: b.name })
+      onClick: () =>
+        openPageTab(
+          b.isCurrent || !repo.branches.current
+            ? { type: 'conflict-radar', repoPath: path, target: b.name }
+            : { type: 'conflict-radar', repoPath: path, source: b.name, target: repo.branches.current }
+        )
     },
     {
       // Rebased or amended? The reflog still knows where this branch was.
