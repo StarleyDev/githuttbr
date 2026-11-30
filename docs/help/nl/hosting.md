@@ -18,6 +18,22 @@ bij het aanmaken meteen worden toegepast.
 
 ![Een pull request aanmaken](../../screenshots/create-pr.webp)
 
+### Welke branches je kunt kiezen
+
+Een pull request wordt geopend tussen branches van de host, dus beide lijsten
+tonen elke branch: de lokale en — met een wolkje — de branches die alleen
+bestaan op de remote waarop de pull request wordt geopend. Onder de bron zegt
+een regel hoe die ervoor staat:
+
+| De bron staat… | Wat het venster doet |
+|---|---|
+| **Alleen op de remote** | Niets te doen: de pull request wordt van daaruit geopend, en het vooraf invullen leest de kopie van de remote. **Ook hierheen halen** maakt er een lokale branch van, zonder ernaar over te schakelen |
+| **Alleen op deze computer** | **PR aanmaken** wacht: de host heeft niets om hem van te openen. **Pushen naar origin** stuurt hem op, en de regel verdwijnt |
+| **Hier en daar, met niet-gepushte commits** | Een waarschuwing met het aantal — de pull request toont alleen wat op de remote staat — en dezelfde **Pushen naar origin** |
+
+Remote branches zijn de branches die de laatste fetch binnenhaalde: een branch
+die sindsdien vanaf een andere machine is gepusht, verschijnt na een fetch.
+
 Werkt op **GitHub, GitLab, Bitbucket en Azure DevOps**. Openstaande PR's/MR's
 voor alle vier staan in de zijbalk.
 

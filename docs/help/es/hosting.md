@@ -18,6 +18,22 @@ crearlo.
 
 ![Creando un pull request](../../screenshots/create-pr.webp)
 
+### Qué ramas puedes elegir
+
+Un pull request se abre entre ramas del host, así que las dos listas muestran
+todas las ramas: las locales y — con un icono de nube — las que solo existen en
+el remoto donde se abre el pull request. Debajo del origen, una línea dice cómo
+está:
+
+| El origen está… | Qué hace el diálogo |
+|---|---|
+| **Solo en el remoto** | Nada que hacer: el pull request se abre desde allí, y el prellenado lee la copia del remoto. **Traerla aquí también** crea una rama local de ella, sin cambiarte a ella |
+| **Solo en este equipo** | **Crear PR** espera: el host no tiene desde dónde abrirlo. **Enviar a origin** la envía, y la línea desaparece |
+| **Aquí y allí, con commits sin enviar** | Un aviso con la cuenta — el pull request muestra solo lo que está en el remoto — y el mismo **Enviar a origin** |
+
+Las ramas remotas son las que trajo el último fetch: una rama enviada desde otra
+máquina después aparece tras un fetch.
+
 Funciona en **GitHub, GitLab, Bitbucket y Azure DevOps**. Los PR/MR abiertos de
 los cuatro aparecen listados en la barra lateral.
 

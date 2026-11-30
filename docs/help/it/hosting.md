@@ -18,6 +18,22 @@ creazione.
 
 ![La creazione di una pull request](../../screenshots/create-pr.webp)
 
+### Quali branch puoi scegliere
+
+Una pull request si apre tra branch dell’host, quindi entrambi gli elenchi
+mostrano ogni branch: quelli locali e — con un’icona a nuvola — quelli che
+esistono solo sul remoto su cui si apre la pull request. Sotto l’origine, una
+riga dice com’è messa:
+
+| L’origine è… | Cosa fa la finestra |
+|---|---|
+| **Solo sul remoto** | Niente da fare: la pull request si apre da lì, e la precompilazione legge la copia del remoto. **Portalo anche qui** ne crea un branch locale, senza passarci sopra |
+| **Solo su questo computer** | **Crea la PR** aspetta: l’host non ha da dove aprirla. **Invia a origin** lo manda, e la riga sparisce |
+| **Qui e lì, con commit non inviati** | Un avviso con il conteggio — la pull request mostra solo ciò che è sul remoto — e lo stesso **Invia a origin** |
+
+I branch remoti sono quelli portati dall’ultimo fetch: un branch inviato da
+un’altra macchina nel frattempo compare dopo un fetch.
+
 Funziona su **GitHub, GitLab, Bitbucket e Azure DevOps**. Le PR/MR aperte di
 tutti e quattro sono elencate nella barra laterale.
 
