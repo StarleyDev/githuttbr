@@ -5198,6 +5198,44 @@ body.col-resizing .node-ava {
 .tab-page-chip-pr.active { background: var(--accent); border-color: var(--accent); color: #fff; }
 .tab-page-chip-pr.active svg { color: #fff; }
 .tab-page-chip-pr .tab-page-close svg { color: inherit; }
+/* The chips ride in a strip of their own, capped so a repository with a dozen
+   pages open stays a tab. Past the cap the strip scrolls sideways — the wheel
+   and a trackpad both move it — its edges fade where chips are cut off, and a
+   "+N" after it lists every page. */
+.tab-page-strip {
+  display: flex;
+  align-items: center;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: clamp(140px, 30vw, 420px);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  /* The chip's own focus ring and the PR pill's border sit right at its edge. */
+  padding-block: 2px;
+}
+.tab-page-strip::-webkit-scrollbar { display: none; }
+.tab-page-strip.fade-left { mask-image: linear-gradient(to right, transparent, #000 18px); }
+.tab-page-strip.fade-right { mask-image: linear-gradient(to left, transparent, #000 18px); }
+.tab-page-strip.fade-left.fade-right {
+  mask-image: linear-gradient(to right, transparent, #000 18px, #000 calc(100% - 18px), transparent);
+}
+.tab-page-more {
+  flex: none;
+  margin-inline-start: 4px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--bg-3);
+  color: var(--text-1);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.tab-page-more:hover { background: var(--bg-4); color: var(--text-0); }
+/* The page on screen is one of the hidden ones: the "+N" says so. */
+.tab-page-more.has-active { background: var(--accent-soft); color: var(--accent); }
+.tab-page-more:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 /* The ✕ sits beside the chip's label, like a tab's own, and opens on hover:
    shut it takes no room, so a row of chips does not turn into a row of ✕. */
 .tab-page-close {
@@ -6591,6 +6629,23 @@ body.col-resizing .node-ava {
 .menu-item:hover:not(:disabled) .menu-item-chevron {
   color: inherit;
 }
+/* The row in use — the page on screen in the list of open pages. */
+.menu-item.current { font-weight: 600; }
+.menu-item-current { flex-shrink: 0; color: var(--accent); }
+.menu-item:hover:not(:disabled) .menu-item-current { color: inherit; }
+/* A row with a second action at its end (a page's ✕): the ✕ sits over the
+   row's right padding and shows on hover or while the row has focus. */
+.menu-item-row { position: relative; display: flex; align-items: center; }
+.menu-item-row > .menu-item { padding-inline-end: 34px; }
+.menu-item-trailing {
+  position: absolute; inset-inline-end: 6px; top: 50%; translate: 0 -50%;
+  display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px;
+  border-radius: 4px; color: var(--text-2); opacity: 0; cursor: pointer; transition: opacity 0.1s, background 0.1s;
+}
+.menu-item-row:hover .menu-item-trailing,
+.menu-item-row:focus-within .menu-item-trailing { opacity: 1; }
+.menu-item-row:hover .menu-item-trailing { color: #0a1220; }
+.menu-item-trailing:hover { background: rgb(0 0 0 / 0.18); }
 /* Submenu flyout is portalled to <body> and positioned inline (see ContextMenu). */
 .context-menu.submenu {
   z-index: 1001;

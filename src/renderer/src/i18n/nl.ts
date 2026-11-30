@@ -5412,6 +5412,9 @@ export const nl: Dict = {
   'titlebar.rename': 'Hernoemen…',
   'titlebar.fetchAll': 'Alles fetchen ({count})',
   'titlebar.backToRepo': 'Terug naar de repository',
+  'titlebar.morePages': 'Alle geopende pagina’s tonen ({count} verborgen)',
+  // The "+N" after a tab's page chips: how many pages are scrolled out of sight.
+  'titlebar.morePagesShort': '+{count}',
   'titlebar.pullAll': 'Alles pullen ({count})',
   'titlebar.fetchAllTitle': 'Alle {count} {repoWord} fetchen',
   'titlebar.newFolder': 'Nieuwe map',

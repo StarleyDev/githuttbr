@@ -61,6 +61,18 @@ export interface MenuItem {
   tone?: IconTone
   /** Draws the row as Finder-style colour dots instead of a label: one click picks a colour. */
   swatches?: MenuSwatches
+  /** Marks the row as the one in use — the page on screen, in a list of pages. */
+  current?: boolean
+  /** A second, smaller action at the row's end — a page's ✕ in the list of open
+   *  pages. Delete or Backspace on the focused row runs it too. */
+  trailing?: MenuTrailingAction
+}
+
+export interface MenuTrailingAction {
+  /** Names the button for screen readers and its tooltip. */
+  label: string
+  icon: ReactNode
+  onClick: () => void
 }
 
 export interface MenuSwatches {

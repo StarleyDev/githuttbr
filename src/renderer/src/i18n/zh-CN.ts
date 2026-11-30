@@ -5401,6 +5401,9 @@ export const zhCN: Dict = {
   'titlebar.rename': '重命名…',
   'titlebar.fetchAll': '全部获取（{count}）',
   'titlebar.backToRepo': '回到仓库',
+  'titlebar.morePages': '显示所有打开的页面（{count} 个已隐藏）',
+  // The "+N" after a tab's page chips: how many pages are scrolled out of sight.
+  'titlebar.morePagesShort': '+{count}',
   'titlebar.pullAll': '全部拉取（{count}）',
   'titlebar.fetchAllTitle': '获取全部 {count} 个{repoWord}',
   'titlebar.newFolder': '新建文件夹',

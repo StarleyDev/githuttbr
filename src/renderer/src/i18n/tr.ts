@@ -5348,6 +5348,9 @@ export const tr: Dict = {
   'titlebar.rename': 'Yeniden adlandır…',
   'titlebar.fetchAll': 'Tümünü getir ({count})',
   'titlebar.backToRepo': 'Depoya dön',
+  'titlebar.morePages': 'Tüm açık sayfaları göster ({count} gizli)',
+  // The "+N" after a tab's page chips: how many pages are scrolled out of sight.
+  'titlebar.morePagesShort': '+{count}',
   'titlebar.pullAll': 'Tümünü çek ({count})',
   'titlebar.fetchAllTitle': '{count} {repoWord} için tümünü getir',
   'titlebar.newFolder': 'Yeni klasör',

@@ -5407,6 +5407,9 @@ export const ar: Dict = {
   'titlebar.rename': 'إعادة تسمية…',
   'titlebar.fetchAll': 'جلب الكل ({count})',
   'titlebar.backToRepo': 'العودة إلى المستودع',
+  'titlebar.morePages': 'إظهار كل الصفحات المفتوحة ({count} مخفية)',
+  // The "+N" after a tab's page chips: how many pages are scrolled out of sight.
+  'titlebar.morePagesShort': '+{count}',
   'titlebar.pullAll': 'سحب الكل ({count})',
   'titlebar.fetchAllTitle': 'اجلب كل الـ {count} {repoWord}',
   'titlebar.newFolder': 'مجلد جديد',

@@ -5410,6 +5410,9 @@ export const en = {
   'titlebar.rename': 'Rename…',
   'titlebar.fetchAll': 'Fetch all ({count})',
   'titlebar.backToRepo': 'Back to the repository',
+  'titlebar.morePages': 'Show all open pages ({count} hidden)',
+  // The "+N" after a tab's page chips: how many pages are scrolled out of sight.
+  'titlebar.morePagesShort': '+{count}',
   'titlebar.pullAll': 'Pull all ({count})',
   'titlebar.fetchAllTitle': 'Fetch all {count} {repoWord}',
   'titlebar.newFolder': 'New folder',

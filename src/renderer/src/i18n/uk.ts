@@ -5405,6 +5405,9 @@ export const uk: Dict = {
   'titlebar.rename': 'Перейменувати…',
   'titlebar.fetchAll': 'Отримати все ({count})',
   'titlebar.backToRepo': 'Назад до репозиторію',
+  'titlebar.morePages': 'Показати всі відкриті сторінки (приховано: {count})',
+  // The "+N" after a tab's page chips: how many pages are scrolled out of sight.
+  'titlebar.morePagesShort': '+{count}',
   'titlebar.pullAll': 'Стягнути все ({count})',
   'titlebar.fetchAllTitle': 'Отримати з усіх {count} {repoWord}',
   'titlebar.newFolder': 'Нова тека',

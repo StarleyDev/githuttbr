@@ -5406,6 +5406,9 @@ export const he: Dict = {
   'titlebar.rename': 'שינוי שם…',
   'titlebar.fetchAll': 'הבאה מהכול ({count})',
   'titlebar.backToRepo': 'חזרה למאגר',
+  'titlebar.morePages': 'הצגת כל הדפים הפתוחים ({count} מוסתרים)',
+  // The "+N" after a tab's page chips: how many pages are scrolled out of sight.
+  'titlebar.morePagesShort': '+{count}',
   'titlebar.pullAll': 'משיכה מהכול ({count})',
   'titlebar.fetchAllTitle': 'הבאה מכל {count} ה{repoWord}',
   'titlebar.newFolder': 'תיקייה חדשה',

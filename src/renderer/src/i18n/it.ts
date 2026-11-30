@@ -5352,6 +5352,9 @@ export const it: Dict = {
   'titlebar.rename': 'Rinomina…',
   'titlebar.fetchAll': 'Fetch di tutti ({count})',
   'titlebar.backToRepo': 'Torna al repository',
+  'titlebar.morePages': 'Mostra tutte le pagine aperte ({count} nascoste)',
+  // The "+N" after a tab's page chips: how many pages are scrolled out of sight.
+  'titlebar.morePagesShort': '+{count}',
   'titlebar.pullAll': 'Pull di tutti ({count})',
   'titlebar.fetchAllTitle': 'Fetch di tutti i {count} {repoWord}',
   'titlebar.newFolder': 'Nuova cartella',

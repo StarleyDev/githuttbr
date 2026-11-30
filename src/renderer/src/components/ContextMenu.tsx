@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ChevronRight } from 'lucide-react'
+import { Check, ChevronRight } from 'lucide-react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useUIStore, type MenuItem, type MenuSwatches } from '../stores/ui'
 
@@ -87,21 +87,53 @@ function MenuRow({ item, close }: { item: MenuItem; close: () => void }): React.
   if (item.swatches) return <SwatchRow swatches={item.swatches} close={close} />
 
   if (!item.submenu) {
-    return (
+    const { trailing } = item
+    const row = (
       <button
-        className={`menu-item ${item.danger ? 'danger' : ''}`}
+        className={`menu-item ${item.danger ? 'danger' : ''} ${item.current ? 'current' : ''}`}
         data-tone={item.tone}
         role="menuitem"
+        aria-current={item.current ? 'true' : undefined}
         disabled={item.disabled}
         title={item.title}
         onClick={() => {
           close()
           item.onClick?.()
         }}
+        onKeyDown={
+          trailing
+            ? (e) => {
+                if (e.key !== 'Delete' && e.key !== 'Backspace') return
+                e.preventDefault()
+                close()
+                trailing.onClick()
+              }
+            : undefined
+        }
       >
         {item.icon && <span className="menu-item-icon">{item.icon}</span>}
         <span className="menu-item-label">{item.label}</span>
+        {item.current && <Check size={13} className="menu-item-current" aria-hidden="true" />}
       </button>
+    )
+    if (!trailing) return row
+    // A sibling, not a child: a button inside a button is invalid and swallows clicks.
+    return (
+      <div className="menu-item-row">
+        {row}
+        <button
+          className="menu-item-trailing"
+          tabIndex={-1}
+          aria-label={trailing.label}
+          title={trailing.label}
+          onClick={() => {
+            close()
+            trailing.onClick()
+          }}
+        >
+          {trailing.icon}
+        </button>
+      </div>
     )
   }
 
@@ -229,7 +261,7 @@ export function ContextMenu(): React.JSX.Element {
     if (!scope) return
     const items = Array.from(
       scope.querySelectorAll<HTMLButtonElement>(
-        ':scope > .menu-item:not(:disabled), :scope > .menu-item-sub > .menu-item:not(:disabled), :scope > .menu-swatches > .menu-swatch[data-stop]'
+        ':scope > .menu-item:not(:disabled), :scope > .menu-item-sub > .menu-item:not(:disabled), :scope > .menu-item-row > .menu-item:not(:disabled), :scope > .menu-swatches > .menu-swatch[data-stop]'
       )
     )
     if (items.length === 0) return

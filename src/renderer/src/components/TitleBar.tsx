@@ -21,6 +21,8 @@ import {
 import { ProfileSwitcher } from './ProfileSwitcher'
 import { WorkspaceSwitcher } from './WorkspaceSwitcher'
 import { RepoTabLabel } from './RepoTabLabel'
+import { PageChipStrip, type PageChip } from './PageChipStrip'
+import { getWheelScroll } from '../lib/chipStrip'
 import { tabLabel, pageTabLabel, pageChipLabel } from '../lib/tabLabel'
 import { pagesForRepo } from '../lib/tabPages'
 import { repoCloseStatus, tabCloseStatus, type TabStatus } from '../lib/tabClose'
@@ -45,14 +47,6 @@ const dnd = (...args: unknown[]): void => {
 }
 
 /** Icon for a page tab, by page type. */
-/** Space / Enter on a role="button" span, the same as everywhere else. */
-const keyActivate = (e: React.KeyboardEvent): void => {
-  if (e.key === 'Enter' || e.key === ' ') {
-    e.preventDefault()
-    ;(e.currentTarget as HTMLElement).click()
-  }
-}
-
 function pageTabIcon(type: string): React.JSX.Element {
   switch (type) {
     case 'notifications':
@@ -158,15 +152,16 @@ export function TitleBar(): React.JSX.Element {
     const room = (el: HTMLElement, dir: number): number =>
       dir > 0 ? el.scrollWidth - el.clientWidth - Math.abs(el.scrollLeft) : Math.abs(el.scrollLeft)
     const onWheel = (e: WheelEvent): void => {
-      const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY
-      if (!delta) return
-      const d = delta * (e.deltaMode === 1 ? 33 : 1)
+      const d = getWheelScroll(e.deltaX, e.deltaY, e.deltaMode)
+      if (!d) return
       let node = e.target as HTMLElement | null
       let target: HTMLElement | null = null
       while (node && node !== strip) {
         if (
           node instanceof HTMLElement &&
-          (node.classList.contains('tab-group-wrap') || node.classList.contains('tab-folder')) &&
+          (node.classList.contains('tab-group-wrap') ||
+            node.classList.contains('tab-folder') ||
+            node.classList.contains('tab-page-strip')) &&
           room(node, d) > 1
         ) {
           target = node
@@ -178,7 +173,12 @@ export function TitleBar(): React.JSX.Element {
       if (!target) return
       e.preventDefault()
       // Chrome reports scrollLeft ≤ 0 in RTL containers — extend leftward.
-      target.scrollLeft += getComputedStyle(target).direction === 'rtl' ? -d : d
+      const left = getComputedStyle(target).direction === 'rtl' ? -d : d
+      // A mouse wheel moves in notches of ~100px: glide those so the page chips do
+      // not jump. A trackpad sends a stream of small deltas — those stay instant,
+      // or each would restart the glide and the swipe would lag behind the finger.
+      const glide = Math.abs(d) >= 40 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      target.scrollBy({ left, behavior: glide ? 'smooth' : 'auto' })
     }
     strip.addEventListener('wheel', onWheel, { passive: false })
     return () => strip.removeEventListener('wheel', onWheel)
@@ -936,40 +936,30 @@ export function TitleBar(): React.JSX.Element {
     pages: PageContent[] | undefined,
     activePage: number | null | undefined,
     repoPath: string
-  ): React.JSX.Element[] =>
-    pagesForRepo(pages, repoPath).map(({ page, index }) => (
-      <span
-        key={`${page.type}-${index}`}
-        className={`tab-page-chip ${page.type === 'pr' ? 'tab-page-chip-pr' : ''} ${activePage === index ? 'active' : ''}`}
-        role="button"
-        tabIndex={0}
-        title={pageTabLabel(page, t)}
-        aria-label={pageTabLabel(page, t)}
-        onKeyDown={keyActivate}
-        onClick={(e) => {
-          e.stopPropagation()
-          setActiveTab(tabId)
-          setRepoPage(tabId, activePage === index ? null : index)
-        }}
-      >
-        {pageTabIcon(page.type)}
-        {/* A word beside the icon — "CI", "PRs", "#482" — so the chips read without hovering. */}
-        <span className="tab-page-num">{pageChipLabel(page, t)}</span>
-        <span
-          className="tab-page-close"
-          role="button"
-          tabIndex={-1}
-          aria-label={interp(t('a11y.closeTab'), { name: pageTabLabel(page, t) })}
-          onClick={(e) => {
-            e.stopPropagation()
-            if (page.type === 'pr') requestClosePrPage(page, () => closeRepoPage(tabId, index))
-            else closeRepoPage(tabId, index)
-          }}
-        >
-          <X size={12} />
-        </span>
-      </span>
-    ))
+  ): React.JSX.Element => {
+    const show = (index: number): void => {
+      setActiveTab(tabId)
+      setRepoPage(tabId, index)
+    }
+    const chips: PageChip[] = pagesForRepo(pages, repoPath).map(({ page, index }) => ({
+      key: `${page.type}-${index}`,
+      label: pageTabLabel(page, t),
+      short: pageChipLabel(page, t),
+      icon: pageTabIcon(page.type),
+      pr: page.type === 'pr',
+      active: activePage === index,
+      onToggle: () => {
+        setActiveTab(tabId)
+        setRepoPage(tabId, activePage === index ? null : index)
+      },
+      onShow: () => show(index),
+      onClose: () => {
+        if (page.type === 'pr') requestClosePrPage(page, () => closeRepoPage(tabId, index))
+        else closeRepoPage(tabId, index)
+      }
+    }))
+    return <PageChipStrip chips={chips} />
+  }
 
   // One repository chip inside a group — same markup whether it sits at the
   // group root or several folders deep.
