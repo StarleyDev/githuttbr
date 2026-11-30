@@ -3139,7 +3139,7 @@ export const uk: Dict = {
   'createPR.createButton': 'Створити pull request',
   'createPR.createdFollow': 'Створено PR #{n}. Стежте за ним у розділі {list} на бічній панелі.',
   'createPR.viewInApp': 'Відкрити в застосунку',
-  'createPR.openAfterCreate': 'Відкрити pull request у браузері після створення',
+  'createPR.openAfterCreate': 'Відкрити в браузері після створення',
   'createPR.sourceSynced': 'Збігається з {remote}.',
   'createPR.commitCount': 'Комітів: {n}',
   'createPR.commitCountOne': '{n} коміт',

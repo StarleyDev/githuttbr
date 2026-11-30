@@ -3139,7 +3139,7 @@ export const de: Dict = {
   'createPR.createButton': 'Pull Request erstellen',
   'createPR.createdFollow': 'PR #{n} erstellt. Verfolge ihn unter {list} in der Seitenleiste.',
   'createPR.viewInApp': 'In der App ansehen',
-  'createPR.openAfterCreate': 'Pull Request nach dem Erstellen im Browser öffnen',
+  'createPR.openAfterCreate': 'Nach dem Erstellen im Browser öffnen',
   'createPR.sourceSynced': 'Auf dem Stand von {remote}.',
   'createPR.commitCount': '{n} Commits',
   'createPR.commitCountOne': '{n} Commit',

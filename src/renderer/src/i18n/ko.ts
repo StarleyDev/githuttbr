@@ -3139,7 +3139,7 @@ export const ko: Dict = {
   'createPR.createButton': '풀 리퀘스트 만들기',
   'createPR.createdFollow': 'PR #{n}을 만들었습니다. 사이드바의 {list}에서 확인하세요.',
   'createPR.viewInApp': '앱에서 보기',
-  'createPR.openAfterCreate': '만든 뒤 브라우저에서 풀 리퀘스트 열기',
+  'createPR.openAfterCreate': '만든 뒤 브라우저에서 열기',
   'createPR.sourceSynced': '{remote}과(와) 같습니다.',
   'createPR.commitCount': '커밋 {n}개',
   'createPR.commitCountOne': '커밋 {n}개',

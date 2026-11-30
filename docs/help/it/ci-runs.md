@@ -40,7 +40,7 @@ legge il remote chiamato `origin` — o il primo remote, quando non c’è `orig
 | **Un’esecuzione in corso** | *In corso · passo 3 di 5*, una barra di avanzamento e il tempo trascorso. Il passo è quello del job in corso; su un host senza passi (GitLab, Forgejo) conta invece i job |
 | **Il test fallito** | Un’esecuzione fallita si apre da sola, la più recente per prima, con il test che il suo log nomina: il job, il test, la prima riga dell’errore e **percorso:riga** — un clic lì, o su *Apri nell’editor*, ti porta su quella riga. La stessa lettura della [scheda Check](hosting.md#la-scheda-check) di una pull request |
 | **Job** | Sotto, ogni job con il suo stato e la sua durata, raggruppati per stage dove l’host ha degli stage (GitLab, Azure). **Vedi il log** apre l’intero log del job in una [pagina tutta sua](ci-log.md) |
-| **Passi** | Ogni passo di un job, con stato e durata — GitHub, Azure e Forgejo li riportano; GitLab non ha passi. Un job fallito mostra i suoi passi aperti; *Mostra passi* apre gli altri. **vedi questo passaggio nel log** apre il log su quel passo — accanto al passo fallito c’è sempre, accanto agli altri compare quando punti il passo |
+| **Passi** | Ogni passo di un job, con stato e durata — GitHub, Azure e Forgejo li riportano; GitLab non ha passi. Un job fallito mostra i suoi passi aperti; *Mostra passi* apre gli altri. **vedi questo passo nel log** apre il log su quel passo — accanto al passo fallito c’è sempre, accanto agli altri compare quando punti il passo |
 
 Finché qualcosa sulla pagina è in coda o in corso, la lista richiede all’host ogni
 15 secondi, e con lei i job dell’esecuzione aperta e di ogni esecuzione in corso

@@ -3139,7 +3139,7 @@ export const he: Dict = {
   'createPR.createButton': 'יצירת בקשת משיכה',
   'createPR.createdFollow': 'נוצרה בקשת משיכה #{n}. אפשר לעקוב אחריה תחת {list} בסרגל הצד.',
   'createPR.viewInApp': 'הצגה באפליקציה',
-  'createPR.openAfterCreate': 'פתיחת בקשת המשיכה בדפדפן לאחר יצירתה',
+  'createPR.openAfterCreate': 'פתיחה בדפדפן אחרי היצירה',
   'createPR.sourceSynced': 'מעודכן מול {remote}.',
   'createPR.commitCount': '{n} קומיטים',
   'createPR.commitCountOne': 'קומיט {n}',

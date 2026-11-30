@@ -3133,7 +3133,7 @@ export const es: Dict = {
   'createPR.createButton': 'Crear pull request',
   'createPR.createdFollow': 'PR #{n} creado. Síguelo en {list} en la barra lateral.',
   'createPR.viewInApp': 'Ver en la app',
-  'createPR.openAfterCreate': 'Abrir el pull request en el navegador después de crearlo',
+  'createPR.openAfterCreate': 'Abrir en el navegador después de crear',
   'createPR.sourceSynced': 'Al día con {remote}.',
   'createPR.commitCount': '{n} commits',
   'createPR.commitCountOne': '{n} commit',

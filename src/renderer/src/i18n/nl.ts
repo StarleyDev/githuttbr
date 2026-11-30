@@ -3140,7 +3140,7 @@ export const nl: Dict = {
   'createPR.createButton': 'Pull request aanmaken',
   'createPR.createdFollow': 'PR #{n} aangemaakt. Volg hem onder {list} in de zijbalk.',
   'createPR.viewInApp': 'Bekijken in de app',
-  'createPR.openAfterCreate': 'Open de pull request in de browser nadat hij is aangemaakt',
+  'createPR.openAfterCreate': 'Openen in de browser na het aanmaken',
   'createPR.sourceSynced': 'Bij met {remote}.',
   'createPR.commitCount': '{n} commits',
   'createPR.commitCountOne': '{n} commit',

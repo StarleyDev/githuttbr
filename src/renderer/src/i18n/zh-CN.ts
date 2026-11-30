@@ -3139,7 +3139,7 @@ export const zhCN: Dict = {
   'createPR.createButton': '创建拉取请求',
   'createPR.createdFollow': '已创建拉取请求 #{n}。可在侧边栏的“{list}”中跟进。',
   'createPR.viewInApp': '在应用中查看',
-  'createPR.openAfterCreate': '创建后在浏览器中打开拉取请求',
+  'createPR.openAfterCreate': '创建后在浏览器中打开',
   'createPR.sourceSynced': '与 {remote} 保持同步。',
   'createPR.commitCount': '{n} 个提交',
   'createPR.commitCountOne': '{n} 个提交',

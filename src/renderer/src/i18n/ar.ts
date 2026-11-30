@@ -3139,7 +3139,7 @@ export const ar: Dict = {
   'createPR.createButton': 'إنشاء طلب سحب',
   'createPR.createdFollow': 'أُنشئ طلب السحب رقم {n}. تابعه في قسم {list} في الشريط الجانبي.',
   'createPR.viewInApp': 'عرض في التطبيق',
-  'createPR.openAfterCreate': 'فتح طلب السحب في المتصفح بعد إنشائه',
+  'createPR.openAfterCreate': 'فتح في المتصفح بعد الإنشاء',
   'createPR.sourceSynced': 'متزامن مع {remote}.',
   'createPR.commitCount': 'عدد الإيداعات: {n}',
   'createPR.commitCountOne': 'إيداع واحد ({n})',

@@ -3098,7 +3098,7 @@ export const tr: Dict = {
   'createPR.createButton': 'Pull request oluştur',
   'createPR.createdFollow': 'PR #{n} oluşturuldu. Kenar çubuğundaki {list} bölümünden takip edin.',
   'createPR.viewInApp': 'Uygulamada görüntüle',
-  'createPR.openAfterCreate': 'Oluşturduktan sonra pull request’i tarayıcıda aç',
+  'createPR.openAfterCreate': 'Oluşturduktan sonra tarayıcıda aç',
   'createPR.sourceSynced': '{remote} ile güncel.',
   'createPR.commitCount': '{n} commit',
   'createPR.commitCountOne': '{n} commit',

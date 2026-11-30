@@ -3098,7 +3098,7 @@ export const ja: Dict = {
   'createPR.createButton': 'プルリクエストを作成',
   'createPR.createdFollow': 'PR #{n} を作成しました。サイドバーの {list} で確認できます。',
   'createPR.viewInApp': 'アプリで表示',
-  'createPR.openAfterCreate': '作成後にプルリクエストをブラウザーで開く',
+  'createPR.openAfterCreate': '作成後にブラウザーで開く',
   'createPR.sourceSynced': '{remote} と同期済みです。',
   'createPR.commitCount': '{n} 件のコミット',
   'createPR.commitCountOne': '{n} 件のコミット',

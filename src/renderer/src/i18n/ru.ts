@@ -3139,7 +3139,7 @@ export const ru: Dict = {
   'createPR.createButton': 'Создать пул-реквест',
   'createPR.createdFollow': 'Пул-реквест #{n} создан. Следите за ним в разделе {list} на боковой панели.',
   'createPR.viewInApp': 'Открыть в приложении',
-  'createPR.openAfterCreate': 'Открыть пул-реквест в браузере после создания',
+  'createPR.openAfterCreate': 'Открыть в браузере после создания',
   'createPR.sourceSynced': 'Совпадает с {remote}.',
   'createPR.commitCount': 'Коммитов: {n}',
   'createPR.commitCountOne': '{n} коммит',
