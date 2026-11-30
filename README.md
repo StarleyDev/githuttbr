@@ -84,7 +84,7 @@ git actually is.
 | **[Staging](docs/help/staging.md)** | Whole files, hunks, or **individual lines** — and the same precision to [unstage, discard, revert or apply](docs/help/staging.md#hunk-and-line-actions) one hunk or a few lines, each undoable. File-list headers split the count by modified / added / deleted. |
 | **[Stashes](docs/help/stashes.md)** | Stash only the files you tick, apply just some of a stash's files or one hunk, or turn a stash into a branch. |
 | **[Absorb](docs/help/absorb.md)** | Send each staged review fix to the unpushed commit that introduced the line — `fixup!` commits, folded in by an autosquash rebase if you want. |
-| **[Conflict radar](docs/help/conflict-radar.md)** | Which branches will conflict with a base *before* you merge any of them — merged inside the object database, nothing checked out. |
+| **[Conflict radar](docs/help/conflict-radar.md)** | Which branches will conflict with a base, then one branch file by file — high, medium or safe from git's own hunks, a hunk map, and a merge or rebase simulation — all inside the object database, nothing checked out. |
 | **[Conflict resolver](docs/help/conflicts.md)** | Three panes, per-line picking, a conflict-by-conflict navigator, editable output. |
 | **[Xcode project merge](docs/help/conflicts.md)** | A `project.pbxproj` conflict merged by object identity instead of by line — and refused, by name, where a build setting genuinely diverged. |
 | **[Lockfile conflicts](docs/help/conflicts.md)** | `Podfile.lock`, `Package.resolved`, `yarn.lock` and friends: take a side, and the command that regenerates it, instead of merging a graph nobody solved. |
@@ -110,7 +110,7 @@ git actually is.
 | **[Remove untracked files](docs/help/clean.md)** | `git clean` as a dry run: every path sized, ignored files apart and unselected, Trash by default. |
 
 <div align="center">
-<img src="docs/screenshots/conflict-radar.webp" alt="Conflict radar: which branches will conflict with main, and the files they fight over" width="620" />
+<img src="docs/screenshots/conflict-radar.webp" alt="Conflict radar: one branch against main, file by file, with the lines both sides changed" width="620" />
 </div>
 
 ### Many repositories, and your hosts

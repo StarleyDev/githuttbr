@@ -2,53 +2,166 @@
 title: Conflict radar
 category: Branching & surgery
 order: 44
-summary: See which branches will conflict before you merge any of them.
-keywords: conflict radar merge preview clash risk branches merge-tree
+summary: See which branches will conflict, and inside one branch which files, lines and functions collide, before you merge or rebase anything.
+keywords: conflict radar merge preview predict clash risk branches merge-tree collision hunk overlap simulate dry run rebase simulation reviewed hotspots
 ---
 
 # Conflict radar
 
 Finding out that a branch conflicts by merging it is an expensive way to ask a
-question. The radar answers it first.
+question. You are already mid-operation, the working tree is full of markers,
+and the only way back is an abort. The radar asks git the same question first,
+without touching anything.
 
-GitHuttBr merges every branch into a base of your choice **inside the object
-database** (`git merge-tree --write-tree`). No checkout, no index change, no
-working-tree change, nothing to clean up afterwards. Your uncommitted work can
-stay exactly where it is while the scan runs.
+GitHuttBr merges **inside the object database** (`git merge-tree --write-tree`):
+no checkout, no index change, no working-tree change, nothing to clean up. Your
+uncommitted work stays where it is while the radar runs.
 
-![The radar, one verdict per branch](../screenshots/conflict-radar.webp)
+It answers at two levels:
 
-![Scanning branch by branch, then opening the contested files](../screenshots/clip-conflict-radar.webp)
+- **All branches** — every branch against one target, one verdict each.
+- **One branch** — that branch against the target, file by file: which files
+  git will stop on, which ones both sides touched, and where.
 
-## Using it
+![One branch against main, file by file](../screenshots/conflict-radar.webp)
 
-Open it from the tools menu, <kbd>⌘K</kbd> → *Conflict radar*, or right-click a
-branch to scan everything against **that** branch.
+## Opening it
 
-It scans as soon as it opens, using your current branch as the base.
+The radar is a page on the repository's tab.
+
+| From | Opens |
+|---|---|
+| Toolbar → tools menu, or <kbd>⌘K</kbd> → *Conflict radar* | All branches against the checked-out branch |
+| Right-click a branch → *Conflict radar* | That branch against the checked-out branch, file by file |
+| Right-click the checked-out branch | All branches against it |
+| `githuttbr conflicts` | All branches against the checked-out branch |
+
+The pair you are looking at stays on the page: switch tabs and come back, and it
+is still there. Each change of the pair rescans; *Scan* rescans by hand.
+
+## All branches
+
+Pick **All branches** in the source field and choose the scope — local, remote
+or both. Every branch is merged into the target, and each gets a verdict:
 
 | Verdict | Meaning |
 |---|---|
-| **Will conflict** | Merging it needs hands. The exact paths are listed. |
+| **Will conflict** | Merging it needs hands. The conflicting paths are listed. |
 | **Merges clean** | It would apply without a fight. |
-| **Already in** | The base already contains it — nothing to merge. |
-| **Failed** | Git refused: unrelated histories, missing ref. The reason is shown. |
+| **Already in** | The target already contains it — nothing to merge. |
+| **Failed** | git refused: unrelated histories, a missing ref. The reason is shown. |
 
-Branches sort worst-first, and the worst of the worst — the one touching the
-most files — goes to the top.
+Branches sort worst first, and the one touching the most files goes on top.
+Beside the list, **Contested files** ranks paths by how many branches would
+conflict on them. Two branches fighting over one file is a conversation to have
+now; five is a design problem.
 
-## Contested files
+Click a branch to open it file by file. *Compare* opens the [branch
+comparison](merging.md) instead.
 
-Underneath, **Contested files** ranks paths by how many branches are rewriting
-them. Two branches fighting over one file is a conversation to have now; five is
-a design problem.
+![Every branch against main, with the files they fight over](../screenshots/conflict-radar-overview.webp)
 
-## After a scan
+After a scan, branch rows in the sidebar wear a dot: red will conflict, green is
+clean, amber is a branch git refused. Branches already in the target get none.
 
-Branch rows in the sidebar wear a coloured dot: red will conflict, green is
-clean, amber is a branch git refused. Branches already contained in the base get
-no dot — a row of grey dots on everything already merged is just noise.
+## One branch, file by file
 
-> Scanning changes nothing. `git status` stays clean and HEAD does not move.
+The list holds every file the source branch changed since it left the target
+(its merge base), plus any other path git reports a conflict on. Each file gets
+a risk level:
 
-**See also:** [What changed since](range-diff.md) · [Merging & rebasing](merging.md)
+| Level | When |
+|---|---|
+| **High** | `git merge-tree` reports a conflict on the file. |
+| **Medium** | Both branches changed the file, and git still merges it clean. |
+| **Safe** | Only one branch changed it. |
+
+Every level comes from git. Each side's changes are read as hunks against the
+merge base (`git diff -U0`), so both sides are measured in the same line
+numbers — the merge base's. Within *medium*, the radar tells three cases apart:
+
+| Medium case | What it means |
+|---|---|
+| Overlapping | Both sides rewrote some of the same base lines, and git still merged them. Read the result: a clean merge is not always a correct one. |
+| Nearby | The two edits are at most three unchanged lines apart. |
+| Apart | The edits are in separate places. |
+
+The summary strip counts the levels. **Collision risk** is the worst level among
+the files — there is no score and no formula behind it. **Active conflicts**
+counts the listed files that a stopped merge or rebase has left conflicted in
+the working tree, and the `<<<<<<<` markers in them (read from disk, never
+changed).
+
+Filter by level or by *Active conflicts*, and search by path, function name or
+author. Rows sort worst first: level, then live markers, then how close the
+edits sit.
+
+### The inspector
+
+Pick a file to see why it has its level.
+
+- **Overlap & hunk map** — the reason in one sentence built from git's facts
+  ("Both branches changed lines 7–11 of the merge base, and git reports a
+  conflict here"), a bar per branch scaled to the file with the collision zone
+  in red, and, for each pair of hunks that overlap or sit close, the two
+  versions side by side, read from the object database.
+- **Side-by-side preview** — the target's version against the source's, in the
+  app's usual diff view, highlighting and secret masking included.
+- **Commit & author trail** — every commit on either side that touched the file
+  since the merge base, with its lines added and removed.
+
+The function names on the rows and cards are the ones git prints in its hunk
+headers (`@@ … @@ function addItem`). They are git's guess from the nearest line
+above, not a parse of the code.
+
+### Actions
+
+| Action | What it does |
+|---|---|
+| **Open in 3-way resolver** | Opens the [conflict editor](conflicts.md) on the file. Only for a file a stopped merge or rebase has left conflicted; otherwise it is greyed out and says why. |
+| **Mark reviewed** | A tick for you: the file counts as safe on this page. It changes nothing in git, it is kept per repository, source and target, and a new commit to the file on either side clears it. Click again to remove it. |
+| **Copy summary** | Copies the pair, its counts and the file's reason as plain text. |
+
+## Simulate merge / rebase
+
+*Simulate merge / rebase* opens a dialog that runs either one in the object
+database and shows what it would meet.
+
+- **Merge** — one real `merge-tree` of the source into the target: the files it
+  would stop on, or a clean merge. A merge rewrites no commit and never needs a
+  force push.
+- **Rebase** — the commits a rebase would replay (merge commits dropped, those
+  the target already has skipped), each one replayed onto the target with
+  `merge-tree`, its parent as the base. The simulation reports the **first
+  commit that would stop**, and the files it would stop on. A rebase gives every
+  commit a new SHA: a branch already pushed then needs
+  `git push --force-with-lease`.
+
+The dialog prints the equivalent git commands for reference. It never merges or
+rebases on its own: *Merge…* opens [Merge with options](merge-options.md) (only
+while the target is checked out, since a merge lands there), and *Rebase…* asks
+first, then runs the app's usual rebase, with undo.
+
+![The rebase simulation stopping on the commit that would conflict](../screenshots/conflict-radar-simulate.webp)
+
+![From every branch to one branch, then the hunks that collide](../screenshots/clip-conflict-radar.webp)
+
+## Limits
+
+- **Line-based, not semantic.** Two edits far apart can still break each other —
+  a renamed function and a new call to its old name merge clean and fail to
+  build. *Safe* means git will not stop, not that the result works.
+- **Renames are not followed** in the file list: a renamed file shows as removed
+  and added. merge-tree itself does follow renames, so the verdict is still git's.
+- **The rebase simulation stops at the first conflict.** What later commits meet
+  depends on how you resolve that one, so they are not tried. It replays at most
+  300 commits, and it does not run hooks or `--exec` steps. It needs git 2.40 or
+  newer; with an older git the dialog shows git's refusal.
+- **Reviewed is only a display mark.** It resolves nothing, and it is stored on
+  this machine only.
+- Binary files and files over 1 MB get a verdict but no snippets or preview.
+
+> Scanning changes nothing. `git status` stays the same and HEAD does not move —
+> even in the middle of a merge, whose markers the radar only reads.
+
+**See also:** [Resolving conflicts](conflicts.md) · [Merge with options](merge-options.md) · [What changed since](range-diff.md) · [Merging & rebasing](merging.md)

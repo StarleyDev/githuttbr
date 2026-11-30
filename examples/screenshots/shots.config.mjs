@@ -3912,16 +3912,62 @@ export const shots = [
     }
   },
   {
+    // The Conflict radar page, one branch against main: a high, two medium and
+    // two safe files, the repo stopped mid-merge so cart.ts has live markers.
     out: 'conflict-radar',
-    repos: ['conflict-radar'],
+    repos: ['conflict-radar-pair'],
     themes: ['dark'],
     drive: async (page, repoPaths) => {
+      const repo = repoPaths['conflict-radar-pair']
+      await page.evaluate(
+        (p) =>
+          window.__shot.settings
+            .getState()
+            .openPageTab({ type: 'conflict-radar', repoPath: p, source: 'feature/checkout-flow', target: 'main' }),
+        repo
+      )
+      await page.waitForSelector('.crp-row', { timeout: 15000 }).catch(() => {})
+      await page.waitForSelector('.crp-pair-card .crp-snippet', { timeout: 10000 }).catch(() => {})
+      await page.waitForTimeout(900)
+    }
+  },
+  {
+    // Every branch against main: one verdict each, and the contested files.
+    out: 'conflict-radar-overview',
+    repos: ['conflict-radar'],
+    themes: ['light'],
+    drive: async (page, repoPaths) => {
       const repo = repoPaths['conflict-radar']
-      await page.evaluate((p) => window.__shot.ui.getState().openModal({ kind: 'conflict-radar', repoPath: p, base: 'main' }), repo)
-      // The radar scans on open: one merge-tree per branch, plus a single-ref
-      // retry for the orphan branch git refuses. Wait for verdicts, not layout.
-      await page.waitForSelector('.radar-row', { timeout: 15000 }).catch(() => {})
+      await page.evaluate(
+        (p) => window.__shot.settings.getState().openPageTab({ type: 'conflict-radar', repoPath: p, target: 'main' }),
+        repo
+      )
+      // One merge-tree per branch, plus a single-ref retry for the orphan branch.
+      await page.waitForSelector('.crp-branch-row', { timeout: 15000 }).catch(() => {})
       await page.waitForTimeout(1200)
+    }
+  },
+  {
+    // The simulate dialog on the rebase side, stopped on the commit that conflicts.
+    out: 'conflict-radar-simulate',
+    repos: ['conflict-radar-pair'],
+    themes: ['light'],
+    drive: async (page, repoPaths) => {
+      const repo = repoPaths['conflict-radar-pair']
+      await page.evaluate(
+        (p) =>
+          window.__shot.settings
+            .getState()
+            .openPageTab({ type: 'conflict-radar', repoPath: p, source: 'feature/checkout-flow', target: 'main' }),
+        repo
+      )
+      await page.waitForSelector('.crp-row', { timeout: 15000 }).catch(() => {})
+      await page.waitForTimeout(500)
+      await page.locator('.crp-head .btn.primary').click()
+      await page.locator('.crp-sim-choice').nth(1).click()
+      await page.locator('.crp-sim .modal-actions .btn:not(.ghost):not(.primary)').click()
+      await page.waitForSelector('.crp-sim-result', { timeout: 10000 }).catch(() => {})
+      await page.waitForTimeout(600)
     }
   },
   {
@@ -5762,23 +5808,28 @@ export const clips = [
   },
   {
     out: 'clip-conflict-radar',
-    repos: ['conflict-radar'],
+    repos: ['conflict-radar-pair'],
     themes: ['dark'],
     gif: {
-      durationMs: 5500,
-      // Shows the scan landing verdict by verdict, then the contested files.
+      durationMs: 8000,
+      // Every branch against main, then one branch file by file: the conflict,
+      // a nearby clean edit, and the commit trail.
       drive: async (page, repoPaths) => {
-        const repo = repoPaths['conflict-radar']
-        await page.waitForTimeout(600)
+        const repo = repoPaths['conflict-radar-pair']
+        await page.waitForTimeout(500)
         await page.evaluate(
-          (p) => window.__shot.ui.getState().openModal({ kind: 'conflict-radar', repoPath: p, base: 'main' }),
+          (p) => window.__shot.settings.getState().openPageTab({ type: 'conflict-radar', repoPath: p, target: 'main' }),
           repo
         )
-        await page.waitForSelector('.radar-row', { timeout: 15000 }).catch(() => {})
-        await page.waitForTimeout(1500)
-        // Open the worst offender to reveal its conflicting paths.
-        await page.click('.radar-row-wrap.conflict .radar-row').catch(() => {})
+        await page.waitForSelector('.crp-branch-row', { timeout: 15000 }).catch(() => {})
+        await page.waitForTimeout(1400)
+        await page.locator('.crp-branch-row', { hasText: 'feature/checkout-flow' }).click().catch(() => {})
+        await page.waitForSelector('.crp-pair-card .crp-snippet', { timeout: 15000 }).catch(() => {})
         await page.waitForTimeout(1800)
+        await page.locator('.crp-row', { hasText: 'src/pricing.ts' }).click().catch(() => {})
+        await page.waitForTimeout(1600)
+        await page.locator('.crp-tab').nth(2).click().catch(() => {})
+        await page.waitForTimeout(1400)
       }
     }
   }
