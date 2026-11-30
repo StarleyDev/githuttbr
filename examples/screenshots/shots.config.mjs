@@ -3520,7 +3520,7 @@ export const shots = [
     // scroll sideways inside a capped strip, the left edge fades over the ones
     // scrolled away, and the "+N" after them lists every open page — the one on
     // screen checked, each with its ✕. Insights is opened last so the page on
-    // screen is local; the pull requests and logs are only chips, never fetched.
+    // screen is local; the pull requests and CI runs are only chips, never fetched.
     out: 'tab-page-overflow',
     repos: ['pr-ready-branch'],
     themes: ['dark'],
@@ -3532,8 +3532,8 @@ export const shots = [
         settings.openPageTab({ type: 'pr', repoPath: p, remoteUrl, number: 6291, title: 'Add password reset form' })
         settings.openPageTab({ type: 'pull-requests', repoPath: p })
         settings.openPageTab({ type: 'ci-runs', repoPath: p })
-        settings.openPageTab({ type: 'ci-log', repoPath: p, runId: '147', jobId: '9001', job: 'Agent job 1' })
-        settings.openPageTab({ type: 'ci-log', repoPath: p, runId: '147', jobId: '9002', job: 'Agent job 2' })
+        settings.openPageTab({ type: 'pr', repoPath: p, remoteUrl, number: 6288, title: 'Cache the avatar lookups' })
+        settings.openPageTab({ type: 'pr', repoPath: p, remoteUrl, number: 6297, title: 'Tidy the session store' })
         settings.openPageTab({ type: 'pr', repoPath: p, remoteUrl, number: 6304, title: 'Validate email before sign-up' })
         settings.openPageTab({ type: 'wiki', repoPath: p })
         settings.openPageTab({ type: 'insights', repoPath: p })
