@@ -171,6 +171,11 @@ import type {
   AbsorbTarget,
   AbsorbHunk,
   TimelapseCommit,
+  TimelineBlob,
+  TimelineFile,
+  TimelineSourceEntry,
+  TimelineSources,
+  TimelineStat,
   RepoPulse,
   RepoDetail,
   PrPreviewMode,
@@ -1982,6 +1987,63 @@ export function parseNameStatusZ(out: string): { code: string; path: string; old
     }
   }
   return rows
+}
+
+/** How many paths a Time Machine event keeps for the filter: a commit that
+ *  rewrote a whole monorepo should not ship ninety thousand names per event. */
+const TIMELINE_FILES_CAP = 200
+/** The Time Machine's raw-file view stops here — it is a viewer, not an editor. */
+const TIMELINE_BLOB_MAX_BYTES = 2 * 1024 * 1024
+/** The empty tree: what a root commit's "parent" holds. */
+const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'
+
+/**
+ * `git diff-tree --stdin -r -z --numstat` output, by commit. Each commit is a
+ * bare hex token followed by its `added<TAB>deleted<TAB>path` tokens; with
+ * `--no-renames` a path token never stands alone, so a hex-only token is always
+ * a commit. A commit with no change in scope prints nothing at all.
+ */
+export function parseDiffTreeNumstatZ(out: string): Record<string, TimelineStat> {
+  const stats: Record<string, TimelineStat> = {}
+  let cur: TimelineStat | null = null
+  for (const part of out.split('\0')) {
+    if (!part) continue
+    if (/^[0-9a-f]{40}([0-9a-f]{24})?$/.test(part)) {
+      cur = stats[part] ??= { additions: 0, deletions: 0, files: [] }
+      continue
+    }
+    const m = /^(-|\d+)\t(-|\d+)\t([\s\S]+)$/.exec(part)
+    if (!m || !cur) continue
+    if (m[1] !== '-') cur.additions += Number(m[1])
+    if (m[2] !== '-') cur.deletions += Number(m[2])
+    if (cur.files.length < TIMELINE_FILES_CAP) cur.files.push(m[3])
+  }
+  return stats
+}
+
+/**
+ * A reflog subject split into git's action word and the rest:
+ * `reset: moving to HEAD~1` → `reset` / `moving to HEAD~1`. A subject with no
+ * colon is all action (`branch: Created from HEAD` has one; some tools write none).
+ */
+export function splitReflogSubject(subject: string): { action: string; note: string } {
+  const i = subject.indexOf(': ')
+  return i < 0 ? { action: subject.trim(), note: '' } : { action: subject.slice(0, i).trim(), note: subject.slice(i + 2).trim() }
+}
+
+/** A ref the caller names must never be read by git as an option. */
+function assertRevArg(rev: unknown): asserts rev is string {
+  if (typeof rev !== 'string' || !rev || rev.startsWith('-') || /[\0\s]/.test(rev)) {
+    throw new Error('Refusing that revision.')
+  }
+}
+
+/** A repository-relative path the caller names, as a literal pathspec. */
+function literalPath(path: unknown): string {
+  if (typeof path !== 'string' || !path || path.includes('\0') || isAbsolute(path) || path.split(/[\\/]/).includes('..')) {
+    throw new Error('Refusing that path.')
+  }
+  return `:(top,literal)${path}`
 }
 
 async function runGit(
@@ -8728,6 +8790,163 @@ export const gitService = {
     return commits
   },
 
+  // ─── Time Machine ──────────────────────────────────────────────────────────
+
+  /**
+   * Every point in time the Time Machine can stand on, from four sources read
+   * at once: HEAD's history, HEAD's reflog (resets, amends, checkouts — the
+   * states no branch remembers), the stash list and the tags. Each source is
+   * capped at `limit`; `more` says one of them held more, so the page can offer
+   * to read further back. They come back apart: lib/timeline.ts merges them.
+   *
+   * `path` narrows it to one file: the history is that file's (`log -- path`),
+   * and `stats` only names the commits that changed it.
+   *
+   * Read-only: refs, index and working tree are never touched.
+   */
+  async timelineSources(repoPath: string, limit = 300, path?: string): Promise<TimelineSources> {
+    const max = Math.min(5000, Math.max(1, Math.floor(Number(limit) || 300)))
+    const spec = path ? ['--', literalPath(path)] : []
+    // One past the cap: if it comes back, there is older history to offer.
+    const n = `--max-count=${max + 1}`
+    const [logOut, reflogOut, stashOut, tagOut, headOut] = await Promise.all([
+      runGit(repoPath, ['log', n, `--format=%H${SEP}%P${SEP}%an${SEP}%ct${SEP}%s`, 'HEAD', ...spec]).catch(() => ''),
+      // --date=unix turns %gd into HEAD@{<when>}: the entry's own time. Its
+      // position in the list is its HEAD@{n}.
+      runGit(repoPath, ['reflog', 'show', '--date=unix', n, `--format=%H${SEP}%gd${SEP}%gs${SEP}%gn${SEP}%s`, 'HEAD']).catch(() => ''),
+      runGit(repoPath, ['log', '-g', '--date=unix', n, `--format=%H${SEP}%gd${SEP}%gs${SEP}%gn`, 'refs/stash']).catch(() => ''),
+      runGit(repoPath, [
+        'for-each-ref',
+        '--sort=-creatordate',
+        `--count=${max + 1}`,
+        `--format=%(objecttype)${SEP}%(objectname)${SEP}%(*objecttype)${SEP}%(*objectname)${SEP}%(refname:short)${SEP}%(creatordate:unix)${SEP}%(taggername)${SEP}%(authorname)${SEP}%(contents:subject)`,
+        'refs/tags'
+      ]).catch(() => ''),
+      runGit(repoPath, ['rev-parse', '--verify', '-q', 'HEAD']).catch(() => '')
+    ])
+    let more = false
+    const rows = (out: string): string[][] => {
+      const lines = out.split('\n').filter(Boolean)
+      if (lines.length > max) more = true
+      return lines.slice(0, max).map((l) => l.split(SEP))
+    }
+    const whenOf = (selector: string | undefined): number => Number(/@\{(\d+)\}$/.exec(selector ?? '')?.[1]) || 0
+    const entries: TimelineSourceEntry[] = []
+    for (const [sha, parents, author, date, subject] of rows(logOut)) {
+      if (!sha) continue
+      const merge = (parents ?? '').split(' ').filter(Boolean).length > 1
+      entries.push({ kind: 'commit', sha, ref: '', action: merge ? 'merge' : 'commit', note: '', subject: subject ?? '', author: author ?? '', date: Number(date) || 0 })
+    }
+    // In file mode the reflog, stashes and tags still come in whole: whether
+    // one of them changed the file is answered by `stats` below.
+    rows(reflogOut).forEach(([sha, selector, gs, who, subject], i) => {
+      if (!sha) return
+      const { action, note } = splitReflogSubject(gs ?? '')
+      entries.push({ kind: 'reflog', sha, ref: `HEAD@{${i}}`, action, note, subject: subject ?? '', author: who ?? '', date: whenOf(selector) })
+    })
+    rows(stashOut).forEach(([sha, selector, gs, who], i) => {
+      if (!sha) return
+      entries.push({ kind: 'stash', sha, ref: `stash@{${i}}`, action: 'stash', note: gs ?? '', subject: gs ?? '', author: who ?? '', date: whenOf(selector) })
+    })
+    for (const [type, obj, peeledType, peeled, name, date, tagger, author, subject] of rows(tagOut)) {
+      // A tag can point at a tree or a blob; only a commit is a point in time.
+      const sha = type === 'tag' ? (peeledType === 'commit' ? peeled : '') : type === 'commit' ? obj : ''
+      if (!sha || !name) continue
+      entries.push({ kind: 'tag', sha, ref: name, action: 'tag', note: '', subject: subject ?? '', author: tagger || author || '', date: Number(date) || 0 })
+    }
+
+    // Lines added and removed, and the files touched, per commit against its
+    // first parent — one diff-tree for the lot. A stash's first parent is the
+    // HEAD it was taken on, so its numbers are the work it put away.
+    const shas = [...new Set(entries.map((e) => e.sha))]
+    const statsOut = shas.length
+      ? await gitWithStdin(
+          repoPath,
+          ['-c', 'core.quotePath=false', 'diff-tree', '--stdin', '-r', '-z', '--numstat', '--root', '--no-renames', '--no-ext-diff', '--no-textconv', '--diff-merges=first-parent', ...spec],
+          shas.join('\n') + '\n',
+          { GIT_NO_LAZY_FETCH: '1' }
+        )
+      : ''
+    return { entries, stats: parseDiffTreeNumstatZ(statsOut), more, head: headOut.trim() }
+  },
+
+  /** The files one Time Machine point changed against its first parent, with counts. */
+  async timelineFiles(repoPath: string, sha: string): Promise<TimelineFile[]> {
+    assertRevArg(sha)
+    const base = ['-c', 'core.quotePath=false', 'diff-tree', '-r', '-z', '--root', '--no-commit-id', '--no-renames', '--diff-merges=first-parent']
+    const [numstat, names] = await Promise.all([
+      runGit(repoPath, [...base, '--numstat', '--no-ext-diff', '--no-textconv', sha], { GIT_NO_LAZY_FETCH: '1' }, 64 << 20),
+      runGit(repoPath, [...base, '--name-status', sha], undefined, 64 << 20)
+    ])
+    const status = new Map(parseNameStatusZ(names).map((r) => [r.path, mapStatusCode(r.code[0])]))
+    return parseNumstatZ(numstat).map((c) => ({
+      path: c.path,
+      status: status.get(c.path) ?? 'M',
+      additions: c.additions,
+      deletions: c.deletions,
+      binary: c.binary
+    }))
+  },
+
+  /** One file as it stood at `rev`, straight from the object database. */
+  async timelineBlob(repoPath: string, rev: string, path: string): Promise<TimelineBlob> {
+    assertRevArg(rev)
+    literalPath(path)
+    const type = (await runGit(repoPath, ['cat-file', '-t', `${rev}:${path}`]).catch(() => '')).trim()
+    if (type !== 'blob') return { content: null, tooLarge: false, binary: false }
+    const size = await blobSize(repoPath, path, rev)
+    if (size !== null && size > TIMELINE_BLOB_MAX_BYTES) return { content: null, tooLarge: true, binary: false }
+    const content = await runGit(repoPath, ['cat-file', 'blob', `${rev}:${path}`], { GIT_NO_LAZY_FETCH: '1' }, TIMELINE_BLOB_MAX_BYTES * 2)
+    // Git's own test for binary: a NUL in the first 8000 bytes.
+    if (content.slice(0, 8000).includes('\0')) return { content: null, tooLarge: false, binary: true }
+    return { content, tooLarge: false, binary: false }
+  },
+
+  /**
+   * One file's diff from `base` to `target`. A base that does not resolve (the
+   * parent of a root commit) is the empty tree, so the file reads as added.
+   * No external diff or textconv: a repository's config cannot run a program.
+   */
+  async timelineDiff(repoPath: string, base: string, target: string, path: string): Promise<string> {
+    assertRevArg(base)
+    assertRevArg(target)
+    const spec = literalPath(path)
+    const from = (await runGit(repoPath, ['rev-parse', '--verify', '-q', `${base}^{commit}`]).catch(() => '')).trim() || EMPTY_TREE
+    return runGit(
+      repoPath,
+      ['-c', 'core.quotePath=false', 'diff', '--no-color', '--no-ext-diff', '--no-textconv', ...DIFF_PREFIXES, from, target, '--', spec],
+      { GIT_NO_LAZY_FETCH: '1' },
+      64 << 20
+    )
+  },
+
+  /**
+   * `git checkout <sha> -- <path>`: the file as it was at `sha`, in the index
+   * and the working tree. A write — it overwrites local changes to that file —
+   * so a guard snapshot is taken first, as every overwrite here does.
+   */
+  async checkoutPathAt(repoPath: string, sha: string, path: string): Promise<void> {
+    assertRevArg(sha)
+    const spec = literalPath(path)
+    await guardSnapshot(repoPath)
+    await runGit(repoPath, ['checkout', sha, '--', spec])
+  },
+
+  /**
+   * Put one path back the way HEAD has it, in the index and the working tree —
+   * the undo of `checkoutPathAt` on a file that was clean. A path HEAD does not
+   * have is removed, since clean and absent from HEAD means it was not there.
+   */
+  async restorePathFromHead(repoPath: string, path: string): Promise<void> {
+    const spec = literalPath(path)
+    const inHead = await runGit(repoPath, ['cat-file', '-e', `HEAD:${path}`]).then(
+      () => true,
+      () => false
+    )
+    if (inHead) await runGit(repoPath, ['checkout', 'HEAD', '--', spec])
+    else await runGit(repoPath, ['rm', '-q', '-f', '--ignore-unmatch', '--', spec])
+  },
+
   async stashFiles(repoPath: string, sha: string, untrackedSha?: string | null): Promise<FileEntry[]> {
     const git = gitFor(repoPath)
     const out = await git.raw(['diff', '--name-status', '-z', '-M', `${sha}^1`, sha])
@@ -10801,6 +11020,11 @@ const READ_METHODS = new Set<string>([
   'listDir',
   'listDirAt',
   'timelapseData',
+  // The Time Machine's reads: log, reflog, stash list, tags and blobs, nothing written.
+  'timelineSources',
+  'timelineFiles',
+  'timelineBlob',
+  'timelineDiff',
   'repoPulse',
   'repoDetail',
   'listFiles',

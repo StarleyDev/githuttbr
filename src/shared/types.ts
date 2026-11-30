@@ -435,6 +435,69 @@ export interface TimelapseCommit {
   files: { path: string; status: FileChangeKind }[]
 }
 
+/** What kind of point in time a Time Machine event is. */
+export type TimelineKind = 'commit' | 'reflog' | 'stash' | 'tag'
+
+/**
+ * One raw point in the Time Machine's history, as git lists it. The four
+ * sources (HEAD's log, HEAD's reflog, the stash list, the tags) arrive apart
+ * and are merged into one chronology by the renderer (lib/timeline.ts).
+ */
+export interface TimelineSourceEntry {
+  kind: TimelineKind
+  /** The commit this state points at — for a tag, the peeled commit. */
+  sha: string
+  /** `HEAD@{3}`, `stash@{0}`, a tag's name; empty for a plain commit. */
+  ref: string
+  /** Git's own word for what happened: `commit`, `reset`, `commit (amend)`,
+   *  `checkout`… — `merge` for a commit with two parents. */
+  action: string
+  /** The reflog's or the stash's message after the action (`moving to HEAD~1`). */
+  note: string
+  /** The commit's subject, or the tag's message. */
+  subject: string
+  author: string
+  /** When it happened, unix seconds: a reflog entry's own time, not its commit's. */
+  date: number
+}
+
+/** Lines added and removed by one commit against its first parent, and the
+ *  files it touched (capped, see TIMELINE_FILES_CAP in main). */
+export interface TimelineStat {
+  additions: number
+  deletions: number
+  files: string[]
+}
+
+/** What `timelineSources` hands the Time Machine page. */
+export interface TimelineSources {
+  entries: TimelineSourceEntry[]
+  /** By sha. In file mode only the commits that changed the file have one. */
+  stats: Record<string, TimelineStat>
+  /** A source held more than `limit` entries: older history was left out. */
+  more: boolean
+  /** The full sha HEAD points at now; '' in an empty repository. */
+  head: string
+}
+
+/** A file a Time Machine snapshot changed against its first parent. */
+export interface TimelineFile {
+  path: string
+  status: FileChangeKind
+  additions: number
+  deletions: number
+  binary: boolean
+}
+
+/** A file as it stood at one point: null content when it did not exist there. */
+export interface TimelineBlob {
+  content: string | null
+  /** Over the preview cap: content is null and the page says so. */
+  tooLarge: boolean
+  /** Git would call it binary (a NUL early on): content is null. */
+  binary: boolean
+}
+
 /** A remote-tracking ref that was rewritten under us (history was force-pushed). */
 export interface ForcedRefUpdate {
   /** Short form, e.g. `origin/feature`. */
@@ -4054,6 +4117,8 @@ export type PageContent =
   | { type: 'insights'; repoPath: string }
   | { type: 'wiki'; repoPath: string }
   | { type: 'ci-runs'; repoPath: string }
+  // Scrub a repository's past: commits, reflog, stashes and tags on one track.
+  | { type: 'time-machine'; repoPath: string }
   // One CI job's log. `job` is the job's name, the tab's label until the page has
   // read the job. `step` (a step's index in the job) jumps there on opening; a
   // new page object with the same step jumps again.
