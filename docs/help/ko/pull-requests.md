@@ -4,7 +4,7 @@ category: 동기화와 여러 저장소
 order: 57
 summary: 저장소의 모든 풀 리퀘스트를 한 페이지에 — 상태별로, 작성자·리뷰어·대상·CI로 필터링하고 — PR 안에서 ‹ ›로 필터링된 목록을 넘기며, 그 커밋과 업데이트(각 푸시, 무엇을 바꿨는지, 마지막 방문 이후 새로운 것)를 보고, diff의 줄에 댓글을 답니다. 대화는 하나의 타임라인으로, 마지막 방문 이후 새 항목과 함께.
 keywords: 풀 리퀘스트 pull requests 목록 페이지 머지 리퀘스트 merge requests pr mr 필터 작성자 리뷰어 내 것 내 리뷰 대기 리뷰 요청 ci 실패 대상 브랜치 초안 병합됨 닫힘 검색 분류 이전 다음 alt 화살표 탐색 체크아웃 checkout 소스 브랜치로 이동 대상 브랜치 브랜치 이름 복사 페치 fetch 줄 댓글 인라인 댓글 리뷰 댓글 diff 댓글 줄에 댓글 달기 파일 탭 코드 리뷰 line comment 커밋 탭 커밋 목록 PR 커밋 커밋 기록 커밋 열기 SHA 복사 PR 브랜치 가져오기 Markdown 편집기 도구 모음 미리 보기 멘션 commits tab commit list open commit copy sha markdown editor toolbar preview mention 파일 트리 폴더 트리 트리 보기 경로 보기 확인한 파일 폴더를 확인함으로 표시 편집 삭제 제거 편집됨 오타 file tree viewed files edit delete edited typo 참조 제목 호버 카드 작업 항목 AB# 이슈 번호 툴팁 reference title hover card work item issue number 포크 PR 커밋 refs/pull head 렌더링된 댓글 이미지 추적 픽셀 차단된 이미지 클릭하여 불러오기 작업 표 블록 rendered comments images blocked image 업데이트 반복 푸시 강제 푸시 리베이스 기록 재작성 diff 버전 마지막 방문 이후 변경 새 항목 배지 확인함으로 표시 업데이트 비교 updates iterations pushes force push rebase history rewritten diff versions what changed since last visit new badge mark as seen compare update 대화 타임라인 열린 스레드 해결된 스레드 승인함 변경 요청함 푸시한 커밋 리뷰어 역할 마지막 방문 이후 새 항목 두 커밋 비교 커밋 타입 칩 커밋별 CI diff 보기 다음 미확인 미확인 필터 댓글 있음 리뷰 진행률 확인 후 변경됨 conversation timeline open threads resolved thread approved requested changes pushed commits reviewer role new since last visit compare two commits commit type chips conventional commits ci per commit view diff next unviewed filter unviewed with comments review progress changed since viewed
-source: 5f5335729c60f595d7b45bbca506a8d1ddf4e140
+source: df28193acd0ea13440dbf756f6503ac37f556fb9
 ---
 
 # 풀 리퀘스트 페이지
