@@ -4,7 +4,7 @@ category: Sincronizzazione e più repo
 order: 57
 summary: Tutte le pull request di un repository in una pagina — per stato, filtrate per autore, revisore, destinazione e CI —, ‹ › per scorrere la lista filtrata da dentro una PR, i suoi commit, i suoi aggiornamenti (ogni push, cosa ha cambiato, cosa c’è di nuovo dalla tua ultima visita) e commenti su una riga del suo diff. La conversazione come un’unica cronologia, con le novità dalla tua ultima visita.
 keywords: pull request lista pagina merge request pr mr filtro autore revisore mie in attesa della mia revisione revisione chiesta ci fallita branch di destinazione bozze unite chiuse ricerca triage precedente successiva alt freccia navigazione checkout vai al branch di origine destinazione copia nome del branch fetch commento di riga commento inline commento di revisione commento sul diff commenta riga scheda file revisione del codice line comment scheda commit elenco dei commit commit della pr cronologia dei commit apri commit copia sha scarica il branch della pr editor markdown barra di formattazione anteprima menzione commits tab commit list open commit copy sha markdown editor toolbar preview mention albero dei file albero delle cartelle vista ad albero vista percorso file visti segna cartella come vista modifica elimina rimuovi modificato refuso file tree viewed files edit delete edited typo riferimento titolo scheda al passaggio work item AB# numero della issue tooltip reference title hover card issue number fork commit della pr refs/pull head commenti visualizzati immagini pixel traccianti immagine bloccata clic per caricare attività tabella blocco rendered comments images blocked image aggiornamenti iterazioni push force push rebase cronologia riscritta versioni del diff cosa è cambiato dall’ultima visita badge nuovo segna come visto confronta aggiornamento updates iterations history rewritten diff versions what changed since last visit new badge mark as seen compare update conversazione cronologia discussioni aperte discussione risolta ha approvato ha chiesto modifiche commit inviati ruolo revisore nuovo dalla tua ultima visita confronta due commit chip del tipo di commit ci per commit vedi diff prossimo non visto filtra non visti con commenti avanzamento della revisione cambiato da quando l’hai visto conversation timeline open threads resolved thread approved requested changes pushed commits reviewer role new since last visit compare two commits commit type chips conventional commits ci per commit view diff next unviewed filter unviewed with comments review progress changed since viewed
-source: 6c1d5afb9bb0a33fa35b74bcc119ac137da2bf22
+source: 5f5335729c60f595d7b45bbca506a8d1ddf4e140
 ---
 
 # Pagina delle pull request
@@ -468,9 +468,22 @@ visto** / **Successivo non visto** vanno al file non spuntato più vicino, in su
 in giù, facendo il giro della lista; sono disattivati quando tutto ciò che è
 elencato è visto. Spunta **Segna come visto andando avanti** e **Successivo non
 visto** spunta per te il file aperto prima di andare avanti — leggendo tutto di
-fila, non tocchi mai le caselle; la scelta viene ricordata. **Mostra:**
+fila, non tocchi mai le caselle; la scelta viene ricordata.
+Spunta **Segna come visto dopo 5 secondi** e un file lasciato aperto per quel
+tempo viene spuntato da solo — un’immagine come un diff. Nascondere la finestra
+ferma il conteggio, che riparte da capo quando la finestra torna; il diff di un
+singolo aggiornamento (scheda Aggiornamenti) non spunta mai nulla, perché un push
+non è il file intero. Le due opzioni stanno una sopra l’altra. Il tempo lo scegli
+tu, da 3 a 300 secondi, in **Impostazioni › Git e sincronizzazione › Revisione
+delle pull request**, dove si trova lo stesso interruttore.
+**Mostra:**
 restringe l’elenco ai file **Non visti** o **Con commenti** (qualsiasi
 conversazione di revisione su di essi), e torna a **Tutti**.
+La casella **Cerca file** sopra l’elenco tiene i file il cui percorso contiene
+tutte le parole digitate, in qualsiasi ordine — `api test` trova
+`src/api/client.test.ts`, e un file rinominato si trova anche dal suo vecchio
+percorso; Esc la svuota. Precedente / Successivo non visto scorrono ciò che
+mostra.
 
 La lista della scheda **File** ha lo stesso selettore **Percorso / Albero**
 del pannello di commit, e la scelta vale per tutta l’app. In **Albero** i file stanno

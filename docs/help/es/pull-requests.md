@@ -4,7 +4,7 @@ category: Sincronizar y muchos repos
 order: 57
 summary: Todas las pull requests de un repositorio en una página — por estado, filtradas por autor, revisor, destino y CI —, ‹ › para recorrer la lista filtrada desde dentro de una PR, sus commits, sus actualizaciones (cada push, qué cambió, qué hay de nuevo desde tu última visita) y comentarios en una línea de su diff. La conversación como una sola línea de tiempo, con lo nuevo desde tu última visita.
 keywords: pull requests lista página merge requests pr mr filtro autor revisor mías esperando mi revisión piden mi revisión ci fallando rama de destino borradores fusionadas cerradas búsqueda triaje anterior siguiente alt flecha navegación checkout ir a la rama de origen destino copiar nombre de la rama fetch comentario de línea comentario en línea comentario de revisión comentario en el diff comentar línea pestaña archivos revisión de código line comment pestaña commits lista de commits commits de la pr historial de commits abrir commit copiar sha traer la rama de la pr editor markdown barra de formato vista previa mención commits tab commit list open commit copy sha markdown editor toolbar preview mention árbol de archivos árbol de carpetas vista de árbol vista de rutas archivos vistos marcar carpeta como vista editar eliminar borrar editado errata file tree viewed files edit delete edited typo referencia título tarjeta al pasar el ratón work item AB# número de issue tooltip reference title hover card issue number fork commits de la pr refs/pull head comentarios renderizados imágenes píxel de seguimiento imagen bloqueada clic para cargar tarea tabla bloque rendered comments images blocked image actualizaciones iteraciones pushes force push rebase historial reescrito versiones del diff qué cambió desde la última visita insignia nueva marcar como vistas comparar actualización updates iterations history rewritten diff versions what changed since last visit new badge mark as seen compare update conversación línea de tiempo hilos abiertos hilo resuelto aprobó pidió cambios commits subidos rol de revisor nuevo desde tu última visita comparar dos commits chips de tipo de commit ci por commit ver diff siguiente sin ver filtrar sin ver con comentarios progreso de revisión cambió desde que lo viste conversation timeline open threads resolved thread approved requested changes pushed commits reviewer role new since last visit compare two commits commit type chips conventional commits ci per commit view diff next unviewed filter unviewed with comments review progress changed since viewed
-source: 6c1d5afb9bb0a33fa35b74bcc119ac137da2bf22
+source: 5f5335729c60f595d7b45bbca506a8d1ddf4e140
 ---
 
 # Página de pull requests
@@ -473,9 +473,20 @@ hayas marcado, hacia arriba o hacia abajo, dando la vuelta a la lista; quedan
 desactivados cuando todo lo listado está visto. Marca **Marcar como visto al
 avanzar** y **Siguiente sin ver** marca por ti el archivo abierto antes de avanzar
 — leyendo de corrido, nunca tocas las casillas; la elección se recuerda.
+Marca **Marcar como visto tras 5 segundos** y un archivo que dejes abierto ese
+tiempo se marca solo — una imagen igual que un diff. Ocultar la ventana detiene la
+cuenta, que vuelve a empezar cuando la ventana regresa; el diff propio de una
+actualización (pestaña Actualizaciones) nunca marca nada, porque un push no es el
+archivo entero. Las dos opciones están una sobre la otra. El tiempo lo eliges tú,
+de 3 a 300 segundos, en **Ajustes › Git y sincronización › Revisión de pull
+requests**, donde está el mismo interruptor.
 **Mostrar:** reduce la lista a los archivos **Sin ver** o
 **Con comentarios** (cualquier conversación de revisión sobre ellos), y vuelve a
 **Todos**.
+La caja **Buscar archivos** sobre la lista deja los archivos cuya ruta contiene
+todas las palabras escritas, en cualquier orden — `api test` encuentra
+`src/api/client.test.ts`, y un archivo renombrado también se encuentra por su ruta
+antigua; Escape la vacía. Anterior / Siguiente sin ver recorren lo que muestra.
 
 La lista de la pestaña **Archivos** tiene el mismo selector **Ruta /
 Árbol** que el panel de commit, y la elección es la misma en toda la app. En
