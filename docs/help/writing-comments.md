@@ -99,8 +99,9 @@ button appears once there is something to send.
 
 ## The cheat sheet
 
-**Markdown supported**, under every box, opens a cheat sheet in place: each
-format, what to type for it, and its shortcut. Esc or a click elsewhere closes
+The **?** at the end of every box's bar, after the formatting tools (on its own
+there while Preview is showing), opens a cheat sheet in place: each format, what
+to type for it, and its shortcut. Esc or a click elsewhere closes
 it. Nothing you are writing moves.
 
 At its foot, **Open the full guide** opens this page. The handbook is a tab of

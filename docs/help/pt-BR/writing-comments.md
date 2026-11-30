@@ -102,7 +102,8 @@ quando há algo para enviar.
 
 ## O guia rápido
 
-**Markdown suportado**, embaixo de cada caixa, abre um guia rápido ali mesmo:
+O **?** no fim da barra de cada caixa, depois das ferramentas de formatação
+(sozinho ali enquanto a Visualização está aberta), abre um guia rápido ali mesmo:
 cada formato, o que digitar para ele e o atalho. Esc ou um clique fora fecha o
 guia. Nada do que você está escrevendo sai do lugar.
 
