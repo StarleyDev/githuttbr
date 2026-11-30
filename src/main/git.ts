@@ -1959,6 +1959,31 @@ async function assertRealPathInside(root: string, abs: string): Promise<void> {
   }
 }
 
+/**
+ * `--name-status -z` output as (status letter, path) pairs. With -z git prints
+ * paths as they are: without it a name with accents or quotes comes back
+ * escaped ("relat\303\263rio.txt"), and a later `git show -- <that>` finds no
+ * such file — the "No changes to display" bug. A rename or copy (R/C) names two
+ * paths, old then new; the new one is the file.
+ */
+export function parseNameStatusZ(out: string): { code: string; path: string; oldPath?: string }[] {
+  const parts = out.split('\0')
+  const rows: { code: string; path: string; oldPath?: string }[] = []
+  for (let i = 0; i < parts.length; i++) {
+    const code = parts[i]
+    if (!code) continue
+    if (code[0] === 'R' || code[0] === 'C') {
+      const oldPath = parts[++i]
+      const path = parts[++i]
+      if (path) rows.push({ code, path, oldPath })
+    } else {
+      const path = parts[++i]
+      if (path) rows.push({ code, path })
+    }
+  }
+  return rows
+}
+
 async function runGit(
   repoPath: string,
   args: string[],
@@ -8617,13 +8642,13 @@ export const gitService = {
       const git = gitFor(repoPath)
       // -M: detect renames so moved files report R (with old→new paths) instead
       // of an unrelated A/D pair. diff-tree is plumbing and ignores diff.renames.
-      const out = await git.raw(['diff-tree', '--no-commit-id', '--name-status', '-M', '-r', '--root', '-m', '--first-parent', hash])
+      // -z: paths as they are (parseNameStatusZ says why).
+      const out = await git.raw(['diff-tree', '--no-commit-id', '--name-status', '-z', '-M', '-r', '--root', '-m', '--first-parent', hash])
       const seen = new Set<string>()
       const files: FileEntry[] = []
-      for (const line of out.split('\n').filter(Boolean)) {
-        const [code, ...rest] = line.split('\t')
-        const path = rest[rest.length - 1]
-        if (!path || seen.has(path)) continue
+      for (const { code, path } of parseNameStatusZ(out)) {
+        // -m prints the commit id between parents' lists; it is no status.
+        if (seen.has(path) || !/^[A-Z]/.test(code)) continue
         seen.add(path)
         files.push({ path, status: mapStatusCode(code[0]) })
       }
@@ -8670,7 +8695,10 @@ export const gitService = {
    * processes for a repo worth watching.
    */
   async timelapseData(repoPath: string, max = 2000): Promise<TimelapseCommit[]> {
+    // Paths as they are, so each one matches the file the diff is later asked for.
     const out = await runGit(repoPath, [
+      '-c',
+      'core.quotePath=false',
       'log',
       '--reverse',
       '--first-parent',
@@ -8702,17 +8730,13 @@ export const gitService = {
 
   async stashFiles(repoPath: string, sha: string, untrackedSha?: string | null): Promise<FileEntry[]> {
     const git = gitFor(repoPath)
-    const out = await git.raw(['diff', '--name-status', '-M', `${sha}^1`, sha])
+    const out = await git.raw(['diff', '--name-status', '-z', '-M', `${sha}^1`, sha])
     const files: FileEntry[] = []
-    for (const line of out.split('\n').filter(Boolean)) {
-      const [code, ...rest] = line.split('\t')
-      const path = rest[rest.length - 1]
-      if (path) files.push({ path, status: mapStatusCode(code[0]) })
-    }
+    for (const { code, path } of parseNameStatusZ(out)) files.push({ path, status: mapStatusCode(code[0]) })
     if (untrackedSha) {
       try {
-        const u = await git.raw(['ls-tree', '-r', '--name-only', untrackedSha])
-        for (const path of u.split('\n').filter(Boolean)) {
+        const u = await git.raw(['ls-tree', '-r', '-z', '--name-only', untrackedSha])
+        for (const path of u.split('\0').filter(Boolean)) {
           files.push({ path, status: '?', untracked: true })
         }
       } catch {
