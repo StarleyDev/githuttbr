@@ -8,7 +8,7 @@ import { isSecretFile, maskSecretLine } from '../lib/secrets'
 import { useSettingsStore } from '../stores/settings'
 import { useUIStore } from '../stores/ui'
 import { DiffViewer } from './DiffViewer'
-import type { TimelineEvent } from '../lib/timeline'
+import { countDiffLines, splitTemplate, type TimelineEvent } from '../lib/timeline'
 import { emojifyGitmoji } from '../../../shared/gitmoji'
 
 export type InspectorView = 'split' | 'unified' | 'raw' | 'tree'
@@ -99,6 +99,8 @@ export function TimeMachineInspector({
       .slice(0, MAX_RAW_LINES)
       .map((line) => highlightLine(mask ? maskSecretLine(line) : line, lang))
   }, [blob, file, maskSecrets])
+  // The diff header's totals are the shown diff's, against whichever baseline.
+  const totals = useMemo(() => (diff ? countDiffLines(diff) : null), [diff])
   const rawTotal = useMemo(() => (blob?.content ? blob.content.split('\n').length : 0), [blob])
 
   const copySha = (): void => {
@@ -176,7 +178,21 @@ export function TimeMachineInspector({
         <div className="tm-raw">
           <div className="tm-raw-head">
             <span>
-              {interp(t('timeMachine.rawHeader'), { file, date: new Date(event.date * 1000).toLocaleString() })}
+              {/* The path and the date stand out of the sentence; the words around
+                  them keep the translation's order. */}
+              {splitTemplate(t('timeMachine.rawHeader')).map((part, i) =>
+                'text' in part ? (
+                  <span key={i}>{part.text}</span>
+                ) : part.var === 'file' ? (
+                  <span key={i} className="tm-hl-file">
+                    {file}
+                  </span>
+                ) : part.var === 'date' ? (
+                  <span key={i} className="tm-hl-date">
+                    {new Date(event.date * 1000).toLocaleString()}
+                  </span>
+                ) : null
+              )}
             </span>
             <span>
               {rawTotal > MAX_RAW_LINES
@@ -206,8 +222,14 @@ export function TimeMachineInspector({
     body = (
       <div className="tm-diff">
         <div className="tm-diff-head">
-          <span>{interp(t('timeMachine.diffBaseline'), { base: compareLabel })}</span>
-          <span>{interp(t('timeMachine.diffPoint'), { sha: event.shortSha, ref: event.ref || event.shortSha })}</span>
+          <span className="tm-diff-side">
+            {interp(t('timeMachine.diffBaseline'), { base: compareLabel })}
+            {totals && <span className="tm-del">-{totals.deletions}</span>}
+          </span>
+          <span className="tm-diff-side">
+            {interp(t('timeMachine.diffPoint'), { sha: event.shortSha, ref: event.ref || event.shortSha })}
+            {totals && <span className="tm-add">+{totals.additions}</span>}
+          </span>
         </div>
         <DiffViewer
           key={`${file}\n${base}\n${event.sha}`}
@@ -242,7 +264,7 @@ export function TimeMachineInspector({
             <span className="tm-muted">{t('timeMachine.compareVs')}</span>
             <select className="tm-select" value={compare} onChange={(e) => onCompare(e.target.value)}>
               <option value="head">{interp(t('timeMachine.compareHead'), { sha: head.slice(0, 7) })}</option>
-              <option value="parent">{t('timeMachine.compareParent')}</option>
+              <option value="parent">{interp(t('timeMachine.compareParent'), { rev: `${event.shortSha}~1` })}</option>
               {tags.map((tag) => (
                 <option key={tag.name} value={`tag:${tag.name}`}>
                   {interp(t('timeMachine.compareTag'), { tag: tag.name })}

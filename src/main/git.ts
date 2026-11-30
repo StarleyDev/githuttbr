@@ -8819,7 +8819,7 @@ export const gitService = {
         'for-each-ref',
         '--sort=-creatordate',
         `--count=${max + 1}`,
-        `--format=%(objecttype)${SEP}%(objectname)${SEP}%(*objecttype)${SEP}%(*objectname)${SEP}%(refname:short)${SEP}%(creatordate:unix)${SEP}%(taggername)${SEP}%(authorname)${SEP}%(contents:subject)`,
+        `--format=%(objecttype)${SEP}%(objectname)${SEP}%(*objecttype)${SEP}%(*objectname)${SEP}%(refname:short)${SEP}%(creatordate:unix)${SEP}%(taggername)${SEP}%(authorname)${SEP}%(contents:subject)${SEP}%(*subject)`,
         'refs/tags'
       ]).catch(() => ''),
       runGit(repoPath, ['rev-parse', '--verify', '-q', 'HEAD']).catch(() => '')
@@ -8848,11 +8848,23 @@ export const gitService = {
       if (!sha) return
       entries.push({ kind: 'stash', sha, ref: `stash@{${i}}`, action: 'stash', note: gs ?? '', subject: gs ?? '', author: who ?? '', date: whenOf(selector) })
     })
-    for (const [type, obj, peeledType, peeled, name, date, tagger, author, subject] of rows(tagOut)) {
+    for (const [type, obj, peeledType, peeled, name, date, tagger, author, own, commitSubject] of rows(tagOut)) {
       // A tag can point at a tree or a blob; only a commit is a point in time.
       const sha = type === 'tag' ? (peeledType === 'commit' ? peeled : '') : type === 'commit' ? obj : ''
       if (!sha || !name) continue
-      entries.push({ kind: 'tag', sha, ref: name, action: 'tag', note: '', subject: subject ?? '', author: tagger || author || '', date: Number(date) || 0 })
+      // The row reads like every other: the commit's title. An annotated tag's
+      // own message is the note; a lightweight tag's "subject" is the commit's.
+      const annotated = type === 'tag'
+      entries.push({
+        kind: 'tag',
+        sha,
+        ref: name,
+        action: 'tag',
+        note: annotated ? (own ?? '') : '',
+        subject: (annotated ? commitSubject : own) ?? '',
+        author: tagger || author || '',
+        date: Number(date) || 0
+      })
     }
 
     // Lines added and removed, and the files touched, per commit against its

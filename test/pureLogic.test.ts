@@ -30,7 +30,12 @@ import { focusOpenRepo } from '../src/renderer/src/lib/tabLookup'
 import { timeAgo, isStale, STALE_AFTER_MS } from '../src/renderer/src/lib/timeAgo'
 import {
   buildTimeline,
+  countDiffLines,
   filterTimeline,
+  getBadgeText,
+  getRowOffsets,
+  getRowsInView,
+  splitTemplate,
   recoveryBranchName,
   resolveJump,
   stepCursor,
@@ -9250,6 +9255,32 @@ describe('Time Machine timeline (lib/timeline)', () => {
     expect(thinTrack(['commit', 'tag', 'stash'], 600, 10, 1)).toEqual([0, 1, 2])
     expect(thinTrack([], 600, 10, 0)).toEqual([])
     expect(thinTrack(['commit'], 600, 10, 0)).toEqual([0])
+  })
+
+  it('labels badges so a reflog-only commit never reads like a commit on the track', () => {
+    expect(getBadgeText({ kind: 'commit', action: 'commit', ref: '' })).toBe('commit')
+    expect(getBadgeText({ kind: 'reflog', action: 'commit', ref: 'HEAD@{3}' })).toBe('reflog · commit')
+    expect(getBadgeText({ kind: 'reflog', action: 'commit (amend)', ref: 'HEAD@{5}' })).toBe('commit (amend)')
+    expect(getBadgeText({ kind: 'reflog', action: 'reset', ref: 'HEAD@{1}' })).toBe('reset')
+    expect(getBadgeText({ kind: 'tag', action: 'tag', ref: 'v1.0.0' })).toBe('tag: v1.0.0')
+  })
+
+  it('windows rows of mixed heights', () => {
+    const offsets = getRowOffsets([88, 104, 88, 88, 104])
+    expect(offsets).toEqual([0, 88, 192, 280, 368, 472])
+    expect(getRowsInView(offsets, 0, 100, 0)).toEqual({ first: 0, last: 1 })
+    expect(getRowsInView(offsets, 190, 100, 0)).toEqual({ first: 1, last: 3 })
+    expect(getRowsInView(offsets, 400, 500, 1)).toEqual({ first: 3, last: 4 })
+    expect(getRowsInView(getRowOffsets([]), 0, 100)).toEqual({ first: 0, last: -1 })
+  })
+
+  it('counts a diff\'s lines without its headers, and cuts a sentence around its placeholders', () => {
+    const diff = 'diff --git a/x b/x\n--- a/x\n+++ b/x\n@@ -1,2 +1,2 @@\n-old\n+new\n+more\n same'
+    expect(countDiffLines(diff)).toEqual({ additions: 2, deletions: 1 })
+    expect(countDiffLines('')).toEqual({ additions: 0, deletions: 0 })
+    expect(splitTemplate('{file} as of {date}')).toEqual([{ var: 'file' }, { text: ' as of ' }, { var: 'date' }])
+    expect(splitTemplate('{date} 時点の {file}')).toEqual([{ var: 'date' }, { text: ' 時点の ' }, { var: 'file' }])
+    expect(splitTemplate('no vars')).toEqual([{ text: 'no vars' }])
   })
 
   it('steps the cursor within the track and names recovery branches', () => {

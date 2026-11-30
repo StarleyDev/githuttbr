@@ -4,7 +4,7 @@ category: Repositório e histórico
 order: 13
 summary: Todo estado por que o repositório passou — commits, resets, amends, stashes e tags — numa trilha só, para percorrer, inspecionar e restaurar.
 keywords: máquina do tempo time machine trilha linha do tempo histórico reflog reset amend stash tag restaurar recuperar commit perdido rebobinar versão antiga histórico do arquivo timelapse
-source: e9467f4dac0f9e860e8c5df1cb4f9f470c00bb6e
+source: 501d33896ba1a1ac8d4f15613672b532a2b7fb24
 ---
 
 # Máquina do tempo
@@ -120,8 +120,9 @@ ponto.
 ## Limites
 
 - **Uma janela, não o passado inteiro.** Cada fonte é lida até 300 entradas, das
-  mais novas para as mais antigas. Quando há mais, o rodapé da lista avisa e
-  **Carregar mais 300** lê mais para trás.
+  mais novas para as mais antigas. O rodapé da lista sempre diz quantos eventos
+  foram carregados; quando uma fonte tinha mais, ele avisa e **Carregar mais 300**
+  lê mais para trás.
 - **O reflog é local.** Ele existe só neste clone, nunca vai num push nem vem num
   fetch, e o git expira entradas antigas (90 dias por padrão, 30 para as
   inalcançáveis). Um clone novo quase não tem reflog, e um reset feito em outra

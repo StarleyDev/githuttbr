@@ -73,7 +73,7 @@ export function TimeMachineTrack({
             disabled={n < 2}
             onClick={onTogglePlay}
           >
-            {playing ? <Pause size={13} /> : <Play size={13} />}
+            {playing ? <Pause size={13} /> : <Play size={13} fill="currentColor" />}
             <span>{playing ? t('timeMachine.pause') : t('timeMachine.play')}</span>
           </button>
           <button className="tm-btn" title={t('timeMachine.newerTitle')} disabled={cursor >= n - 1} onClick={() => onStep(1)}>

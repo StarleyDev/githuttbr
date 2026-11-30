@@ -43,6 +43,12 @@ describe('timelineSources (time-machine-events playground)', () => {
     expect(tags.map((t) => t.ref).sort()).toEqual(['v0.1.0', 'v0.2.0', 'v0.3.0'])
     // An annotated tag points at its commit, not at the tag object.
     expect(tags.find((t) => t.ref === 'v0.1.0')!.sha).toBe(git(R, 'rev-parse', 'v0.1.0^{commit}'))
+    // A tag's row reads the commit's title; an annotated tag's message is its note.
+    expect(tags.find((t) => t.ref === 'v0.1.0')).toMatchObject({
+      subject: 'docs: add the coverage report',
+      note: 'v0.1.0 — first parser'
+    })
+    expect(tags.find((t) => t.ref === 'v0.2.0')).toMatchObject({ subject: 'feat: feature flags', note: '' })
   })
 
   it('counts lines per commit and keeps accented paths as they are', async () => {

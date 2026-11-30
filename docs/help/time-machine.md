@@ -118,8 +118,8 @@ file, in Repo snapshot it creates a branch from the point.
 ## Limits
 
 - **A window, not the whole past.** Each source is read up to 300 entries, the
-  newest first. When there is more, the foot of the list says so and **Load 300
-  more** reads further back.
+  newest first. The foot of the list always says how many events are loaded;
+  when a source held more, it says so and **Load 300 more** reads further back.
 - **The reflog is local.** It lives only in this clone, is never pushed or
   fetched, and git expires old entries (90 days by default, 30 for unreachable
   ones). A fresh clone has almost none, and a reset done on another machine

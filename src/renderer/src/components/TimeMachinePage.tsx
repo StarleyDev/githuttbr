@@ -471,7 +471,7 @@ export function TimeMachinePage({ repoPath }: { repoPath: string }): React.JSX.E
           <footer className="tm-footer">
             <button className="tm-btn" disabled={blob?.content == null} onClick={copyFile}>
               {copiedFile ? <Check size={13} className="tm-add" /> : <Copy size={13} />}
-              {t('timeMachine.copyFile')}
+              {copiedFile ? t('timeMachine.fileCopiedShort') : t('timeMachine.copyFile')}
             </button>
             <div className="tm-footer-risk">
               <button className="tm-risk safe" title={t('timeMachine.riskSafe')} disabled={!settled} onClick={createBranch}>

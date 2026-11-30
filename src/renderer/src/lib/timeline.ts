@@ -245,3 +245,77 @@ export function stepCursor(cursor: number, delta: number, count: number): number
 export function recoveryBranchName(sha: string): string {
   return `recovery/${sha.slice(0, 7)}`
 }
+
+/**
+ * What a list row's badge says: git's own word for the point. A commit that
+ * only the reflog still has is marked as such, so it never reads like a
+ * commit on the track (green) under an amber badge.
+ */
+export function getBadgeText(e: Pick<TimelineEvent, 'kind' | 'action' | 'ref'>): string {
+  if (e.kind === 'tag') return `tag: ${e.ref}`
+  if (e.kind === 'reflog' && /^commit\b/.test(e.action) && !e.action.includes('amend')) return `reflog · ${e.action}`
+  return e.action
+}
+
+/** Where each of `heights` starts, plus the total at the end (length + 1). */
+export function getRowOffsets(heights: readonly number[]): number[] {
+  const out = new Array<number>(heights.length + 1)
+  out[0] = 0
+  for (let i = 0; i < heights.length; i++) out[i + 1] = out[i] + heights[i]
+  return out
+}
+
+/** The rows a viewport over `offsets` shows, with `overscan` extra each side. */
+export function getRowsInView(
+  offsets: readonly number[],
+  scrollTop: number,
+  viewHeight: number,
+  overscan = 6
+): { first: number; last: number } {
+  const count = offsets.length - 1
+  if (count <= 0) return { first: 0, last: -1 }
+  // The last row starting at or above y.
+  const rowAt = (y: number): number => {
+    let lo = 0
+    let hi = count - 1
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1
+      if (offsets[mid] <= y) lo = mid
+      else hi = mid - 1
+    }
+    return lo
+  }
+  const first = rowAt(Math.max(0, scrollTop))
+  const last = rowAt(scrollTop + viewHeight)
+  return { first: Math.max(0, first - overscan), last: Math.min(count - 1, last + overscan) }
+}
+
+/** Lines a unified diff removes and adds, its file headers left out. */
+export function countDiffLines(diff: string): { additions: number; deletions: number } {
+  let additions = 0
+  let deletions = 0
+  for (const line of diff.split('\n')) {
+    if (line.startsWith('+++ ') || line.startsWith('--- ')) continue
+    if (line[0] === '+') additions++
+    else if (line[0] === '-') deletions++
+  }
+  return { additions, deletions }
+}
+
+/**
+ * A translated sentence cut around its `{placeholders}`, so a caller can style
+ * the values without concatenating copy: `'{file} as of {date}'` →
+ * `[{ var: 'file' }, { text: ' as of ' }, { var: 'date' }]`. Word order stays
+ * the translation's.
+ */
+export function splitTemplate(template: string): ({ text: string } | { var: string })[] {
+  const parts: ({ text: string } | { var: string })[] = []
+  let at = 0
+  for (const m of template.matchAll(/\{(\w+)\}/g)) {
+    if (m.index > at) parts.push({ text: template.slice(at, m.index) })
+    parts.push({ var: m[1] })
+    at = m.index + m[0].length
+  }
+  if (at < template.length) parts.push({ text: template.slice(at) })
+  return parts
+}
