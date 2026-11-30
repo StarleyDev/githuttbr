@@ -2931,6 +2931,48 @@ export const repoActions = {
         gitApi.restoreFromCommit(path, hash, paths)
       , undefined, null, undefined, ['status', 'treeStatus']),
 
+  /**
+   * The Time Machine's "Restore file to working tree": `git checkout <sha> --
+   * <file>`. Undo exists only when the file was clean — then HEAD's copy is
+   * exactly what was there before. Over local changes there is nothing git
+   * could put back (the guard snapshot main takes is the way back then).
+   */
+  checkoutFileAt: (path: string, sha: string, file: string, wasClean: boolean) =>
+    useRepoStore.getState().run(
+      path,
+      interp(t('act.restoredFileAt'), { file, sha: sha.slice(0, 7) }),
+      () => gitApi.checkoutPathAt(path, sha, file),
+      wasClean
+        ? {
+            label: interp(t('undoLabel.restoredFileAt'), { file }),
+            undo: () => gitApi.restorePathFromHead(path, file),
+            redo: () => gitApi.checkoutPathAt(path, sha, file)
+          }
+        : undefined,
+      null,
+      undefined,
+      ['status', 'treeStatus']
+    ),
+
+  /** The Time Machine's "Hard reset HEAD here". `prevHead` is the full sha HEAD
+   *  points at now, read by the page — a detached HEAD has no branch to ask. */
+  hardResetTo: (path: string, sha: string, prevHead: string) =>
+    useRepoStore.getState().run(
+      path,
+      interp(t('act.reset'), { mode: 'hard', sha: sha.slice(0, 7) }),
+      () => gitApi.reset(path, sha, 'hard'),
+      prevHead
+        ? {
+            label: interp(t('undoLabel.resetToCommit'), { sha: sha.slice(0, 7) }),
+            undo: () => gitApi.reset(path, prevHead, 'hard'),
+            redo: () => gitApi.reset(path, sha, 'hard')
+          }
+        : undefined,
+      null,
+      undefined,
+      ['log', 'status', 'branches', 'treeStatus']
+    ),
+
   /** Restore a WIP snapshot (whole tree, or just `files`). A guard snapshot of
    *  the current state is taken first so the restore itself can be undone; when
    *  the tree was clean there is nothing to guard, and undo falls back to

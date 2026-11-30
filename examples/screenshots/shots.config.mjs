@@ -3968,19 +3968,41 @@ export const shots = [
   },
   {
     out: 'time-machine',
-    repos: ['time-machine'],
+    repos: ['time-machine-events'],
     themes: ['dark'],
+    // The page on the stash: the track's four colours, the list with reflog
+    // entries in it, and a side-by-side diff of the stashed experiment vs HEAD.
     drive: async (page, repoPaths) => {
-      const repo = repoPaths['time-machine']
-      await page.evaluate((p) => window.__shot.ui.getState().openModal({ kind: 'time-machine', repoPath: p }), repo)
-      await page.waitForSelector('.tm-entry', { timeout: 15000 }).catch(() => {})
-      // Scrub back to when the entry point still lived at the repo root, then
-      // open a file so the shot shows both panes doing their job.
-      for (let i = 0; i < 5; i++) {
-        await page.keyboard.press('ArrowLeft')
-        await page.waitForTimeout(180)
-      }
-      await page.click('.tm-entry:not(.dir)').catch(() => {})
+      const repo = repoPaths['time-machine-events']
+      await page.evaluate((p) => window.__shot.settings.getState().openPageTab({ type: 'time-machine', repoPath: p }), repo)
+      await page.waitForSelector('.tm-row', { timeout: 15000 }).catch(() => {})
+      await page.fill('.tm-jump input', 'stash@{0}')
+      await page.press('.tm-jump input', 'Enter')
+      await page.waitForSelector('.tm-diff .diff-viewer', { timeout: 15000 }).catch(() => {})
+      await page.mouse.move(0, 0)
+      await page.waitForTimeout(700)
+    }
+  },
+  {
+    out: 'time-machine-file',
+    repos: ['time-machine-events'],
+    themes: ['dark'],
+    // File history on the accented file, raw view at its first version.
+    drive: async (page, repoPaths) => {
+      const repo = repoPaths['time-machine-events']
+      await page.evaluate((p) => window.__shot.settings.getState().openPageTab({ type: 'time-machine', repoPath: p }), repo)
+      await page.waitForSelector('.tm-row', { timeout: 15000 }).catch(() => {})
+      await page.click('.tm-modes .tm-seg-btn:first-child')
+      await page.waitForSelector('.tm-tracking input', { timeout: 15000 }).catch(() => {})
+      // The picker only takes a path once the tracked-file list has loaded.
+      await page.waitForTimeout(600)
+      await page.fill('.tm-tracking input', 'docs/relatório.md')
+      await page.waitForTimeout(900)
+      await page.focus('.tm-range')
+      await page.keyboard.press('Home')
+      await page.click('.tm-stage .tm-seg-btn:nth-child(3)')
+      await page.waitForSelector('.tm-raw-code', { timeout: 15000 }).catch(() => {})
+      await page.mouse.move(0, 0)
       await page.waitForTimeout(700)
     }
   },
@@ -5692,26 +5714,22 @@ export const clips = [
   },
   {
     out: 'clip-time-machine',
-    repos: ['time-machine'],
+    repos: ['time-machine-events'],
     themes: ['dark'],
     gif: {
-      durationMs: 6000,
-      // The whole point is motion: the file tree rebuilding itself commit by
-      // commit as the slider walks backwards, then forwards again.
+      durationMs: 7000,
+      // The timelapse: the handle walks the track from the oldest point and
+      // the list, the readout and the diff follow it.
       drive: async (page, repoPaths) => {
-        const repo = repoPaths['time-machine']
-        await page.evaluate((p) => window.__shot.ui.getState().openModal({ kind: 'time-machine', repoPath: p }), repo)
-        await page.waitForSelector('.tm-entry', { timeout: 15000 }).catch(() => {})
+        const repo = repoPaths['time-machine-events']
+        await page.evaluate((p) => window.__shot.settings.getState().openPageTab({ type: 'time-machine', repoPath: p }), repo)
+        await page.waitForSelector('.tm-row', { timeout: 15000 }).catch(() => {})
+        await page.focus('.tm-range')
+        await page.keyboard.press('Home')
         await page.waitForTimeout(500)
-        for (let i = 0; i < 9; i++) {
-          await page.keyboard.press('ArrowLeft')
-          await page.waitForTimeout(320)
-        }
-        await page.waitForTimeout(400)
-        for (let i = 0; i < 5; i++) {
-          await page.keyboard.press('ArrowRight')
-          await page.waitForTimeout(320)
-        }
+        await page.click('.tm-play')
+        await page.mouse.move(0, 0)
+        await page.waitForTimeout(6300)
       }
     }
   },

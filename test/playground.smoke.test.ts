@@ -81,7 +81,8 @@ const EXPECTED = [
   'branch-cleanup',
   'object-model',
   'repo-wiki',
-  'range-review'
+  'range-review',
+  'time-machine-events'
 ]
 
 describe('playground fixtures', () => {

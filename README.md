@@ -71,7 +71,7 @@ git actually is.
 | **[Compare any two refs](docs/help/merging.md#compare-any-two-refs)** | Branch, tag or SHA against a base, in the centre pane: everything at once or one commit at a time, a file list beside the diff so a huge comparison still scrolls, and Create PR from there. |
 | **[Commit notes](docs/help/notes.md)** | Annotate a commit that is already pushed, without rewriting it. |
 | **[Signed commits](docs/help/signing.md)** | GPG, SSH or X.509 signing per repository, with a verification badge on every commit. |
-| **[Time machine](docs/help/time-machine.md)** | Drag a slider and watch the repository itself change, commit by commit — HEAD never moves. |
+| **[Time machine](docs/help/time-machine.md)** | Commits, resets, amends, stashes and tags on one track: scrub back, inspect, and restore a file, a branch or HEAD from any of them. |
 | **[Timelapse](docs/help/timelapse.md)** | Replay the repository's whole life as an animation, and export it. |
 | **[Teammate radar](docs/help/teammate-radar.md)** | Who moved what upstream since the last fetch — and whether it lands on files you are editing right now. |
 | **[Insights](docs/help/insights.md)** | Commits/day, contributors, weekly churn, file hotspots. |

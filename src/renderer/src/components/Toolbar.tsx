@@ -264,7 +264,7 @@ export function Toolbar({ repo }: { repo: RepoData }): React.JSX.Element {
       ...withTone<MenuItem>('shelf', [
         { label: t('tools.reflog'), icon: <History size={15} />, onClick: () => openModal({ kind: 'reflog', repoPath: path }) },
         { label: t('tools.snapshots'), icon: <Camera size={15} />, onClick: () => openModal({ kind: 'snapshots', repoPath: path }) },
-        { label: t('timeMachine.open'), icon: <Clock size={15} />, onClick: () => openModal({ kind: 'time-machine', repoPath: path }) },
+        { label: t('timeMachine.open'), icon: <Clock size={15} />, onClick: () => useSettingsStore.getState().openPageTab({ type: 'time-machine', repoPath: path }) },
         { label: t('tools.bisect'), icon: <Bug size={15} />, onClick: () => openModal({ kind: 'bisect', repoPath: path }) }
       ]),
       { separator: true },

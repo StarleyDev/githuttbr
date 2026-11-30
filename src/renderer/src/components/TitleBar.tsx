@@ -58,6 +58,7 @@ function pageTabIcon(type: string): React.JSX.Element {
     case 'ci-runs':
       return <Workflow size={13} />
     case 'range-diff':
+    case 'time-machine':
       return <History size={13} />
     case 'pull-requests':
       return <GitPullRequest size={13} />
