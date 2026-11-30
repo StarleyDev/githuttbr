@@ -1,26 +1,56 @@
-import { useEffect, useRef } from 'react'
-import { CalendarClock, GitBranch, GitPullRequest, Play, Tag, Upload, Zap } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { CalendarClock, Check, Copy, GitBranch, GitCommitHorizontal, GitPullRequest, Tag, Zap } from 'lucide-react'
 import type { CiRun, CiRunJob } from '../../../shared/types'
 import { useUIStore } from '../stores/ui'
 import { interp, useT } from '../i18n'
-import { ciDot, ciStateKey, runHeadline } from '../lib/ciRuns'
-import { getEventKind, getInitials, type EventKind } from '../lib/ciRunsOverview'
+import { ciStateKey, ciTone, runHeadline } from '../lib/ciRuns'
+import { getEventKind, type EventKind } from '../lib/ciRunsOverview'
 import { timeAgo } from '../lib/timeAgo'
 import { CiDuration, CiStatusIcon } from './CiRunBits'
+import { HostUserAvatar } from './HostUserAvatar'
 
-const EVENT_ICON: Record<EventKind, typeof Upload> = {
-  push: Upload,
+const EVENT_ICON: Record<EventKind, typeof Zap> = {
+  push: GitCommitHorizontal,
   'pull-request': GitPullRequest,
-  manual: Play,
+  manual: Zap,
   schedule: CalendarClock,
   release: Tag,
-  other: Zap
+  other: GitCommitHorizontal
 }
 
-/** The icon for an event, as the run card and the run's header draw it. */
+/** The icon for an event, as the run card and the run's header draw it: a pull request purple, a manual start amber. */
 export function CiEventIcon({ event, size = 12 }: { event: string | null; size?: number }): React.JSX.Element {
-  const Icon = EVENT_ICON[getEventKind(event)]
-  return <Icon size={size} aria-hidden="true" />
+  const kind = getEventKind(event)
+  const Icon = EVENT_ICON[kind]
+  return <Icon size={size} className={`cis-event-icon ${kind}`} aria-hidden="true" />
+}
+
+/**
+ * A commit's SHA as a chip that copies the whole of it: the copy icon turns
+ * into a tick for a moment, so the click visibly did something.
+ */
+export function CiShaChip({ sha, length, className = '' }: { sha: string; length: number; className?: string }): React.JSX.Element {
+  const t = useT()
+  const [copied, setCopied] = useState(false)
+  useEffect(() => {
+    if (!copied) return
+    const timer = window.setTimeout(() => setCopied(false), 1500)
+    return () => window.clearTimeout(timer)
+  }, [copied])
+  const copy = (e: React.MouseEvent): void => {
+    e.stopPropagation()
+    void navigator.clipboard.writeText(sha).then(() => {
+      setCopied(true)
+      useUIStore.getState().toast('success', t('ciRuns.shaCopied'))
+    })
+  }
+  return (
+    <button className={`cis-sha ${className}`} title={t('ciRuns.copySha')} onClick={copy}>
+      {className.includes('wide') && <GitCommitHorizontal size={13} aria-hidden="true" className="cis-sha-commit" />}
+      <span>{sha.slice(0, length)}</span>
+      {copied ? <Check size={length > 7 ? 11 : 10} className="cis-sha-done" aria-hidden="true" /> : <Copy size={length > 7 ? 11 : 10} className="cis-sha-copy" aria-hidden="true" />}
+    </button>
+  )
 }
 
 /**
@@ -117,14 +147,9 @@ function RunCard({
   const ago = timeAgo(run.createdAt, now)
   const workflow = run.name || t('ciRuns.unnamedWorkflow')
 
-  const copySha = (e: React.MouseEvent): void => {
-    e.stopPropagation()
-    void navigator.clipboard.writeText(run.sha).then(() => useUIStore.getState().toast('success', t('ciRuns.shaCopied')))
-  }
-
   return (
     <li
-      className={`cis-card ${ciDot(run.phase, run.outcome)}${selected ? ' selected' : ''}`}
+      className={`cis-card ${ciTone(run.phase, run.outcome)}${selected ? ' selected' : ''}`}
       data-run-id={run.id}
       role="option"
       aria-selected={selected}
@@ -150,22 +175,18 @@ function RunCard({
       <span className="cis-card-mid">
         {run.branch && (
           <span className="cis-branch" title={run.branch}>
-            <GitBranch size={11} aria-hidden="true" />
+            <GitBranch size={10} aria-hidden="true" />
             <span>{run.branch}</span>
           </span>
         )}
-        {run.sha && (
-          <button className="cis-sha" title={t('ciRuns.copySha')} onClick={copySha} tabIndex={-1}>
-            {run.sha.slice(0, 7)}
-          </button>
-        )}
+        {run.sha && <CiShaChip sha={run.sha} length={7} />}
         <span className="ci-runs-spacer" />
         {jobs && jobs.length > 0 && (
           <span className="cis-dots">
             {jobs.map((j) => (
               <span
                 key={j.id}
-                className={`cis-dot ${ciDot(j.phase, j.outcome)}${j.phase === 'running' ? ' pulse' : ''}`}
+                className={`cis-dot ${ciTone(j.phase, j.outcome)}`}
                 title={interp(t('ciRuns.jobDotTitle'), { job: j.name, state: t(ciStateKey(j.phase, j.outcome)) })}
               />
             ))}
@@ -175,9 +196,8 @@ function RunCard({
       <span className="cis-card-foot">
         {run.actor && (
           <span className="cis-actor">
-            <span className="cis-avatar" aria-hidden="true">
-              {getInitials(run.actor)}
-            </span>
+            {/* The app's one way to draw a host user without a picture: the PR list and page do the same. */}
+            <HostUserAvatar login={run.actor} size={16} />
             <span className="cis-actor-name">{run.actor}</span>
           </span>
         )}

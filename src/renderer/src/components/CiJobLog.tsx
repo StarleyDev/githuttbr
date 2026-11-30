@@ -1,5 +1,5 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
-import { AlertCircle, ChevronDown, ChevronRight, ChevronUp, Copy, Download, ExternalLink, ListFilter, Loader2, Search, WrapText, X } from 'lucide-react'
+import { AlertCircle, ChevronDown, ChevronRight, ChevronUp, Download, ExternalLink, FileText, Loader2, Radio, Search, Terminal, X } from 'lucide-react'
 import type { CiJobLog as CiJobLogText, CiRunJob } from '../../../shared/types'
 import { hostingApi, shellApi } from '../infrastructure/api'
 import { useUIStore } from '../stores/ui'
@@ -9,7 +9,6 @@ import {
   findLogSections,
   getDefaultOpenSteps,
   getFirstErrorLine,
-  getLinesText,
   getLogRows,
   getMatchFrom,
   getNewChunkLines,
@@ -46,7 +45,7 @@ export interface StepFocus {
  * The selected job's log, under the job strip: its steps as an accordion —
  * each step a header row, the failed and running ones open — or the whole log
  * raw, both drawn a screen at a time by `CiLogLinesView`. Search, the first
- * error, errors only, wrap, copy and download sit in its toolbar; a running
+ * error and download sit in its toolbar; a running
  * job is asked again every few seconds and followed with Live tail.
  */
 export function CiJobLog({
@@ -191,8 +190,10 @@ export function CiJobLog({
   const [query, setQuery] = useState('')
   const deferredQuery = useDeferredValue(query)
   const [raw, setRaw] = useState(false)
-  const [onlyProblems, setOnlyProblems] = useState(false)
-  const [wrap, setWrap] = useState(false)
+  // Errors only and wrapping stay in the view and the row model (tested), with
+  // no switch on this toolbar: the approved design has no room for them.
+  const onlyProblems = false
+  const wrap = false
   const [follow, setFollow] = useState(running)
   const [open, setOpen] = useState<Set<number>>(() => new Set())
   const [jump, setJump] = useState<LogJump | null>(null)
@@ -296,14 +297,6 @@ export function CiJobLog({
     }
   }
 
-  const copyStep = (): void => {
-    if (!log) return
-    const index = rail.length > 0 ? getStepAtLine(rail, topLine.current) : -1
-    const range = index >= 0 ? getStepRange(rail, index, log.raw.length) : null
-    const text = range ? getLinesText(log.plain, range.from, range.to) : getLinesText(log.plain, 0, log.raw.length - 1)
-    void navigator.clipboard.writeText(text).then(() => toast('success', t(range ? 'ciLog.stepCopied' : 'prChecks.logCopied')))
-  }
-
   const downloadLog = async (): Promise<void> => {
     const name = `${job.name.replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '') || 'job'}.log`
     const saved = await shellApi.saveTextFile(name, textRef.current, [{ name: t('ciLog.downloadFilter'), extensions: ['log', 'txt'] }])
@@ -332,7 +325,7 @@ export function CiJobLog({
 
   const fmt = useMemo(() => new Intl.NumberFormat(lang), [lang])
   const formatNumber = useCallback((n: number) => fmt.format(n), [fmt])
-  const timeFmt = useMemo(() => new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }), [lang])
+  const timeFmt = useMemo(() => new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit', second: '2-digit', fractionalSecondDigits: 3, hour12: false }), [lang])
   const formatTime = useCallback((iso: string): string => {
     const d = new Date(iso)
     return Number.isNaN(d.getTime()) ? '' : timeFmt.format(d)
@@ -437,9 +430,11 @@ export function CiJobLog({
     <section className="cij" aria-label={t('ciLog.region')} onKeyDown={onKeyDown}>
       <div className="cij-toolbar">
         <span className="cij-title">
+          <Terminal size={14} className="cij-term" aria-hidden="true" />
           <b>{job.name}</b>
           {rail.length > 0 && <span className="cij-steps">{stepCount}</span>}
         </span>
+        <span className="ci-runs-spacer" />
         <label className="cij-search" title={interp(t('ciLog.shortcuts'), { mod: isMac ? '⌘' : 'Ctrl' })}>
           <Search size={12} aria-hidden="true" />
           <input
@@ -492,46 +487,28 @@ export function CiJobLog({
         >
           <AlertCircle size={13} />
         </button>
-        <button
-          className={`cil-icon-btn${onlyProblems ? ' on' : ''}`}
-          aria-pressed={onlyProblems}
-          aria-label={t('ciLog.onlyProblems')}
-          title={t('ciLog.onlyProblems')}
-          onClick={() => setOnlyProblems((v) => !v)}
-        >
-          <ListFilter size={13} />
-        </button>
-        <button className={`cil-icon-btn${wrap ? ' on' : ''}`} aria-pressed={wrap} aria-label={t('ciLog.wrap')} title={t('ciLog.wrap')} onClick={() => setWrap((v) => !v)}>
-          <WrapText size={13} />
-        </button>
-        <button
-          className="cil-icon-btn"
-          aria-label={t(rail.length > 0 ? 'ciLog.copyStep' : 'ciLog.copyLog')}
-          title={t(rail.length > 0 ? 'ciLog.copyStep' : 'ciLog.copyLog')}
-          disabled={!log || log.raw.length === 0}
-          onClick={copyStep}
-        >
-          <Copy size={13} />
-        </button>
         <button className="cil-icon-btn" aria-label={t('ciLog.download')} title={t('ciLog.download')} disabled={!log} onClick={() => void downloadLog()}>
           <Download size={13} />
         </button>
-        {browserUrl && (
-          <button className="cil-icon-btn" aria-label={t('common.openInBrowser')} title={t('common.openInBrowser')} onClick={() => void shellApi.openExternal(browserUrl)}>
-            <ExternalLink size={13} />
-          </button>
-        )}
-        <span className="ci-runs-spacer" />
-        <label className={`cij-switch${running ? '' : ' off'}`} title={running ? undefined : t('ciLog.liveTailDone')}>
-          <input type="checkbox" role="switch" checked={running && follow} disabled={!running} onChange={(e) => setFollow(e.target.checked)} />
-          <span className="cij-knob" aria-hidden="true" />
+        <button
+          className={`cij-toggle live${running && follow ? ' on' : ''}`}
+          aria-pressed={running && follow}
+          disabled={!running}
+          title={running ? undefined : t('ciLog.liveTailDone')}
+          onClick={() => setFollow((v) => !v)}
+        >
+          <Radio size={12} className={running && follow ? 'cij-pulse' : undefined} aria-hidden="true" />
           {t('ciLog.liveTail')}
-        </label>
-        <label className={`cij-switch${rail.length === 0 ? ' off' : ''}`}>
-          <input type="checkbox" role="switch" checked={raw || rail.length === 0} disabled={rail.length === 0} onChange={(e) => setRaw(e.target.checked)} />
-          <span className="cij-knob" aria-hidden="true" />
+        </button>
+        <button
+          className={`cij-toggle raw${raw || rail.length === 0 ? ' on' : ''}`}
+          aria-pressed={raw || rail.length === 0}
+          disabled={rail.length === 0}
+          onClick={() => setRaw((v) => !v)}
+        >
+          <FileText size={12} aria-hidden="true" />
           {t('ciLog.rawLogs')}
-        </label>
+        </button>
       </div>
       {failures.length > 0 && (
         <div className="cij-failures">

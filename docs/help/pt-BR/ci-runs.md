@@ -4,7 +4,7 @@ category: Sincronização e vários repositórios
 order: 59
 summary: Acompanhe GitHub Actions, pipelines do GitLab, Azure Pipelines e Forgejo Actions pelo app — as execuções à esquerda, os jobs da execução escolhida e o log passo a passo à direita, com reexecutar, cancelar e disparar workflow.
 keywords: execuções de ci ci runs actions workflow pipeline build github actions gitlab pipelines azure pipelines forgejo actions jobs passos steps logs log do ci log do job log de build trace console buscar erros avisos acompanhar ao vivo live tail log bruto raw baixar código de saída exit code reexecutar re-run cancelar dispatch disparar workflow_dispatch selo badge status grafo
-source: f82d342718a74522613e8578a5601a643a41ab89
+source: 1afef36fc0eb5f866db3dc45428296a23cb0dd8f
 ---
 
 # Execuções de CI
@@ -21,7 +21,7 @@ cabeçalho da execução.
 Ela conversa com a API do próprio serviço, com o token que você já deu ao
 GitHuttBr. Nada roda na sua máquina — para isso, veja [CI local](local-ci.md).
 
-![A página Execuções de CI: a barra de filtros, as execuções à esquerda com a que falhou selecionada, os jobs dela em faixa e o log do job que falhou com o passo que falhou aberto no erro](../../screenshots/ci-runs.webp)
+![A página Execuções de CI: a barra de filtros, os cartões de workflow e as execuções à esquerda com a que falhou selecionada, os jobs dela em faixa e o log do job que falhou com o cartão do passo que falhou aberto no erro](../../screenshots/ci-runs.webp)
 
 ## Como abrir
 
@@ -38,12 +38,13 @@ estar ali. Sem falha, abre na execução mais nova.
 | Parte | O que é |
 |---|---|
 | **Filtro** | Restringe as execuções pelo título do commit, SHA, workflow, branch, autor ou evento; `#147` acha a execução 147. **×** ou Esc limpa |
-| **Todas · Executando · Passou · Falhou · Cancelada** | Só as execuções nesse estado |
+| **Todas · Executando · Sucesso · Falhou · Cancelada** | Só as execuções nesse estado |
 | **Branch** | As execuções de uma branch. Esse filtro pergunta ao serviço, então acha execuções mais antigas dessa branch do que as 50 últimas do remoto |
 | **Workflow · Evento** | Só as execuções de um workflow, ou só as que um push, um pull request, um agendamento ou um início manual dispararam |
 | **Disparar workflow** | Inicia um workflow numa branch ou tag — veja abaixo |
+| **Workflows** | No topo da lista, um cartão por workflow: a taxa de aprovação nas 10 últimas execuções terminadas (verde a partir de 90 %, âmbar a partir de 70 %, vermelho abaixo), essas execuções como quadradinhos coloridos — a mais nova à direita —, o tempo médio e o job mais lento ou como foi a última execução. Clique num cartão para ligar o filtro de Workflow, de novo para limpar. A seção se recolhe pelo cabeçalho |
 | **Limpar filtros** | Acima da lista enquanto algum filtro está ligado |
-| **Um cartão de execução** | O estado, o workflow e o número da execução, quanto tempo levou (uma em andamento conta para cima); o título do commit; a branch, o SHA curto — clique para copiar o inteiro — e um ponto por job, colorido pelo resultado (um job rodando pulsa); quem iniciou, o que iniciou (com o número do pull request, quando há) e há quanto tempo |
+| **Um cartão de execução** | O estado, o workflow e o número da execução, quanto tempo levou (uma em andamento conta para cima); o título do commit; a branch, o SHA curto — clique para copiar o inteiro — e um ponto por job, colorido pelo resultado (um job rodando pulsa na cor de destaque, um na fila fica cinza); quem iniciou, o que iniciou (com o número do pull request, quando há) e há quanto tempo |
 
 ↑ e ↓ percorrem a lista. Um cartão desenha os pontos dos jobs quando a página
 já leu os jobs dele: os cartões na tela são lidos conforme aparecem, uma
@@ -53,7 +54,7 @@ execução terminada uma vez só.
 
 | Parte | O que é |
 |---|---|
-| **Cabeçalho** | O workflow, o número e o estado; o título do commit; a branch, o commit — 12 caracteres, clique para copiar — quem iniciou, o que iniciou, o pull request (clique para abrir a página dele), quanto tempo levou e quando |
+| **Cabeçalho** | O workflow, o número e o estado; o título do commit; a branch, o commit — 12 caracteres, clique para copiar — quem iniciou, o que iniciou, o pull request (clique para abrir a página dele), quanto tempo levou e quando. Enquanto roda: *Rodando · passo 3 de 5* e uma barra de progresso — o passo é o do job que roda; num serviço sem passos (GitLab, Forgejo) conta jobs |
 | **Cancelar execução** | Enquanto está na fila ou rodando. Pergunta antes: os jobs em andamento são interrompidos e o trabalho deles se perde |
 | **Reexecutar jobs com falha** | Quando falhou ou foi cancelada: só os jobs que não passaram rodam de novo |
 | **Reexecutar tudo** | Quando terminou, nos serviços que permitem: todos os jobs rodam de novo |
@@ -72,25 +73,23 @@ abrir ou fechar o passo. O passo que falhou, um que está rodando e o último
 abrem sozinhos. Num serviço sem passos (GitLab), os cabeçalhos são as seções
 que o próprio log marca, se houver.
 
-Cada linha tem o número e, quando o runner registrou, o horário. Linhas de erro
+Cada passo é um cartão próprio, o que falhou com borda vermelha. As linhas dele
+são numeradas a partir de 1 — como a própria página do serviço numera — ao lado
+do horário que o runner registrou em cada uma, com milissegundos. Linhas de erro
 ficam com fundo vermelho e borda vermelha, avisos em âmbar, os comandos que um
-passo rodou na cor de destaque. **Log bruto** mostra o log inteiro corrido, sem
-os passos.
+passo rodou em negrito. **Log bruto** mostra o log inteiro corrido, sem os
+passos, numerado a partir da primeira linha.
 
 | Na barra do log | Faz |
 |---|---|
 | **Buscar no log** | Todas as ocorrências, sem diferenciar maiúsculas, com *N de M*; ↑ ↓, Enter e Shift+Enter percorrem. Uma ocorrência num passo fechado abre o passo, e cada cabeçalho conta as ocorrências dentro dele |
 | **Primeiro erro** (!) | A primeira linha de erro do passo que falhou — ou do log inteiro, quando nenhum passo falhou |
-| **Só linhas de erro e aviso** | Esconde as outras linhas, mantendo os números e os cabeçalhos dos passos |
-| **Quebrar linhas** | Linhas longas quebram em vez de rolar para o lado |
-| **Copiar** | O passo que você está lendo — ou, sem passos, o log inteiro — como texto, sem cores |
 | **Baixar log** | O log como o serviço mandou, com horários e códigos de cor, como `<job>.log` |
-| **Abrir no navegador** | O job no site do serviço |
 | **Acompanhar ao vivo** | Enquanto o job roda: mantém a linha mais nova à vista |
 | **Log bruto** | O log inteiro, sem passos |
 
 Quando o log de um job que falhou aponta testes que falharam (Vitest, Jest,
-pytest), eles aparecem acima do log: o teste, a primeira linha do erro e
+pytest), eles aparecem acima dos passos: o teste, a primeira linha do erro e
 **caminho:linha** — clique nele, ou em *Abrir no editor*, para cair naquela
 linha. A mesma leitura da [aba Checks](hosting.md#the-checks-tab) de um pull
 request.
@@ -149,9 +148,10 @@ lido do seu repositório local sem custo; senão, o nome do workflow.
 
 ## Disparar workflow
 
-Escolha o workflow e uma branch ou tag; ele começa como se aquela ref tivesse
-recebido push, e aparece na lista em alguns segundos. Só é pedido o que a API
-de todo serviço aceita — o workflow e a ref.
+Escolha o workflow e uma branch ou tag — a lista traz as branches locais e
+remotas do repositório e as tags — e clique em **Rodar workflow**; ele começa
+como se aquela ref tivesse recebido push, e aparece na lista em alguns
+segundos. Só é pedido o que a API de todo serviço aceita — o workflow e a ref.
 
 O que cada serviço permite:
 
@@ -185,6 +185,15 @@ dentro da cota por hora do serviço.
 
 ## Limites
 
+- **Três escolhas de propósito.** Os testes que falharam aparecem acima dos
+  passos, porque o arquivo e a linha a um clique do editor são o motivo de abrir
+  uma execução que falhou. *Primeiro erro* e *Baixar log* ficam na barra do
+  log, ao lado da busca. *Disparar workflow* pede só o workflow e a ref: sistema
+  do runner ou limpeza de cache não são parâmetros que o dispatch de todo
+  serviço aceita — um workflow que queira um declara como entrada, no serviço.
+- **Os cartões de workflow só conhecem as execuções que a página listou** — as
+  50 últimas, do filtro de branch em vigor — e apontam o job mais lento depois
+  que a página leu os jobs de alguma execução terminada.
 - **A lista guarda as 50 últimas execuções.** Os filtros de estado, workflow e
   evento restringem essas; só o filtro de branch pede mais ao serviço.
 - **GitHub e Forgejo só entregam o log de um job quando ele termina.** Enquanto
@@ -205,8 +214,8 @@ dentro da cota por hora do serviço.
 - **As cores são calculadas por linha.** Uma cor que uma ferramenta abriu numa
   linha e fechou em outra só aparece na primeira; quase todo runner reinicia a
   cor a cada linha, então isso raramente aparece.
-- **A quebra de linha supõe texto de largura fixa.** Uma linha cheia de
-  caracteres largos (emoji, CJK) pode quebrar um pouco antes da borda.
+- **Linhas longas rolam para o lado.** O log não as quebra; os cabeçalhos dos
+  passos ficam no lugar enquanto as linhas andam.
 - **O número do PR depende do que o serviço informa.** O GitHub só aponta o
   pull request em execuções do mesmo repositório, não de um fork; o GitLab
   informa em pipelines de merge request e o Azure em builds de PR. Execuções do

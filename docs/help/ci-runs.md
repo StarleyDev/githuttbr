@@ -19,7 +19,7 @@ run it again or stop it are in the run's header.
 It talks to the host's own API with the token you already gave GitHuttBr. Nothing
 runs on your machine — for that, see [Local CI](local-ci.md).
 
-![The CI runs page: the filter bar, the runs on the left with the failed one selected, its jobs as a strip, and the failed job's log with the failed step open on the error](../screenshots/ci-runs.webp)
+![The CI runs page: the filter bar, the workflow cards and the runs on the left with the failed one selected, its jobs as a strip, and the failed job's log with the failed step's card open on the error](../screenshots/ci-runs.webp)
 
 ## Opening it
 
@@ -36,12 +36,13 @@ failure it opens on the newest run.
 | Part | What it is |
 |---|---|
 | **Filter** | Narrows the runs by commit title, SHA, workflow, branch, author or event; `#147` finds run 147. **×** or Esc clears it |
-| **All · Running · Passed · Failed · Cancelled** | Only the runs in that state |
+| **All · Running · Success · Failed · Canceled** | Only the runs in that state |
 | **Branch** | One branch's runs. This one asks the host, so it finds older runs of that branch than the last 50 of the remote |
 | **Workflow · Event** | Only one workflow's runs, or only the runs a push, a pull request, a schedule or a manual start began |
 | **Trigger workflow** | Starts a workflow on a branch or tag — see below |
+| **Workflows** | At the top of the list, one card per workflow: its pass rate over its last 10 finished runs (green from 90 %, amber from 70 %, red below), those runs as coloured squares — the newest on the right — its average time, and its slowest job or how its last run went. Click a card to set the Workflow filter, again to clear it. The section folds away with its header |
 | **Reset filters** | Above the list while any filter is on |
-| **A run card** | Its state, the workflow and run number, how long it took (a running one counts up); the commit's title; the branch, the short SHA — click to copy the whole one — and one dot per job, coloured by how it went (a running job pulses); who started it, what started it (with the pull request number when there is one) and how long ago |
+| **A run card** | Its state, the workflow and run number, how long it took (a running one counts up); the commit's title; the branch, the short SHA — click to copy the whole one — and one dot per job, coloured by how it went (a running job pulses in the accent colour, a queued one is grey); who started it, what started it (with the pull request number when there is one) and how long ago |
 
 ↑ and ↓ walk the list. A card draws its job dots once the page has read its
 jobs: the cards on screen are read as they scroll in, a finished run once.
@@ -50,7 +51,7 @@ jobs: the cards on screen are read as they scroll in, a finished run once.
 
 | Part | What it is |
 |---|---|
-| **Header** | The workflow, run number and state; the commit's title; the branch, the commit — 12 characters, click to copy — who started it, what started it, the pull request (click to open its page), how long it took and when |
+| **Header** | The workflow, run number and state; the commit's title; the branch, the commit — 12 characters, click to copy — who started it, what started it, the pull request (click to open its page), how long it took and when. While it runs: *Running · step 3 of 5* and a progress bar — the step is the running job's; on a host without steps (GitLab, Forgejo) it counts jobs |
 | **Cancel run** | While it is queued or running. Asks first: the jobs in progress are interrupted and their work is lost |
 | **Re-run failed jobs** | When it failed or was cancelled: only the jobs that did not pass run again |
 | **Re-run all** | When it finished, on hosts that allow it: every job runs again |
@@ -69,24 +70,22 @@ step. The failed step, a running one and the last step open by themselves. On
 a host without steps (GitLab), the headers are the sections the log itself
 marks, if any.
 
-Each line has its number and, when the runner stamped it, its time. Error lines
-are tinted red with a red edge, warnings amber, the commands a step ran in the
-accent colour. **Raw logs** shows the whole log flat, without the steps.
+Each step is a card of its own, the failed one edged in red. Its lines are
+numbered from 1 — as the host's own page numbers them — next to the time the
+runner stamped on each, to the millisecond. Error lines are tinted red with a
+red edge, warnings amber, the commands a step ran in bold. **Raw logs** shows
+the whole log flat, without the steps, numbered from its first line.
 
 | In the toolbar | Does |
 |---|---|
 | **Search the log** | Every occurrence, case aside, with *N of M*; ↑ ↓, Enter and Shift+Enter walk them. A match in a closed step opens it, and each step header counts the matches inside it |
 | **First error** (!) | The first error line of the failed step — or of the whole log when no step failed |
-| **Only error and warning lines** | Hides every other line, keeping their numbers and the step headers |
-| **Wrap lines** | Long lines wrap instead of scrolling sideways |
-| **Copy** | The step you are reading — or, without steps, the whole log — as text, without colours |
 | **Download log** | The log as the host sent it, timestamps and colour codes included, as `<job>.log` |
-| **Open in browser** | The job on the host's site |
 | **Live tail** | While the job runs: keeps the newest line in view |
 | **Raw logs** | The whole log, no steps |
 
 When a failed job's log names failed tests (Vitest, Jest, pytest), they are
-listed above it: the test, the first line of the error and **path:line** —
+listed above the steps: the test, the first line of the error and **path:line** —
 click it, or *Open in editor*, to land on that line. The same reading as a pull
 request's [Checks tab](hosting.md#the-checks-tab).
 
@@ -143,9 +142,10 @@ read from your local repository at no cost; otherwise after its workflow.
 
 ## Trigger workflow
 
-Pick the workflow and a branch or tag; it starts as if that ref had been
-pushed, and shows up in the list a few seconds later. Only what every host's
-API takes is asked — the workflow and the ref.
+Pick the workflow and a branch or tag — the list holds the repository's local
+and remote branches and its tags — and press **Run workflow**; it starts as if
+that ref had been pushed, and shows up in the list a few seconds later. Only
+what every host's API takes is asked — the workflow and the ref.
 
 What each host allows:
 
@@ -178,6 +178,15 @@ that never had CI. That keeps a busy graph inside the host's hourly allowance.
 
 ## Limits
 
+- **Three choices on purpose.** The failed tests are listed above the steps,
+  because the file and line one click from the editor is what a failed run is
+  opened for. *First error* and *Download log* sit in the log's toolbar beside
+  the search. *Trigger workflow* asks only for the workflow and the ref: a
+  runner OS or a cache switch is not a parameter every host's dispatch takes —
+  a workflow that wants one declares it as an input, on the host.
+- **The workflow cards only know the runs the page listed** — the last 50, of
+  the branch filter in force — and name a slowest job once the page has read
+  some finished run's jobs.
 - **The list holds the last 50 runs.** The status, workflow and event filters
   narrow those; only the branch filter asks the host for more.
 - **GitHub and Forgejo hand out a job's log only once it finishes.** While
@@ -198,8 +207,8 @@ that never had CI. That keeps a busy graph inside the host's hourly allowance.
 - **Colours are worked out per line.** A colour a tool opened on one line and
   closed on another shows only on the first; almost every runner resets each
   line, so this rarely shows.
-- **Wrapping assumes fixed-width text.** A line full of wide characters
-  (emoji, CJK) can wrap a little short of the edge.
+- **Long lines scroll sideways.** The log does not wrap them; the step
+  headers stay in place while the lines move.
 - **PR numbers depend on what the host says.** GitHub lists the pull request
   only for runs from the same repository, not from a fork; GitLab says it for
   merge request pipelines and Azure for PR builds. Forgejo runs carry no link.

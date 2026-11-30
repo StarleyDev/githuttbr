@@ -1,18 +1,23 @@
 import { describe, expect, it } from 'vitest'
-import type { CiRun, CiRunJob } from '../src/shared/types'
+import type { CiRun, CiRunJob, CiRunStep } from '../src/shared/types'
 import {
   NO_FILTERS,
   filterRuns,
   getDurationPhrase,
   getEventKind,
-  getInitials,
   getRunFilterOptions,
+  getPassRateTone,
+  getRunProgress,
+  getRunSquare,
+  getSlowestJob,
   getWorkflowKey,
+  getWorkflowSummaries,
   hasRunFilters,
   pickJob,
+  RECENT_RUNS,
   runMatchesStatus
 } from '../src/renderer/src/lib/ciRunsOverview'
-import { runMatches } from '../src/renderer/src/lib/ciRuns'
+import { ciTone, runMatches } from '../src/renderer/src/lib/ciRuns'
 import { pullRequestFromRef } from '../src/main/ciRuns'
 import { githubRun } from '../src/main/ciRunsGithub'
 import { gitlabRun } from '../src/main/ciRunsGitlab'
@@ -38,6 +43,8 @@ const run = (over: Partial<CiRun> = {}): CiRun => ({
   workflowId: '7',
   ...over
 })
+
+const step = (phase: CiRunStep['phase']): CiRunStep => ({ name: 's', phase, outcome: phase === 'completed' ? 'success' : null })
 
 const job = (over: Partial<CiRunJob> = {}): CiRunJob => ({
   id: String(++seq),
@@ -110,13 +117,6 @@ describe('CI runs list — the job a run opens on, and the card', () => {
     expect(pickJob([])).toBeNull()
   })
 
-  it('draws an author without a picture as initials', () => {
-    expect(getInitials('sam')).toBe('S')
-    expect(getInitials('Ana Lima')).toBe('AL')
-    expect(getInitials('dev-bot')).toBe('DB')
-    expect(getInitials('  ')).toBe('?')
-  })
-
   it('reads the event every host names its own way', () => {
     expect(getEventKind('push')).toBe('push')
     expect(getEventKind('pull_request')).toBe('pull-request')
@@ -130,6 +130,120 @@ describe('CI runs list — the job a run opens on, and the card', () => {
     expect(getDurationPhrase(8 * min)).toEqual({ key: 'ciRuns.durationMinutesOnly', vars: { m: '8' } })
     expect(getDurationPhrase(4 * min + 24_000)).toEqual({ key: 'prChecks.durationMinutes', vars: { m: '4', s: '24' } })
     expect(getDurationPhrase(58_000)).toEqual({ key: 'prChecks.durationSeconds', vars: { s: '58' } })
+  })
+})
+
+describe('CI runs overview — squares and tones', () => {
+  it('draws a run as one of four squares', () => {
+    expect(getRunSquare({ phase: 'running', outcome: null })).toBe('running')
+    expect(getRunSquare({ phase: 'queued', outcome: null })).toBe('running')
+    expect(getRunSquare({ phase: 'completed', outcome: 'success' })).toBe('passed')
+    expect(getRunSquare({ phase: 'completed', outcome: 'failure' })).toBe('failed')
+    expect(getRunSquare({ phase: 'completed', outcome: 'cancelled' })).toBe('cancelled')
+    expect(getRunSquare({ phase: 'completed', outcome: 'skipped' })).toBe('cancelled')
+  })
+
+  it('colours a pass rate by how healthy it is', () => {
+    expect(getPassRateTone(100)).toBe('good')
+    expect(getPassRateTone(90)).toBe('good')
+    expect(getPassRateTone(80)).toBe('warn')
+    expect(getPassRateTone(50)).toBe('bad')
+  })
+})
+
+describe('CI runs overview — workflow summaries', () => {
+  it('groups by definition, newest workflow first, squares oldest first', () => {
+    const runs = [
+      run({ phase: 'running', outcome: null, finishedAt: undefined, event: 'pull_request' }),
+      run({ outcome: 'failure', event: 'pull_request' }),
+      run({ name: 'Release', workflowId: '9', event: 'release' }),
+      run({ event: 'push' }),
+      run({ event: 'pull_request' })
+    ]
+    const [ci, release] = getWorkflowSummaries(runs, {}, NOW)
+    expect(ci.key).toBe('7')
+    expect(ci.name).toBe('CI')
+    expect(ci.triggers).toEqual(['pull_request', 'push'])
+    expect(ci.recent).toEqual(['passed', 'passed', 'failed', 'running'])
+    // Two of the three finished runs passed; the running one does not count.
+    expect(ci.passRate).toBe(67)
+    expect(ci.passed).toBe(2)
+    expect(ci.failed).toBe(1)
+    expect(ci.averageMs).toBe(4 * min)
+    expect(release.key).toBe('9')
+    expect(release.passRate).toBe(100)
+    expect(release.note).toEqual({ kind: 'ago', at: NOW - 6 * min })
+  })
+
+  it('keeps only the last ten runs on the card', () => {
+    const runs = Array.from({ length: 14 }, () => run())
+    const [ci] = getWorkflowSummaries(runs, {}, NOW)
+    expect(ci.recent).toHaveLength(RECENT_RUNS)
+  })
+
+  it('counts a cancelled run as not passing', () => {
+    const runs = [run({ outcome: 'cancelled' }), run({ outcome: 'failure' }), run(), run()]
+    const [w] = getWorkflowSummaries(runs, {}, NOW)
+    expect(w.passRate).toBe(50)
+    expect(w.note).toEqual({ kind: 'cancelled' })
+  })
+
+  it('says the last run failed when nothing better is known', () => {
+    const [w] = getWorkflowSummaries([run({ outcome: 'failure' }), run()], {}, NOW)
+    expect(w.note).toEqual({ kind: 'failed' })
+  })
+
+  it('names the slowest job once the jobs of a finished run are held', () => {
+    const r = run()
+    const jobs = [job({ name: 'lint' }), job({ name: 'test (node 20)', startedAt: NOW - 9 * min, finishedAt: NOW - 4 * min })]
+    const [w] = getWorkflowSummaries([r], { [r.id]: jobs }, NOW)
+    expect(w.note).toEqual({ kind: 'slowest', job: 'test (node 20)' })
+  })
+
+  it('has no pass rate or average before anything finished', () => {
+    const [w] = getWorkflowSummaries([run({ phase: 'queued', outcome: null, startedAt: undefined, finishedAt: undefined })], {}, NOW)
+    expect(w.passRate).toBeNull()
+    expect(w.averageMs).toBeNull()
+    expect(w.note).toBeNull()
+  })
+
+  it('falls back to the name when the host gives no definition id', () => {
+    expect(getWorkflowKey({ workflowId: undefined, name: 'build' })).toBe('build')
+    expect(getWorkflowKey({ workflowId: '3', name: 'build' })).toBe('3')
+  })
+
+  it('ignores a running job when picking the slowest', () => {
+    expect(getSlowestJob([job({ phase: 'running', outcome: null, finishedAt: undefined })], NOW)).toBeNull()
+  })
+})
+
+describe('CI runs overview — the progress of a running run', () => {
+  it('reads the step the running job is on', () => {
+    const jobs = [
+      job(),
+      job({ phase: 'running', outcome: null, steps: [step('completed'), step('completed'), step('running'), step('queued'), step('queued')] })
+    ]
+    expect(getRunProgress(jobs)).toEqual({ unit: 'step', current: 3, total: 5 })
+  })
+
+  it('counts jobs when the host reports no steps', () => {
+    const jobs = [job(), job({ phase: 'running', outcome: null }), job({ phase: 'queued', outcome: null })]
+    expect(getRunProgress(jobs)).toEqual({ unit: 'job', current: 2, total: 3 })
+  })
+
+  it('has no progress before a job starts', () => {
+    expect(getRunProgress([job({ phase: 'queued', outcome: null })])).toBeNull()
+    expect(getRunProgress([])).toBeNull()
+  })
+})
+
+describe('CI runs — tones', () => {
+  it('tells a running run from a queued one', () => {
+    expect(ciTone('running', null)).toBe('running')
+    expect(ciTone('queued', null)).toBe('queued')
+    expect(ciTone('completed', 'success')).toBe('pass')
+    expect(ciTone('completed', 'failure')).toBe('fail')
+    expect(ciTone('completed', 'cancelled')).toBe('neutral')
   })
 })
 

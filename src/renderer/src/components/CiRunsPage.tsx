@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Loader2, Play, RefreshCw, Search, Workflow, X } from 'lucide-react'
+import { Filter, FolderGit2, GitBranch, Layers, Loader2, Play, RefreshCw, Search, X } from 'lucide-react'
 import type { CiRun, CiRunAction, CiRunJob, CiRunList as CiRunListData, PageContent } from '../../../shared/types'
 import { gitApi, hostingApi } from '../infrastructure/api'
 import { repoActions, useRepoStore } from '../stores/repo'
@@ -12,6 +12,7 @@ import {
   STATUS_FILTERS,
   filterRuns,
   getRunFilterOptions,
+  getWorkflowSummaries,
   hasRunFilters,
   pickJob,
   type RunFilters,
@@ -20,6 +21,7 @@ import {
 import { CiDispatchDialog } from './CiDispatchDialog'
 import { CiRunDetail } from './CiRunDetail'
 import { CiRunList } from './CiRunList'
+import { CiWorkflowCards } from './CiWorkflowCards'
 import type { StepFocus } from './CiJobLog'
 import { useCiHost } from './useCiHost'
 
@@ -28,9 +30,9 @@ type CiRunsPageContent = Extract<PageContent, { type: 'ci-runs' }>
 const STATUS_LABEL: Record<StatusFilter, TranslationKey> = {
   all: 'ciRuns.statusAll',
   running: 'ciRuns.stateRunning',
-  success: 'ciRuns.stateSuccess',
+  success: 'ciRuns.statusSuccess',
   failed: 'ciRuns.stateFailure',
-  cancelled: 'ciRuns.stateCancelled'
+  cancelled: 'ciRuns.statusCancelled'
 }
 
 // Relative times ("3 min ago") move on this clock; a running duration ticks on its own.
@@ -66,6 +68,7 @@ export function CiRunsPage({ page }: { page: CiRunsPageContent }): React.JSX.Ele
     page.step !== undefined ? { step: page.step, seq: 1 } : null
   )
   const [dispatchOpen, setDispatchOpen] = useState(false)
+  const [workflowsOpen, setWorkflowsOpen] = useState(true)
   const [now, setNow] = useState(() => Date.now())
   const [jobsTick, setJobsTick] = useState(0)
   const [jobsByRun, setJobsByRun] = useState<Record<string, CiRunJob[]>>({})
@@ -155,6 +158,8 @@ export function CiRunsPage({ page }: { page: CiRunsPageContent }): React.JSX.Ele
   }, [])
 
   const runs = useMemo(() => filterRuns(list?.runs ?? [], filters, subjectOf), [list, filters, subjectOf])
+  // The cards count the whole list, not the filtered one: a card is a workflow's health, not a search result.
+  const workflows = useMemo(() => getWorkflowSummaries(list?.runs ?? [], jobsByRun, now), [list, jobsByRun, now])
   const options = useMemo(
     () => getRunFilterOptions(list?.runs ?? [], [currentBranch, ...seenBranches]),
     [list, currentBranch, seenBranches]
@@ -304,6 +309,16 @@ export function CiRunsPage({ page }: { page: CiRunsPageContent }): React.JSX.Ele
     content = (
       <div className="cis-split">
         <aside className="cis-list-pane" aria-label={t('ciRuns.recent')}>
+          {workflows.length > 0 && (
+            <CiWorkflowCards
+              workflows={workflows}
+              selected={filters.workflow}
+              now={now}
+              open={workflowsOpen}
+              onToggleOpen={() => setWorkflowsOpen((v) => !v)}
+              onSelect={(key) => setFilter('workflow', filters.workflow === key ? null : key)}
+            />
+          )}
           <div className="cis-list-head">
             <span className="cis-caption">{t('ciRuns.recent')}</span>
             <span className="ci-runs-spacer" />
@@ -327,7 +342,10 @@ export function CiRunsPage({ page }: { page: CiRunsPageContent }): React.JSX.Ele
                 <Loader2 size={15} className="spin" /> {t('common.loading')}
               </div>
             ) : list && runs.length === 0 && !error ? (
-              <p className="ci-runs-empty cis-pad">{filtering ? t('ciRuns.noMatches') : t('ciRuns.empty')}</p>
+              <div className="cis-empty">
+                <p>{filtering ? t('ciRuns.noMatches') : t('ciRuns.empty')}</p>
+                {filtering && <p className="cis-empty-hint">{t('ciRuns.noMatchesHint')}</p>}
+              </div>
             ) : (
               <CiRunList
                 runs={runs}
@@ -376,7 +394,14 @@ export function CiRunsPage({ page }: { page: CiRunsPageContent }): React.JSX.Ele
     <div className="ci-runs-page">
       <header className="cis-bar">
         <div className="cis-title">
-          <Workflow size={18} className="ci-runs-icon" aria-hidden="true" />
+          {/* The repository is the tab's; the bar names it, as a path to the page. */}
+          <span className="cis-repo" title={repoPath}>
+            <FolderGit2 size={14} aria-hidden="true" />
+            <span>{repoPath.replace(/[\\/]+$/, '').split(/[\\/]/).pop()}</span>
+          </span>
+          <span className="cis-slash" aria-hidden="true">
+            /
+          </span>
           <h1>{t('ciRuns.title')}</h1>
           {list && <span className="cis-count">{runs.length}</span>}
         </div>
@@ -416,48 +441,54 @@ export function CiRunsPage({ page }: { page: CiRunsPageContent }): React.JSX.Ele
                 </button>
               ))}
             </span>
-            <select
-              className="cis-select"
-              aria-label={t('ciRuns.branch')}
-              title={t('ciRuns.branch')}
-              value={filters.branch ?? ''}
-              onChange={(e) => setFilter('branch', e.target.value || null)}
-            >
-              <option value="">{t('ciRuns.allBranches')}</option>
-              {options.branches.map((b) => (
-                <option key={b} value={b}>
-                  {b}
-                </option>
-              ))}
-            </select>
-            <select
-              className="cis-select"
-              aria-label={t('ciRuns.workflow')}
-              title={t('ciRuns.workflow')}
-              value={filters.workflow ?? ''}
-              onChange={(e) => setFilter('workflow', e.target.value || null)}
-            >
-              <option value="">{t('ciRuns.allWorkflows')}</option>
-              {options.workflows.map((w) => (
-                <option key={w.key} value={w.key}>
-                  {w.name || t('ciRuns.unnamedWorkflow')}
-                </option>
-              ))}
-            </select>
-            <select
-              className="cis-select"
-              aria-label={t('ciRuns.event')}
-              title={t('ciRuns.event')}
-              value={filters.event ?? ''}
-              onChange={(e) => setFilter('event', e.target.value || null)}
-            >
-              <option value="">{t('ciRuns.allEvents')}</option>
-              {options.events.map((ev) => (
-                <option key={ev} value={ev}>
-                  {ev}
-                </option>
-              ))}
-            </select>
+            <label className="cis-select mono">
+              <GitBranch size={12} aria-hidden="true" />
+              <select
+                aria-label={t('ciRuns.branch')}
+                title={t('ciRuns.branch')}
+                value={filters.branch ?? ''}
+                onChange={(e) => setFilter('branch', e.target.value || null)}
+              >
+                <option value="">{t('ciRuns.allBranches')}</option>
+                {options.branches.map((b) => (
+                  <option key={b} value={b}>
+                    {b}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="cis-select">
+              <Layers size={12} aria-hidden="true" />
+              <select
+                aria-label={t('ciRuns.workflow')}
+                title={t('ciRuns.workflow')}
+                value={filters.workflow ?? ''}
+                onChange={(e) => setFilter('workflow', e.target.value || null)}
+              >
+                <option value="">{t('ciRuns.allWorkflows')}</option>
+                {options.workflows.map((w) => (
+                  <option key={w.key} value={w.key}>
+                    {w.name || t('ciRuns.unnamedWorkflow')}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="cis-select mono">
+              <Filter size={12} aria-hidden="true" />
+              <select
+                aria-label={t('ciRuns.event')}
+                title={t('ciRuns.event')}
+                value={filters.event ?? ''}
+                onChange={(e) => setFilter('event', e.target.value || null)}
+              >
+                <option value="">{t('ciRuns.allEvents')}</option>
+                {options.events.map((ev) => (
+                  <option key={ev} value={ev}>
+                    {ev}
+                  </option>
+                ))}
+              </select>
+            </label>
             <button
               className="cil-icon-btn"
               onClick={() => void loadRuns()}
@@ -469,7 +500,7 @@ export function CiRunsPage({ page }: { page: CiRunsPageContent }): React.JSX.Ele
             </button>
             {list?.capabilities.dispatch && (
               <button className="cis-btn primary" onClick={() => setDispatchOpen(true)}>
-                <Play size={13} /> {t('ciRuns.runWorkflow')}
+                <Play size={12} fill="currentColor" /> {t('ciRuns.runWorkflow')}
               </button>
             )}
           </>

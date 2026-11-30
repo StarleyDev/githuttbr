@@ -6,6 +6,7 @@ import {
   LINE_ERROR,
   LINE_WARNING,
   getLineMarker,
+  getLineNumber,
   getRowAt,
   getRowStep,
   getRowTops,
@@ -25,14 +26,15 @@ export interface LogJump {
 }
 
 // Every line is LINE_H tall (a wrapped one a whole number of them) and every
-// step header HEAD_H, so where a row sits is arithmetic and only the rows in
-// view are in the DOM. The sizes match .cil-line and .cil-head-row in styles.css.
+// step header HEAD_H — its card's 36px plus the 8px between cards — so where a
+// row sits is arithmetic and only the rows in view are in the DOM. The sizes
+// match .cil-line and .cil-head-row in styles.css.
 const LINE_H = 20
-const HEAD_H = 32
-const PAD_TOP = 6
+const HEAD_H = 44
+const PAD_TOP = 8
 const PAD_X = 12
-const GUTTER = 56
-const TIME_W = 76
+// A step's lines sit inside its card, this far in from each side.
+const CARD_X = 12
 const GAP = 12
 // The terminal's dim standard colours are hard to read on the app's dark
 // surfaces (dark red on a red-tinted error line); they take the theme's own.
@@ -124,7 +126,16 @@ export function CiLogLinesView({
   const list = rows.rows
   const count = list.length
   const showTimes = !!formatTime && !!log.times
-  const gutter = GUTTER + (showTimes ? TIME_W : 0)
+  const carded = rows.rowOfStep.length > 0
+  // The number column is as narrow as the largest number it shows: a step counts from 1.
+  const numDigits = useMemo(() => {
+    let max = 1
+    for (let k = 0; k < count; k++) if (list[k] >= 0) max = Math.max(max, getLineNumber(rows, list[k]))
+    return String(max).length
+  }, [rows, list, count])
+  const numW = Math.ceil(Math.max(2, numDigits) * charW)
+  const timeW = Math.ceil(12 * charW)
+  const gutter = numW + (showTimes ? timeW + GAP : 0) + (carded ? CARD_X * 2 : 0)
   const cols = Math.max(20, Math.floor((view.w - PAD_X * 2 - gutter - GAP) / charW))
   const tops = useMemo(() => getRowTops(list, log.plain, wrap ? cols : null, LINE_H, HEAD_H), [list, log, wrap, cols])
   // Unwrapped, the canvas is as wide as the longest line drawn, so it scrolls sideways.
@@ -249,8 +260,13 @@ export function CiLogLinesView({
     const kind = log.kinds[i]
     const marker = getLineMarker(log.raw[i])
     const plain = log.plain[i]
+    // Inside a step's card: the last line closes the card.
+    const inCard = carded && k > rows.rowOfStep[0]
+    const closesCard = inCard && (k + 1 >= count || list[k + 1] < 0)
     const cls =
       'cil-line' +
+      (inCard ? ' in-step' : '') +
+      (closesCard ? ' last' : '') +
       (kind === LINE_ERROR ? ' err' : kind === LINE_WARNING ? ' warn' : COMMAND.test(plain) ? ' cmd' : '') +
       (marker === 'error' ? ' runner-err' : '') +
       (marker === 'group' || marker === 'section' ? ' group' : '') +
@@ -260,7 +276,7 @@ export function CiLogLinesView({
     const stamp = showTimes ? log.times![i] : ''
     drawn.push(
       <div key={i} className={cls} style={{ top, height }}>
-        <span className="cil-num">{formatNumber(i + 1)}</span>
+        <span className="cil-num">{formatNumber(getLineNumber(rows, i))}</span>
         {showTimes && <span className="cil-time">{stamp ? formatTime!(stamp) : ''}</span>}
         <span className="cil-text">
           {/* GitHub shows its `##[error]` lines as "Error: …"; the marker itself is never shown. */}
@@ -299,7 +315,15 @@ export function CiLogLinesView({
         {/* The view's width rides along so a step header stays in view while the lines scroll sideways. */}
         <div
           className="cil-canvas"
-          style={{ height: PAD_TOP * 2 + totalHeight, width, ['--cil-view-w' as string]: `${view.w}px` } as React.CSSProperties}
+          style={
+            {
+              height: PAD_TOP * 2 + totalHeight,
+              width,
+              ['--cil-view-w' as string]: `${view.w}px`,
+              ['--cil-num-w' as string]: `${numW}px`,
+              ['--cil-time-w' as string]: `${timeW}px`
+            } as React.CSSProperties
+          }
         >
           {drawn}
         </div>

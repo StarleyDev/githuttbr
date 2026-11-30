@@ -545,7 +545,7 @@ async function fakeCiHost(app) {
     const failedText = failedLog.map((l) => `${stamp(failedT0)} ${l}`).join('\n') + '\n'
     const specs = ['checkout.spec.ts › pays with a saved card', 'checkout.spec.ts › applies a coupon', 'profile.spec.ts › changes the avatar',
       'profile.spec.ts › keeps the language after reload', 'search.spec.ts › finds an order by number', 'cart.spec.ts › removes the last item']
-    const liveHead = ['Current runner version: \'2.320.0\'', '##[group]Run actions/checkout@v4', 'Syncing repository: example/signup', '##[endgroup]',
+    const liveHead = ['Current runner version: \'2.320.0\'', 'Syncing repository: example/signup',
       '##[group]Run npm ci',
       ...Array.from({ length: 1140 }, (_, i) => `\u001b[90mnpm http fetch\u001b[0m GET 200 https://registry.npmjs.org/pkg-${i % 97}/-/pkg-${i % 97}-1.${i % 9}.0.tgz ${6 + (i % 30)}ms (cache hit)`),
       'added 1204 packages in 48s', '##[endgroup]', '##[group]Run npx playwright test --project=chromium',
@@ -1523,7 +1523,7 @@ export const shots = [
       )
       await page.locator('.cis-card.selected[data-run-id="148"]').waitFor()
       await page.locator('.cil-line').first().waitFor()
-      await page.locator('.cij-switch input:checked').first().waitFor()
+      await page.locator('.cij-toggle.live.on').waitFor()
       // A second answer from the host, so the tail has moved once.
       await page.waitForTimeout(6000)
     }

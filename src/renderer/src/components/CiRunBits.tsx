@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Ban, CheckCircle2, Clock, Loader2, MinusCircle, XCircle } from 'lucide-react'
 import type { CiRunOutcome, CiRunPhase } from '../../../shared/types'
 import { interp, t as translateNow, useT } from '../i18n'
-import { ciDot, ciElapsedMs, ciStateKey } from '../lib/ciRuns'
+import { ciElapsedMs, ciStateKey, ciTone } from '../lib/ciRuns'
 import { getDurationPhrase } from '../lib/ciRunsOverview'
 
 // Small pieces the CI runs page draws in many places: a state's icon, and a
@@ -27,8 +27,7 @@ export function CiStatusIcon({
 }): React.JSX.Element {
   const t = useT()
   const title = t(ciStateKey(phase, outcome))
-  const dot = ciDot(phase, outcome)
-  const cls = `ci-icon ${dot}`
+  const cls = `ci-icon ${ciTone(phase, outcome)}`
   const props = { size, className: cls, 'aria-label': title, role: 'img' as const }
   if (phase === 'queued') return <Clock {...props} />
   if (phase === 'running') return <Loader2 {...props} className={`${cls} spin`} />

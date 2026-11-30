@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
-import { Loader2, Play, X } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { GitBranch, Loader2, Play, X, Zap } from 'lucide-react'
 import type { CiWorkflow } from '../../../shared/types'
 import { hostingApi } from '../infrastructure/api'
+import { useRepoStore } from '../stores/repo'
 import { useUIStore } from '../stores/ui'
 import { interp, t as translateNow, useT } from '../i18n'
 import type { CiTokens } from './useCiHost'
@@ -9,7 +10,8 @@ import type { CiTokens } from './useCiHost'
 /**
  * "Trigger workflow": start a workflow / pipeline on a branch or tag, as if it
  * had been pushed. Only what every host's API takes — the workflow and the
- * ref; GitHub's typed inputs and runner choices stay on GitHub.
+ * ref; GitHub's typed inputs and runner choices stay on GitHub. The ref is
+ * picked from the repository's branches (local and remote) and tags.
  */
 export function CiDispatchDialog({
   repoPath,
@@ -32,6 +34,14 @@ export function CiDispatchDialog({
   const [ref, setRef] = useState(defaultRef)
   const [busy, setBusy] = useState(false)
   const panelRef = useRef<HTMLDivElement>(null)
+  const branches = useRepoStore((s) => s.repos[repoPath]?.branches)
+  const refs = useMemo(() => {
+    const names = new Set<string>(defaultRef ? [defaultRef] : [])
+    for (const b of branches?.locals ?? []) names.add(b.name)
+    for (const b of branches?.remotes ?? []) if (b.name !== 'HEAD') names.add(b.name)
+    const tags = (branches?.tags ?? []).map((tag) => tag.name).filter((n) => !names.has(n))
+    return { branches: [...names].sort((a, b) => a.localeCompare(b)), tags: tags.sort((a, b) => b.localeCompare(a)) }
+  }, [branches, defaultRef])
 
   useEffect(() => {
     let live = true
@@ -90,7 +100,10 @@ export function CiDispatchDialog({
     >
       <div ref={panelRef} className="cis-dialog" role="dialog" aria-modal="true" aria-labelledby="cis-dialog-title">
         <div className="cis-dialog-head">
-          <h3 id="cis-dialog-title">{t('ciRuns.runWorkflow')}</h3>
+          <h3 id="cis-dialog-title">
+            <Zap size={16} aria-hidden="true" />
+            {t('ciRuns.runWorkflow')}
+          </h3>
           <button className="cil-icon-btn" aria-label={t('common.close')} title={t('common.close')} onClick={onClose}>
             <X size={14} />
           </button>
@@ -109,20 +122,34 @@ export function CiDispatchDialog({
         {workflows !== null && workflows.length === 0 && <p className="cis-dialog-hint">{t('ciRuns.noWorkflows')}</p>}
         <label className="cis-field">
           {t('ciRuns.dispatchRef')}
-          <input
-            value={ref}
-            onChange={(e) => setRef(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && workflowId && ref.trim() && !busy) void startWorkflow()
-            }}
-          />
+          <span className="cis-field-ref">
+            <GitBranch size={13} aria-hidden="true" />
+            <select value={ref} onChange={(e) => setRef(e.target.value)}>
+              <optgroup label={t('ciRuns.branch')}>
+                {refs.branches.map((b) => (
+                  <option key={b} value={b}>
+                    {b}
+                  </option>
+                ))}
+              </optgroup>
+              {refs.tags.length > 0 && (
+                <optgroup label={t('ciRuns.tags')}>
+                  {refs.tags.map((tag) => (
+                    <option key={tag} value={tag}>
+                      {tag}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+            </select>
+          </span>
         </label>
         <div className="cis-dialog-actions">
           <button className="cis-btn" onClick={onClose}>
             {t('common.cancel')}
           </button>
           <button className="cis-btn primary" onClick={() => void startWorkflow()} disabled={busy || !workflowId || !ref.trim()}>
-            {busy ? <Loader2 size={13} className="spin" /> : <Play size={13} />} {t('ciRuns.start')}
+            {busy ? <Loader2 size={13} className="spin" /> : <Play size={12} fill="currentColor" />} {t('ciRuns.start')}
           </button>
         </div>
       </div>

@@ -13,6 +13,7 @@ import {
   getFirstErrorLine,
   getHeaderRow,
   getLinesText,
+  getLineNumber,
   getLogRows,
   getMatchFrom,
   getNewChunkLines,
@@ -274,6 +275,15 @@ describe('ciLogView: the step accordion', () => {
     expect(rows[rowOfLine[tests.from + 2]]).toBe(tests.from + 2)
     // A step that wrote nothing has a header and no lines.
     expect(rowOfStep[5] - rowOfStep[4]).toBe(1)
+  })
+
+  it('numbers a step’s lines from 1, and a flat log from its first line', () => {
+    const rows = getLogRows(log.kinds, rail, new Set([3]))
+    const tests = getStepRange(rail, 3, total)!
+    expect(getLineNumber(rows, tests.from)).toBe(1)
+    expect(getLineNumber(rows, tests.from + 4)).toBe(5)
+    const flat = getLogRows(log.kinds, null, new Set())
+    expect(getLineNumber(flat, tests.from)).toBe(tests.from + 1)
   })
 
   it('keeps only error and warning lines when asked, headers included', () => {

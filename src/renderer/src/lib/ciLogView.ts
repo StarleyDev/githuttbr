@@ -445,6 +445,18 @@ export interface LogRows {
   rowOfLine: Int32Array
   /** Per step, its header row; -1 when the rows are flat (no headers). */
   rowOfStep: Int32Array
+  /**
+   * Per line, the first line of the step it is in — a step's lines are
+   * numbered from 1, as the runner's own page numbers them. -1 for a line in
+   * no step (before the first, or every line of a flat log).
+   */
+  stepStart: Int32Array
+}
+
+/** The number a line shows: from 1 within its step, else its line in the whole log. */
+export function getLineNumber(rows: LogRows, line: number): number {
+  const start = rows.stepStart[line] ?? -1
+  return start >= 0 ? line - start + 1 : line + 1
 }
 
 export function getHeaderRow(step: number): number {
@@ -474,6 +486,7 @@ export function getLogRows(
   const rows = new Int32Array(total + steps.length)
   const rowOfLine = new Int32Array(total).fill(-1)
   const rowOfStep = new Int32Array(steps.length).fill(-1)
+  const stepStart = new Int32Array(total).fill(-1)
   let n = 0
 
   let firstStart = total
@@ -495,6 +508,7 @@ export function getLogRows(
       for (let i = range.from; i <= range.to; i++) {
         // Two steps placed on the same line (a host that repeats a name) share it once.
         if (rowOfLine[i] !== -1) continue
+        stepStart[i] = range.from
         if (shown && keep(i)) {
           rowOfLine[i] = n
           rows[n++] = i
@@ -508,7 +522,7 @@ export function getLogRows(
     if (rowOfLine[i] === -1) rowOfLine[i] = next
     else next = rowOfLine[i]
   }
-  return { rows: rows.slice(0, n), rowOfLine, rowOfStep }
+  return { rows: rows.slice(0, n), rowOfLine, rowOfStep, stepStart }
 }
 
 /**
