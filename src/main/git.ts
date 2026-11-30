@@ -2341,7 +2341,7 @@ async function cherryPickTree(
   onto: string,
   commit: string
 ): Promise<MergeTreeRecord> {
-  const args = ['-C', repoPath, 'merge-tree', '--write-tree', '--name-only', '--messages', `--merge-base=${base}`, onto, commit]
+  const args = ['-C', repoPath, '-c', 'core.quotePath=false', 'merge-tree', '--write-tree', '--name-only', '--messages', `--merge-base=${base}`, onto, commit]
   try {
     const { stdout } = await pexecFile('git', args, { env: noPromptEnv(), maxBuffer: 16 * 1024 * 1024 })
     return parseMergeTreeSingle(stdout, 0)
@@ -2561,7 +2561,7 @@ async function describeTreeChildren(repoPath: string, tree: string, children: Tr
 
 /** One in-memory merge of `ref` into `base`, used to fill gaps left by a batch abort. */
 async function singleMergeTree(repoPath: string, base: string, ref: string): Promise<MergeTreeRecord> {
-  const args = ['-C', repoPath, 'merge-tree', '--write-tree', '--name-only', '--messages', base, ref]
+  const args = ['-C', repoPath, '-c', 'core.quotePath=false', 'merge-tree', '--write-tree', '--name-only', '--messages', base, ref]
   try {
     const { stdout } = await pexecFile('git', args, { env: noPromptEnv(), maxBuffer: 16 * 1024 * 1024 })
     return parseMergeTreeSingle(stdout, 0)
@@ -2880,7 +2880,7 @@ async function squashMergedInto(
     ])
     if (!baseSha || !baseTree) continue
     const stdin = pending.map((b) => `${baseSha} ${b.sha}`).join('\n') + '\n'
-    const records = parseMergeTreeStdin(await gitWithStdin(repoPath, ['merge-tree', '--stdin', '--name-only'], stdin))
+    const records = parseMergeTreeStdin(await gitWithStdin(repoPath, ['-c', 'core.quotePath=false', 'merge-tree', '--stdin', '--name-only'], stdin))
     for (let i = 0; i < pending.length; i++) {
       const rec = records[i] ?? (await singleMergeTree(repoPath, baseSha, pending[i].sha))
       if (rec.status === 'clean' && rec.tree === baseTree) found.set(pending[i].name, shortCleanupRef(ref))
@@ -3552,7 +3552,7 @@ export const gitService = {
     let records: MergeTreeRecord[] = []
     if (wanted.length) {
       const stdin = wanted.map((r) => `${baseSha} ${r}`).join('\n') + '\n'
-      const out = await gitWithStdin(repoPath, ['merge-tree', '--stdin', '--name-only'], stdin)
+      const out = await gitWithStdin(repoPath, ['-c', 'core.quotePath=false', 'merge-tree', '--stdin', '--name-only'], stdin)
       records = parseMergeTreeStdin(out)
     }
 
@@ -3626,7 +3626,7 @@ export const gitService = {
       )
       if (!ahead) continue
       // Three-dot diff = what the branch would bring in, measured from the merge base.
-      const files = (await runGit(repoPath, ['diff', '--name-only', `${head}...${t.ref}`]).catch(() => ''))
+      const files = (await runGit(repoPath, ['-c', 'core.quotePath=false', 'diff', '--name-only', `${head}...${t.ref}`]).catch(() => ''))
         .split('\n')
         .filter(Boolean)
       entries.push({
@@ -4493,7 +4493,7 @@ export const gitService = {
     try {
       await runGit(repoPath, ['merge', '--no-commit', '--no-ff', sha])
     } catch (err) {
-      const conflicts = (await runGit(repoPath, ['diff', '--name-only', '--diff-filter=U']))
+      const conflicts = (await runGit(repoPath, ['-c', 'core.quotePath=false', 'diff', '--name-only', '--diff-filter=U']))
         .split('\n')
         .map((s) => s.trim())
         .filter(Boolean)
@@ -5608,7 +5608,7 @@ export const gitService = {
     if (!here.length) return {}
     const out = await runGit(
       repoPath,
-      ['log', '--no-walk=unsorted', '--numstat', '--no-textconv', '--no-ext-diff', '--format=%x01%H %P', ...here, '--'],
+      ['-c', 'core.quotePath=false', 'log', '--no-walk=unsorted', '--numstat', '--no-textconv', '--no-ext-diff', '--format=%x01%H %P', ...here, '--'],
       { GIT_NO_LAZY_FETCH: '1' },
       32 << 20
     ).catch(() => '')
@@ -7318,7 +7318,7 @@ export const gitService = {
     // file the *user* resolved without staging also has no markers and is also
     // still unmerged, so content alone cannot tell the two apart.
     const conflicted = new Set(
-      (await git.raw(['diff', '--name-only', '--diff-filter=U']).catch(() => ''))
+      (await git.raw(['-c', 'core.quotePath=false', 'diff', '--name-only', '--diff-filter=U']).catch(() => ''))
         .split('\n')
         .map((l) => l.trim())
         .filter(Boolean)
@@ -8419,7 +8419,7 @@ export const gitService = {
           .map(norm)
           .filter(Boolean)
       : []
-    const topLevelDirs = (await git.raw(['ls-tree', '--name-only', '-d', 'HEAD']).catch(() => ''))
+    const topLevelDirs = (await git.raw(['-c', 'core.quotePath=false', 'ls-tree', '--name-only', '-d', 'HEAD']).catch(() => ''))
       .split('\n')
       .map(norm)
       .filter(Boolean)
@@ -10151,7 +10151,7 @@ export const gitService = {
   async repoInsights(repoPath: string, sinceDays = 0): Promise<RepoInsights> {
     const git = gitFor(repoPath)
     // \x01 prefixes each commit header so it's distinguishable from numstat rows.
-    const args = ['log', '--no-merges', '--numstat', '-M', `--pretty=format:\x01%at${SEP}%an`]
+    const args = ['-c', 'core.quotePath=false', 'log', '--no-merges', '--numstat', '-M', `--pretty=format:\x01%at${SEP}%an`]
     if (sinceDays > 0) args.push(`--since=${sinceDays}.days.ago`)
     const out = await git.raw(args).catch(() => '')
 
@@ -10232,7 +10232,7 @@ export const gitService = {
    */
   async cosmosData(repoPath: string, limit = 2000): Promise<CosmosCommit[]> {
     const git = gitFor(repoPath)
-    const args = ['log', '-M', `-${limit}`, `--pretty=format:\x01%H${SEP}%P${SEP}%an${SEP}%ae${SEP}%at${SEP}%s`, '--numstat']
+    const args = ['-c', 'core.quotePath=false', 'log', '-M', `-${limit}`, `--pretty=format:\x01%H${SEP}%P${SEP}%an${SEP}%ae${SEP}%at${SEP}%s`, '--numstat']
     const out = await git.raw(args).catch(() => '')
 
     const commits: CosmosCommit[] = []

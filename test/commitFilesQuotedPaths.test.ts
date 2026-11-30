@@ -59,3 +59,11 @@ describe('reading --name-status -z', () => {
     ])
   })
 })
+
+describe('other readers of paths with accents', () => {
+  it('insights count the accented file under its real name', async () => {
+    const insights = await gitService.repoInsights(dir)
+    expect(JSON.stringify(insights)).toContain('relatório.txt')
+    expect(JSON.stringify(insights)).not.toContain('\\\\303')
+  })
+})
