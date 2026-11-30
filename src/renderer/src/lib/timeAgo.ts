@@ -13,11 +13,24 @@ export interface TimeAgo {
 /** Past this, the age is worth saying out loud rather than only on hover. */
 export const STALE_AFTER_MS = 15 * 60 * 1000
 
-/** Null for a timestamp we do not have — "never" is the caller's word to pick. */
-export function timeAgo(at: number | null, now: number): TimeAgo | null {
+/**
+ * Null for a timestamp we do not have — "never" is the caller's word to pick.
+ *
+ * `coarse` lets the unit keep growing past days — weeks, months, years — for a
+ * screen that compares ages measured in months: "1001d ago" next to a "stale
+ * after 3 months" setting makes the reader do the arithmetic. Off by default,
+ * so every other caller keeps its scale.
+ */
+export function timeAgo(at: number | null, now: number, opts?: { coarse?: boolean }): TimeAgo | null {
   if (!at) return null
   // A clock that jumped backwards should read as "now", not as a negative age.
   const secs = Math.max(0, (now - at) / 1000)
+  if (opts?.coarse && secs >= 14 * 86400) {
+    const days = secs / 86400
+    if (days < 60) return { key: 'time.weeksAgo', n: Math.floor(days / 7) }
+    if (days < 365) return { key: 'time.monthsAgo', n: Math.floor(days / 30) }
+    return { key: 'time.yearsAgo', n: Math.floor(days / 365) }
+  }
   if (secs < 10) return { key: 'time.justNow', n: 0 }
   if (secs < 60) return { key: 'time.secondsAgo', n: Math.floor(secs) }
   if (secs < 3600) return { key: 'time.minutesAgo', n: Math.floor(secs / 60) }

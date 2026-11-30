@@ -39,7 +39,6 @@ import { RemoteAuthModal } from './RemoteAuthModal'
 import { LocalCIModal } from './LocalCIModal'
 import { KeychainConsentModal } from './KeychainConsentModal'
 import { AbsorbModal } from './AbsorbModal'
-import { BranchCleanupModal } from './BranchCleanupModal'
 import { CliEditModal } from './CliEditModal'
 import { TimeMachineModal } from './TimeMachineModal'
 import { ImportSettingsDialog } from './ImportSettingsDialog'
@@ -2054,8 +2053,12 @@ function ConfirmModal({
   }, [spec])
   return (
     <>
-      <h3>{spec.title}</h3>
-      <p className="modal-message">{spec.message}</p>
+      <h3 className={spec.icon ? 'modal-title-row' : undefined}>
+        {spec.icon}
+        {spec.title}
+      </h3>
+      {spec.message && <p className="modal-message">{spec.message}</p>}
+      {spec.body}
       <div className="modal-actions">
         <button className="btn ghost" onClick={closeModal}>
           {spec.cancelLabel ?? t('common.cancel')}
@@ -2498,8 +2501,8 @@ export function ModalHost(): React.JSX.Element {
                   ? 'modal-clone'
                   : modal.kind === 'push-branches'
                   ? 'modal-push-branches'
-                  : modal.kind === 'branch-cleanup'
-                  ? 'modal-branch-cleanup'
+                  : modal.kind === 'confirm' && modal.wide
+                  ? 'modal-std modal-confirm-wide'
                   : modal.kind === 'create-pr'
                   ? 'modal-create-pr'
                   : SETTINGS_WIDTH_MODALS.has(modal.kind)
@@ -2593,7 +2596,6 @@ export function ModalHost(): React.JSX.Element {
                 <KeychainConsentModal reason={modal.reason} adopted={modal.adopted} />
               )}
               {modal.kind === 'absorb' && <AbsorbModal repoPath={modal.repoPath} />}
-              {modal.kind === 'branch-cleanup' && <BranchCleanupModal repoPath={modal.repoPath} />}
               {modal.kind === 'cli-edit' && (
                 <CliEditModal file={modal.file} sentinel={modal.sentinel} content={modal.content} />
               )}

@@ -153,6 +153,12 @@ export type ModalSpec =
       kind: 'confirm'
       title: string
       message: string
+      /** Rich content under the message, for a confirm that has to show counts or a list. */
+      body?: ReactNode
+      /** Drawn before the title. */
+      icon?: ReactNode
+      /** The wider confirm, for a body that holds more than a sentence. */
+      wide?: boolean
       danger?: boolean
       confirmLabel?: string
       /** The way out that does nothing. "Cancel" unless the question needs another word. */
@@ -278,7 +284,6 @@ export type ModalSpec =
     }
   | { kind: 'keychain-consent'; reason: KeychainReason; adopted?: boolean }
   | { kind: 'absorb'; repoPath: string }
-  | { kind: 'branch-cleanup'; repoPath: string }
   | { kind: 'time-machine'; repoPath: string }
   | { kind: 'timelapse'; repoPath: string }
   | { kind: 'ai-pr-review'; repoPath: string; prTitle: string; sourceBranch: string; targetBranch: string; diff?: string }

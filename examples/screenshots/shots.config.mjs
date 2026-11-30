@@ -4760,9 +4760,9 @@ export const shots = [
     }
   },
   {
-    // Clean up local branches…: gone and merged PR branches ticked, the squash
-    // check run so the squash-merged PR is ticked too, the unpushed work held
-    // back with its "only here" chip, and the stale filter on for the old spike.
+    // Clean up local branches, the repository page: the squash check run so the
+    // squash-merged PR is ticked, stale branches listed, and the first row — the
+    // unpushed work, held back — selected, its inspector saying why.
     out: 'branch-cleanup',
     repos: ['branch-cleanup'],
     themes: ['dark'],
@@ -4770,12 +4770,41 @@ export const shots = [
       const repo = repoPaths['branch-cleanup']
       await page.evaluate((p) => window.__shot.repo.getState().select(p, { type: 'wip' }), repo)
       await page.waitForTimeout(600)
-      await page.evaluate((p) => window.__shot.ui.getState().openModal({ kind: 'branch-cleanup', repoPath: p }), repo)
-      await page.locator('.branch-cleanup-row').first().waitFor()
+      await page.evaluate(
+        (p) => window.__shot.settings.getState().openPageTab({ type: 'branch-cleanup', repoPath: p }),
+        repo
+      )
+      await page.locator('.bcp-row').first().waitFor()
       await page.locator('.branch-cleanup-include-stale').check()
       // The opt-in squash check: the squash-merged PR earns its chip and its tick.
       await page.locator('.branch-cleanup-squash-btn').click()
-      await page.locator('.cleanup-squash').first().waitFor()
+      await page.locator('.bcp-chip.cleanup-squash').first().waitFor()
+      await page.locator('.bcp-row[data-branch="wip/export-csv"]').click()
+      await page.locator('.bcp-lost .bcp-commit').first().waitFor()
+      await page.waitForTimeout(500)
+    }
+  },
+  {
+    // The cleanup's confirm with work that exists only here ticked by hand: the
+    // three counts, the red box naming the branch and its commits, the git it
+    // amounts to.
+    out: 'branch-cleanup-confirm',
+    repos: ['branch-cleanup'],
+    themes: ['dark'],
+    drive: async (page, repoPaths) => {
+      const repo = repoPaths['branch-cleanup']
+      await page.evaluate((p) => window.__shot.repo.getState().select(p, { type: 'wip' }), repo)
+      await page.waitForTimeout(600)
+      await page.evaluate(
+        (p) => window.__shot.settings.getState().openPageTab({ type: 'branch-cleanup', repoPath: p }),
+        repo
+      )
+      await page.locator('.bcp-row').first().waitFor()
+      await page.locator('.branch-cleanup-squash-btn').click()
+      await page.locator('.bcp-chip.cleanup-squash').first().waitFor()
+      await page.locator('.bcp-row[data-branch="wip/export-csv"] input[type="checkbox"]').check()
+      await page.locator('.branch-cleanup-submit').click()
+      await page.locator('.bcp-confirm').waitFor()
       await page.waitForTimeout(500)
     }
   },

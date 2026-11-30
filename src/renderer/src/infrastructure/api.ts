@@ -69,6 +69,7 @@ import type {
   RemoteUrlCredentials,
   PushRemoteResult,
   BranchPushState,
+  BranchCleanupDetail,
   BranchCleanupScan,
   BranchDeleteRequest,
   BranchDeleteResult,
@@ -274,6 +275,8 @@ export const gitApi = {
   deleteBranch: (path: string, name: string, force?: boolean) => call<void>('deleteBranch', path, name, force),
   deleteBranchIfAt: (path: string, name: string, sha: string) => call<boolean>('deleteBranchIfAt', path, name, sha),
   getBranchCleanupCandidates: (path: string) => call<BranchCleanupScan>('getBranchCleanupCandidates', path),
+  /** One cleanup candidate's unique commits, ahead/behind and changed files — read when its row is selected. */
+  getBranchCleanupDetail: (path: string, name: string) => call<BranchCleanupDetail>('getBranchCleanupDetail', path, name),
   getSquashMergedBranches: (path: string, names: string[]) =>
     call<BranchSquashCheck[]>('getSquashMergedBranches', path, names),
   deleteLocalBranches: (path: string, requests: BranchDeleteRequest[]) =>

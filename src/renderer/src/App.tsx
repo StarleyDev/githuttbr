@@ -61,6 +61,7 @@ import { WikiPageView } from './components/WikiPageView'
 import { CiRunsPage } from './components/CiRunsPage'
 import { RangeDiffPage } from './components/RangeDiffPage'
 import { PullRequestsPage } from './components/PullRequestsPage'
+import { BranchCleanupPage } from './components/BranchCleanupPage'
 import { VaultPage } from './components/VaultPage'
 import { RepositoriesPage } from './components/RepositoriesPage'
 import { ReleasePage } from './components/ReleasePage'
@@ -263,6 +264,8 @@ function PageBody({ page }: { page: PageContent }): React.JSX.Element | null {
       return <RangeDiffPage key={`${page.repoPath}\n${page.branch}\n${page.initialOld ?? ''}`} page={page} />
     case 'pull-requests':
       return <PullRequestsPage repoPath={page.repoPath} fromMission={page.from === 'mission'} />
+    case 'branch-cleanup':
+      return <BranchCleanupPage repoPath={page.repoPath} />
     case 'devtools':
       return <DevToolsPage launchId={page.launchId} url={page.url} label={page.label} tool={page.tool} />
     case 'pr':
@@ -307,6 +310,8 @@ function PageView({ tab }: { tab: PageTab }): React.JSX.Element {
       )
     case 'pull-requests':
       return <PullRequestsPage repoPath={tab.page.repoPath} fromMission={tab.page.from === 'mission'} />
+    case 'branch-cleanup':
+      return <BranchCleanupPage repoPath={tab.page.repoPath} />
     case 'vault':
       return <VaultPage />
     case 'repositories':

@@ -6485,6 +6485,24 @@ describe('timeAgo', () => {
   it('reads a clock that jumped backwards as "just now", not as a negative age', () => {
     expect(timeAgo(NOW + 60_000, NOW)).toEqual({ key: 'time.justNow', n: 0 })
   })
+
+  it('stays in days past two weeks unless asked for the coarse scale', () => {
+    expect(ago(1001 * 86_400_000)).toEqual({ key: 'time.daysAgo', n: 1001 })
+  })
+
+  it('grows to weeks, months and years on the coarse scale', () => {
+    const coarse = (ms: number): ReturnType<typeof timeAgo> => timeAgo(NOW - ms, NOW, { coarse: true })
+    const DAY = 86_400_000
+    // Below two weeks it is the ordinary scale.
+    expect(coarse(3 * 3_600_000)).toEqual({ key: 'time.hoursAgo', n: 3 })
+    expect(coarse(13 * DAY)).toEqual({ key: 'time.daysAgo', n: 13 })
+    expect(coarse(14 * DAY)).toEqual({ key: 'time.weeksAgo', n: 2 })
+    expect(coarse(59 * DAY)).toEqual({ key: 'time.weeksAgo', n: 8 })
+    expect(coarse(60 * DAY)).toEqual({ key: 'time.monthsAgo', n: 2 })
+    expect(coarse(364 * DAY)).toEqual({ key: 'time.monthsAgo', n: 12 })
+    expect(coarse(1001 * DAY)).toEqual({ key: 'time.yearsAgo', n: 2 })
+    expect(timeAgo(null, NOW, { coarse: true })).toBeNull()
+  })
 })
 
 describe('isStale', () => {

@@ -1207,6 +1207,8 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
           (page.type !== 'pull-requests' ||
             (t.page.type === 'pull-requests' && t.page.repoPath === page.repoPath)) &&
           (page.type !== 'range-diff' || (t.page.type === 'range-diff' && t.page.repoPath === page.repoPath)) &&
+          (page.type !== 'branch-cleanup' ||
+            (t.page.type === 'branch-cleanup' && t.page.repoPath === page.repoPath)) &&
           // DevTools belongs to one launch session, not to the repo: two apps
           // running at once are two DevTools.
           (page.type !== 'devtools' || (t.page.type === 'devtools' && t.page.launchId === page.launchId))

@@ -41,6 +41,8 @@ export function pageTabLabel(page: PageContent, t: (key: TranslationKey) => stri
       return interp(t('tab.rangeDiff'), { ref: page.branch })
     case 'pull-requests':
       return interp(t('tab.pullRequests'), { repo: basename(page.repoPath) })
+    case 'branch-cleanup':
+      return interp(t('tab.branchCleanup'), { repo: basename(page.repoPath) })
     case 'issue':
       return `#${page.issue.number} ${page.issue.title}`
     case 'milestone':
@@ -71,6 +73,8 @@ export function pageChipLabel(page: PageContent, t: (key: TranslationKey) => str
       return t('chip.pullRequests')
     case 'wiki':
       return t('chip.wiki')
+    case 'branch-cleanup':
+      return t('chip.branchCleanup')
     case 'release':
       return page.release.tag || page.release.name || `#${page.release.id}`
     case 'milestone':
