@@ -2,8 +2,8 @@
 title: Branch cleanup
 category: Branching & surgery
 order: 47
-summary: Delete the local branches whose work already lives elsewhere — gone upstreams, merged branches — in one undoable step.
-keywords: clean up cleanup prune delete remove local branches gone merged stale dead old pull request squash tidy branch list
+summary: Delete the local branches whose work already lives elsewhere — gone upstreams, merged branches — in one undoable step, with an inspector that says why each one is listed.
+keywords: clean up cleanup prune delete remove local branches gone merged stale dead old pull request squash tidy branch list inspector unique commits publish
 ---
 
 # Branch cleanup
@@ -16,19 +16,23 @@ ones means scrolling past all of them.
 Branch cleanup lists the local branches whose work is already safe somewhere
 else, ticks the ones with nothing to lose, and deletes them in one step you can
 undo. "Somewhere else" means the remote-tracking branches as of your last fetch,
-and the default branch.
+and the default branch. For any branch it lists, it also tells you *why*, and
+what deleting it would cost — before you decide.
 
-![The cleanup dialog: gone, merged and squash-merged branches ticked, work that exists only here held back](../screenshots/branch-cleanup.webp)
+![The cleanup page: the branches with work only here listed first, one of them selected, and the inspector explaining why deleting it loses commits](../screenshots/branch-cleanup.webp)
 
 ## How it works
 
-1. Tools → **Clean up local branches…** (or <kbd>⌘K</kbd>).
-2. Press **Fetch & prune** first if the last fetch is old. Until a pruning fetch
-   runs, a branch the server deleted still looks alive here.
-3. If your team squash-merges pull requests, press **Check squash merges** (see
-   below).
-4. Check the ticks, then **Delete**. One confirmation says how many branches go
-   and names every one that holds commits found nowhere else.
+1. Tools → **Clean up local branches…** (or <kbd>⌘K</kbd>). It opens as a page
+   on the repository's tab; its icon there takes you back to it.
+2. Press **Fetch & prune** first if the last fetch is old — the header says when
+   it was. Until a pruning fetch runs, a branch the server deleted still looks
+   alive here.
+3. If your team squash-merges pull requests, press **Check squash merges (N)**
+   (see below). It only appears when there are branches it could clear.
+4. Click a row to read about it on the right. Check the ticks, then **Delete N
+   branches**. One confirmation says how many go and names every one that holds
+   commits found nowhere else.
 
 The deletion is one operation with one undo entry: **Undo** recreates every
 deleted branch at the exact commit it pointed at, with its upstream
@@ -42,6 +46,53 @@ pointed at (`feature/x (was abc1234)`), as `git branch -D` prints it: undo
 history lives only as long as the app is open, and that line is enough to
 recreate a branch by hand.
 
+The page stays open after a deletion and reads the branches again, so what is
+left is in front of you. It also reads them again by itself whenever a branch
+moves — an undo, a push, a fetch — and keeps your ticks on every branch that did
+not move.
+
+## The page
+
+| Part | What it shows |
+|---|---|
+| **Header** | What "merged" is measured against (`origin/main`, and `main`), when you last fetched, the filter, **Fetch & prune** and **Check squash merges**. |
+| **Summary strip** | How many are ticked out of how many are listed; how many are gone, merged, squash-merged, stale (with the month threshold) and hold work that exists only here (with a floor on the commits). The bar beside them splits the list into what can go safely, squash-merged, only stale, and work only here. |
+| **Filter pills** | All, Safe, Gone, Merged, Squash, Stale, With work only here — each with its count. The filter field matches the branch name, the upstream, the tip's subject and its sha. |
+| **List** | One row per branch: a tick, a coloured dot (green safe, blue squash, grey only stale, red work only here), the name, the tip's short sha and subject, why it is listed, and its age. Branches with work only here come first, so what is held back is the first thing you see. |
+| **Inspector** | The selected branch: why it is listed, the commits only it has, and the files it changes. |
+| **Footer** | How many are ticked, whether any of them holds work found nowhere else, **Close** and **Delete N branches**. |
+
+Clicking a row selects it for the inspector without changing its tick; the tick
+box does that. In the list, <kbd>↑</kbd> and <kbd>↓</kbd> move the selection and
+<kbd>Space</kbd> ticks it.
+
+## The inspector
+
+The inspector reads its details only for the branch you select — never for
+every row up front, because a repository can have hundreds.
+
+- **Why it is listed** opens with one verdict, built from the facts below it:
+  red when deleting the branch loses commits, amber when it is safe only in a
+  weaker sense (squash-merged, only stale, or sitting on the default branch's
+  tip), green when every commit is somewhere else. Then the facts: the upstream
+  and whether the server still has it, the tip, the last commit, whether the
+  default branch contains it (and if not, how far ahead and behind it is), what
+  the squash check found, and what **Undo** would restore. When the branch has
+  commits of its own, the first few are listed under it.
+- **Commits only here (N)** lists them, newest first, with their size in lines
+  added and removed. It stops at 500, like the count.
+- **Changed files** lists the files the branch changes since its merge base
+  with the default branch — what merging it would bring, not what the default
+  branch gained since.
+
+Three actions sit above the tabs:
+
+| Action | Does |
+|---|---|
+| **Show in graph** | Goes to the repository's graph with the branch's tip selected. |
+| **Compare with main** | Opens the [comparison](merging.md) of this branch against the default branch. |
+| **Publish to origin** | Only for a branch with commits of its own, when the repository has a remote. Pushes it — never forced — and sets it to track the pushed branch, through the same checks as **Push branches…** in [Fetching, pulling & pushing](syncing.md): the secret guard and the push checklist. Once published, its commits are no longer only here and the list says so. |
+
 ## Why a branch is listed
 
 | Chip | Means |
@@ -49,8 +100,8 @@ recreate a branch by hand.
 | **Gone** | The branch tracks an upstream the server has deleted — the usual trace of a merged pull request. |
 | **Merged** | Every commit on it is already in the default branch. The tooltip names the copy that holds it — `main (local, not pushed)` when only your local one does. |
 | **Squash-merged** | Found by **Check squash merges**: its content is in the default branch, its individual commits are not. |
-| **Stale** | No commit for the number of months you choose (3 by default). Only listed when you tick **Also list stale branches**. |
-| **N commits exist only here** | Commits that are on no remote-tracking branch and not in the default branch. Deleting the branch deletes them. |
+| **Stale** | No commit for the number of months you choose (3 by default). Only listed when you tick **List stale for over N months**, above the list. |
+| **N only here** | Commits that are on no remote-tracking branch and not in the default branch. Deleting the branch deletes them. |
 | **No commits yet** | It points exactly at the default branch's tip — probably created and never used. |
 
 "Merged" is measured against the remote's copy of the default branch
@@ -61,37 +112,47 @@ pulled for a month cannot hide the merges since.
 
 A squash merge puts a pull request's changes on `main` as one new commit; the
 branch's own commits never arrive. To git, such a branch looks like abandoned
-work: **Gone**, with *N commits exist only here*.
+work: **Gone**, with *N only here*.
 
 When gone branches with commits of their own are listed, **Check squash
 merges** asks a different question: would merging this branch into `main`
 change anything? It runs one in-memory `git merge-tree` for all of them — no
 checkout, no index — and a branch whose merge leaves `main`'s tree exactly as it
 is gets the **Squash-merged** chip and is ticked like a merged one. The
-confirmation says their content is in `main` and their commits are not.
+confirmation counts them apart: their content is in `main`, their commits are
+not.
 
 The check runs again, under the lock, at the moment of deletion: a branch that
-no longer passes it is refused, not deleted.
+no longer passes it is refused, not deleted. Its verdict also lasts only until
+the list is read again — after a fetch, check again.
 
 ## What is ticked, and what never is
 
-Ticked when the dialog opens: branches that are **gone or merged** and have
+Ticked when the page opens: branches that are **gone or merged** and have
 **no commits of their own** — plus squash-merged ones once checked. **Select
-gone + merged** puts that selection back.
+recommended** puts that selection back.
 
-Never ticked for you, and never reached by **Select all shown**: a branch with
-commits that exist only here. Tick it row by row; the confirmation then turns
-red and lists it with its commit count. Stale-only branches and one sitting on
-the default branch's tip are not ticked either. When the selection includes
-rows the list is not showing — hidden by the filter, or past the first 400 —
-the confirmation says how many.
+Never ticked for you, and never reached by **All safe**: a branch with commits
+that exist only here. Tick it row by row; the confirmation then lists it with
+its commit count in a red box, and its button changes to **Delete, commits
+included**. Stale-only branches and one sitting on the default branch's tip are
+not ticked either. When the selection includes rows the list is not showing —
+hidden by the filter or a pill, or past the first 400 — the confirmation says
+how many.
+
+![The confirmation: counts of merged, squash-merged and work-only-here branches, the branch whose commits go with it, and the equivalent git commands](../screenshots/branch-cleanup-confirm.webp)
+
+The confirmation also shows the equivalent `git branch -D` commands, as
+information — the app runs its own checks first, then deletes. Nothing changes
+on the server.
 
 The delete accepts, per branch, exactly the number of unique commits the
 confirmation showed. If a branch has more by then — or, on **Redo**, has
 gained some since the undo (say a prune removed the remote copy) — it is
 refused and kept, and redo reports it instead of claiming success.
 
-Never listed at all, and refused by the delete even if asked:
+Never listed at all, and refused by the delete even if asked — the note under
+the list names them:
 
 - the current branch;
 - a branch checked out in any worktree, or being rebased in one;
@@ -104,8 +165,8 @@ Nothing changes on the remote. This deletes local branches only.
 ## Limits
 
 - **Squash merges are invisible to git** until you check. Without **Check
-  squash merges**, a squash-merged branch shows as **Gone** with *N commits
-  exist only here*, and is not ticked.
+  squash merges**, a squash-merged branch shows as **Gone** with *N only
+  here*, and is not ticked.
 - **The squash check can miss.** It answers "is this content already in
   `main`?". When `main` later changed the same lines again, or the squash was
   edited while merging, the merge would change something, and the branch stays
@@ -120,11 +181,19 @@ Nothing changes on the remote. This deletes local branches only.
 - **"Elsewhere" is the remote-tracking refs as of the last fetch**, not the
   server right now — and not tags. A commit only a tag holds is counted as
   unique, and a commit that sits on someone else's remote branch is not.
-- The unique-commit count stops at 500 and shows *500+*. The confirmation's total
-  is a floor — *at least N* — because stacked branches share commits.
+- The unique-commit count stops at 500 and shows *500+*, and so does the
+  inspector's list. The totals — the summary strip's and the confirmation's —
+  are a floor, *at least N*, because stacked branches share commits.
+- The inspector lists at most 2,000 changed files.
+- **Publish** pushes to the branch's own name on the remote. A branch checked
+  out from a pull request under a different local name is published under that
+  local name, and its upstream moves to the pushed branch.
 - Undo restores the branch and its upstream, not its reflog or other
   `branch.<name>.*` settings.
-- The dialog shows the first 400 rows of a long list; the filter finds the rest.
-  **Select gone + merged** applies to every row, shown or not.
+- Leaving the page — to the graph or a comparison — keeps your ticks and the
+  selected branch, but not the squash check's verdicts: the list is read again
+  when you come back.
+- The page shows the first 400 rows of a long list; the filter finds the rest.
+  **Select recommended** applies to every row, shown or not.
 
 **See also:** [Branches, remotes & the sidebar](branching.md) · [Fetching, pulling & pushing](syncing.md) · [Pull requests](pull-requests.md)
