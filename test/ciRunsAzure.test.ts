@@ -81,6 +81,12 @@ describe('azure CI runs adapter', () => {
     expect(text.mock.calls[0][0]).toBe(`${APIS}/build/builds/42/logs/12?api-version=7.1`)
   })
 
+  it('reads only the lines after a given one, for a running job', async () => {
+    const { a, text } = make([{ id: GUID, type: 'Job', log: { id: 12 } }])
+    expect(await a.getJobLogFrom?.('42', GUID, 120)).toBe('log text')
+    expect(text.mock.calls[0][0]).toBe(`${APIS}/build/builds/42/logs/12?startLine=120&api-version=7.1`)
+  })
+
   it('refuses crafted ids', async () => {
     const { a } = make()
     await expect(a.getJobLog('42/../1', GUID)).rejects.toThrow()

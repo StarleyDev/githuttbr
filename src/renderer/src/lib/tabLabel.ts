@@ -37,6 +37,8 @@ export function pageTabLabel(page: PageContent, t: (key: TranslationKey) => stri
       return interp(t('tab.wiki'), { repo: basename(page.repoPath) })
     case 'ci-runs':
       return interp(t('tab.ciRuns'), { repo: basename(page.repoPath) })
+    case 'ci-log':
+      return interp(t('tab.ciLog'), { job: page.job })
     case 'pull-requests':
       return interp(t('tab.pullRequests'), { repo: basename(page.repoPath) })
     case 'issue':

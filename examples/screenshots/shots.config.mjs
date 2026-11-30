@@ -1450,6 +1450,83 @@ export const shots = [
     }
   },
   {
+    // One job's whole log on its own page: the steps with the failed one marked,
+    // search on a word from the failure, the first error, and the log scrolled
+    // to where the test broke — out of a 12,000-line log, drawn a screen at a
+    // time. Every host answer is faked in main.
+    out: 'ci-log',
+    repos: ['pr-ready-branch'],
+    themes: ['dark'],
+    drive: async (page, repos, app) => {
+      await app.evaluate(({ ipcMain }) => {
+        for (const m of ['ciRuns', 'ciRunJobs', 'ciJobLogFull']) ipcMain.removeHandler('hosting:' + m)
+        const now = Date.now()
+        const min = 60_000
+        const run = {
+          id: '147', name: 'CI', title: 'Validate email before sign-up', number: 147, branch: 'feature/signup-email',
+          sha: 'c0ffee98a7b6', event: 'pull_request', actor: 'sam', phase: 'completed', outcome: 'failure',
+          url: 'https://github.com/example/pr-ready-branch/actions', workflowId: '7', pullRequest: 52,
+          createdAt: now - 26 * min, startedAt: now - 25.8 * min, finishedAt: now - 21.4 * min
+        }
+        ipcMain.handle('hosting:ciRuns', () => ({
+          supported: true, runs: [run], capabilities: { rerun: true, rerunFailed: true, cancel: true, dispatch: true }
+        }))
+        const t0 = now - 1548e3
+        const step = (name, outcome, from, took) => ({ name, phase: 'completed', outcome, startedAt: t0 + from * 1000, finishedAt: t0 + (from + took) * 1000 })
+        ipcMain.handle('hosting:ciRunJobs', () => [
+          { id: '9002', name: 'test (node 20)', phase: 'completed', outcome: 'failure', startedAt: t0, finishedAt: t0 + 264e3,
+            url: 'https://github.com/example/pr-ready-branch/actions/runs/147/job/9002', hasLog: true,
+            steps: [
+              step('Set up job', 'success', 0, 2), step('Checkout', 'success', 2, 3), step('Install dependencies', 'success', 5, 41),
+              step('Run tests', 'failure', 46, 192), { name: 'Upload coverage', phase: 'completed', outcome: 'skipped' },
+              step('Post Checkout', 'success', 238, 1), step('Complete job', 'success', 239, 0.4)
+            ] }
+        ])
+        const pkgs = ['react', 'zod', 'vitest', 'typescript', 'eslint', 'vite', 'esbuild', 'rollup', 'postcss', 'undici', 'semver', 'chalk']
+        const ok = (s) => ` \u001b[32m✓\u001b[0m ${s}`
+        const lines = [
+          'Current runner version: \'2.320.0\'', '##[group]Operating System', 'Ubuntu', '24.04.1', 'LTS', '##[endgroup]',
+          '##[group]Run actions/checkout@v4', 'with:', '  repository: example/signup', '##[endgroup]', 'Syncing repository: example/signup',
+          '##[group]Run npm ci', ...Array.from({ length: 12_410 }, (_, i) =>
+            `\u001b[90mnpm http fetch\u001b[0m GET 200 https://registry.npmjs.org/${pkgs[i % pkgs.length]}/-/${pkgs[i % pkgs.length]}-${1 + (i % 9)}.${i % 13}.${i % 7}.tgz ${8 + (i % 40)}ms (cache hit)`),
+          'added 812 packages in 41s', '##[endgroup]',
+          '##[group]Run npm test -- --reporter=dot',
+          '\u001b[90m> signup@2.4.0 test\u001b[0m', '\u001b[90m> vitest run --reporter=dot\u001b[0m',
+          ok('src/email/normalize.test.ts \u001b[90m(14 tests) 38ms\u001b[0m'), ok('src/email/domain.test.ts \u001b[90m(9 tests) 21ms\u001b[0m'),
+          ok('src/signup/form.test.ts \u001b[90m(22 tests) 114ms\u001b[0m'), ok('src/session/cookie.test.ts \u001b[90m(31 tests) 64ms\u001b[0m'),
+          ' \u001b[31m✕ src/signup/signup.test.ts\u001b[0m > rejects an address without a domain',
+          'AssertionError: expected true to be false',
+          '\u001b[90m  ❯ src/signup/signup.test.ts:48:31\u001b[0m',
+          '\u001b[90m     46|   it(\'rejects an address without a domain\', () => {\u001b[0m',
+          '\u001b[90m     47|     const result = validateEmail(\'ana@\')\u001b[0m',
+          '\u001b[90m     48|     expect(result.ok).\u001b[0m\u001b[31mtoBe(false)\u001b[0m',
+          '\u001b[90m       |                               ^\u001b[0m',
+          '',
+          '⚠ 3 tests used a deprecated matcher (toBeTruthy on a Result)',
+          '\u001b[90mTest Files\u001b[0m  \u001b[31m1 failed\u001b[0m | \u001b[32m11 passed\u001b[0m (12)',
+          '\u001b[90m     Tests\u001b[0m  \u001b[31m1 failed\u001b[0m | \u001b[32m212 passed\u001b[0m (213)',
+          '##[error]Process completed with exit code 1.',
+          'Post job cleanup.', '[command]/usr/bin/git version', 'git version 2.47.1',
+          'Cleaning up orphan processes'
+        ]
+        const stamp = new Date(t0).toISOString().replace(/\.\d+Z$/, '.0000000Z')
+        const text = lines.map((l) => `${stamp} ${l}`).join('\n') + '\n'
+        ipcMain.handle('hosting:ciJobLogFull', () => ({ text, startLine: 0, truncated: false }))
+      })
+      await page.evaluate(
+        (repoPath) => window.__shot.settings.getState().openPageTab({
+          type: 'ci-log', repoPath, runId: '147', jobId: '9002', job: 'test (node 20)'
+        }),
+        repos['pr-ready-branch']
+      )
+      // It opens on the failed step's first error; a search on a word from the failure marks it.
+      await page.locator('.cil-line.err').first().waitFor()
+      await page.locator('.cil-search input').fill('AssertionError')
+      await page.locator('.cil-count').waitFor()
+      await page.waitForTimeout(500)
+    }
+  },
+  {
     out: 'pull-request-page',
     // The conversation as a timeline: pushes, a line thread still open with its
     // lines, a change request, what is new since the last visit, an approval and

@@ -1695,6 +1695,18 @@ export interface CiWorkflow {
 
 export type CiRunAction = 'rerun' | 'rerun-failed' | 'cancel'
 
+/** A job's log as the log page reads it: whole, or the part after a line it already holds. */
+export interface CiJobLog {
+  text: string
+  /**
+   * 0 when `text` is the whole log. Otherwise the line the host was asked to
+   * start from (Azure): the caller lines it up with what it holds.
+   */
+  startLine: number
+  /** The log was longer than the app reads in one go; `text` is its end. */
+  truncated: boolean
+}
+
 export interface BranchCompareResult {
   aheadCommits: GraphCommit[]
   behindCommits: GraphCommit[]
@@ -4042,6 +4054,10 @@ export type PageContent =
   | { type: 'insights'; repoPath: string }
   | { type: 'wiki'; repoPath: string }
   | { type: 'ci-runs'; repoPath: string }
+  // One CI job's log. `job` is the job's name, the tab's label until the page has
+  // read the job. `step` (a step's index in the job) jumps there on opening; a
+  // new page object with the same step jumps again.
+  | { type: 'ci-log'; repoPath: string; runId: string; jobId: string; job: string; step?: number }
   | { type: 'vault' }
   | { type: 'repositories' }
   | { type: 'help'; page?: string }

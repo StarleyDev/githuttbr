@@ -89,6 +89,7 @@
       "vault": "vault",
       "wiki": "repo-wiki",
       "ci-runs": "ci-runs",
+      "ci-log": "ci-log",
       "pull-requests": "pull-requests",
       "issue": "hosting",
       "pr": "hosting",

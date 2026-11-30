@@ -312,6 +312,7 @@ interface PreloadApi {
     ciRuns(repoPath: string, remoteUrl: string, tokens: unknown, branch?: string): Promise<unknown>
     ciRunJobs(repoPath: string, remoteUrl: string, tokens: unknown, runId: string): Promise<unknown>
     ciJobLog(repoPath: string, remoteUrl: string, tokens: unknown, runId: string, jobId: string): Promise<unknown>
+    ciJobLogFull(repoPath: string, remoteUrl: string, tokens: unknown, runId: string, jobId: string, startLine?: number): Promise<unknown>
     ciRunAction(repoPath: string, remoteUrl: string, tokens: unknown, runId: string, action: string): Promise<unknown>
     ciWorkflows(repoPath: string, remoteUrl: string, tokens: unknown): Promise<unknown>
     ciDispatch(repoPath: string, remoteUrl: string, tokens: unknown, workflowId: string, ref: string): Promise<unknown>

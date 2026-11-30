@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { CI_LOG_TAIL_BYTES } from '../src/main/ciRuns'
 import {
   CiRunsUnsupportedError,
   forgejoCiRuns,
@@ -97,7 +98,7 @@ describe('forgejo CI runs adapter', () => {
     const logTail = vi.fn(async () => 'log')
     const a = forgejoCiRuns({ base: BASE, owner: 'acme', repo: 'app', json: json as never, logTail })
     expect(await a.getJobLog('3', '77')).toBe('log')
-    expect(logTail).toHaveBeenCalledWith(`${BASE}/acme/app/actions/runs/3/jobs/1`)
+    expect(logTail).toHaveBeenCalledWith(`${BASE}/acme/app/actions/runs/3/jobs/1`, CI_LOG_TAIL_BYTES)
     expect(a.capabilities).toEqual({ rerun: false, rerunFailed: false, cancel: false, dispatch: false })
     await expect(a.runAction('3', 'cancel')).rejects.toThrow()
     await expect(a.listJobs('3/../x')).rejects.toThrow()

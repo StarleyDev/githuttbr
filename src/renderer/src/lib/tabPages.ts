@@ -13,7 +13,7 @@ import type { PageContent, TabState } from '../../../shared/types'
 /** Page kinds that ride on their repository's tab. Everything else stands alone.
  *  A pull request rides too — on the repo's tab, or its chip inside a group —
  *  unless it is explicitly opened in a tab of its own. */
-export const ATTACHED_PAGES = new Set(['devtools', 'wiki', 'insights', 'ci-runs', 'pr', 'pull-requests'])
+export const ATTACHED_PAGES = new Set(['devtools', 'wiki', 'insights', 'ci-runs', 'ci-log', 'pr', 'pull-requests'])
 
 /** Two attached pages are "the same" when they address the same thing: one wiki
  *  per repo, one DevTools per launch session. */
@@ -22,6 +22,8 @@ export function samePage(a: PageContent, b: PageContent): boolean {
   if (a.type === 'devtools' && b.type === 'devtools') return a.launchId === b.launchId
   // Several pull requests can be open on one repository: each is its own page.
   if (a.type === 'pr' && b.type === 'pr') return a.number === b.number && a.remoteUrl === b.remoteUrl
+  // Each job's log is its own page: a run's two failed jobs can be read side by side.
+  if (a.type === 'ci-log' && b.type === 'ci-log') return a.repoPath === b.repoPath && a.runId === b.runId && a.jobId === b.jobId
   return 'repoPath' in a && 'repoPath' in b ? a.repoPath === b.repoPath : true
 }
 
