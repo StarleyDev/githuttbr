@@ -109,6 +109,8 @@ import type {
   PushBranchesResult,
   UpstreamPushTarget,
   BranchCleanupCandidate,
+  BranchCleanupCommit,
+  BranchCleanupDetail,
   BranchCleanupExclusion,
   BranchCleanupScan,
   BranchDeleteRequest,
@@ -207,7 +209,12 @@ import {
   parseUnmergedStages,
   parseUnmergedStatus
 } from '../shared/conflictFiles'
-import { countUniqueCommits, parseBranchTrackingConfig, parseRevListParents } from '../shared/branchCleanup'
+import {
+  countUniqueCommits,
+  parseBranchTrackingConfig,
+  parseRevListParents,
+  UNIQUE_COMMIT_CAP
+} from '../shared/branchCleanup'
 import { branchMatches } from '../shared/repoConfig'
 import { parseForcedUpdates } from '../shared/fetchPorcelain'
 import {
@@ -2832,6 +2839,33 @@ async function cleanupMainRefs(
   return { mainBranch, mainRef, refs }
 }
 
+/** The cleanup inspector lists at most this many changed files. */
+const CLEANUP_FILES_CAP = 2000
+
+/**
+ * `git log --format=%x1e%H%x1f%ct%x1f%s --numstat` into commits with their
+ * line counts. A binary file's numstat is `-\t-`, which counts as nothing; a
+ * merge prints no numstat at all.
+ */
+export function parseCleanupLog(out: string): BranchCleanupCommit[] {
+  const commits: BranchCleanupCommit[] = []
+  for (const chunk of out.split('\x1e')) {
+    const lines = chunk.split('\n')
+    const [sha, ct, ...subject] = (lines[0] ?? '').split('\x1f')
+    if (!sha || !/^[0-9a-f]{7,}$/.test(sha)) continue
+    let added = 0
+    let deleted = 0
+    for (const line of lines.slice(1)) {
+      const m = /^(\d+|-)\t(\d+|-)\t/.exec(line)
+      if (!m) continue
+      if (m[1] !== '-') added += +m[1]
+      if (m[2] !== '-') deleted += +m[2]
+    }
+    commits.push({ sha, subject: subject.join('\x1f'), at: +ct * 1000, added, deleted })
+  }
+  return commits
+}
+
 /** `refs/remotes/origin/main` → `origin/main`, `refs/heads/main` → `main`. */
 function shortCleanupRef(ref: string): string {
   return ref.replace(/^refs\/(remotes|heads)\//, '')
@@ -4641,7 +4675,8 @@ export const gitService = {
       '%(HEAD)',
       '%(upstream:lstrip=2)',
       '%(upstream:track)',
-      '%(committerdate:unix)'
+      '%(committerdate:unix)',
+      '%(contents:subject)'
     ].join('%00')
     const big = 64 * 1024 * 1024
     const [refsOut, remoteRefsOut, remotesOut, worktrees, rebasing, localProtected, config, lastFetchAt] =
@@ -4659,8 +4694,16 @@ export const gitService = {
       .split('\n')
       .filter(Boolean)
       .map((line) => {
-        const [name, sha, head, upstream, track, date] = line.split('\0')
-        return { name, sha, isCurrent: head === '*', upstream: upstream || null, track: track ?? '', date: +date * 1000 }
+        const [name, sha, head, upstream, track, date, subject] = line.split('\0')
+        return {
+          name,
+          sha,
+          isCurrent: head === '*',
+          upstream: upstream || null,
+          track: track ?? '',
+          date: +date * 1000,
+          subject: subject ?? ''
+        }
       })
     const localNames = new Set(rows.map((r) => r.name))
     const remoteRefs = new Set(remoteRefsOut.split('\n').filter(Boolean))
@@ -4721,11 +4764,91 @@ export const gitService = {
         mergedInto: mergedInto.get(r.name) ?? null,
         atMainTip: tips.has(r.sha),
         lastCommitAt: r.date,
+        subject: r.subject,
         uniqueCommits: count,
         uniqueCapped: capped
       })
     }
     return { mainBranch: main.mainBranch, mainRef: main.mainRef, mainRefs: main.refs, candidates, excluded, lastFetchAt }
+  },
+
+  /**
+   * The inspector's facts for one candidate, read when its row is selected:
+   * the commits that exist only on it (newest first, capped like the scan's
+   * count), how far it is ahead of and behind the default branch, and the
+   * files it changes since their merge base. Four git calls, one branch.
+   */
+  async getBranchCleanupDetail(repoPath: string, name: string): Promise<BranchCleanupDetail> {
+    // Always a full ref: a name can never be read as an option or a range.
+    const sha = (await runGit(repoPath, ['rev-parse', '--verify', '-q', `refs/heads/${name}^{commit}`]).catch(() => '')).trim()
+    if (!sha) throw new Error(`no local branch ${name}`)
+    const [localOut, remoteRefsOut, remotesOut] = await Promise.all([
+      runGit(repoPath, ['for-each-ref', '--format=%(refname:lstrip=2)', 'refs/heads'], undefined, 64 * 1024 * 1024),
+      runGit(repoPath, ['for-each-ref', '--format=%(refname)', 'refs/remotes'], undefined, 64 * 1024 * 1024).catch(() => ''),
+      runGit(repoPath, ['remote']).catch(() => '')
+    ])
+    const localNames = new Set(localOut.split('\n').filter(Boolean))
+    const main = await cleanupMainRefs(
+      repoPath,
+      localNames,
+      new Set(remoteRefsOut.split('\n').filter(Boolean)),
+      remotesOut.split('\n').map((r) => r.trim()).filter(Boolean)
+    )
+    // The same exclusion as the scan's unique count: every remote-tracking ref
+    // and the local default branch.
+    const notMain = main.mainBranch && localNames.has(main.mainBranch) ? [`refs/heads/${main.mainBranch}`] : []
+    const mainFull = main.refs[0] ?? null
+    const [logOut, countOut, filesOut] = await Promise.all([
+      runGit(
+        repoPath,
+        [
+          '-c',
+          'core.quotePath=false',
+          'log',
+          `--max-count=${UNIQUE_COMMIT_CAP + 1}`,
+          '--format=%x1e%H%x1f%ct%x1f%s',
+          '--numstat',
+          sha,
+          '--not',
+          '--remotes',
+          ...notMain,
+          '--'
+        ],
+        undefined,
+        64 * 1024 * 1024
+      ),
+      mainFull
+        ? runGit(repoPath, ['rev-list', '--left-right', '--count', `${sha}...${mainFull}`]).catch(() => '')
+        : Promise.resolve(''),
+      // Three dots: against the merge base, so what main gained since is not
+      // counted as the branch's change. No merge base → no files, not an error.
+      mainFull
+        ? runGit(
+            repoPath,
+            ['-c', 'core.quotePath=false', 'diff', '--name-status', '-z', '-M', `${mainFull}...${sha}`, '--'],
+            undefined,
+            64 * 1024 * 1024
+          ).catch(() => '')
+        : Promise.resolve('')
+    ])
+    const commits = parseCleanupLog(logOut)
+    const [ahead, behind] = countOut.trim().split(/\s+/).map(Number)
+    const files = parseNameStatusZ(filesOut).map((f) => ({
+      status: f.code,
+      path: f.path,
+      ...(f.oldPath ? { oldPath: f.oldPath } : {})
+    }))
+    return {
+      name,
+      sha,
+      mainRef: main.mainRef,
+      ahead: mainFull && Number.isFinite(ahead) ? ahead : null,
+      behind: mainFull && Number.isFinite(behind) ? behind : null,
+      uniqueCommits: commits.slice(0, UNIQUE_COMMIT_CAP),
+      uniqueCapped: commits.length > UNIQUE_COMMIT_CAP,
+      files: files.slice(0, CLEANUP_FILES_CAP),
+      filesCapped: files.length > CLEANUP_FILES_CAP
+    }
   },
 
   /**
@@ -10813,6 +10936,8 @@ const READ_METHODS = new Set<string>([
   'outgoingFiles',
   // The branch cleanup's scan: refs, config and history, nothing written.
   'getBranchCleanupCandidates',
+  // One branch's unique commits, ahead/behind and changed files: log, rev-list, diff.
+  'getBranchCleanupDetail',
   // Loose tree objects only, like mergePreview: no ref, index or worktree moves.
   'getSquashMergedBranches',
   'commitsTouchingPath',

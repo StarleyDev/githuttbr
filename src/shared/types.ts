@@ -3288,6 +3288,8 @@ export interface BranchCleanupCandidate {
   atMainTip: boolean
   /** Committer date of the tip, epoch milliseconds. */
   lastCommitAt: number
+  /** The tip commit's subject line. */
+  subject: string
   /** Commits reachable from this branch and from no remote-tracking ref and not from the default branch. */
   uniqueCommits: number
   /** `uniqueCommits` stopped counting at the cap: the real number is at least this. */
@@ -3308,6 +3310,45 @@ export interface BranchCleanupScan {
   excluded: { name: string; reason: BranchCleanupExclusion }[]
   /** When the repository last fetched (FETCH_HEAD's mtime), or null. */
   lastFetchAt: number | null
+}
+
+/** One commit that exists only on a cleanup candidate, for the page's inspector. */
+export interface BranchCleanupCommit {
+  sha: string
+  subject: string
+  /** Committer date, epoch milliseconds. */
+  at: number
+  /** Lines added and deleted; binary files count as nothing. */
+  added: number
+  deleted: number
+}
+
+/** One file a cleanup candidate changes against its merge base with the default branch. */
+export interface BranchCleanupFile {
+  /** `git diff --name-status` letter: A, M, D, R…, T. Renames and copies keep their score (`R100`). */
+  status: string
+  path: string
+  oldPath?: string
+}
+
+/**
+ * What the cleanup page's inspector shows for one branch, read on demand when
+ * the row is selected — never for every row up front.
+ */
+export interface BranchCleanupDetail {
+  name: string
+  sha: string
+  /** The default-branch ref the counts are measured against (`origin/main`), or null. */
+  mainRef: string | null
+  /** Commits on the branch that `mainRef` lacks, and the reverse; null without a `mainRef`. */
+  ahead: number | null
+  behind: number | null
+  /** The commits no remote-tracking ref and no default branch reach, newest first, capped. */
+  uniqueCommits: BranchCleanupCommit[]
+  uniqueCapped: boolean
+  /** Files changed since the merge base with `mainRef`; empty without one. */
+  files: BranchCleanupFile[]
+  filesCapped: boolean
 }
 
 /** One branch the user chose to delete, with the tip the dialog showed. */
@@ -4079,6 +4120,8 @@ export type PageContent =
       listFrom?: 'mission' }
   // `from: 'mission'` — opened from Mission Control, so the page offers the way back.
   | { type: 'pull-requests'; repoPath: string; from?: 'mission' }
+  // Clean up local branches: one per repository.
+  | { type: 'branch-cleanup'; repoPath: string }
 
 /** One dependency's licence, collected at build time by scripts/gen-licenses.mjs.
  *  `text` is null when the package ships an SPDX id but no licence file. */

@@ -273,7 +273,7 @@ export function Toolbar({ repo }: { repo: RepoData }): React.JSX.Element {
         {
           label: t('branchCleanup.open'),
           icon: <BrushCleaning size={15} />,
-          onClick: () => openModal({ kind: 'branch-cleanup', repoPath: path })
+          onClick: () => useSettingsStore.getState().openPageTab({ type: 'branch-cleanup', repoPath: path })
         },
         {
           label: t('radar.open'),

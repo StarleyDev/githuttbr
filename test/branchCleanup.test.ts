@@ -3,7 +3,7 @@ import { execFileSync } from 'child_process'
 import { mkdtempSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
-import { gitService } from '../src/main/git'
+import { gitService, parseCleanupLog } from '../src/main/git'
 import { cloneFixture, cleanupFixtures } from './fixtures'
 import { countUniqueCommits, parseBranchTrackingConfig, parseRevListParents } from '../src/shared/branchCleanup'
 import {
@@ -12,8 +12,16 @@ import {
   getCleanupConfirmSummary,
   getDeletedShaList,
   getSquashCheckNames,
+  getCleanupBucket,
+  getCleanupGitCommands,
+  getCleanupPillCounts,
   getCleanupReasons,
   getCleanupRows,
+  getCleanupSummary,
+  getCleanupVerdict,
+  getNextCleanupSelection,
+  matchesCleanupPill,
+  orderCleanupRowsRiskyFirst,
   getDefaultCleanupSelection,
   getDeleteRequests,
   getRestoreRequests,
@@ -45,6 +53,7 @@ const candidate = (over: Partial<BranchCleanupCandidate>): BranchCleanupCandidat
   mergedInto: null,
   atMainTip: false,
   lastCommitAt: NOW - DAY,
+  subject: '',
   uniqueCommits: 0,
   uniqueCapped: false,
   ...over
@@ -210,6 +219,151 @@ describe('cleanup classification', () => {
   })
 })
 
+
+describe('cleanup page logic', () => {
+  const cutoff = getStaleCutoff(NOW, 3)
+  const candidates = [
+    candidate({ name: 'gone-merged', gone: true, merged: true, mergedInto: 'origin/main', upstream: 'origin/gone-merged' }),
+    candidate({ name: 'merged', merged: true, mergedInto: 'origin/main' }),
+    candidate({ name: 'gone-unique', gone: true, uniqueCommits: 3, upstream: 'origin/gone-unique', sha: 'b'.repeat(40) }),
+    candidate({ name: 'stale-pushed', lastCommitAt: cutoff - DAY }),
+    candidate({ name: 'stale-unique', lastCommitAt: cutoff - DAY, uniqueCommits: 7, uniqueCapped: false }),
+    candidate({ name: 'squashed', gone: true, uniqueCommits: 2, upstream: 'origin/squashed' })
+  ]
+  const squashed = new Map([['squashed', 'origin/main']])
+  const rows = getCleanupRows(candidates, { now: NOW, staleMonths: 3, includeStale: true, squashed })
+  const row = (name: string) => rows.find((r) => r.branch.name === name)!
+
+  it('puts every row in exactly one bucket', () => {
+    expect(getCleanupBucket(row('gone-merged'))).toBe('safe')
+    expect(getCleanupBucket(row('squashed'))).toBe('squash')
+    expect(getCleanupBucket(row('stale-pushed'))).toBe('stale')
+    expect(getCleanupBucket(row('gone-unique'))).toBe('risky')
+    expect(getCleanupBucket(row('stale-unique'))).toBe('risky')
+  })
+
+  it('counts the summary strip from the listed rows', () => {
+    const s = getCleanupSummary(rows, new Set(['gone-merged', 'merged', 'not-listed']))
+    expect(s).toMatchObject({ total: 6, selected: 2, gone: 3, merged: 2, squash: 1, stale: 2, risky: 2 })
+    expect(s.buckets).toEqual({ safe: 2, squash: 1, stale: 1, risky: 2 })
+    expect(Object.values(s.buckets).reduce((a, b) => a + b, 0)).toBe(s.total)
+    // A floor: the largest branch, as the confirm says it.
+    expect(s.riskyCommitsAtLeast).toBe(7)
+  })
+
+  it('filters by pill, with counts that match', () => {
+    const counts = getCleanupPillCounts(rows)
+    expect(counts).toEqual({ all: 6, safe: 3, gone: 3, merged: 2, squash: 1, stale: 2, risky: 2 })
+    expect(rows.filter((r) => matchesCleanupPill(r, 'safe')).map((r) => r.branch.name).sort()).toEqual([
+      'gone-merged',
+      'merged',
+      'squashed'
+    ])
+    expect(rows.filter((r) => matchesCleanupPill(r, 'risky')).map((r) => r.branch.name).sort()).toEqual([
+      'gone-unique',
+      'stale-unique'
+    ])
+  })
+
+  it('lists risky rows first and keeps the order of the rest', () => {
+    const ordered = orderCleanupRowsRiskyFirst(rows).map((r) => r.branch.name)
+    const rest = rows.filter((r) => !r.risky).map((r) => r.branch.name)
+    expect(ordered.slice(0, 2).sort()).toEqual(['gone-unique', 'stale-unique'])
+    expect(ordered.slice(2)).toEqual(rest)
+  })
+
+  it('carries ticks over a new scan, never onto a row that turned risky', () => {
+    const before = rows
+    const after = getCleanupRows(
+      candidates.map((c) => (c.name === 'merged' ? { ...c, sha: 'c'.repeat(40) } : c)),
+      { now: NOW, staleMonths: 3, includeStale: true }
+    )
+    const next = getNextCleanupSelection(before, new Set(['gone-merged', 'gone-unique', 'squashed']), after)
+    // Unchanged and safe: kept. Unchanged and risky by hand: kept.
+    expect(next.has('gone-merged')).toBe(true)
+    expect(next.has('gone-unique')).toBe(true)
+    // The squash verdict did not survive the scan: risky now, so the tick goes.
+    expect(next.has('squashed')).toBe(false)
+    // Moved: takes the recommendation again.
+    expect(next.has('merged')).toBe(true)
+    // Never ticked by the user and unchanged: stays unticked.
+    expect(next.has('stale-pushed')).toBe(false)
+  })
+
+  it('builds the verdict from facts, as keys and variables', () => {
+    const ctx = { mainRef: 'origin/main', staleMonths: 3 }
+    expect(getCleanupVerdict(row('gone-unique'), ctx)).toEqual({
+      tone: 'risky',
+      title: { key: 'branchCleanup.verdictRiskyTitle', vars: { count: 3 } },
+      body: { key: 'branchCleanup.verdictRiskyGone', vars: { count: 3, ref: 'origin/main', upstream: 'origin/gone-unique' } }
+    })
+    expect(getCleanupVerdict(row('stale-unique'), ctx).body.key).toBe('branchCleanup.verdictRiskyLocal')
+    expect(getCleanupVerdict(row('squashed'), ctx)).toMatchObject({
+      tone: 'caution',
+      title: { key: 'branchCleanup.verdictSquashTitle', vars: { ref: 'origin/main' } }
+    })
+    expect(getCleanupVerdict(row('stale-pushed'), ctx)).toMatchObject({
+      tone: 'caution',
+      title: { key: 'branchCleanup.verdictStaleTitle', vars: { months: 3 } }
+    })
+    expect(getCleanupVerdict(row('gone-merged'), ctx)).toEqual({
+      tone: 'safe',
+      title: { key: 'branchCleanup.verdictSafeMergedTitle', vars: { ref: 'origin/main' } },
+      body: { key: 'branchCleanup.verdictGoneMerged', vars: { upstream: 'origin/gone-merged', ref: 'origin/main' } }
+    })
+    const local = getCleanupRows([candidate({ name: 'l', merged: true, mergedInto: 'main' })], {
+      now: NOW,
+      staleMonths: 3,
+      includeStale: false
+    })[0]
+    expect(getCleanupVerdict(local, ctx).body).toEqual({ key: 'branchCleanup.verdictMergedLocal', vars: { ref: 'main' } })
+    const tip = getCleanupRows([candidate({ name: 't', merged: true, atMainTip: true })], {
+      now: NOW,
+      staleMonths: 3,
+      includeStale: false
+    })[0]
+    expect(getCleanupVerdict(tip, ctx).title.key).toBe('branchCleanup.verdictTipTitle')
+    const capped = getCleanupRows([candidate({ name: 'c', gone: true, uniqueCommits: 500, uniqueCapped: true })], {
+      now: NOW,
+      staleMonths: 3,
+      includeStale: false
+    })[0]
+    expect(getCleanupVerdict(capped, ctx).title.vars.count).toBe('500+')
+  })
+
+  it('counts the confirm tiles and lists the equivalent commands', () => {
+    const selected = new Set(['gone-merged', 'merged', 'squashed', 'gone-unique'])
+    const s = getCleanupConfirmSummary(rows, selected, selected)
+    expect(s).toMatchObject({ count: 4, safe: 2, squashed: 1 })
+    expect(s.risky.map((r) => r.name)).toEqual(['gone-unique'])
+    const cmd = getCleanupGitCommands(rows, selected, 1)
+    expect(cmd.risky).toEqual([{ name: 'gone-unique', sha: 'bbbbbbb' }])
+    expect(cmd.safe).toHaveLength(1)
+    expect(cmd.safeMore).toBe(2)
+  })
+
+  it('filters on the upstream, the subject and the sha too', () => {
+    const r = getCleanupRows(
+      [candidate({ name: 'x', gone: true, subject: 'fix: quote the CSV', upstream: 'origin/pr-9', sha: 'f00d'.repeat(10) })],
+      { now: NOW, staleMonths: 3, includeStale: false }
+    )
+    expect(filterCleanupRows(r, 'csv')).toHaveLength(1)
+    expect(filterCleanupRows(r, 'pr-9')).toHaveLength(1)
+    expect(filterCleanupRows(r, 'f00df00d')).toHaveLength(1)
+    expect(filterCleanupRows(r, 'nope')).toHaveLength(0)
+  })
+
+  it('parses the inspector log, binary files and merges included', () => {
+    const out =
+      '\x1e' + 'a'.repeat(40) + '\x1f1700000000\x1ffeat: one\n\n3\t1\tsrc/a.ts\n-\t-\tlogo.png\n' +
+      '\x1e' + 'b'.repeat(40) + '\x1f1700000100\x1fMerge branch x\n'
+    expect(parseCleanupLog(out)).toEqual([
+      { sha: 'a'.repeat(40), subject: 'feat: one', at: 1700000000000, added: 3, deleted: 1 },
+      { sha: 'b'.repeat(40), subject: 'Merge branch x', at: 1700000100000, added: 0, deleted: 0 }
+    ])
+  })
+})
+
 describe('branch cleanup against real git (branch-cleanup playground)', () => {
   /** The fixture's origin is a shared bare repo: every test owns a copy of it too. */
   const isolatedClone = (): { repo: string; origin: string } => {
@@ -220,6 +374,44 @@ describe('branch cleanup against real git (branch-cleanup playground)', () => {
   }
   const byName = (scan: BranchCleanupScan): Map<string, BranchCleanupCandidate> =>
     new Map(scan.candidates.map((c) => [c.name, c]))
+
+  it('reads one branch\'s unique commits, ahead/behind and changed files, accented names kept', async () => {
+    const { repo } = isolatedClone()
+    const id = ['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid']
+    git(repo, 'checkout', '-q', 'wip/export-csv')
+    writeFileSync(join(repo, 'relatório de exportação.txt'), 'linha um\nlinha dois\n')
+    git(repo, 'add', '-A')
+    git(repo, ...id, 'commit', '-qm', 'export: relatório')
+    git(repo, 'checkout', '-q', 'main')
+
+    const d = await gitService.getBranchCleanupDetail(repo, 'wip/export-csv')
+    expect(d.mainRef).toBe('origin/main')
+    expect(d.uniqueCapped).toBe(false)
+    expect(d.uniqueCommits.map((c) => c.subject)).toEqual([
+      'export: relatório',
+      'export: quote fields with commas',
+      'export: csv writer'
+    ])
+    expect(d.uniqueCommits[0]).toMatchObject({ added: 2, deleted: 0 })
+    expect(d.uniqueCommits.every((c) => c.at > 0 && /^[0-9a-f]{40}$/.test(c.sha))).toBe(true)
+    expect(d.ahead).toBe(3)
+    expect(d.behind).toBeGreaterThan(0)
+    // -z keeps the name as it is: no "\303\263" escapes.
+    expect(d.files.map((f) => f.path).sort()).toEqual(['relatório de exportação.txt', 'src/export.ts'])
+    expect(d.files.find((f) => f.path === 'relatório de exportação.txt')?.status).toBe('A')
+
+    // The scan now carries the tip's subject.
+    const scan = await gitService.getBranchCleanupCandidates(repo)
+    expect(byName(scan).get('wip/export-csv')?.subject).toBe('export: relatório')
+
+    // A merged branch: nothing only here, nothing changed since the merge base.
+    const merged = await gitService.getBranchCleanupDetail(repo, 'pr/1412-login-timeout')
+    expect(merged.uniqueCommits).toEqual([])
+    expect(merged.ahead).toBe(0)
+    expect(merged.files).toEqual([])
+
+    await expect(gitService.getBranchCleanupDetail(repo, '--all')).rejects.toThrow()
+  })
 
   it('reports gone, merged, squash-merged, unpushed and stale branches', async () => {
     const { repo } = isolatedClone()

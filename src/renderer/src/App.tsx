@@ -61,6 +61,7 @@ import { WikiPageView } from './components/WikiPageView'
 import { CiRunsPage } from './components/CiRunsPage'
 import { CiLogPage } from './components/CiLogPage'
 import { PullRequestsPage } from './components/PullRequestsPage'
+import { BranchCleanupPage } from './components/BranchCleanupPage'
 import { VaultPage } from './components/VaultPage'
 import { RepositoriesPage } from './components/RepositoriesPage'
 import { ReleasePage } from './components/ReleasePage'
@@ -263,6 +264,8 @@ function PageBody({ page }: { page: PageContent }): React.JSX.Element | null {
       return <CiLogPage key={`${page.repoPath}\n${page.runId}\n${page.jobId}`} page={page} />
     case 'pull-requests':
       return <PullRequestsPage repoPath={page.repoPath} fromMission={page.from === 'mission'} />
+    case 'branch-cleanup':
+      return <BranchCleanupPage repoPath={page.repoPath} />
     case 'devtools':
       return <DevToolsPage launchId={page.launchId} url={page.url} label={page.label} tool={page.tool} />
     case 'pr':
@@ -305,6 +308,8 @@ function PageView({ tab }: { tab: PageTab }): React.JSX.Element {
       return <CiLogPage key={`${tab.page.repoPath}\n${tab.page.runId}\n${tab.page.jobId}`} page={tab.page} />
     case 'pull-requests':
       return <PullRequestsPage repoPath={tab.page.repoPath} fromMission={tab.page.from === 'mission'} />
+    case 'branch-cleanup':
+      return <BranchCleanupPage repoPath={tab.page.repoPath} />
     case 'vault':
       return <VaultPage />
     case 'repositories':
