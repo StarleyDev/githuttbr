@@ -3294,7 +3294,7 @@ export const he: Dict = {
   'ciLog.noErrors': "אין שורות שגיאה ביומן הזה",
   'ciLog.liveTail': "מעקב חי",
   'ciLog.liveTailDone': "המשימה הסתיימה: אין עוד מה לעקוב אחריו.",
-  'ciLog.rawLogs': "יומן גולמי",
+  'ciLog.rawLogs': "לוג גולמי",
   'ciLog.region': "לוג",
   'ciLog.download': "הורדת הלוג",
   'ciLog.downloaded': "הלוג נשמר ב-{path}",
