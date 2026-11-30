@@ -42,7 +42,6 @@ import { RangeDiffModal } from './RangeDiffModal'
 import { AbsorbModal } from './AbsorbModal'
 import { BranchCleanupModal } from './BranchCleanupModal'
 import { CliEditModal } from './CliEditModal'
-import { TimeMachineModal } from './TimeMachineModal'
 import { ImportSettingsDialog } from './ImportSettingsDialog'
 import { ExportSettingsDialog } from './ExportSettingsDialog'
 import { RollbackConfirmDialog } from './RollbackConfirmDialog'
@@ -2412,7 +2411,6 @@ function trapTabIn(e: React.KeyboardEvent, box: HTMLElement | null): void {
  * content, they would open tiny and jump as you pick a file or a result.
  */
 const FIXED_HEIGHT_MODALS: ReadonlySet<string> = new Set([
-  'time-machine',
   'timelapse',
   'range-diff',
   'code-search',
@@ -2517,7 +2515,6 @@ export function ModalHost(): React.JSX.Element {
                   : modal.kind === 'interactive-rebase' ||
                       modal.kind === 'conflict-radar' ||
                       modal.kind === 'range-diff' ||
-                      modal.kind === 'time-machine' ||
                       modal.kind === 'timelapse' ||
                       modal.kind === 'ai-pr-review' ||
                       modal.kind === 'reflog' ||
@@ -2600,7 +2597,6 @@ export function ModalHost(): React.JSX.Element {
               {modal.kind === 'cli-edit' && (
                 <CliEditModal file={modal.file} sentinel={modal.sentinel} content={modal.content} />
               )}
-              {modal.kind === 'time-machine' && <TimeMachineModal repoPath={modal.repoPath} />}
               {modal.kind === 'timelapse' && <TimelapseModal repoPath={modal.repoPath} />}
               {modal.kind === 'range-diff' && (
                 <RangeDiffModal repoPath={modal.repoPath} branch={modal.branch} initialOld={modal.initialOld} />

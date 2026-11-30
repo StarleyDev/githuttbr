@@ -1199,6 +1199,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
           // A wiki belongs to one repo, so each repo gets its own tab.
           (page.type !== 'wiki' || (t.page.type === 'wiki' && t.page.repoPath === page.repoPath)) &&
           (page.type !== 'ci-runs' || (t.page.type === 'ci-runs' && t.page.repoPath === page.repoPath)) &&
+          (page.type !== 'time-machine' || (t.page.type === 'time-machine' && t.page.repoPath === page.repoPath)) &&
           (page.type !== 'ci-log' ||
             (t.page.type === 'ci-log' &&
               t.page.repoPath === page.repoPath &&

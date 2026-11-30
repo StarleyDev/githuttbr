@@ -280,7 +280,6 @@ export type ModalSpec =
   | { kind: 'range-diff'; repoPath: string; branch: string; initialOld?: string }
   | { kind: 'absorb'; repoPath: string }
   | { kind: 'branch-cleanup'; repoPath: string }
-  | { kind: 'time-machine'; repoPath: string }
   | { kind: 'timelapse'; repoPath: string }
   | { kind: 'ai-pr-review'; repoPath: string; prTitle: string; sourceBranch: string; targetBranch: string; diff?: string }
   /** The colour picker. Deliberately knows nothing about what it is colouring:

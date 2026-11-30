@@ -37,6 +37,8 @@ export function pageTabLabel(page: PageContent, t: (key: TranslationKey) => stri
       return interp(t('tab.wiki'), { repo: basename(page.repoPath) })
     case 'ci-runs':
       return interp(t('tab.ciRuns'), { repo: basename(page.repoPath) })
+    case 'time-machine':
+      return interp(t('tab.timeMachine'), { repo: basename(page.repoPath) })
     case 'ci-log':
       return interp(t('tab.ciLog'), { job: page.job })
     case 'pull-requests':
@@ -65,6 +67,8 @@ export function pageChipLabel(page: PageContent, t: (key: TranslationKey) => str
       return `#${page.issue.number}`
     case 'ci-runs':
       return t('chip.ciRuns')
+    case 'time-machine':
+      return t('timeMachine.title')
     case 'pull-requests':
       return t('chip.pullRequests')
     case 'wiki':

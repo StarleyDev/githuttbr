@@ -59,6 +59,7 @@ import { NotificationsPage } from './components/NotificationsPage'
 import { InsightsPage } from './components/InsightsPage'
 import { WikiPageView } from './components/WikiPageView'
 import { CiRunsPage } from './components/CiRunsPage'
+import { TimeMachinePage } from './components/TimeMachinePage'
 import { CiLogPage } from './components/CiLogPage'
 import { PullRequestsPage } from './components/PullRequestsPage'
 import { VaultPage } from './components/VaultPage'
@@ -142,7 +143,9 @@ async function runCliAction(path: string, action: CliAction): Promise<void> {
     case 'page':
       useSettingsStore
         .getState()
-        .openPageTab(action.page === 'insights' ? { type: 'insights', repoPath: path } : { type: 'changelog' })
+        .openPageTab(
+          action.page === 'changelog' ? { type: 'changelog' } : { type: action.page, repoPath: path }
+        )
       return
   }
 }
@@ -259,6 +262,8 @@ function PageBody({ page }: { page: PageContent }): React.JSX.Element | null {
       return <WikiPageView repoPath={page.repoPath} />
     case 'ci-runs':
       return <CiRunsPage repoPath={page.repoPath} />
+    case 'time-machine':
+      return <TimeMachinePage key={page.repoPath} repoPath={page.repoPath} />
     case 'ci-log':
       return <CiLogPage key={`${page.repoPath}\n${page.runId}\n${page.jobId}`} page={page} />
     case 'pull-requests':
@@ -301,6 +306,8 @@ function PageView({ tab }: { tab: PageTab }): React.JSX.Element {
       return <WikiPageView repoPath={tab.page.repoPath} />
     case 'ci-runs':
       return <CiRunsPage repoPath={tab.page.repoPath} />
+    case 'time-machine':
+      return <TimeMachinePage key={tab.page.repoPath} repoPath={tab.page.repoPath} />
     case 'ci-log':
       return <CiLogPage key={`${tab.page.repoPath}\n${tab.page.runId}\n${tab.page.jobId}`} page={tab.page} />
     case 'pull-requests':

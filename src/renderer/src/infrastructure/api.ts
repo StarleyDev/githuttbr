@@ -398,6 +398,16 @@ export const gitApi = {
   listDir: (path: string, relDir?: string) => call<TreeEntry[]>('listDir', path, relDir),
   listDirAt: (path: string, ref: string, relDir?: string) => call<TreeEntry[]>('listDirAt', path, ref, relDir),
   timelapseData: (path: string, max?: number) => call<TimelapseCommit[]>('timelapseData', path, max),
+  // The Time Machine page: its track, a point's files, a file at a point, a diff between two points.
+  timelineSources: (path: string, limit?: number, file?: string) =>
+    call<import('../../../shared/types').TimelineSources>('timelineSources', path, limit, file),
+  timelineFiles: (path: string, sha: string) => call<import('../../../shared/types').TimelineFile[]>('timelineFiles', path, sha),
+  timelineBlob: (path: string, rev: string, file: string) =>
+    call<import('../../../shared/types').TimelineBlob>('timelineBlob', path, rev, file),
+  timelineDiff: (path: string, base: string, target: string, file: string) =>
+    call<string>('timelineDiff', path, base, target, file),
+  checkoutPathAt: (path: string, sha: string, file: string) => call<void>('checkoutPathAt', path, sha, file),
+  restorePathFromHead: (path: string, file: string) => call<void>('restorePathFromHead', path, file),
   repoPulse: (path: string) => call<RepoPulse>('repoPulse', path),
   repoDetail: (path: string, max?: number) => call<RepoDetail>('repoDetail', path, max),
   listFiles: (path: string) => call<string[]>('listFiles', path),
