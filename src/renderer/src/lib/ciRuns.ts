@@ -154,10 +154,15 @@ export function runsSignature(runs: readonly Pick<CiRun, 'id' | 'phase' | 'outco
   return runs.map((r) => `${r.id}:${r.phase}:${r.outcome ?? ''}`).join('|')
 }
 
-/** A run matching the filter box: title (or the headline shown for it), workflow, branch, actor or commit. */
+/**
+ * A run matching the filter box: title (or the headline shown for it),
+ * workflow, branch, actor, commit, event — or its number, written `#147`.
+ */
 export function runMatches(run: CiRun, query: string, headline = ''): boolean {
   const q = query.trim().toLowerCase()
   if (!q) return true
-  return [run.title, headline, run.name, run.branch ?? '', run.actor ?? '', run.sha, run.event ?? '']
+  const number = run.number ?? run.id
+  if (/^#\d+$/.test(q)) return `#${number}`.startsWith(q)
+  return [run.title, headline, run.name, run.branch ?? '', run.actor ?? '', run.sha, run.event ?? '', `#${number}`]
     .some((field) => field.toLowerCase().includes(q))
 }

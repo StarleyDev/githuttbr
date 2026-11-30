@@ -1665,6 +1665,8 @@ export interface CiRunJob {
   steps: CiRunStep[]
   /** The app can fetch this job's log itself. */
   hasLog: boolean
+  /** The machine or agent that ran it, when the host says. */
+  runner?: string
 }
 
 /** What a host lets the app do with runs. Decided per host, not per run. */
@@ -4053,11 +4055,11 @@ export type PageContent =
   | { type: 'notifications' }
   | { type: 'insights'; repoPath: string }
   | { type: 'wiki'; repoPath: string }
-  | { type: 'ci-runs'; repoPath: string }
-  // One CI job's log. `job` is the job's name, the tab's label until the page has
-  // read the job. `step` (a step's index in the job) jumps there on opening; a
-  // new page object with the same step jumps again.
-  | { type: 'ci-log'; repoPath: string; runId: string; jobId: string; job: string; step?: number }
+  // The CI runs page. `runId` / `jobId` select a run and its job, `step` (a
+  // step's index in the job) opens that step in the log; a new page object
+  // with the same ones is a new request. A tab saved by an older version as
+  // `ci-log` (the job's log on a page of its own) loads as this.
+  | { type: 'ci-runs'; repoPath: string; runId?: string; jobId?: string; step?: number }
   | { type: 'vault' }
   | { type: 'repositories' }
   | { type: 'help'; page?: string }

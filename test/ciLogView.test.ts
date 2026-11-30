@@ -9,24 +9,31 @@ import {
   classifyLogLine,
   findInLine,
   findLogSections,
+  getDefaultOpenSteps,
   getFirstErrorLine,
-  getLineAtRow,
+  getHeaderRow,
   getLinesText,
+  getLogRows,
   getMatchFrom,
   getNewChunkLines,
   getNextErrorLine,
   getProblemLines,
   getRailSteps,
   getRefetchedLines,
+  getRowAt,
+  getRowStep,
+  getRowTops,
   getStepAtLine,
+  getStepExitCode,
+  getStepMatchCounts,
   getStepRange,
-  getVisibleRange,
-  getWrapRowStarts,
+  getVisibleRows,
   markSpans,
   mergeWholeLog,
   readLog,
   searchLog,
-  splitLogLines
+  splitLogLines,
+  splitLogText
 } from '../src/renderer/src/lib/ciLogView'
 import { ansiToSpans } from '../src/renderer/src/lib/ansi'
 
@@ -69,6 +76,19 @@ describe('ciLogView: lines', () => {
   it('splits on newlines, drops the timestamp and the trailing empty line, keeps the last redraw of a line', () => {
     expect(splitLogLines(`${TS}a\r\n${TS}b\n\ndownloading 10%\rdownloading 100%\n`)).toEqual(['a', 'b', '', 'downloading 100%'])
     expect(splitLogLines('')).toEqual([])
+  })
+
+  it('keeps each line’s timestamp beside it, and none for a log without them', () => {
+    const { lines, times } = splitLogText(`${TS}a\nb\n`)
+    expect(lines).toEqual(['a', 'b'])
+    expect(times).toEqual(['2026-11-30T12:00:00.0000000Z', ''])
+    expect(splitLogText('a\nb\n').times).toBeNull()
+    expect(readLog(`${TS}a\n`).times).toEqual(['2026-11-30T12:00:00.0000000Z'])
+    // A merge keeps the times of the lines it keeps and takes the new ones'.
+    const held = readLog(`${TS}a\n${TS}b\n`)
+    const merged = mergeWholeLog(held, ['a', 'b', 'c'], ['t1', 't2', 't3']).lines
+    expect(merged.times).toEqual(['2026-11-30T12:00:00.0000000Z', 't2', 't3'])
+    expect(appendLogLines(readLog('a\n'), ['b'], ['t']).times).toEqual(['', 't'])
   })
 
   it('reads text without colours or runner markers, and classifies errors and warnings', () => {
@@ -217,19 +237,83 @@ describe('ciLogView: marking matches', () => {
   })
 })
 
-describe('ciLogView: the virtual list', () => {
-  it('counts wrapped rows per line and finds the line under a row', () => {
-    const starts = getWrapRowStarts([10, 0, 25, 5], 10)
-    expect([...starts]).toEqual([0, 1, 2, 5, 6])
-    expect(getLineAtRow(starts, 0)).toBe(0)
-    expect(getLineAtRow(starts, 3)).toBe(2)
-    expect(getLineAtRow(starts, 99)).toBe(3)
+describe('ciLogView: the step accordion', () => {
+  const log = readLog(githubLog())
+  const rail = getRailSteps(
+    [step('Set up job'), step('Checkout'), step('Install dependencies'), step('Run tests', 'failure'), step('Upload coverage', 'skipped'), step('Post Checkout'), step('Complete job')],
+    findLogSections(log.raw, log.plain)
+  )
+  const total = log.raw.length
+
+  it('opens the failed step and the last one that wrote lines', () => {
+    expect([...getDefaultOpenSteps(rail, log.kinds, true)].sort()).toEqual([3, 6])
+    // No step states (GitLab, Forgejo): the step holding the first error opens.
+    const sections = getRailSteps([], findLogSections(log.raw, log.plain))
+    const open = getDefaultOpenSteps(sections, log.kinds, true)
+    expect(open.has(getStepAtLine(sections, getFirstErrorLine(log.kinds)))).toBe(true)
   })
 
-  it('draws only the lines in view plus the overscan', () => {
-    expect(getVisibleRange(2000, 400, 20, 50_000, null, 5)).toEqual({ first: 95, last: 125 })
-    expect(getVisibleRange(0, 400, 20, 3, null)).toEqual({ first: 0, last: 2 })
-    expect(getVisibleRange(0, 400, 20, 0, null)).toEqual({ first: 0, last: -1 })
+  it('reads the exit code a failed step reports', () => {
+    expect(getStepExitCode(log.plain, log.kinds, getStepRange(rail, 3, total))).toBe('1')
+    expect(getStepExitCode(log.plain, log.kinds, getStepRange(rail, 1, total))).toBeNull()
+    const azure = readLog("##[error]Bash exited with code '2'.\n")
+    expect(getStepExitCode(azure.plain, azure.kinds, { from: 0, to: 0 })).toBe('2')
+  })
+
+  it('draws a header per step and only the lines of the open ones', () => {
+    const { rows, rowOfLine, rowOfStep } = getLogRows(log.kinds, rail, new Set([3]))
+    const headers = [...rows].filter((r) => r < 0).map(getRowStep)
+    expect(headers).toEqual([0, 1, 2, 3, 4, 5, 6])
+    const tests = getStepRange(rail, 3, total)!
+    // Step 3's header, then its lines, then the next header.
+    expect(rows[rowOfStep[3]]).toBe(getHeaderRow(3))
+    expect(rows[rowOfStep[3] + 1]).toBe(tests.from)
+    expect(rows.length).toBe(rail.length + (tests.to - tests.from + 1))
+    // A line in a closed step points at its header; one in the open step at itself.
+    expect(rowOfLine[rail[1].line!]).toBe(rowOfStep[1])
+    expect(rows[rowOfLine[tests.from + 2]]).toBe(tests.from + 2)
+    // A step that wrote nothing has a header and no lines.
+    expect(rowOfStep[5] - rowOfStep[4]).toBe(1)
+  })
+
+  it('keeps only error and warning lines when asked, headers included', () => {
+    const { rows } = getLogRows(log.kinds, rail, new Set([0, 1, 2, 3, 5, 6]), true)
+    const lines = [...rows].filter((r) => r >= 0)
+    expect(lines).toEqual(getProblemLines(log.kinds))
+  })
+
+  it('draws the raw log flat, a filtered line pointing at the next one drawn', () => {
+    const flat = getLogRows(log.kinds, null, new Set())
+    expect(flat.rows.length).toBe(total)
+    expect(flat.rowOfStep.length).toBe(0)
+    const problems = getLogRows(log.kinds, null, new Set(), true)
+    expect(problems.rows[problems.rowOfLine[0]]).toBe(getProblemLines(log.kinds)[0])
+  })
+
+  it('counts the matches in each step', () => {
+    const counts = getStepMatchCounts(searchLog(log.plain, 'run'), rail)
+    expect(counts[3]).toBeGreaterThan(0)
+    expect(counts[4]).toBe(0)
+  })
+})
+
+describe('ciLogView: the virtual list', () => {
+  it('places rows by height: headers, single lines and wrapped ones', () => {
+    const plain = ['0123456789', '', '0123456789012345678901234', '01234']
+    const rows = Int32Array.from([getHeaderRow(0), 0, 1, 2, 3])
+    expect([...getRowTops(rows, plain, null, 20, 28)]).toEqual([0, 28, 48, 68, 88, 108])
+    const wrapped = getRowTops(rows, plain, 10, 20, 28)
+    expect([...wrapped]).toEqual([0, 28, 48, 68, 128, 148])
+    expect(getRowAt(wrapped, 0)).toBe(0)
+    expect(getRowAt(wrapped, 100)).toBe(3)
+    expect(getRowAt(wrapped, 9999)).toBe(4)
+  })
+
+  it('draws only the rows in view plus the overscan', () => {
+    const tops = getRowTops(new Int32Array(50_000).map((_, i) => i), new Array(50_000).fill('x'), null, 20, 28)
+    expect(getVisibleRows(tops, 2000, 400, 5)).toEqual({ first: 95, last: 125 })
+    expect(getVisibleRows(getRowTops(Int32Array.from([0, 1, 2]), ['a', 'b', 'c'], null, 20, 28), 0, 400)).toEqual({ first: 0, last: 2 })
+    expect(getVisibleRows(getRowTops(new Int32Array(0), [], null, 20, 28), 0, 400)).toEqual({ first: 0, last: -1 })
   })
 })
 
@@ -247,7 +331,12 @@ describe('ciLogView: a 50,000-line log', () => {
     const matches = searchLog(log.plain, 'file4999')
     const problems = getProblemLines(log.kinds)
     const first = getFirstErrorLine(log.kinds, rail[3].line ?? 0)
-    const starts = getWrapRowStarts(log.plain.map((l) => l.length), 120)
+    const open = getDefaultOpenSteps(rail, log.kinds, true)
+    const accordion = getLogRows(log.kinds, rail, open)
+    const tops = getRowTops(accordion.rows, log.plain, 120, 20, 28)
+    const raw = getLogRows(log.kinds, null, open)
+    const rawTops = getRowTops(raw.rows, log.plain, null, 20, 28)
+    const counts = getStepMatchCounts(matches, rail)
     const tAll = performance.now()
 
     expect(log.raw.length).toBeGreaterThan(50_000)
@@ -255,15 +344,35 @@ describe('ciLogView: a 50,000-line log', () => {
     expect(log.plain[first]).toContain('rejects an address without a domain')
     expect(matches.length).toBe(11) // file4999 and file49990…49999
     expect(problems.length).toBe(4)
-    expect(starts[starts.length - 1]).toBeGreaterThanOrEqual(log.raw.length)
+    // The failed step holds the 50,000 lines, open: every one is a row, each header one more.
+    expect(accordion.rows.length).toBeGreaterThan(50_000)
+    expect(tops[tops.length - 1]).toBeGreaterThanOrEqual(50_000 * 20)
+    expect(rawTops[rawTops.length - 1]).toBe(log.raw.length * 20)
+    expect(counts[3]).toBe(11)
     // Generous bounds — a CI machine is slow — but far from the seconds the old page took.
     expect(tRead - t0).toBeLessThan(1500)
     expect(tAll - t0).toBeLessThan(3000)
   })
 
+  it('closes and opens a 50,000-line step without redoing more than the rows', () => {
+    const log = readLog(text)
+    const rail = getRailSteps([step('Set up job'), step('Checkout'), step('Install'), step('Run tests', 'failure'), step('Post Checkout'), step('Complete job')], findLogSections(log.raw, log.plain))
+    const t0 = performance.now()
+    const closed = getLogRows(log.kinds, rail, new Set([5]))
+    const closedTops = getRowTops(closed.rows, log.plain, null, 20, 28)
+    const opened = getLogRows(log.kinds, rail, new Set([3, 5]))
+    const openedTops = getRowTops(opened.rows, log.plain, null, 20, 28)
+    const took = performance.now() - t0
+    expect(closed.rows.length).toBeLessThan(20)
+    expect(closedTops[closedTops.length - 1]).toBeLessThan(1000)
+    expect(opened.rows.length).toBeGreaterThan(50_000)
+    expect(getVisibleRows(openedTops, 25_000 * 20, 800).last - getVisibleRows(openedTops, 25_000 * 20, 800).first).toBeLessThan(100)
+    expect(took).toBeLessThan(500)
+  })
+
   it('colours only what is drawn: one screen of lines costs next to nothing', () => {
     const log = readLog(text)
-    const { first, last } = getVisibleRange(25_000 * 20, 800, 20, log.raw.length, null)
+    const { first, last } = getVisibleRows(getRowTops(getLogRows(log.kinds, null, new Set()).rows, log.plain, null, 20, 28), 25_000 * 20, 800)
     const t0 = performance.now()
     let spans = 0
     for (let i = first; i <= last; i++) spans += ansiToSpans(log.raw[i]).length

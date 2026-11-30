@@ -41,6 +41,7 @@ interface GlJob {
   started_at?: string | null
   finished_at?: string | null
   web_url?: string | null
+  runner?: { description?: string | null } | null
 }
 
 const QUEUED = new Set(['created', 'pending', 'waiting_for_resource', 'preparing', 'scheduled', 'waiting_for_callback'])
@@ -107,6 +108,7 @@ export function gitlabJob(j: GlJob): CiRunJob {
     finishedAt: isoToMs(j.finished_at),
     url: j.web_url ?? '',
     steps: [],
+    ...(j.runner?.description ? { runner: j.runner.description } : {}),
     hasLog: !NO_TRACE.has(j.status)
   }
 }

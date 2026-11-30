@@ -132,7 +132,7 @@ import {
 } from '../src/renderer/src/lib/launchActions'
 import { countBySeverity, filterProblems, groupByFile, baseName, dirName } from '../src/renderer/src/lib/problems'
 import { locateBookmark, bookmarkLabel, sortBookmarks } from '../src/renderer/src/lib/bookmarks'
-import { planAttach, planClose, pagesForRepo } from '../src/renderer/src/lib/tabPages'
+import { migrateSavedPage, migrateSavedPages, planAttach, planClose, pagesForRepo } from '../src/renderer/src/lib/tabPages'
 import {
   deviceFamily,
   familyPlatforms,
@@ -5709,6 +5709,18 @@ describe('pages that ride on a repository tab', () => {
     // Closing a page to the left of the open one keeps you on the same page.
     expect(planClose([wiki('/r'), devtools('/r', 7)], 1, 0)).toEqual({ pages: [devtools('/r', 7)], activePage: 0 })
     expect(planClose([wiki('/r')], 0, 0)).toEqual({ pages: [], activePage: null })
+  })
+
+  it('loads a saved CI log page as the CI runs page with that job selected', () => {
+    const old = { type: 'ci-log', repoPath: '/r', runId: '147', jobId: '9002', job: 'test', step: 3 } as never
+    expect(migrateSavedPage(old)).toEqual({ type: 'ci-runs', repoPath: '/r', runId: '147', jobId: '9002', step: 3 })
+    expect(migrateSavedPage(wiki('/r'))).toEqual({ type: 'wiki', repoPath: '/r' })
+    // Two old logs and the runs page of one repository are one page now; what was shown follows.
+    const pages = [wiki('/r'), old, { type: 'ci-runs', repoPath: '/r' } as never, { ...(old as object), jobId: '9003' } as never]
+    const out = migrateSavedPages(pages, 3)
+    expect(out.pages.map((p) => p.type)).toEqual(['wiki', 'ci-runs'])
+    expect(out.activePage).toBe(1)
+    expect(migrateSavedPages([wiki('/r')], null).activePage).toBeNull()
   })
 })
 
