@@ -23,6 +23,8 @@ export default {
       'test/prFileThreads.test.ts',
       'test/prFilesSearchAndState.test.ts',
       'test/prSourceBranch.test.ts',
+      // The Create pull request dialog: title chip and counter, what goes in, the merge outlook.
+      'test/prCreateForm.test.ts',
       // "← Pull requests" keeps the list's way back to Mission control.
       'test/prListMissionBack.test.ts',
       'test/pureLogic.test.ts',
