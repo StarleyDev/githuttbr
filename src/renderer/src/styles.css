@@ -23906,8 +23906,8 @@ button.pck-chip:hover { color: var(--text-0); }
   line-height: 20px; white-space: pre; color: var(--text-1); border-inline-start: 2px solid transparent;
 }
 .cil-wrap .cil-line { white-space: pre-wrap; word-break: break-all; overflow: hidden; }
-.cil-num { flex: none; width: 48px; text-align: right; color: var(--text-3, var(--text-2)); user-select: none; }
-.cil-time { flex: none; width: 64px; margin-inline-start: -12px; color: var(--text-3, var(--text-2)); user-select: none; }
+.cil-num { flex: none; width: 56px; text-align: right; color: var(--text-3, var(--text-2)); user-select: none; }
+.cil-time { flex: none; width: 64px; color: var(--text-3, var(--text-2)); user-select: none; }
 .cil-text { flex: 1 1 auto; min-width: 0; }
 .cil-line.err { background: color-mix(in srgb, var(--red) 10%, transparent); border-inline-start-color: var(--red); }
 .cil-line.err .cil-num { color: var(--red); }

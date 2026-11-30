@@ -31,8 +31,8 @@ const LINE_H = 20
 const HEAD_H = 32
 const PAD_TOP = 6
 const PAD_X = 12
-const GUTTER = 48
-const TIME_W = 64
+const GUTTER = 56
+const TIME_W = 76
 const GAP = 12
 // The terminal's dim standard colours are hard to read on the app's dark
 // surfaces (dark red on a red-tinted error line); they take the theme's own.
