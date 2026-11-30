@@ -17656,7 +17656,11 @@ mark.find-hit.active {
   background: var(--accent-soft); color: var(--accent); border-color: transparent;
 }
 .cpr-ai.btn:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 24%, transparent); }
-.modal-create-pr .pr-body { min-height: 150px; max-height: 280px; }
+/* About ten lines to start (12.5px × 1.6 plus padding); the bottom edge drags it
+   taller, up to most of the window. The preview starts as tall and scrolls inside,
+   so a long description never grows the dialog. */
+.modal-create-pr .mde.mde-open .mde-input.pr-body { min-height: 220px; max-height: 60vh; resize: vertical; }
+.modal-create-pr .mde.mde-open .mde-preview.pr-body { min-height: 220px; max-height: 420px; }
 .cpr-field > .mde-open { margin-bottom: 0; }
 /* People and labels: one row per field, the label on the left, the chips and
    "+ add" on the right, the picker drawn without a box of its own. */

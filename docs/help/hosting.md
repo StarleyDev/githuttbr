@@ -27,7 +27,7 @@ so a wrong target or a forgotten rebase shows up here rather than on the host.
 | **What goes in** | How many commits and files, the lines added and removed, and **No conflicts with main** or **Conflicts with main** (hover it for the files). **View the commits** unfolds their subjects in place |
 | **Source line** | Where the source stands on the remote — see the table below |
 | **Title** | The Conventional Commits type as a coloured chip, the same colours as the pull request list, and a character count against 72 |
-| **Description** | The Markdown editor with **AI draft** beside its label. Write and Preview both stop at about 280 px and scroll inside, so a long description never stretches the dialog |
+| **Description** | The Markdown editor with **AI draft** beside its label. Write starts at about ten lines, and its bottom edge drags it taller; Preview starts as tall and scrolls inside, so a long description never stretches the dialog |
 | **Reviewers, Assignees, Labels** | One row each in a single card: the picks as chips, then **+ add** to type and pick more |
 | **Options** | **Create as draft** and **Open in browser after creating**, side by side |
 
