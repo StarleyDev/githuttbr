@@ -18,6 +18,22 @@ assignés appliqués à la création.
 
 ![Création d'une pull request](../../screenshots/create-pr.webp)
 
+### Quelles branches choisir
+
+Une pull request s’ouvre entre branches de l’hébergeur, donc les deux listes
+montrent toutes les branches : les locales et — avec une icône de nuage — celles
+qui n’existent que sur le distant où la pull request est ouverte. Sous la
+source, une ligne dit où elle en est :
+
+| La source est… | Ce que fait la boîte de dialogue |
+|---|---|
+| **Seulement sur le distant** | Rien à faire : la pull request s’ouvre depuis là-bas, et le préremplissage lit la copie du distant. **La récupérer ici aussi** en crée une branche locale, sans basculer dessus |
+| **Seulement sur cet ordinateur** | **Créer la PR** attend : l’hébergeur n’a rien d’où l’ouvrir. **Pousser vers origin** l’envoie, et la ligne disparaît |
+| **Ici et là-bas, avec des commits non poussés** | Un avertissement avec le nombre — la pull request ne montre que ce qui est sur le distant — et le même **Pousser vers origin** |
+
+Les branches distantes sont celles qu’a apportées le dernier fetch : une branche
+poussée depuis une autre machine entre-temps apparaît après un fetch.
+
 Fonctionne sur **GitHub, GitLab, Bitbucket et Azure DevOps**. Les PR/MR ouvertes
 des quatre sont listées dans la barre latérale.
 
@@ -173,6 +189,12 @@ annule la fermeture.
 **Repasser en brouillon** ramène une pull request ouverte à l’état de brouillon
 — pas prête, personne n’est sollicité pour la relire — et **Prête pour la
 relecture** sort à nouveau un brouillon. Chacun annule l’autre.
+
+Après un merge, une fermeture ou un changement de brouillon, la page affiche le
+nouvel état tout de suite, et ses boutons suivent. Certains hébergeurs répondent à la
+lecture suivante avec l’ancien état pendant un instant — Azure DevOps termine un
+merge en arrière-plan —, alors la page garde le nouveau et relit la pull request
+quelques fois, sur une dizaine de secondes, jusqu’à ce que l’hébergeur soit d’accord.
 
 | Hébergeur | Fermer | Brouillon |
 |---|---|---|

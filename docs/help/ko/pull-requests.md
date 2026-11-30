@@ -4,7 +4,7 @@ category: 동기화와 여러 저장소
 order: 57
 summary: 저장소의 모든 풀 리퀘스트를 한 페이지에 — 상태별로, 작성자·리뷰어·대상·CI로 필터링하고 — PR 안에서 ‹ ›로 필터링된 목록을 넘기며, 그 커밋과 업데이트(각 푸시, 무엇을 바꿨는지, 마지막 방문 이후 새로운 것)를 보고, diff의 줄에 댓글을 답니다. 대화는 하나의 타임라인으로, 마지막 방문 이후 새 항목과 함께.
 keywords: 풀 리퀘스트 pull requests 목록 페이지 머지 리퀘스트 merge requests pr mr 필터 작성자 리뷰어 내 것 내 리뷰 대기 리뷰 요청 ci 실패 대상 브랜치 초안 병합됨 닫힘 검색 분류 이전 다음 alt 화살표 탐색 체크아웃 checkout 소스 브랜치로 이동 대상 브랜치 브랜치 이름 복사 페치 fetch 줄 댓글 인라인 댓글 리뷰 댓글 diff 댓글 줄에 댓글 달기 파일 탭 코드 리뷰 line comment 커밋 탭 커밋 목록 PR 커밋 커밋 기록 커밋 열기 SHA 복사 PR 브랜치 가져오기 Markdown 편집기 도구 모음 미리 보기 멘션 commits tab commit list open commit copy sha markdown editor toolbar preview mention 파일 트리 폴더 트리 트리 보기 경로 보기 확인한 파일 폴더를 확인함으로 표시 편집 삭제 제거 편집됨 오타 file tree viewed files edit delete edited typo 참조 제목 호버 카드 작업 항목 AB# 이슈 번호 툴팁 reference title hover card work item issue number 포크 PR 커밋 refs/pull head 렌더링된 댓글 이미지 추적 픽셀 차단된 이미지 클릭하여 불러오기 작업 표 블록 rendered comments images blocked image 업데이트 반복 푸시 강제 푸시 리베이스 기록 재작성 diff 버전 마지막 방문 이후 변경 새 항목 배지 확인함으로 표시 업데이트 비교 updates iterations pushes force push rebase history rewritten diff versions what changed since last visit new badge mark as seen compare update 대화 타임라인 열린 스레드 해결된 스레드 승인함 변경 요청함 푸시한 커밋 리뷰어 역할 마지막 방문 이후 새 항목 두 커밋 비교 커밋 타입 칩 커밋별 CI diff 보기 다음 미확인 미확인 필터 댓글 있음 리뷰 진행률 확인 후 변경됨 conversation timeline open threads resolved thread approved requested changes pushed commits reviewer role new since last visit compare two commits commit type chips conventional commits ci per commit view diff next unviewed filter unviewed with comments review progress changed since viewed
-source: 6c1d5afb9bb0a33fa35b74bcc119ac137da2bf22
+source: df28193acd0ea13440dbf756f6503ac37f556fb9
 ---
 
 # 풀 리퀘스트 페이지
@@ -423,9 +423,12 @@ head는 더 이상 어떤 브랜치에도 없지만, 대부분의 호스트는 �
 체크하지 않은 가장 가까운 파일로 이동하며, 목록 끝에서는 반대쪽으로 돌아갑니다. 나열된
 파일을 모두 확인하면 흐리게 비활성화됩니다. **다음으로 갈 때 확인됨으로 표시**를 체크하면
 **다음 미확인**이 넘어가기 전에 열린 파일을 대신 체크해 줍니다 — 처음부터 끝까지 읽어
-나가면 체크 상자를 건드릴 일이 없고, 이 선택은 기억됩니다. **표시**는 목록을 **미확인**
+나가면 체크 상자를 건드릴 일이 없고, 이 선택은 기억됩니다.
+**5초 후 본 것으로 표시**를 체크하면 그만큼 열어 둔 파일은 저절로 체크됩니다 — diff뿐 아니라 이미지도요. 창을 숨기면 카운트가 멈추고, 창이 돌아오면 처음부터 다시 셉니다. 업데이트 자체의 diff(업데이트 탭)에서는 아무것도 체크되지 않습니다. 한 번의 푸시는 파일 전체가 아니기 때문입니다. 두 옵션은 위아래로 놓여 있습니다. 시간은 3초에서 300초 사이로 **설정 › Git 및 동기화 › 풀 리퀘스트 리뷰**에서 직접 정하며, 같은 스위치도 그곳에 있습니다.
+**표시**는 목록을 **미확인**
 파일이나 **댓글 있음** 파일(리뷰 대화가 하나라도 있는 파일)로 좁히고, 다시 **전체**로
 돌립니다.
+목록 위의 **파일 검색** 상자는 입력한 모든 단어가 경로에 들어 있는 파일만 순서와 관계없이 남깁니다 — `api test`는 `src/api/client.test.ts`를 찾고, 이름이 바뀐 파일은 예전 경로로도 찾아집니다. Escape로 지웁니다. 이전 / 다음 미확인은 검색으로 보이는 파일 안에서 이동합니다.
 
 **파일** 탭의 목록에는 커밋 패널과 같은 **경로 / 트리** 전환이 있고, 그 선택은 앱 전체에서
 같습니다. **트리**에서는 파일이 폴더 아래에 놓이고(`src/main/ipc` 같은 연쇄는 한

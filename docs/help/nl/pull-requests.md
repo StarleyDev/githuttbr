@@ -4,7 +4,7 @@ category: Synchroniseren & meerdere repo's
 order: 57
 summary: Alle pull requests van een repository op één pagina — per status, gefilterd op auteur, reviewer, doel en CI —, ‹ › om vanuit een PR door de gefilterde lijst te lopen, zijn commits, zijn updates (elke push, wat die veranderde, wat nieuw is sinds je laatste bezoek), en reacties op een regel van zijn diff. Het gesprek als één tijdlijn, met wat nieuw is sinds je laatste bezoek.
 keywords: pull requests lijst pagina merge requests pr mr filter auteur reviewer van mij wacht op mijn review review gevraagd ci faalt doelbranch concepten gemerged gesloten zoeken triage vorige volgende alt pijl navigatie checkout naar de bronbranch doelbranch branchnaam kopiëren fetch regelreactie inline reactie reviewreactie diffreactie reageren op regel tabblad bestanden code review line comment tabblad commits commitlijst pr-commits commitgeschiedenis commit openen sha kopiëren pr-branch ophalen markdown-editor werkbalk voorbeeld vermelding commits tab commit list open commit copy sha markdown editor toolbar preview mention bestandsboom mappenboom boomweergave padweergave bekeken bestanden map als bekeken markeren bewerken verwijderen bewerkt typfout file tree viewed files edit delete edited typo verwijzing titel hoverkaart work item AB# issuenummer tooltip reference title hover card issue number fork pr-commits refs/pull head weergegeven reacties afbeeldingen trackingpixel geblokkeerde afbeelding klik om te laden taak tabel blok rendered comments images blocked image updates iteraties pushes force push rebase geschiedenis herschreven diffversies wat is er veranderd sinds het laatste bezoek nieuw-badge markeren als gezien update vergelijken iterations history rewritten diff versions what changed since last visit new badge mark as seen compare update gesprek tijdlijn open draden opgeloste draad goedgekeurd vroeg om wijzigingen gepushte commits rol reviewer nieuw sinds je laatste bezoek twee commits vergelijken typechips ci per commit diff bekijken volgende niet bekeken filter niet bekeken met opmerkingen reviewvoortgang gewijzigd sinds bekeken conversation timeline open threads resolved thread approved requested changes pushed commits reviewer role new since last visit compare two commits commit type chips conventional commits ci per commit view diff next unviewed filter unviewed with comments review progress changed since viewed
-source: 6c1d5afb9bb0a33fa35b74bcc119ac137da2bf22
+source: df28193acd0ea13440dbf756f6503ac37f556fb9
 ---
 
 # Pull-requestspagina
@@ -476,9 +476,22 @@ dichtstbijzijnde bestand dat je nog niet hebt afgevinkt, omhoog of omlaag, en ga
 rond de lijst heen; ze worden grijs zodra alles in de lijst bekeken is. Vink **Als
 gezien markeren bij verder gaan** aan en **Volgende ongeziene** vinkt het open
 bestand voor je af voordat hij verdergaat — lees je alles achter elkaar, dan raak
-je de vakjes nooit aan; de keuze wordt onthouden. **Tonen** beperkt de lijst tot
+je de vakjes nooit aan; de keuze wordt onthouden.
+Vink **Na 5 seconden als bekeken markeren** aan en een bestand dat zo lang open
+blijft, wordt vanzelf afgevinkt — een afbeelding net zo goed als een diff. Het
+venster verbergen stopt de telling, en die begint opnieuw zodra het venster terug
+is; de eigen diff van een update (tab Updates) vinkt nooit iets af, want één push
+is niet het hele bestand. De twee opties staan onder elkaar. De tijd stel je zelf
+in, van 3 tot 300 seconden, in **Instellingen › Git & synchronisatie ›
+Pull-requestreview**, waar dezelfde schakelaar zit.
+**Tonen** beperkt de lijst tot
 **Niet bekeken** bestanden of bestanden **Met opmerkingen** (een reviewgesprek
 erop), en weer terug naar **Alle**.
+Het vak **Bestanden zoeken** boven de lijst houdt de bestanden over waarvan het
+pad elk getypt woord bevat, in willekeurige volgorde — `api test` vindt
+`src/api/client.test.ts`, en een hernoemd bestand wordt ook op zijn oude pad
+gevonden; Escape maakt het leeg. Vorige / Volgende ongeziene lopen door wat het
+toont.
 
 De lijst in het tabblad **Bestanden** heeft dezelfde schakelaar
 **Pad / Boom** als het commitpaneel, en de keuze geldt in de hele app. In **Boom**

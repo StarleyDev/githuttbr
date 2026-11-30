@@ -4,7 +4,7 @@ category: Synchronisation et multi-dépôts
 order: 57
 summary: Toutes les pull requests d’un dépôt sur une page — par état, filtrées par auteur, relecteur, cible et CI —, ‹ › pour parcourir la liste filtrée depuis une PR, ses commits, ses mises à jour (chaque push, ce qu’il a changé, ce qui est nouveau depuis votre dernière visite), et des commentaires sur une ligne de son diff. La conversation en une seule chronologie, avec ce qui est nouveau depuis votre dernière visite.
 keywords: pull requests liste page merge requests pr mr filtre auteur relecteur les miennes en attente de ma relecture relecture demandée ci en échec branche cible brouillons fusionnées fermées recherche tri précédent suivant alt flèche navigation checkout aller à la branche source cible copier le nom de la branche fetch commentaire de ligne commentaire en ligne commentaire de relecture commentaire de diff commenter une ligne onglet fichiers revue de code line comment onglet commits liste des commits commits de la pr historique des commits ouvrir un commit copier le sha récupérer la branche de la pr éditeur markdown barre d’outils aperçu mention commits tab commit list open commit copy sha markdown editor toolbar preview mention arbre des fichiers arborescence vue arbre vue chemin fichiers vus marquer le dossier comme vu modifier supprimer modifié coquille file tree viewed files edit delete edited typo référence titre carte au survol work item AB# numéro d’issue infobulle reference title hover card issue number fork commits de la pr refs/pull head commentaires rendus images pixel espion image bloquée cliquer pour charger tâche tableau bloc rendered comments images blocked image mises à jour itérations pushs force push rebase historique réécrit versions du diff ce qui a changé depuis la dernière visite badge nouveau marquer comme vu comparer mise à jour updates iterations history rewritten diff versions what changed since last visit new badge mark as seen compare update conversation chronologie fils ouverts fil résolu a approuvé a demandé des modifications commits poussés rôle de relecteur nouveau depuis votre dernière visite comparer deux commits pastilles de type de commit ci par commit voir le diff suivant non vu filtrer non vus avec commentaires progression de la relecture modifié depuis la consultation conversation timeline open threads resolved thread approved requested changes pushed commits reviewer role new since last visit compare two commits commit type chips conventional commits ci per commit view diff next unviewed filter unviewed with comments review progress changed since viewed
-source: 6c1d5afb9bb0a33fa35b74bcc119ac137da2bf22
+source: df28193acd0ea13440dbf756f6503ac37f556fb9
 ---
 
 # Page des pull requests
@@ -489,9 +489,22 @@ plus proche, vers le haut ou vers le bas, en faisant le tour de la liste ; ils
 sont grisés une fois que tout ce qui est listé est vu. Cochez **Marquer comme vu
 en avançant** et **Suivant non vu** coche pour vous le fichier ouvert avant de
 passer au suivant — en lisant d’un bout à l’autre, vous ne touchez jamais aux
-cases ; le choix est mémorisé. **Afficher :** restreint la liste aux fichiers **Non
+cases ; le choix est mémorisé.
+Cochez **Marquer comme vu après 5 secondes** et un fichier laissé ouvert ce
+temps-là est coché tout seul — une image comme un diff. Masquer la fenêtre arrête
+le décompte, qui repart de zéro quand la fenêtre revient ; le diff propre à une
+mise à jour (onglet Mises à jour) ne coche jamais rien, car un push n’est pas le
+fichier entier. Les deux options sont l’une au-dessus de l’autre. La durée se
+règle, de 3 à 300 secondes, dans **Paramètres › Git et synchronisation › Revue des
+pull requests**, où se trouve le même interrupteur.
+**Afficher :** restreint la liste aux fichiers **Non
 vus** ou **Avec commentaires** (une conversation de relecture quelconque), et
 revient à **Tous**.
+Le champ **Rechercher des fichiers** au-dessus de la liste garde les fichiers dont
+le chemin contient tous les mots tapés, dans n’importe quel ordre — `api test`
+trouve `src/api/client.test.ts`, et un fichier renommé est aussi trouvé par son
+ancien chemin ; Échap le vide. Précédent / Suivant non vu parcourent ce qu’il
+affiche.
 
 La liste de l’onglet **Fichiers** a le même sélecteur
 **Chemin / Arbre** que le panneau de commit, et le choix vaut pour toute

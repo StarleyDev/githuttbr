@@ -4,7 +4,7 @@ category: 同步与多仓库
 order: 57
 summary: 一个仓库的全部拉取请求集中在一页——按状态分，可按作者、评审者、目标分支和 CI 筛选——在拉取请求内用 ‹ › 逐个浏览筛选后的列表，查看其提交和更新（每次推送、它改了什么、自你上次查看以来的新内容），并可评论其差异中的某一行。 对话以一条时间线呈现，并标出自上次访问以来的新内容。
 keywords: 拉取请求 pull requests 列表 页面 合并请求 merge requests pr mr 筛选 作者 评审者 我的 等待我评审 请求我评审 ci 失败 目标分支 草稿 已合并 已关闭 搜索 分类 上一个 下一个 alt 方向键 导航 检出 checkout 前往源分支 目标分支 复制分支名 获取 fetch 行评论 行内评论 评审评论 差异评论 评论某行 文件标签 代码评审 line comment 提交标签 提交列表 拉取请求的提交 提交历史 打开提交 复制 SHA 拉取 PR 分支 Markdown 编辑器 工具栏 预览 提及 commits tab commit list open commit copy sha markdown editor toolbar preview mention 文件树 文件夹树 树视图 路径视图 已查看文件 将文件夹标为已查看 编辑 删除 移除 已编辑 笔误 file tree viewed files edit delete edited typo 引用 标题 悬停卡片 工作项 AB# issue 编号 工具提示 reference title hover card work item issue number fork 拉取请求的提交 refs/pull head 渲染的评论 图片 跟踪像素 被拦截的图片 点击加载 任务 表格 代码块 rendered comments images blocked image 更新 迭代 推送 强制推送 变基 历史已改写 差异版本 自上次查看以来的变化 新徽章 标记为已查看 比较更新 updates iterations pushes force push rebase history rewritten diff versions what changed since last visit new badge mark as seen compare update 对话 时间线 未解决的讨论串 已解决的讨论串 已批准 请求修改 推送的提交 评审者角色 自上次访问以来的新内容 比较两个提交 提交类型标签 每个提交的 CI 查看差异 下一个未查看 筛选 未查看 有评论 评审进度 查看后已更改 conversation timeline open threads resolved thread approved requested changes pushed commits reviewer role new since last visit compare two commits commit type chips conventional commits ci per commit view diff next unviewed filter unviewed with comments review progress changed since viewed
-source: 6c1d5afb9bb0a33fa35b74bcc119ac137da2bf22
+source: df28193acd0ea13440dbf756f6503ac37f556fb9
 ---
 
 # 拉取请求页面
@@ -361,8 +361,15 @@ fork 的，获取拉取请求的 head）后在这里比较。
 列表和差异上方有一行计数——*已查看 4/9 个文件*，带一个进度条——**上一个未查看** / **下一个未查看**
 会向上或向下跳到最近一个你还没勾选的文件，到列表两端时循环；列出的文件全部查看后它们会变灰。
 勾选 **前进时标记为已查看** 后，**下一个未查看** 会在前进之前替你勾选当前打开的文件——从头读到尾，
-你一次也不用碰复选框；这一选择会被记住。**显示** 把列表缩小到 **未查看** 的文件或 **有评论** 的文件
+你一次也不用碰复选框；这一选择会被记住。
+勾选 **5 秒后标记为已查看** 后，打开这么久的文件会被自动勾选——图片和差异都一样。
+隐藏窗口会暂停计时，窗口回来后重新计时；某次更新自身的差异（更新 标签）从不勾选任何文件，因为一次推送并不是整个文件。
+这两个选项上下排列。
+时间由你设定，3 到 300 秒，在 **设置 › Git 与同步 › 拉取请求审查** 中，同一个开关也在那里。
+**显示** 把列表缩小到 **未查看** 的文件或 **有评论** 的文件
 （其上有任何评审讨论），也可以切回 **全部**。
+列表上方的 **搜索文件** 框只保留路径包含所有输入词的文件，顺序不限——`api test` 能找到 `src/api/client.test.ts`，改名的文件也能按旧路径找到；按 Escape 清空。
+上一个 / 下一个未查看 只在它显示的结果中跳转。
 
 **文件** 标签的列表有与提交面板
 相同的 **路径 / 树** 切换，而且这一选择在整个应用中通用。在 **树** 视图中，文件位于各自的

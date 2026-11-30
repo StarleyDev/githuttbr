@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { GitPullRequest, Loader2, ExternalLink, ArrowRight, Sparkles } from 'lucide-react'
+import { GitPullRequest, Loader2, ExternalLink, ArrowRight, Sparkles, Cloud, Upload, Download, TriangleAlert } from 'lucide-react'
 import { gitApi, hostingApi, aiApi } from '../infrastructure/api'
 import { useUIStore, type ModalSpec } from '../stores/ui'
 import { useSettingsStore } from '../stores/settings'
-import { useRepoStore } from '../stores/repo'
+import { useRepoStore, repoActions } from '../stores/repo'
+import { getPrBranchOptions, getPrSourceState } from '../lib/prSourceBranch'
 import { RefPicker, type RefOption } from './RefPicker'
 import { PrMetaPicker } from './PrMetaPicker'
 import { interp, useT, type TranslationKey } from '../i18n'
@@ -65,10 +66,16 @@ export function CreatePRModal({ spec }: { spec: Extract<ModalSpec, { kind: 'crea
   const repo = useRepoStore((s) => s.repos[spec.repoPath])
 
   const locals = repo?.branches.locals.map((b) => b.name) ?? []
-  // A long branch list is unusable as a <select>: typing filters it instead.
-  const branchOptions: RefOption[] = locals.map((value) => ({ value, kind: 'local' }))
   const origin = repo?.remotes.find((r) => r.name === 'origin') ?? repo?.remotes[0]
   const remoteUrl = spec.remoteUrl ?? origin?.url ?? ''
+  // The remote the pull request is opened on: the one whose URL it uses.
+  const prRemote = repo?.remotes.find((r) => r.url === remoteUrl)?.name ?? origin?.name ?? 'origin'
+  // A long branch list is unusable as a <select>: typing filters it instead. A
+  // pull request names branches of the host, so the ones only there are listed too.
+  const branchOptions: RefOption[] = useMemo(
+    () => getPrBranchOptions(repo?.branches.locals ?? [], repo?.branches.remotes ?? [], prRemote),
+    [repo?.branches.locals, repo?.branches.remotes, prRemote]
+  )
 
   const initialSource = spec.source ?? repo?.branches.current ?? locals[0] ?? ''
   const [source, setSource] = useState(initialSource)
@@ -106,7 +113,23 @@ export function CreatePRModal({ spec }: { spec: Extract<ModalSpec, { kind: 'crea
     }
     return refreshed
   }
-  const comparePr = (): Promise<PrComparison> => gitApi.prComparison(spec.repoPath, source, target, baseRemote)
+  // Where the source stands on that remote; a branch not checked out here is read from there.
+  const sourceState = getPrSourceState(source, repo?.branches.locals ?? [], repo?.branches.remotes ?? [], prRemote)
+  const comparePr = (): Promise<PrComparison> => gitApi.prComparison(spec.repoPath, sourceState.ref, target, baseRemote)
+  const [syncBusy, setSyncBusy] = useState(false)
+  const pushSource = async (): Promise<void> => {
+    setSyncBusy(true)
+    await repoActions.pushRefTo(spec.repoPath, source, prRemote, source).finally(() => setSyncBusy(false))
+  }
+  const trackSource = async (): Promise<void> => {
+    setSyncBusy(true)
+    await useRepoStore
+      .getState()
+      .run(spec.repoPath, interp(t('act.createdBranch'), { name: source }), () =>
+        gitApi.createBranch(spec.repoPath, source, `${prRemote}/${source}`, false)
+      )
+      .finally(() => setSyncBusy(false))
+  }
 
   // Draft the PR title + body from the branch's commits + diff via AI.
   const aiDraft = async (): Promise<void> => {
@@ -174,7 +197,9 @@ export function CreatePRModal({ spec }: { spec: Extract<ModalSpec, { kind: 'crea
     bitbucket: profile.bitbucketToken || undefined,
     forgejo: profile.forgejoToken || undefined
   }
-  const valid = !!remoteUrl && !!source && !!target && source !== target && !!title.trim() && !busy
+  // The host opens a pull request from its own copy: a branch only here has nothing to open from.
+  const valid =
+    !!remoteUrl && !!source && !!target && source !== target && !!title.trim() && !busy && sourceState.state !== 'notPushed'
 
   // Reviewers, assignees and labels: which ones the host takes, and the choices,
   // read lazily once the dialog is open. A failure only costs those fields.
@@ -274,6 +299,29 @@ export function CreatePRModal({ spec }: { spec: Extract<ModalSpec, { kind: 'crea
           <RefPicker value={target} options={branchOptions} onChange={setTarget} />
         </label>
       </div>
+      {source !== target && sourceState.state === 'remoteOnly' && (
+        <p className="pr-source-note">
+          <Cloud size={13} aria-hidden="true" />
+          <span>{interp(t('createPR.sourceRemoteOnly'), { remote: prRemote })}</span>
+          <button type="button" className="link-btn" disabled={syncBusy} onClick={() => void trackSource()}>
+            <Download size={12} aria-hidden="true" /> {t('createPR.trackLocally')}
+          </button>
+        </p>
+      )}
+      {source !== target && (sourceState.state === 'notPushed' || sourceState.state === 'ahead') && (
+        <p className={`pr-source-note ${sourceState.state === 'notPushed' ? 'pr-warn' : ''}`}>
+          <TriangleAlert size={13} aria-hidden="true" />
+          <span>
+            {sourceState.state === 'notPushed'
+              ? interp(t('createPR.sourceNotPushed'), { remote: prRemote })
+              : interp(t('createPR.sourceAhead'), { n: sourceState.ahead, remote: prRemote })}
+          </span>
+          <button type="button" className="btn ghost small" disabled={syncBusy} onClick={() => void pushSource()}>
+            {syncBusy ? <Loader2 size={12} className="spin" /> : <Upload size={12} aria-hidden="true" />}{' '}
+            {interp(t('createPR.pushNow'), { remote: prRemote })}
+          </button>
+        </p>
+      )}
       {source === target && <p className="pr-warn">{t('createPR.differentBranches')}</p>}
       {baseHint && source !== target && (
         <p className="prmeta-hint">{interp(t(baseHint), { remote: baseRemote, target })}</p>
@@ -369,7 +417,8 @@ export function CreatePRModal({ spec }: { spec: Extract<ModalSpec, { kind: 'crea
         <button
           className="btn ghost small"
           onClick={openInBrowser}
-          disabled={busy || !remoteUrl || source === target}
+          // The host's page has nothing to compare from a branch it does not have yet.
+          disabled={busy || !remoteUrl || source === target || sourceState.state === 'notPushed'}
           title={t('createPR.openBrowserTitle')}
         >
           <ExternalLink size={13} /> {t('createPR.openBrowser')}

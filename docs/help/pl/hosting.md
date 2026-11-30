@@ -17,6 +17,21 @@ GitHubie — recenzenci, etykiety i przypisania nadawane od razu przy tworzeniu.
 
 ![Tworzenie pull requesta](../../screenshots/create-pr.webp)
 
+### Które gałęzie można wybrać
+
+Pull request otwiera się między gałęziami hosta, więc obie listy pokazują każdą
+gałąź: lokalne i — z ikoną chmury — te, które istnieją tylko na remote’cie, na
+którym otwierany jest pull request. Pod źródłem wiersz mówi, jak z nim jest:
+
+| Źródło jest… | Co robi okno |
+|---|---|
+| **Tylko na remote’cie** | Nic do zrobienia: pull request otwiera się stamtąd, a wstępne wypełnienie czyta kopię z remote’a. **Pobierz też tutaj** tworzy z niej lokalną gałąź, bez przełączania się na nią |
+| **Tylko na tym komputerze** | **Utwórz PR** czeka: host nie ma skąd go otworzyć. **Wypchnij do origin** wysyła gałąź, a wiersz znika |
+| **Tu i tam, z niewypchniętymi commitami** | Ostrzeżenie z ich liczbą — pull request pokazuje tylko to, co jest na remote’cie — i to samo **Wypchnij do origin** |
+
+Gałęzie zdalne to te, które przyniósł ostatni fetch: gałąź wypchnięta od tego
+czasu z innej maszyny pojawi się po fetchu.
+
 Działa na **GitHubie, GitLabie, Bitbuckecie i Azure DevOps**. Otwarte PR-y/MR-y
 dla wszystkich czterech są wypisane w panelu bocznym.
 
@@ -168,6 +183,12 @@ wierszu Status paska bocznego, co cofa zamknięcie.
 **Przenieś do szkicu** cofa otwarty pull request do szkicu — niegotowy, nikt nie
 został poproszony o przegląd — a **Gotowy do przeglądu** wyprowadza szkic z
 powrotem. Jedno cofa drugie.
+
+Po scaleniu, zamknięciu lub zmianie szkicu strona od razu pokazuje nowy stan, a
+jej przyciski za nim nadążają. Niektóre hosty przez chwilę odpowiadają na
+kolejny odczyt starym stanem — Azure DevOps kończy scalanie w tle — więc strona
+trzyma nowy stan i czyta pull request jeszcze kilka razy, przez mniej więcej
+dziesięć sekund, aż host się zgodzi.
 
 | Host | Zamknięcie | Szkic |
 |---|---|---|

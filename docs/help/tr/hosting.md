@@ -18,6 +18,22 @@ atananlar.
 
 ![Bir pull request oluşturma](../../screenshots/create-pr.webp)
 
+### Hangi dalları seçebilirsiniz
+
+Bir pull request sunucudaki dallar arasında açılır, bu yüzden iki liste de her
+dalı gösterir: yereldekileri ve — bulut simgesiyle — yalnızca pull request’in
+açıldığı uzak depoda bulunanları. Kaynağın altında bir satır onun durumunu
+söyler:
+
+| Kaynak… | İletişim kutusunun yaptığı |
+|---|---|
+| **Yalnızca uzak depoda** | Yapılacak bir şey yok: pull request oradan açılır ve ön doldurma uzak deponun kopyasını okur. **Buraya da al** ondan yerel bir dal oluşturur, ona geçmeden |
+| **Yalnızca bu bilgisayarda** | **PR oluştur** bekler: sunucunun onu açacağı bir şey yok. **origin hedefine gönder** dalı gönderir ve satır kaybolur |
+| **Hem burada hem orada, gönderilmemiş commit’lerle** | Sayıyı veren bir uyarı — pull request yalnızca uzak depoda olanı gösterir — ve aynı **origin hedefine gönder** |
+
+Uzak dallar son fetch’in getirdikleridir: o zamandan beri başka bir makineden
+gönderilen bir dal, bir fetch’ten sonra görünür.
+
 **GitHub, GitLab, Bitbucket ve Azure DevOps** üzerinde çalışır. Dördünün de açık
 PR/MR'ları kenar çubuğunda listelenir.
 
@@ -169,6 +185,12 @@ alır.
 **Taslağa taşı** açık bir pull request’i taslağa geri götürür — hazır değil,
 kimseden inceleme istenmemiş — ve **İncelemeye hazır** bir taslağı yeniden
 çıkarır. Her biri diğerini geri alır.
+
+Bir birleştirme, kapatma ya da taslak değişikliğinden sonra sayfa yeni durumu
+hemen gösterir ve düğmeleri de ona uyar. Bazı sunucular bir sonraki okumaya bir
+an için eski durumla yanıt verir — Azure DevOps birleştirmeyi arka planda
+tamamlar —, bu yüzden sayfa yeni durumu korur ve sunucu aynı şeyi söyleyene
+kadar pull request’i yaklaşık on saniye boyunca birkaç kez yeniden okur.
 
 | Sunucu | Kapatma | Taslak |
 |---|---|---|

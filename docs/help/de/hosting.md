@@ -18,6 +18,22 @@ Verantwortliche, die beim Anlegen gleich mitgesetzt werden.
 
 ![Einen Pull Request erstellen](../../screenshots/create-pr.webp)
 
+### Welche Branches du wählen kannst
+
+Ein Pull Request wird zwischen Branches des Hosts geöffnet, deshalb listen beide
+Auswahlen jeden Branch: die lokalen und — mit einem Wolkensymbol — die, die nur
+auf dem Remote existieren, auf dem der Pull Request geöffnet wird. Unter der
+Quelle sagt eine Zeile, wie es um sie steht:
+
+| Die Quelle ist… | Was der Dialog tut |
+|---|---|
+| **Nur auf dem Remote** | Nichts zu tun: Der Pull Request wird von dort geöffnet, und die Vorbelegung liest die Kopie des Remotes. **Auch hierher holen** legt einen lokalen Branch davon an, ohne zu ihm zu wechseln |
+| **Nur auf diesem Rechner** | **PR erstellen** wartet: Der Host hat nichts, wovon er ihn öffnen könnte. **Nach origin pushen** schickt ihn hin, und die Zeile verschwindet |
+| **Hier und dort, mit ungepushten Commits** | Eine Warnung mit der Anzahl — der Pull Request zeigt nur, was auf dem Remote ist — und dasselbe **Nach origin pushen** |
+
+Remote-Branches sind die, die der letzte Fetch geholt hat: Ein Branch, der
+seitdem von einem anderen Rechner gepusht wurde, erscheint nach einem Fetch.
+
 Funktioniert mit **GitHub, GitLab, Bitbucket und Azure DevOps**. Offene PRs/MRs
 für alle vier werden in der Seitenleiste aufgelistet.
 
@@ -177,6 +193,13 @@ Seitenleiste **PR wieder öffnen**, das das Schließen rückgängig macht.
 **Zurück zum Entwurf** macht einen offenen Pull Request wieder zum Entwurf —
 nicht bereit, niemand um ein Review gebeten —, und **Bereit für Review** holt
 einen Entwurf wieder heraus. Jedes macht das andere rückgängig.
+
+Nach einem Merge, einem Schließen oder einem Entwurfswechsel zeigt die Seite den
+neuen Zustand sofort, und ihre Schaltflächen ziehen nach. Manche Hosts
+beantworten die nächste Abfrage noch einen Moment lang mit dem alten Zustand —
+Azure DevOps schließt einen Merge im Hintergrund ab —, also behält die Seite den
+neuen und liest den Pull Request ein paar Mal neu, über etwa zehn Sekunden, bis
+der Host zustimmt.
 
 | Host | Schließen | Entwurf |
 |---|---|---|

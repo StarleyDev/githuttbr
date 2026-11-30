@@ -4,7 +4,7 @@ category: Synchronizacja i wiele repozytoriów
 order: 57
 summary: Wszystkie pull requesty repozytorium na jednej stronie — według stanu, filtrowane po autorze, recenzencie, celu i CI —, ‹ ›, by przechodzić przefiltrowaną listę z wnętrza PR, jego commity, jego aktualizacje (każdy push, co zmienił, co nowego od ostatniej wizyty) oraz komentarze do wiersza jego diffa. Rozmowa jako jedna oś czasu, z tym, co nowego od ostatniej wizyty.
 keywords: pull requesty lista strona merge requesty pr mr filtr autor recenzent moje czekają na moją recenzję proszą mnie o recenzję ci nie przechodzi gałąź docelowa szkice scalone zamknięte szukaj triage poprzedni następny alt strzałka nawigacja checkout przejdź do gałęzi źródłowej docelowej kopiuj nazwę gałęzi fetch komentarz do wiersza komentarz inline komentarz recenzji komentarz w diffie skomentuj wiersz zakładka pliki code review line comment zakładka commity lista commitów commity pr historia commitów otwórz commit kopiuj sha pobierz gałąź pr edytor markdown pasek narzędzi podgląd wzmianka commits tab commit list open commit copy sha markdown editor toolbar preview mention drzewo plików drzewo folderów widok drzewa widok ścieżek przejrzane pliki oznacz folder jako przejrzany edytuj usuń edytowany literówka file tree viewed files edit delete edited typo odwołanie tytuł karta po najechaniu work item AB# numer issue podpowiedź reference title hover card issue number fork commity pr refs/pull head renderowane komentarze obrazy piksel śledzący zablokowany obraz kliknij aby wczytać zadanie tabela blok rendered comments images blocked image aktualizacje iteracje pushe force push rebase historia przepisana wersje diffa co się zmieniło od ostatniej wizyty plakietka nowa oznacz jako przejrzane porównaj aktualizację updates iterations history rewritten diff versions what changed since last visit new badge mark as seen compare update rozmowa oś czasu otwarte wątki rozwiązany wątek zatwierdził poprosił o zmiany wypchnięte commity rola recenzenta nowe od ostatniej wizyty porównaj dwa commity chipy typów commitów ci dla commita pokaż diff następny nieobejrzany filtr nieobejrzane z komentarzami postęp recenzji zmieniony od przejrzenia conversation timeline open threads resolved thread approved requested changes pushed commits reviewer role new since last visit compare two commits commit type chips conventional commits ci per commit view diff next unviewed filter unviewed with comments review progress changed since viewed
-source: 6c1d5afb9bb0a33fa35b74bcc119ac137da2bf22
+source: df28193acd0ea13440dbf756f6503ac37f556fb9
 ---
 
 # Strona pull requestów
@@ -460,9 +460,21 @@ nieobejrzany** przechodzą do najbliższego pliku, którego jeszcze nie zaznaczy
 górę lub w dół, zawijając na końcach listy; są wyszarzone, gdy wszystko na liście
 jest obejrzane. Zaznacz **Oznacz jako obejrzany przy przejściu dalej**, a **Następny
 nieobejrzany** sam zaznaczy otwarty plik, zanim przejdzie dalej — czytając po kolei,
-nigdy nie dotykasz pól wyboru; wybór jest zapamiętywany. **Pokaż** zawęża listę do
+nigdy nie dotykasz pól wyboru; wybór jest zapamiętywany.
+Zaznacz **Oznacz jako obejrzany po 5 s**, a plik otwarty tak długo zostanie
+zaznaczony sam — obraz tak samo jak diff. Ukrycie okna zatrzymuje odliczanie,
+które zaczyna się od nowa, gdy okno wróci; własny diff aktualizacji (zakładka
+Aktualizacje) nigdy niczego nie zaznacza, bo jeden push to nie cały plik. Obie
+opcje są jedna nad drugą. Czas ustawiasz sam, od 3 do 300 sekund, w **Ustawienia ›
+Git i synchronizacja › Przegląd pull requestów**, gdzie jest ten sam przełącznik.
+**Pokaż** zawęża listę do
 plików **Nieobejrzane** albo **Z komentarzami** (z jakąkolwiek rozmową recenzji) i z
 powrotem do **Wszystkie**.
+Pole **Szukaj plików** nad listą zostawia pliki, których ścieżka zawiera każde
+wpisane słowo, w dowolnej kolejności — `api test` znajduje
+`src/api/client.test.ts`, a plik o zmienionej nazwie znajdzie się też po starej
+ścieżce; Escape czyści pole. Poprzedni / Następny nieobejrzany przechodzą po tym,
+co ono pokazuje.
 
 Lista w zakładce **Pliki** ma ten sam przełącznik **Ścieżki / Drzewo** co panel commita, a
 wybór obowiązuje w całej aplikacji. W widoku **Drzewo** pliki leżą pod swoimi

@@ -4,7 +4,7 @@ category: Eşitleme ve çoklu depo
 order: 57
 summary: Bir deponun tüm pull request’leri tek sayfada — duruma göre, yazar, inceleyen, hedef ve CI ile süzülmüş —, bir PR’ın içinden süzülmüş listede ilerlemek için ‹ ›, commit’leri, güncellemeleri (her push, neyi değiştirdiği, son ziyaretinizden beri ne yeni) ve diff’inin bir satırına yorumlar. Konuşma tek bir zaman çizelgesi olarak, son ziyaretinizden beri yeni olanlarla.
 keywords: pull request’ler liste sayfa merge request pr mr filtre yazar inceleyen benimkiler incelememi bekleyenler benden inceleme istenen ci başarısız hedef dal taslaklar birleştirilen kapalı arama önceliklendirme önceki sonraki alt ok gezinme checkout kaynak dala git hedef dala git dal adını kopyala fetch satır yorumu satır içi yorum inceleme yorumu diff yorumu satıra yorum yap dosyalar sekmesi kod incelemesi line comment commit sekmesi commit listesi pr commit’leri commit geçmişi commit aç sha kopyala pr dalını getir markdown düzenleyici biçimlendirme çubuğu önizleme bahsetme commits tab commit list open commit copy sha markdown editor toolbar preview mention dosya ağacı klasör ağacı ağaç görünümü yol görünümü görülen dosyalar klasörü görüldü işaretle düzenle sil kaldır düzenlendi yazım hatası file tree viewed files edit delete edited typo referans başlık üzerine gelince kart work item AB# issue numarası ipucu reference title hover card issue number fork pr commit’leri refs/pull head işlenmiş yorumlar görseller izleme pikseli engellenmiş görsel yüklemek için tıkla görev tablo blok rendered comments images blocked image güncellemeler yinelemeler push’lar force push rebase geçmiş yeniden yazıldı diff sürümleri son ziyaretten beri ne değişti yeni rozeti görüldü olarak işaretle güncellemeyi karşılaştır updates iterations history rewritten diff versions what changed since last visit new badge mark as seen compare update konuşma zaman çizelgesi açık başlıklar çözülmüş başlık onayladı değişiklik istedi gönderilen commit’ler inceleyen rolü son ziyaretinizden beri yeni iki commit’i karşılaştır commit tür çipleri commit başına ci diff’i göster sonraki görülmemiş filtre görülmemiş yorumlu inceleme ilerlemesi görüldükten sonra değişti conversation timeline open threads resolved thread approved requested changes pushed commits reviewer role new since last visit compare two commits commit type chips conventional commits ci per commit view diff next unviewed filter unviewed with comments review progress changed since viewed
-source: 6c1d5afb9bb0a33fa35b74bcc119ac137da2bf22
+source: df28193acd0ea13440dbf756f6503ac37f556fb9
 ---
 
 # Pull request sayfası
@@ -456,9 +456,21 @@ görülmemiş** yukarı ya da aşağı, henüz işaretlemediğiniz en yakın dos
 listenin sonunda başa sarar; listelenen her şey görüldüğünde soluklaşırlar.
 **İlerlerken görüldü olarak işaretle** kutusunu işaretlerseniz **Sonraki görülmemiş**
 ilerlemeden önce açık dosyayı sizin yerinize işaretler — baştan sona okurken
-kutulara hiç dokunmazsınız; seçim hatırlanır. **Göster** listeyi **Görülmemiş**
+kutulara hiç dokunmazsınız; seçim hatırlanır.
+**5 saniye sonra görüldü olarak işaretle** kutusunu işaretlerseniz, o kadar süre
+açık kalan bir dosya kendiliğinden işaretlenir — diff gibi görsel de. Pencereyi
+gizlemek sayacı durdurur ve pencere geri geldiğinde sayaç baştan başlar; bir
+güncellemenin kendi diff’i (Güncellemeler sekmesi) hiçbir şeyi işaretlemez, çünkü
+tek bir push dosyanın tamamı değildir. İki seçenek alt alta durur. Süreyi 3 ile
+300 saniye arasında siz belirlersiniz: **Ayarlar › Git ve eşitleme › Pull request
+incelemesi** altında, aynı anahtarın da bulunduğu yerde.
+**Göster** listeyi **Görülmemiş**
 dosyalara ya da **Yorumlu** dosyalara (üzerinde herhangi bir inceleme konuşması
 olan) daraltır, ve yeniden **Tümü**’ne döner.
+Listenin üstündeki **Dosya ara** kutusu, yolu yazılan her kelimeyi herhangi bir
+sırada içeren dosyaları bırakır — `api test`, `src/api/client.test.ts` dosyasını
+bulur ve yeniden adlandırılmış bir dosya eski yoluyla da bulunur; Escape kutuyu
+temizler. Önceki / Sonraki görülmemiş, kutunun gösterdikleri arasında ilerler.
 
 **Dosyalar** sekmesinin listesinde commit panelindekiyle aynı **Yol / Ağaç** düğmesi
 vardır ve seçim uygulamanın her yerinde aynıdır. **Ağaç** görünümünde dosyalar

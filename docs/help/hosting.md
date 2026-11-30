@@ -16,6 +16,22 @@ people and labels it should land with.
 
 ![Creating a pull request, with a reviewer, an assignee and two labels picked, and the open-in-browser option left off](../screenshots/create-pr.webp)
 
+### Which branches you can pick
+
+A pull request is opened between branches of the host, so both dropdowns list
+every branch: the local ones, and — with a cloud icon — the ones that exist only
+on the remote the pull request is opened on. Under the source, a line says where
+it stands:
+
+| The source is… | What the dialog does |
+|---|---|
+| **Only on the remote** | Nothing to do: the pull request opens from there, and the prefill reads the remote's copy. **Bring it here too** makes a local branch of it, without switching to it |
+| **Only on this computer** | **Create** waits: the host has nothing to open it from. **Push to origin** sends it, and the line goes away |
+| **Here and there, with commits not pushed** | A warning with the count — the pull request shows only what is on the remote — and the same **Push** |
+
+Remote branches are the ones the last fetch brought: a branch pushed from
+another machine since shows up after a fetch.
+
 ### What the prefill counts
 
 The title, the body and **Draft with AI** describe what the host will show as

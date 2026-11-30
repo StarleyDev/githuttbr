@@ -4,7 +4,7 @@ category: Sync & viele Repos
 order: 57
 summary: Alle Pull Requests eines Repositorys auf einer Seite — nach Status, gefiltert nach Autor, Reviewer, Ziel und CI —, ‹ ›, um die gefilterte Liste aus einem PR heraus durchzugehen, seine Commits, seine Updates (jeder Push, was er geändert hat, was seit deinem letzten Besuch neu ist) und Kommentare zu einer Zeile seines Diffs. Die Unterhaltung als ein Verlauf, mit dem, was seit deinem letzten Besuch neu ist.
 keywords: pull requests liste seite merge requests pr mr filter autor reviewer meine wartet auf mein review review angefragt ci schlägt fehl ziel-branch entwürfe gemergt geschlossen suche triage vorheriger nächster alt pfeil navigation checkout auschecken zum quell-branch ziel-branch branch-name kopieren fetch zeilenkommentar inline-kommentar review-kommentar diff-kommentar zeile kommentieren dateien-tab code review line comment commits-tab commit-liste pr-commits commit-verlauf commit öffnen sha kopieren pr-branch fetchen markdown-editor werkzeugleiste vorschau erwähnung commits tab commit list open commit copy sha markdown editor toolbar preview mention dateibaum ordnerbaum baumansicht pfadansicht gesehene dateien ordner als gesehen markieren bearbeiten löschen entfernen bearbeitet tippfehler file tree viewed files edit delete edited typo verweis titel hover-karte work item AB# issue-nummer tooltip reference title hover card issue number fork pr-commits refs/pull head gerenderte kommentare bilder tracking-pixel blockiertes bild zum laden klicken aufgabe tabelle block rendered comments images blocked image updates iterationen pushes force-push rebase verlauf umgeschrieben diff-versionen was hat sich geändert seit dem letzten besuch neu-badge als gesehen markieren update vergleichen iterations history rewritten diff versions what changed since last visit new badge mark as seen compare update unterhaltung verlauf zeitleiste offene threads gelöster thread genehmigt änderungen angefordert gepushte commits reviewer-rolle neu seit deinem letzten besuch zwei commits vergleichen commit-typ-chips ci pro commit diff ansehen nächste ungesehene ungesehen filtern mit kommentaren review-fortschritt geändert seit gesehen conversation timeline open threads resolved thread approved requested changes pushed commits reviewer role new since last visit compare two commits commit type chips conventional commits ci per commit view diff next unviewed filter unviewed with comments review progress changed since viewed
-source: 6c1d5afb9bb0a33fa35b74bcc119ac137da2bf22
+source: df28193acd0ea13440dbf756f6503ac37f556fb9
 ---
 
 # Pull-Request-Seite
@@ -484,9 +484,22 @@ nächstgelegenen Datei, die du nicht abgehakt hast, nach oben oder unten, und
 laufen dabei rund um die Liste; sie sind ausgegraut, sobald alles Gelistete
 angesehen ist. Hake **Beim Weitergehen als gesehen markieren** an, und **Nächste
 ungesehene** hakt die offene Datei für dich ab, bevor es weitergeht — wer
-durchliest, berührt die Kästchen nie; die Wahl wird gespeichert. **Anzeigen:** grenzt die Liste
+durchliest, berührt die Kästchen nie; die Wahl wird gespeichert.
+Hake **Nach 5 Sekunden als gesehen markieren** an, und eine Datei, die so lange
+offen bleibt, wird von selbst abgehakt — ein Bild genauso wie ein Diff. Wird das
+Fenster ausgeblendet, hält die Zählung an und beginnt von vorn, sobald das Fenster
+zurück ist; der eigene Diff eines Updates (Tab Updates) hakt nie etwas ab, denn
+ein Push ist nicht die ganze Datei. Die beiden Optionen stehen übereinander. Die
+Zeit legst du selbst fest, von 3 bis 300 Sekunden, unter **Einstellungen › Git &
+Synchronisierung › Pull-Request-Review**, wo derselbe Schalter sitzt.
+**Anzeigen:** grenzt die Liste
 auf **Ungesehen** oder **Mit Kommentaren** (irgendeine Review-Unterhaltung darauf)
 ein, und zurück auf **Alle**.
+Das Feld **Dateien suchen** über der Liste behält die Dateien, deren Pfad jedes
+eingegebene Wort enthält, in beliebiger Reihenfolge — `api test` findet
+`src/api/client.test.ts`, und eine umbenannte Datei wird auch über ihren alten
+Pfad gefunden; Escape leert es. Vorherige / Nächste ungesehene gehen durch das,
+was es zeigt.
 
 Die Liste im Tab **Dateien** hat denselben Schalter **Pfad /
 Baum** wie das Commit-Panel, und die Wahl gilt in der ganzen App. In **Baum** stehen

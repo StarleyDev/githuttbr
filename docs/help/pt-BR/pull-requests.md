@@ -4,7 +4,7 @@ category: Sincronização e vários repositórios
 order: 57
 summary: Todos os pull requests de um repositório numa página — por estado, filtrados por autor, revisor, destino e CI — ‹ › para percorrer a lista filtrada de dentro de um PR, os commits dele, as atualizações (cada push, o que mudou, o que é novo desde a sua última visita), e comentários numa linha do diff. A conversa como uma linha do tempo, com o que é novo desde a sua última visita.
 keywords: título referência cartão item de trabalho AB# número de issue dica pull requests lista página merge requests pr mr filtro autor revisor meus aguardando minha revisão revisão pedida ci falhando branch de destino rascunhos mesclados fechados busca triagem anterior próximo alt seta navegação checkout ir para branch de origem destino copiar nome da branch buscar fetch comentário de linha comentário inline comentário de revisão comentar na linha aba arquivos revisão de código aba commits lista de commits commits do pr histórico abrir commit copiar sha buscar branch do pr commits de pr de fork refs/pull head atualizações iterações pushes force push rebase histórico reescrito versões de diff o que mudou desde a última visita selo nova marcar como visto comparar atualização editor markdown barra formatação visualizar menção árvore de arquivos pastas visão em árvore visão de caminhos arquivos vistos marcar pasta como vista editar excluir apagar editado erro digitação renderizado comentários imagens pixel rastreamento imagem bloqueada clique carregar tarefas tabela bloco conversa linha do tempo threads abertas thread resolvida aprovou pediu alterações enviou commits papel revisor novo desde a última visita comparar dois commits selos de tipo ci por commit ver diff próximo não visto filtro não vistos com comentários progresso mudou
-source: 6c1d5afb9bb0a33fa35b74bcc119ac137da2bf22
+source: df28193acd0ea13440dbf756f6503ac37f556fb9
 ---
 
 # Página de pull requests
@@ -487,8 +487,10 @@ tudo o que está listado já foi visto. Com **Marcar como visto ao avançar**
 ligado, o **Próximo não visto** marca o arquivo aberto antes de seguir — lendo
 em sequência, você não precisa mexer nas caixinhas; a escolha fica guardada.
 Com **Marcar como visto após 5 segundos** ligado, um arquivo aberto por esse
-tempo é marcado sozinho — uma imagem tanto quanto um diff; não enquanto a
-janela está escondida. As duas opções ficam uma sobre a outra. O tempo é você
+tempo é marcado sozinho — uma imagem tanto quanto um diff. Esconder a janela
+para a contagem, e ela recomeça quando a janela volta; o diff de uma
+atualização (aba Atualizações) não marca nada, porque um push não é o arquivo
+inteiro. As duas opções ficam uma sobre a outra. O tempo é você
 quem escolhe, de 3 a 300 segundos, em **Configurações › Git e sincronização ›
 Revisão de pull requests**, onde fica a mesma chave. **Mostrar** reduz a lista aos arquivos **Não vistos** ou
 **Com comentários** (qualquer conversa de revisão neles), e volta para
