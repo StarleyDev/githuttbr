@@ -23,6 +23,11 @@ import {
 } from './repoConfig'
 import type {
   BlameLine,
+  RadarFile,
+  RadarFileContent,
+  RadarPairResult,
+  RadarRebaseResult,
+  RadarSide,
   PrFile,
   PrCommitStats,
   DoctorCheck,
@@ -206,6 +211,15 @@ import { decodeFileBytes, decodeTextBytes } from '../shared/prFileText'
 import { DiffChunkSplitter } from './diffStream'
 import { diffFileVersions } from '../shared/prFileDiff'
 import { parseMergeTreeSingle, parseMergeTreeStdin, type MergeTreeRecord } from '../shared/mergeTree'
+import {
+  RADAR_LOG_FORMAT,
+  countConflictMarkers,
+  parseMergeTreeZ,
+  parseRadarLogZ,
+  parseRawPatchZ,
+  parseUnmergedPathsZ,
+  type MergeTreeZ
+} from '../shared/conflictRadar'
 import { parseRangeDiff } from '../shared/rangeDiff'
 import {
   conflictKindOf,
@@ -2646,6 +2660,63 @@ async function singleMergeTree(repoPath: string, base: string, ref: string): Pro
   }
 }
 
+// ── Conflict radar, one pair ──────────────────────────────────────────────
+
+/** Commits read per side for the commit trail; a branch older than this shows its newest. */
+const RADAR_LOG_LIMIT = 400
+/** Commits a rebase simulation replays at most — each is one merge-tree. */
+const RADAR_REBASE_LIMIT = 300
+/** A version larger than this is not read for snippets or the preview. */
+const RADAR_BLOB_LIMIT = 1024 * 1024
+
+/** A branch or ref name from the UI, resolved to a commit — or a throw. A
+ *  leading dash would read as an option, so it never reaches git. */
+async function radarCommit(repoPath: string, ref: string): Promise<string> {
+  if (typeof ref !== 'string' || !ref.trim() || ref.startsWith('-') || /[\0\s]/.test(ref)) {
+    throw new Error(`Not a ref: ${String(ref)}`)
+  }
+  return (await runGit(repoPath, ['rev-parse', '--verify', '--quiet', '--end-of-options', `${ref}^{commit}`])).trim()
+}
+
+/** One merge-tree with `-z`; exit 1 (conflicts) is a result, not an error. */
+async function mergeTreeZ(repoPath: string, args: string[]): Promise<MergeTreeZ> {
+  const argv = ['-C', repoPath, '-c', 'core.quotePath=false', 'merge-tree', '--write-tree', '-z', '--name-only', '--messages', ...args]
+  try {
+    const { stdout } = await pexecFile('git', argv, { env: noPromptEnv(), maxBuffer: 16 * 1024 * 1024 })
+    return parseMergeTreeZ(stdout, 0)
+  } catch (err) {
+    const e = err as { code?: number; stdout?: string; stderr?: string; message?: string }
+    return parseMergeTreeZ(e.stdout ?? '', typeof e.code === 'number' ? e.code : 2, e.stderr || e.message || '')
+  }
+}
+
+/** One side's diff against the merge base, hunk headers only (`-U0`). */
+async function radarSideDiff(repoPath: string, base: string, tip: string): Promise<Map<string, RadarSide>> {
+  const out = await runGit(
+    repoPath,
+    ['-c', 'core.quotePath=false', 'diff', '--no-color', '--no-ext-diff', '--no-textconv', '--no-renames', '--raw', '-z', '-p', '-U0', '--no-abbrev', base, tip, '--'],
+    undefined,
+    256 * 1024 * 1024
+  )
+  return parseRawPatchZ(out)
+}
+
+/** A blob's text for the radar, or why there is none. */
+async function radarBlob(repoPath: string, oid: string): Promise<{ text: string | null; binary: boolean; tooLarge: boolean }> {
+  if (!oid) return { text: null, binary: false, tooLarge: false }
+  if (!GIT_OBJECT_ID.test(oid)) throw new Error(`Not an object id: ${oid}`)
+  const size = Number((await runGit(repoPath, ['cat-file', '-s', oid])).trim())
+  if (size > RADAR_BLOB_LIMIT) return { text: null, binary: false, tooLarge: true }
+  const { stdout } = await pexecFile('git', ['-C', repoPath, 'cat-file', 'blob', oid], {
+    env: noPromptEnv(),
+    encoding: 'buffer',
+    maxBuffer: RADAR_BLOB_LIMIT * 2
+  })
+  const buf = stdout as unknown as Buffer
+  if (buf.subarray(0, 8000).includes(0)) return { text: null, binary: true, tooLarge: false }
+  return { text: buf.toString('utf8'), binary: false, tooLarge: false }
+}
+
 /** How far back absorb may reach: your unpublished commits, and no further. */
 async function absorbCandidates(
   repoPath: string
@@ -3674,6 +3745,143 @@ export const gitService = {
     }
 
     return { base, baseSha, entries, scannedAt: Date.now() }
+  },
+
+  /**
+   * Conflict radar, one pair: every file `source` changed since its merge base
+   * with `target`, with where each side wrote (hunks against the base) and
+   * merge-tree's verdict per path. Object database only — the one look at the
+   * working tree is reading files a stopped merge left unmerged, to count
+   * their markers.
+   */
+  async scanConflictPair(repoPath: string, source: string, target: string): Promise<RadarPairResult> {
+    const [sourceSha, targetSha] = await Promise.all([radarCommit(repoPath, source), radarCommit(repoPath, target)])
+    const empty: RadarPairResult = {
+      source, target, sourceSha, targetSha, mergeBase: '', status: 'ok', message: '', files: [], commits: [],
+      commitsCapped: false, active: [], scannedAt: Date.now()
+    }
+    const mergeBase = (await runGit(repoPath, ['merge-base', sourceSha, targetSha]).catch(() => '')).trim()
+    if (!mergeBase) return { ...empty, status: 'unrelated' }
+
+    const log = (tip: string): Promise<string> =>
+      runGit(
+        repoPath,
+        ['-c', 'core.quotePath=false', 'log', '-z', '--no-renames', '--numstat', `--max-count=${RADAR_LOG_LIMIT}`, `--format=${RADAR_LOG_FORMAT}`, `${mergeBase}..${tip}`, '--'],
+        undefined,
+        64 * 1024 * 1024
+      ).catch(() => '')
+    const [sourceSide, targetSide, merged, sourceLog, targetLog, unmerged] = await Promise.all([
+      radarSideDiff(repoPath, mergeBase, sourceSha),
+      radarSideDiff(repoPath, mergeBase, targetSha),
+      // target first: the question is "what if source lands on target".
+      mergeTreeZ(repoPath, [targetSha, sourceSha]),
+      log(sourceSha),
+      log(targetSha),
+      runGit(repoPath, ['ls-files', '-u', '-z']).catch(() => '')
+    ])
+    if (merged.status === 'error') return { ...empty, mergeBase, status: 'error', message: merged.message || 'merge-tree failed' }
+
+    const paths = [...sourceSide.keys()]
+    for (const p of merged.files) if (!sourceSide.has(p)) paths.push(p)
+    const files: RadarFile[] = paths.map((path) => ({
+      path,
+      source: sourceSide.get(path) ?? null,
+      target: targetSide.get(path) ?? null,
+      conflicts: merged.conflicts.get(path) ?? (merged.files.includes(path) ? ['contents'] : [])
+    }))
+
+    const sourceCommits = parseRadarLogZ(sourceLog, 'source')
+    const targetCommits = parseRadarLogZ(targetLog, 'target')
+    const commits = [...sourceCommits, ...targetCommits].sort((a, b) => b.at - a.at)
+
+    // Markers are counted only in files git itself says are unmerged, and only
+    // read — a stopped merge is the user's to finish.
+    const active: RadarPairResult['active'] = []
+    for (const path of parseUnmergedPathsZ(unmerged)) {
+      let markers = 0
+      try {
+        const abs = conflictPathInRepo(repoPath, path)
+        const info = await stat(abs)
+        if (info.isFile() && info.size <= 8 * RADAR_BLOB_LIMIT) markers = countConflictMarkers(await readFile(abs, 'utf8'))
+      } catch {
+        // Deleted on one side, or unreadable: unmerged with nothing to count.
+      }
+      active.push({ path, markers })
+    }
+
+    return {
+      ...empty,
+      mergeBase,
+      files,
+      commits,
+      commitsCapped: sourceCommits.length >= RADAR_LOG_LIMIT || targetCommits.length >= RADAR_LOG_LIMIT,
+      active
+    }
+  },
+
+  /**
+   * The three versions of one radar file, by blob id, and the diff from the
+   * target's version to the source's. Ids only — no path ever reaches git here.
+   */
+  async getConflictPairFile(
+    repoPath: string,
+    blobs: { base: string; source: string; target: string }
+  ): Promise<RadarFileContent> {
+    const [base, source, target] = await Promise.all([
+      radarBlob(repoPath, blobs.base),
+      radarBlob(repoPath, blobs.source),
+      radarBlob(repoPath, blobs.target)
+    ])
+    const binary = base.binary || source.binary || target.binary
+    const tooLarge = base.tooLarge || source.tooLarge || target.tooLarge
+    let diff = ''
+    if (source.text !== null && target.text !== null) {
+      diff = await runGit(
+        repoPath,
+        ['diff', '--no-color', '--no-ext-diff', '--no-textconv', blobs.target, blobs.source],
+        undefined,
+        16 * 1024 * 1024
+      ).catch(() => '')
+    }
+    return { base: base.text, source: source.text, target: target.text, binary, tooLarge, diff }
+  },
+
+  /**
+   * What `git rebase <target>` on `source` would meet, without running it:
+   * replay each commit a rebase would pick (merges dropped, patches the target
+   * already has skipped) onto the target's tree with merge-tree, each commit's
+   * parent as the base. Stops at the first conflict, where a real rebase stops.
+   * Loose objects only; no ref, index or working tree moves.
+   */
+  async simulateRebase(repoPath: string, source: string, target: string): Promise<RadarRebaseResult> {
+    const [sourceSha, targetSha] = await Promise.all([radarCommit(repoPath, source), radarCommit(repoPath, target)])
+    const result: RadarRebaseResult = { status: 'ok', message: '', total: 0, applied: 0, skipped: 0, stoppedAt: null, capped: false }
+    const range = `${targetSha}...${sourceSha}`
+    const [picked, all] = await Promise.all([
+      runGit(repoPath, ['rev-list', '--reverse', '--no-merges', '--right-only', '--cherry-pick', range]),
+      runGit(repoPath, ['rev-list', '--count', '--no-merges', '--right-only', range])
+    ])
+    const commits = picked.split('\n').map((l) => l.trim()).filter(Boolean)
+    result.total = commits.length
+    result.skipped = Math.max(0, (Number(all.trim()) || 0) - commits.length)
+    result.capped = commits.length > RADAR_REBASE_LIMIT
+
+    let tree = (await runGit(repoPath, ['rev-parse', `${targetSha}^{tree}`])).trim()
+    for (const sha of commits.slice(0, RADAR_REBASE_LIMIT)) {
+      // A root commit has no parent: its patch is everything, against the empty tree.
+      const parent =
+        (await runGit(repoPath, ['rev-parse', '--verify', '--quiet', `${sha}^`]).catch(() => '')).trim() ||
+        (await gitWithStdin(repoPath, ['hash-object', '-t', 'tree', '--stdin'], '')).trim()
+      const rec = await mergeTreeZ(repoPath, [`--merge-base=${parent}`, tree, sha])
+      if (rec.status === 'error') return { ...result, status: 'error', message: rec.message || 'merge-tree failed' }
+      if (rec.status === 'conflict') {
+        const subject = (await commitSubjects(repoPath, [sha])).get(sha) ?? ''
+        return { ...result, stoppedAt: { sha, subject, files: rec.files } }
+      }
+      tree = rec.tree
+      result.applied++
+    }
+    return result
   },
 
   /**
@@ -11301,6 +11509,10 @@ const READ_METHODS = new Set<string>([
   'compareBranches',
   'prComparison',
   'mergePreview',
+  // The conflict radar's pair view and rebase simulation: loose objects only.
+  'scanConflictPair',
+  'getConflictPairFile',
+  'simulateRebase',
   'teammateRadar',
   'commitEditInfo',
   'commitMenuProbe',

@@ -82,7 +82,8 @@ const EXPECTED = [
   'object-model',
   'repo-wiki',
   'range-review',
-  'time-machine-events'
+  'time-machine-events',
+  'conflict-radar-pair'
 ]
 
 describe('playground fixtures', () => {

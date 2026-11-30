@@ -278,7 +278,7 @@ export function Toolbar({ repo }: { repo: RepoData }): React.JSX.Element {
         {
           label: t('radar.open'),
           icon: <Radar size={15} />,
-          onClick: () => openModal({ kind: 'conflict-radar', repoPath: path, base: repo.branches.current || 'HEAD' })
+          onClick: () => useSettingsStore.getState().openPageTab({ type: 'conflict-radar', repoPath: path })
         },
         {
           label: t('teamRadar.open'),

@@ -138,7 +138,8 @@ export function DiffViewer({
   busy = false,
   onCommentLine,
   lineExtras,
-  split
+  split,
+  preferSplit = false
 }: {
   diff: string
   /** Path of the file being diffed — labels the hover-explain card. */
@@ -167,6 +168,9 @@ export function DiffViewer({
   /** The host decides side by side or unified (the Time Machine's view tabs):
    *  the viewer's own toggle is hidden and the saved preference left alone. */
   split?: boolean
+  /** Open side by side whatever the saved preference — a view that is a
+   *  comparison by nature. Toggling it still saves the preference. */
+  preferSplit?: boolean
 }): React.JSX.Element {
   const t = useT()
   const lines = useMemo(() => parseDiff(diff), [diff])
@@ -207,8 +211,13 @@ export function DiffViewer({
   const [wordDiffOn, setWordDiffOn] = useState(() => localStorage.getItem('githuttbr-word-diff') !== 'off')
   useEffect(() => localStorage.setItem('githuttbr-word-diff', wordDiffOn ? 'on' : 'off'), [wordDiffOn])
 
-  const [splitPref, setSplitView] = useState(() => localStorage.getItem('githuttbr-split-diff') === 'on')
-  useEffect(() => localStorage.setItem('githuttbr-split-diff', splitPref ? 'on' : 'off'), [splitPref])
+  const [splitPref, setSplitView] = useState(() => preferSplit || localStorage.getItem('githuttbr-split-diff') === 'on')
+  // A forced first state is not the user's choice: save only what they toggle.
+  const splitSaved = useRef(!preferSplit)
+  useEffect(() => {
+    if (splitSaved.current) localStorage.setItem('githuttbr-split-diff', splitPref ? 'on' : 'off')
+    splitSaved.current = true
+  }, [splitPref])
   const splitView = split ?? splitPref
 
   // Moved code is marked by default: a block that only changed place is the

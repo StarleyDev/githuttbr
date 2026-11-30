@@ -203,6 +203,105 @@ export interface MergePreviewResult {
   scannedAt: number
 }
 
+// ── Conflict radar, one pair ────────────────────────────────────────────────
+// One branch against one target, file by file. Everything comes from git:
+// `merge-tree` for the verdict, `diff -U0` against the merge base for where
+// each side wrote. See lib/conflictRadar.ts for how that becomes a risk level.
+
+/** One `@@` hunk of a branch's diff against the merge base. */
+export interface RadarHunk {
+  /** Base lines this hunk replaces, 1-based. `baseCount` 0 is a pure insertion
+   *  placed after line `baseStart`. */
+  baseStart: number
+  baseCount: number
+  /** The same hunk's lines on the branch. `count` 0 is a pure deletion. */
+  start: number
+  count: number
+  /** The function context git prints after the second `@@`, or ''. */
+  context: string
+}
+
+/** What one side did to a file since the merge base. */
+export interface RadarSide {
+  /** git's status letter: A, M, D, T. */
+  status: string
+  /** Blob before (at the merge base) and after; '' when the file is absent. */
+  baseBlob: string
+  blob: string
+  binary: boolean
+  hunks: RadarHunk[]
+}
+
+export interface RadarFile {
+  path: string
+  /** Null when that side never touched the file. */
+  source: RadarSide | null
+  target: RadarSide | null
+  /** merge-tree's conflict types for this path (`contents`, `modify/delete`…);
+   *  empty when it merges clean. */
+  conflicts: string[]
+}
+
+/** A commit on one side since the merge base, with the files it touched. */
+export interface RadarCommit {
+  sha: string
+  side: 'source' | 'target'
+  author: string
+  email: string
+  /** Unix seconds. */
+  at: number
+  subject: string
+  files: { path: string; added: number; removed: number }[]
+}
+
+export interface RadarPairResult {
+  source: string
+  target: string
+  sourceSha: string
+  targetSha: string
+  mergeBase: string
+  /** 'unrelated' = no merge base; 'error' = git refused (message says why). */
+  status: 'ok' | 'unrelated' | 'error'
+  message: string
+  /** Every file the source changed, plus any other path merge-tree conflicts on. */
+  files: RadarFile[]
+  /** Both sides, newest first, capped per side. */
+  commits: RadarCommit[]
+  commitsCapped: boolean
+  /** Paths left unmerged in the working tree by a stopped merge or rebase, with
+   *  the `<<<<<<<` markers counted in the file on disk. Empty otherwise. */
+  active: { path: string; markers: number }[]
+  scannedAt: number
+}
+
+/** One file's three versions, for snippets and the side-by-side preview. */
+export interface RadarFileContent {
+  base: string | null
+  source: string | null
+  target: string | null
+  /** A version was binary or too large to show; that one reads null. */
+  binary: boolean
+  tooLarge: boolean
+  /** `git diff <target blob> <source blob>`; '' when one side is absent. */
+  diff: string
+}
+
+/** Replaying the source's commits onto the target, one merge-tree at a time. */
+export interface RadarRebaseResult {
+  status: 'ok' | 'error'
+  message: string
+  /** Commits a rebase would replay (merges dropped, upstream twins skipped). */
+  total: number
+  /** Replayed cleanly before the stop, or all of them. */
+  applied: number
+  /** Commits skipped because the target already has an equivalent patch. */
+  skipped: number
+  /** The replay stopped here: the first commit a real rebase would stop on. */
+  stoppedAt: { sha: string; subject: string; files: string[] } | null
+  /** More commits than the simulation replays; the rest were not tried. */
+  capped: boolean
+}
+
 /** Validation + metadata for editing a historical commit in place. */
 export interface CommitEditInfo {
   /** Merge-free path to HEAD. Kept for UI copy — editing no longer requires it. */
@@ -4206,6 +4305,8 @@ export type PageContent =
   | { type: 'pull-requests'; repoPath: string; from?: 'mission' }
   // Clean up local branches: one per repository.
   | { type: 'branch-cleanup'; repoPath: string }
+  // No `source`: every branch in `scope` against `target`. With one: that pair, file by file.
+  | { type: 'conflict-radar'; repoPath: string; source?: string; target?: string; scope?: 'local' | 'remote' | 'all' }
 
 /** One dependency's licence, collected at build time by scripts/gen-licenses.mjs.
  *  `text` is null when the package ships an SPDX id but no licence file. */

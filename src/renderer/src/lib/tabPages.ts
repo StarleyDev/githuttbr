@@ -14,7 +14,8 @@ import type { PageContent, TabState } from '../../../shared/types'
  *  A pull request rides too — on the repo's tab, or its chip inside a group —
  *  unless it is explicitly opened in a tab of its own. */
 export const ATTACHED_PAGES = new Set([
-  'devtools', 'wiki', 'insights', 'ci-runs', 'pr', 'pull-requests', 'range-diff', 'branch-cleanup', 'time-machine'
+  'devtools', 'wiki', 'insights', 'ci-runs', 'pr', 'pull-requests', 'range-diff', 'branch-cleanup', 'time-machine',
+  'conflict-radar'
 ])
 
 /** Two attached pages are "the same" when they address the same thing: one wiki

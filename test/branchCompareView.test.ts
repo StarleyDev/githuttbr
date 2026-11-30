@@ -152,7 +152,7 @@ describe('openBranchCompare', () => {
   })
 
   it('opens in the centre pane on all changes and closes the dialog it came from', () => {
-    useUIStore.setState({ modal: { kind: 'conflict-radar', repoPath: '/repo' } })
+    useUIStore.setState({ modal: { kind: 'teammate-radar', repoPath: '/repo' } })
     openBranchCompare(target)
     const s = useUIStore.getState()
     expect(s.modal).toBeNull()
