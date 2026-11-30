@@ -1527,6 +1527,68 @@ export const shots = [
     }
   },
   {
+    // A job still running: its log followed as it prints, the reader scrolled
+    // up a little, and the pill counting the lines that arrived since. The fake
+    // host's log grows on every ask, as a running job's does.
+    out: 'ci-log-running',
+    repos: ['pr-ready-branch'],
+    themes: ['dark'],
+    drive: async (page, repos, app) => {
+      await app.evaluate(({ ipcMain }) => {
+        for (const m of ['ciRuns', 'ciRunJobs', 'ciJobLogFull']) ipcMain.removeHandler('hosting:' + m)
+        const now = Date.now()
+        const run = {
+          id: '148', name: 'CI', title: 'Add password reset form', number: 148, branch: 'feature/password-reset',
+          sha: 'f00dbabe1234', event: 'push', actor: 'sam', phase: 'running', outcome: null,
+          url: 'https://github.com/example/pr-ready-branch/actions', workflowId: '7', createdAt: now - 180e3, startedAt: now - 158e3
+        }
+        ipcMain.handle('hosting:ciRuns', () => ({
+          supported: true, runs: [run], capabilities: { rerun: true, rerunFailed: true, cancel: true, dispatch: true }
+        }))
+        const t0 = now - 158e3
+        const done = (name, from, took) => ({ name, phase: 'completed', outcome: 'success', startedAt: t0 + from * 1000, finishedAt: t0 + (from + took) * 1000 })
+        ipcMain.handle('hosting:ciRunJobs', () => [
+          { id: '9101', name: 'e2e (chromium)', phase: 'running', outcome: null, startedAt: t0, url: '', hasLog: true,
+            steps: [
+              done('Set up job', 0, 2), done('Install dependencies', 2, 48),
+              { name: 'Run e2e tests', phase: 'running', outcome: null, startedAt: t0 + 50e3 },
+              { name: 'Upload report', phase: 'queued', outcome: null }, { name: 'Complete job', phase: 'queued', outcome: null }
+            ] }
+        ])
+        const specs = ['checkout.spec.ts › pays with a saved card', 'checkout.spec.ts › applies a coupon', 'profile.spec.ts › changes the avatar',
+          'profile.spec.ts › keeps the language after reload', 'search.spec.ts › finds an order by number', 'cart.spec.ts › removes the last item']
+        const head = ['Current runner version: \'2.320.0\'', '##[group]Run npm ci',
+          ...Array.from({ length: 1140 }, (_, i) => `\u001b[90mnpm http fetch\u001b[0m GET 200 https://registry.npmjs.org/pkg-${i % 97}/-/pkg-${i % 97}-1.${i % 9}.0.tgz ${6 + (i % 30)}ms (cache hit)`),
+          'added 1204 packages in 48s', '##[endgroup]', '##[group]Run npx playwright test --project=chromium',
+          'Running 96 tests using 4 workers']
+        let asked = 0
+        const stamp = new Date(t0).toISOString().replace(/\.\d+Z$/, '.0000000Z')
+        ipcMain.handle('hosting:ciJobLogFull', () => {
+          const tests = 60 + asked * 36
+          asked++
+          const lines = [...head, ...Array.from({ length: tests }, (_, i) =>
+            `  \u001b[32m✓\u001b[0m ${specs[i % specs.length]} \u001b[90m(${(1.2 + (i % 17) / 5).toFixed(1)}s)\u001b[0m`), '\u001b[90m  Running 14 more tests…\u001b[0m']
+          return { text: lines.map((l) => `${stamp} ${l}`).join('\n') + '\n', startLine: 0, truncated: false }
+        })
+      })
+      await page.evaluate(
+        (repoPath) => window.__shot.settings.getState().openPageTab({
+          type: 'ci-log', repoPath, runId: '148', jobId: '9101', job: 'e2e (chromium)'
+        }),
+        repos['pr-ready-branch']
+      )
+      await page.locator('.cil-line').first().waitFor()
+      await page.waitForTimeout(800)
+      // Scrolled up to read: following stops, and the next answers are counted on the pill.
+      await page.locator('.cil-scroll').evaluate((el) => {
+        el.scrollTop = Math.max(0, el.scrollHeight - el.clientHeight - 260)
+        el.dispatchEvent(new Event('scroll'))
+      })
+      await page.locator('.cil-new-pill').waitFor({ timeout: 20_000 })
+      await page.waitForTimeout(400)
+    }
+  },
+  {
     out: 'pull-request-page',
     // The conversation as a timeline: pushes, a line thread still open with its
     // lines, a change request, what is new since the last visit, an approval and

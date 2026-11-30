@@ -469,6 +469,7 @@ export function CiLogPage({ page }: { page: CiLogPageContent }): React.JSX.Eleme
               <input type="checkbox" checked={wrap} onChange={(e) => setWrap(e.target.checked)} />
               {t('ciLog.wrap')}
             </label>
+            <span className="ci-runs-spacer" />
             {running && (
               <label className="cil-check">
                 <input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} />
@@ -476,7 +477,6 @@ export function CiLogPage({ page }: { page: CiLogPageContent }): React.JSX.Eleme
               </label>
             )}
             {running && updatedAt && <UpdatedAgo at={updatedAt} />}
-            <span className="ci-runs-spacer" />
             <button className="cil-btn small" onClick={copyStep} disabled={!log || log.raw.length === 0}>
               <Copy size={12} /> {t(rail.length > 0 ? 'ciLog.copyStep' : 'ciLog.copyLog')}
             </button>

@@ -239,6 +239,7 @@ export function CiLogLinesView({
     const cls =
       'cil-line' +
       (kind === LINE_ERROR ? ' err' : kind === LINE_WARNING ? ' warn' : '') +
+      (marker === 'error' ? ' runner-err' : '') +
       (isHead ? ' head' : '') +
       (focusLine === i ? ' focus' : '')
     let text: React.ReactNode
@@ -257,6 +258,8 @@ export function CiLogLinesView({
       const marked = query ? markSpans(spans, query, current && current.line === i ? current.nth : -1) : null
       text = (
         <span className="cil-text">
+          {/* GitHub shows its `##[error]` lines as "Error: …"; the marker itself is never shown. */}
+          {marker === 'error' && <span>{t('ciLog.errorPrefix')} </span>}
           {marked
             ? marked.map((s, n) =>
                 s.mark ? (

@@ -4,7 +4,7 @@ category: Sincronização e vários repositórios
 order: 59.5
 summary: O log inteiro de um job de CI numa página própria — os passos ao lado, busca, o primeiro erro a um clique, só erros e avisos, e um job em andamento acompanhado enquanto imprime.
 keywords: log do ci log do job log de build log do actions log do pipeline trace saída do console buscar erros avisos seguir o fim baixar passos primeiro erro github gitlab azure forgejo ci log
-source: 56fc50e9b7a226eecbb1a176a594fb47703f2573
+source: 8f95397c0201541430945b58647d031fba3ba779
 ---
 
 # Log do CI
@@ -64,6 +64,8 @@ visível. **Seguir o fim** mantém a linha mais nova na tela. Suba para ler e a
 tela para de pular: um botão **N linhas novas · ir para o fim** conta o que
 chegou nesse meio-tempo e leva você de volta. Chegar ao fim por conta própria
 liga o seguir de novo.
+
+![O log de um job rodando: o passo em andamento na coluna, Seguir o fim desligado depois de subir a tela, e o botão contando as linhas novas](../../screenshots/ci-log-running.webp)
 
 No Azure DevOps, só as linhas novas são pedidas. GitHub, GitLab e Forgejo só
 entregam o log inteiro, então ele é baixado de novo — mas só as linhas novas

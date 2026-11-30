@@ -676,7 +676,7 @@ function JobRow({
   const elapsed = ciElapsedMs(job, now)
   const dot = ciDot(job.phase, job.outcome)
   // A failed job opens on its steps: the one that broke is what the row is read for.
-  const [showSteps, setShowSteps] = useState(dot === 'fail')
+  const [open, setOpen] = useState(dot === 'fail')
   // The log has a page of its own: a big one drawn here froze the list it sat in.
   const canViewLog = job.hasLog || job.phase !== 'completed'
   const openLog = (step?: number): void =>
@@ -691,44 +691,64 @@ function JobRow({
   const stateLine = [t(ciJobStateKey(job.phase, job.outcome)), elapsed !== null ? sayDuration(elapsed) : null]
     .filter(Boolean)
     .join(' · ')
+  const canOpen = job.steps.length > 0 || canViewLog || !!job.url
+  // The row itself opens and closes the job, except the buttons inside it.
+  const onLineClick = (e: React.MouseEvent<HTMLElement>): void => {
+    if (!canOpen || (e.target as HTMLElement).closest('button:not(.ci-job-name)')) return
+    setOpen((v) => !v)
+  }
 
   return (
-    <div className={`ci-job ${dot}${showSteps ? ' open' : ''}`}>
-      <div className="ci-job-line">
+    <div className={`ci-job ${dot}${open ? ' open' : ''}`}>
+      <div className={`ci-job-line${canOpen ? ' openable' : ''}`} onClick={onLineClick}>
         <span className={`ci-job-dot ${dot}`} aria-hidden="true" />
-        <span className="ci-job-name">{job.name}</span>
-        <span className="ci-runs-spacer" />
-        {job.steps.length > 0 && (
-          <button className="ci-job-view" aria-expanded={showSteps} onClick={() => setShowSteps((v) => !v)}>
-            {showSteps ? t('ciRuns.hideSteps') : t('ciRuns.viewSteps')}
+        {canOpen ? (
+          <button className="ci-job-name" aria-expanded={open}>
+            {job.name}
           </button>
+        ) : (
+          <span className="ci-job-name">{job.name}</span>
         )}
+        <span className="ci-runs-spacer" />
         <span className={`ci-job-state ${dot}`}>{stateLine}</span>
+        {/* Only an open job shows the way to its log; a closed one keeps the space, as drawn. */}
         {canViewLog && (
-          <button className={`ci-job-log${dot === 'fail' ? ' primary' : ''}`} onClick={() => openLog()}>
+          <button
+            className={`ci-job-log${dot === 'fail' ? ' primary' : ''}${open ? '' : ' closed'}`}
+            onClick={() => openLog()}
+            tabIndex={open ? 0 : -1}
+            aria-hidden={open ? undefined : true}
+          >
             <AlignLeft size={12} /> {t('ciRuns.viewLog')}
           </button>
         )}
       </div>
-      {showSteps && (
+      {open && (
         <div className="ci-job-detail">
           <ol className="ci-steps">
             {job.steps.map((step, i) => {
               const stepElapsed = ciElapsedMs(step, now)
               const stepDot = ciDot(step.phase, step.outcome)
               const wrote = step.outcome !== 'skipped' && step.phase !== 'queued'
+              const glyph = stepDot === 'pass' ? '✓' : stepDot === 'fail' ? '✕' : stepDot === 'pending' ? '•' : '–'
               return (
-                <li key={i} className={`ci-step ${stepDot}`}>
-                  <span className={`prd-check-dot ${stepDot}`} />
+                <li key={i} className={`ci-step ${stepDot}`} title={t(ciStateKey(step.phase, step.outcome))}>
+                  <span className={`ci-step-glyph ${stepDot}`} aria-hidden="true">
+                    {glyph}
+                  </span>
                   <span className="ci-step-name">{step.name}</span>
                   {canViewLog && wrote && (
                     <button className="ci-step-log" onClick={() => openLog(i)}>
                       {t('ciRuns.viewStepInLog')}
                     </button>
                   )}
-                  <span className="prd-check-state">
-                    {t(ciStateKey(step.phase, step.outcome))}
-                    {stepElapsed !== null && <span className="ci-run-time">{sayDuration(stepElapsed)}</span>}
+                  {/* The glyph says how it went; the row says how long — or that it was skipped. */}
+                  <span className="ci-step-time">
+                    {step.outcome === 'skipped'
+                      ? t('ciRuns.jobStateSkipped')
+                      : stepElapsed !== null
+                        ? sayDuration(stepElapsed)
+                        : t(ciJobStateKey(step.phase, step.outcome))}
                   </span>
                 </li>
               )

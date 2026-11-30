@@ -23694,11 +23694,11 @@ button.pck-chip:hover { color: var(--text-0); }
 .ci-job-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-0); }
 .ci-job.neutral .ci-job-name { color: var(--text-2); }
 .ci-job-state { flex: none; font-size: 12px; color: var(--text-2); }
-.ci-job-view { padding: 0; border: none; background: none; color: var(--accent); font: inherit; font-size: 12px; cursor: pointer; }
-.ci-job-view:hover { color: var(--text-0); }
 /* A failed job shows its way in; the others keep their line quiet until pointed at. */
-.ci-job:not(.fail) .ci-job-view:not([aria-expanded='true']) { opacity: 0; }
-.ci-job-line:hover .ci-job-view, .ci-job-view:focus-visible { opacity: 1 !important; }
+/* The job's row opens and closes it. */
+.ci-job-line.openable { cursor: pointer; }
+button.ci-job-name { padding: 0; border: none; background: none; font: inherit; text-align: start; cursor: pointer; }
+.ci-job-line.openable:hover button.ci-job-name { color: var(--text-0); text-decoration: underline; text-decoration-color: var(--border); }
 .ci-job-detail { display: flex; flex-direction: column; gap: 6px; margin: 2px 0 6px 16px; }
 .ci-job-detail .ci-steps { margin: 0; }
 .ci-job-detail > .pck-link { align-self: flex-start; }
@@ -23711,6 +23711,7 @@ button.pck-chip:hover { color: var(--text-0); }
 }
 .ci-job-log:hover { background: var(--bg-4); color: var(--text-0); }
 .ci-job-log.primary { background: var(--accent); color: #fff; }
+.ci-job-log.closed { visibility: hidden; }
 .ci-job-log.primary:hover { background: color-mix(in srgb, var(--accent) 85%, #fff); color: #fff; }
 .ci-step-log { flex: none; padding: 0; border: none; background: none; color: var(--accent); font: inherit; font-size: 12px; cursor: pointer; }
 .ci-step-log:hover { color: var(--text-0); }
@@ -23718,6 +23719,12 @@ button.pck-chip:hover { color: var(--text-0); }
 .ci-step:not(.fail) .ci-step-log { opacity: 0; }
 .ci-step:hover .ci-step-log, .ci-step-log:focus-visible { opacity: 1; }
 .ci-step.fail .ci-step-name { color: var(--text-0); }
+.ci-step-glyph { flex: none; width: 12px; text-align: center; color: var(--text-2); }
+.ci-step-glyph.pass { color: var(--green); }
+.ci-step-glyph.fail { color: var(--red); }
+.ci-step-glyph.pending { color: var(--ci-pending); }
+.ci-step-time { flex: none; font-size: 12px; color: var(--text-2); }
+.ci-step.fail .ci-step-time { color: var(--red); }
 
 /* ── CI log page: one job's whole log, drawn a screen at a time ── */
 .ci-log-page { --ci-pending: #e0a020; flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--bg-1); outline: none; }
@@ -23744,10 +23751,13 @@ button.pck-chip:hover { color: var(--text-0); }
 }
 .cil-pill.fail { background: color-mix(in srgb, var(--red) 14%, transparent); color: var(--red); }
 .cil-pill.pass { background: color-mix(in srgb, var(--green) 14%, transparent); color: var(--green); }
-.cil-pill.pending { background: color-mix(in srgb, var(--ci-pending) 16%, transparent); color: var(--ci-pending); }
+.cil-pill.pending { background: color-mix(in srgb, var(--ci-pending) 16%, transparent); color: var(--yellow); }
 .cil-meta { font-size: 12.5px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cil-meta > span + span::before { content: ' · '; font-family: var(--font, inherit); }
 .cil-mono, .cil-meta .mono { font-family: var(--mono); }
+/* The pull request reads as part of the line, as drawn; it still opens on a click. */
+.cil-meta .ci-run-link:not(.mono) { color: inherit; }
+.cil-meta .ci-run-link:not(.mono):hover { color: var(--text-0); }
 .cil-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .cil-btn {
   display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border: none; border-radius: 6px;
@@ -23770,7 +23780,6 @@ button.pck-chip:hover { color: var(--text-0); }
 }
 .cil-step:hover:not(:disabled) { background: var(--bg-3); color: var(--text-0); }
 .cil-step:disabled { cursor: default; color: var(--text-2); }
-.cil-step.current:not(.fail) { background: color-mix(in srgb, var(--accent) 10%, transparent); }
 .cil-step.fail { background: color-mix(in srgb, var(--red) 12%, transparent); box-shadow: inset 2px 0 0 var(--red); color: var(--text-0); }
 .cil-step.fail .cil-step-name { font-weight: 700; }
 .cil-step-icon { flex: none; width: 12px; text-align: center; color: var(--text-2); }
@@ -23795,6 +23804,7 @@ button.pck-chip:hover { color: var(--text-0); }
   flex: 1; min-width: 0; height: auto; padding: 0; border: none; border-radius: 0; outline: none; box-shadow: none; background: none; color: var(--text-0);
   font-family: var(--mono); font-size: 12px;
 }
+.cil-search input[type='text']::placeholder { font-family: var(--font, inherit); }
 .cil-count { flex: none; font-size: 11px; color: var(--text-2); white-space: nowrap; }
 .cil-icon-btn {
   display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: none; border-radius: 6px;
@@ -23826,11 +23836,12 @@ button.pck-chip:hover { color: var(--text-0); }
 .cil-line.err .cil-num { color: var(--red); }
 .cil-line.warn { background: color-mix(in srgb, var(--yellow) 7%, transparent); }
 .cil-line.warn .cil-num, .cil-line.warn .cil-text { color: var(--yellow); }
+.cil-line.runner-err .cil-text { color: var(--red); }
 .cil-line.head { background: var(--bg-3); color: var(--text-0); font-weight: 600; }
 .cil-head-cmd { margin-left: 12px; color: var(--text-2); font-weight: 400; }
 .cil-line.focus { box-shadow: inset 2px 0 0 var(--accent); }
 .cil-mark { border-radius: 2px; background: color-mix(in srgb, var(--yellow) 22%, transparent); color: inherit; }
-.cil-mark.current { background: color-mix(in srgb, var(--yellow) 38%, transparent); color: var(--yellow); outline: 1px solid var(--yellow); }
+.cil-mark.current { background: color-mix(in srgb, var(--yellow) 38%, transparent); color: var(--yellow); }
 .cil-foot {
   display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 6px 12px;
   border-top: 1px solid var(--border-soft); font-size: 11.5px; color: var(--text-2);

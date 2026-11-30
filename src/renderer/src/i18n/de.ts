@@ -3292,12 +3292,11 @@ export const de: Dict = {
   'ciLog.shortcuts': "{mod}+F suchen · F3 weiter · E nächster Fehler",
   'ciLog.waiting': "Das Log dieses Jobs ist noch nicht verfügbar. Die Seite lädt es, sobald der Server es herausgibt.",
   'ciLog.empty': "Das Log ist leer.",
+  'ciLog.errorPrefix': "Fehler:",
   'ciLog.jobMissing': "Dieser Job gehört nicht mehr zum Lauf.",
   'ciLog.rerunFailed': "Fehlgeschlagenes erneut ausführen",
   'ciRuns.viewLog': "Log ansehen",
   'ciRuns.viewStepInLog': "diesen Schritt im Log ansehen",
-  'ciRuns.viewSteps': "Schritte ansehen",
-  'ciRuns.hideSteps': "Schritte ausblenden",
   'localCi.intro':
     'Führe die GitHub-Actions-Workflows dieses Repositorys mit act auf deinem Rechner aus, bevor irgendetwas gepusht wird. Eine optionale Integration: GitHuttBr orchestriert nur — act und Docker installierst du selbst, und nichts läuft, solange du es nicht aktivierst.',
   'localCi.enable': 'GitHub Actions lokal ausführen',

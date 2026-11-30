@@ -63,6 +63,8 @@ page stops jumping: a **N new lines · go to the end** button counts what
 arrived meanwhile and takes you back. Reaching the end yourself turns following
 on again.
 
+![A running job's log: the running step on the rail, Follow the end switched off after scrolling up, and the pill counting the new lines](../screenshots/ci-log-running.webp)
+
 On Azure DevOps only the new lines are asked for. GitHub, GitLab and Forgejo
 can only hand out the whole log, so it is downloaded again — but only the new
 lines are read and only the visible ones are drawn.

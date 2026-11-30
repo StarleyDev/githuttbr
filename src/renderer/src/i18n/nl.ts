@@ -3293,12 +3293,11 @@ export const nl: Dict = {
   'ciLog.shortcuts': "{mod}+F zoeken · F3 volgende · E volgende fout",
   'ciLog.waiting': "De log van deze job is nog niet beschikbaar. De pagina laadt hem zodra de server hem levert.",
   'ciLog.empty': "De log is leeg.",
+  'ciLog.errorPrefix': "Fout:",
   'ciLog.jobMissing': "Deze job hoort niet meer bij de run.",
   'ciLog.rerunFailed': "Mislukte opnieuw uitvoeren",
   'ciRuns.viewLog': "Log bekijken",
   'ciRuns.viewStepInLog': "deze stap in de log bekijken",
-  'ciRuns.viewSteps': "Stappen bekijken",
-  'ciRuns.hideSteps': "Stappen verbergen",
   'localCi.intro':
     'Voer de GitHub Actions-workflows van deze repository op je eigen machine uit met act, voordat er iets wordt gepusht. Een optionele integratie: GitHuttBr orkestreert alleen — act en Docker installeer je zelf, en er draait niets tenzij je het inschakelt.',
   'localCi.enable': 'GitHub Actions lokaal uitvoeren',
