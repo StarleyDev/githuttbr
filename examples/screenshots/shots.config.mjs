@@ -3576,6 +3576,37 @@ export const shots = [
     }
   },
   {
+    // A repository with more pages open than its tab has room for: the chips
+    // scroll sideways inside a capped strip, the left edge fades over the ones
+    // scrolled away, and the "+N" after them lists every open page — the one on
+    // screen checked, each with its ✕. Insights is opened last so the page on
+    // screen is local; the pull requests and logs are only chips, never fetched.
+    out: 'tab-page-overflow',
+    repos: ['pr-ready-branch'],
+    themes: ['dark'],
+    drive: async (page, repoPaths) => {
+      const repo = repoPaths['pr-ready-branch']
+      await page.evaluate((p) => {
+        const settings = window.__shot.settings.getState()
+        const remoteUrl = 'https://github.com/example/pr-ready-branch'
+        settings.openPageTab({ type: 'pr', repoPath: p, remoteUrl, number: 6291, title: 'Add password reset form' })
+        settings.openPageTab({ type: 'pull-requests', repoPath: p })
+        settings.openPageTab({ type: 'ci-runs', repoPath: p })
+        settings.openPageTab({ type: 'ci-log', repoPath: p, runId: '147', jobId: '9001', job: 'Agent job 1' })
+        settings.openPageTab({ type: 'ci-log', repoPath: p, runId: '147', jobId: '9002', job: 'Agent job 2' })
+        settings.openPageTab({ type: 'pr', repoPath: p, remoteUrl, number: 6304, title: 'Validate email before sign-up' })
+        settings.openPageTab({ type: 'wiki', repoPath: p })
+        settings.openPageTab({ type: 'insights', repoPath: p })
+      }, repo)
+      await page.locator('.tab-page-more').waitFor()
+      // The strip glides the page on screen into view; capture once it has settled.
+      await page.waitForTimeout(700)
+      await page.locator('.tab-page-more').click()
+      await page.locator('.context-menu .menu-item.current').waitFor()
+      await page.waitForTimeout(300)
+    }
+  },
+  {
     // WIKI page being edited — the page's Markdown open in place in the shared
     // editor, Save and Cancel under it, as when editing a pull request comment.
     out: 'repo-wiki-edit',

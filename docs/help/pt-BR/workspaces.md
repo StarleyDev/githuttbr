@@ -4,7 +4,7 @@ category: Comece por aqui
 order: 3
 summary: Muitos repositórios sem se afogar: abas, grupos, pastas e workspaces.
 keywords: workspace workspaces abas tabs grupos groups pastas folders múltiplos repositórios organizar alternar layout ir para repositório seletor tamanho das abas
-source: 0a7a79bf2fb89d3802683802c172c87da41b1909
+source: b765fb729ec177be5c000de8213ce5b8751286f7
 ---
 
 # Workspaces, abas e grupos
@@ -134,6 +134,17 @@ completo fica na dica do mouse, e uma tag ou título longo é cortado com "…".
   pertencem, e só enquanto aquele repositório é o selecionado. Escolher outro
   repo no grupo mostra *aquele* repositório, não a ferramenta do vizinho.
 - Reabrir a mesma página acende o ícone que ela já tem, em vez de criar outro.
+- **Mais páginas do que cabem**: os chips ficam numa faixa própria, com largura
+  limitada para que o repositório continue sendo uma aba. Passado o limite, a
+  faixa rola de lado — a roda do mouse e o trackpad movem os dois — e as bordas
+  esmaecem onde há chips cortados. Um **+N** depois da faixa conta os chips fora
+  de vista; clique nele para ver a lista de todas as páginas abertas no
+  repositório, com a que está na tela marcada. Clique numa linha para mostrar
+  aquela página; o ✕ dela (ou Delete na linha em foco) a fecha. A página na tela
+  sempre rola para dentro da vista, e o mesmo vale para um chip alcançado com
+  Tab, então o teclado chega a todas as páginas.
+
+![A aba de um repositório com oito páginas abertas: os chips rolados até a que está na tela, e o +3 depois deles aberto na lista de todas as páginas](../../screenshots/tab-page-overflow.webp)
 
 Um repositório que não está aberto em lugar nenhum não tem onde levar o ícone,
 então uma página dele abre numa aba própria — abrir algo sempre abre algo.
