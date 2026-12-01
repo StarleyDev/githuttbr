@@ -594,6 +594,8 @@ function normalizeSettings(settings: AppSettings): { settings: AppSettings; noti
   settings.customAppThemes = settings.customAppThemes ?? []
   settings.customCodeThemes = settings.customCodeThemes ?? []
   settings.language = settings.language ?? sd.language
+  // Only English and Portuguese (Brazil) ship since 4.68; a saved other language reads as English.
+  if ((settings.language as string) !== 'pt-BR') settings.language = 'en'
   settings.initialCommitCount = settings.initialCommitCount ?? sd.initialCommitCount
   settings.loadMoreCount = settings.loadMoreCount ?? sd.loadMoreCount
   settings.autoLoadOnScroll = settings.autoLoadOnScroll ?? sd.autoLoadOnScroll

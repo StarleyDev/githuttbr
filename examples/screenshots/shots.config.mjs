@@ -1417,20 +1417,6 @@ export const shots = [
     }
   },
   {
-    // The whole window in Arabic: sidebar on the right, toolbar reversed — and
-    // the graph, the shas and the paths still reading left-to-right, which is
-    // the part of RTL support that is easy to get wrong and hard to describe.
-    out: 'rtl',
-    repos: ['octopus-merge'],
-    themes: ['dark'],
-    drive: async (page) => {
-      await page.evaluate(() =>
-        window.__shot.settings.getState().update((s) => ({ ...s, language: 'ar' }))
-      )
-      await page.waitForTimeout(600)
-    }
-  },
-  {
     // The licences tab with one package expanded: the list alone looks like a
     // manifest, and the point of the page is the text underneath a row.
     out: 'licenses',

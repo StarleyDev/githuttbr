@@ -37,7 +37,7 @@ const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
 marked.setOptions({ gfm: true, breaks: false })
 
 // The README and the roadmap stay English on purpose: they duplicate what the
-// handbook already says in sixteen languages, and translated copies of them
+// handbook already says in every language it ships, and translated copies of them
 // would rot silently — nothing in the gate reads them.
 const ROADMAP_URL = `https://github.com/${REPO}/blob/main/ROADMAP.md`
 
@@ -402,7 +402,7 @@ function languageMenu(locale, base) {
       return `          <a${current} href="${href}" lang="${loc}" hreflang="${loc}">${esc(LOCALE_NAMES[loc] ?? loc)}</a>`
     })
     .join('\n')
-  // The summary shows the language code rather than its name: sixteen endonyms
+  // The summary shows the language code rather than its name: the endonyms
   // differ wildly in width, and the header has no room to spare on a phone.
   return `    <details class="nav-lang">
       <summary aria-label="${esc(t('nav.language'))}" title="${esc(t('nav.language'))}">
@@ -1694,7 +1694,7 @@ code {
   a { color: var(--ink-2); &:hover { color: var(--ink); } }
 }
 
-/* Sixteen endonyms, each in its own script — isolated so a right-to-left name
+/* Endonyms, each in its own script — isolated so a right-to-left name
    cannot reorder its neighbours. */
 .lang-bar {
   display: flex;

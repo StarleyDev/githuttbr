@@ -4763,23 +4763,7 @@ export type MoveAsideReply = string | null | { refused: 'secrets-copy'; dir: str
 /** What `settings:get` / `settings:unlock` answer over IPC: the reply, or why the settings could not be read. */
 export type SettingsReplyWire = SettingsReply | { error: SettingsErrorKind }
 
-export type Language =
-  | 'en'
-  | 'es'
-  | 'de'
-  | 'fr'
-  | 'pt-BR'
-  | 'it'
-  | 'nl'
-  | 'pl'
-  | 'tr'
-  | 'ru'
-  | 'uk'
-  | 'zh-CN'
-  | 'ja'
-  | 'ko'
-  | 'ar'
-  | 'he'
+export type Language = 'en' | 'pt-BR'
 
 /** App appearance: a fixed mode or follow the operating system. */
 export type ThemeMode = 'light' | 'dark' | 'auto'

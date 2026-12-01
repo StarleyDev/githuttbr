@@ -81,28 +81,28 @@ describe('locale loading', () => {
     const { isLocaleLoaded, lookup } = await loader()
     const { en } = await import('../src/renderer/src/i18n/en')
     expect(isLocaleLoaded('en')).toBe(true)
-    expect(isLocaleLoaded('de')).toBe(false)
-    expect(lookup('de', 'settings.language')).toBe(en['settings.language'])
+    expect(isLocaleLoaded('pt-BR')).toBe(false)
+    expect(lookup('pt-BR', 'settings.language')).toBe(en['settings.language'])
   })
 
   it('translates in the locale once it has loaded', async () => {
     const { isLocaleLoaded, loadLocale, lookup } = await loader()
-    const { de } = await import('../src/renderer/src/i18n/de')
-    await loadLocale('de')
-    expect(isLocaleLoaded('de')).toBe(true)
-    expect(lookup('de', 'settings.language')).toBe(de['settings.language'])
-    expect(de['settings.language']).not.toBe(lookup('en', 'settings.language'))
+    const { ptBR } = await import('../src/renderer/src/i18n/pt-BR')
+    await loadLocale('pt-BR')
+    expect(isLocaleLoaded('pt-BR')).toBe(true)
+    expect(lookup('pt-BR', 'settings.language')).toBe(ptBR['settings.language'])
+    expect(ptBR['settings.language']).not.toBe(lookup('en', 'settings.language'))
   })
 
   it('shares one request between concurrent loads and resolves at once when cached', async () => {
     const { loadLocale, useLocaleStore } = await loader()
     const sizes: number[] = []
     const unsub = useLocaleStore.subscribe((s) => sizes.push(Object.keys(s.loaded).length))
-    await Promise.all([loadLocale('ja'), loadLocale('ja')])
-    await loadLocale('ja')
+    await Promise.all([loadLocale('pt-BR'), loadLocale('pt-BR')])
+    await loadLocale('pt-BR')
     await loadLocale('en')
     unsub()
-    // Exactly one store update: English plus Japanese.
+    // Exactly one store update: English plus Portuguese.
     expect(sizes).toEqual([2])
   })
 

@@ -12,21 +12,7 @@ import { en, type Dict, type TranslationKey } from './en'
  * the store back in through `useT`.
  */
 const dictionaries: Record<Exclude<Language, 'en'>, () => Promise<Dict>> = {
-  es: () => import('./es').then((m) => m.es),
-  de: () => import('./de').then((m) => m.de),
-  fr: () => import('./fr').then((m) => m.fr),
-  'pt-BR': () => import('./pt-BR').then((m) => m.ptBR),
-  it: () => import('./it').then((m) => m.it),
-  nl: () => import('./nl').then((m) => m.nl),
-  pl: () => import('./pl').then((m) => m.pl),
-  tr: () => import('./tr').then((m) => m.tr),
-  ru: () => import('./ru').then((m) => m.ru),
-  uk: () => import('./uk').then((m) => m.uk),
-  'zh-CN': () => import('./zh-CN').then((m) => m.zhCN),
-  ja: () => import('./ja').then((m) => m.ja),
-  ko: () => import('./ko').then((m) => m.ko),
-  ar: () => import('./ar').then((m) => m.ar),
-  he: () => import('./he').then((m) => m.he)
+  'pt-BR': () => import('./pt-BR').then((m) => m.ptBR)
 }
 
 /** The dictionaries in memory. A store, so `useT` re-renders when one arrives. */

@@ -191,8 +191,7 @@ The status bar names [the AI in use](docs/help/ai.md#the-ai-in-use-from-the-stat
 
 [Themes](docs/help/themes.md) in light and dark, plus **AI-generated** ones, and
 [icon colour palettes](docs/help/themes.md#icon-colors) for the toolbar, sidebar and menus ·
-[the interface in your language](docs/help/languages.md), picked by flag and its
-own name, with a mirrored layout for Arabic and Hebrew ·
+[the interface in English or Portuguese (Brazil)](docs/help/languages.md) ·
 [screen-reader and keyboard accessibility](docs/help/accessibility.md) ·
 [rebindable shortcuts](docs/help/keyboard.md) ·
 [settings search](docs/help/themes.md#finding-a-setting) — type part of a setting's
