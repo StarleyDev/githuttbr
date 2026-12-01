@@ -8,6 +8,9 @@
  */
 const AUTHOR_REJECTIONS: readonly RegExp[] = [
   /author '?[^'\n]*'? is not a member of/i,
+  // GitLab's "Reject unverified users": the committer's e-mail is not one of the account's.
+  /you cannot push commits for '[^'\n]*'/i,
+  /committer email is one of your own verified emails/i,
   /committer'?s? email .* does not match/i,
   /author'?s? email .* (does not match|is not verified|not allowed)/i,
   /\bGH007\b/,

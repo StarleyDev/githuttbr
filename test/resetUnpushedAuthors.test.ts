@@ -69,6 +69,11 @@ describe('push refused for its author', async () => {
     expect(isAuthorRejectedPush("remote: GitLab: Author 'me@example.com' is not a member of team")).toBe(true)
     expect(isAuthorRejectedPush("remote: GitLab: Committer's email 'x@y.z' does not match your user account.")).toBe(true)
     expect(isAuthorRejectedPush('remote: error: GH007: Your push would publish a private email address.')).toBe(true)
+    expect(
+      isAuthorRejectedPush(
+        "remote: GitLab: You cannot push commits for 'me@example.com'. You can only push commits if the committer email is one of your own verified emails."
+      )
+    ).toBe(true)
   })
   it('leaves other refusals alone', () => {
     expect(isAuthorRejectedPush("fatal: could not read Password for 'https://***@dev.azure.com'")).toBe(false)
