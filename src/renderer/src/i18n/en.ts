@@ -5982,7 +5982,7 @@ export const en = {
   'settingsImport.partPrefs': 'App preferences',
   'settingsImport.partPrefsHint': 'Theme, language, shortcuts, layout, graph and icon colors.',
   'settingsImport.partRepos': 'Repositories and workspaces',
-  'settingsImport.partReposHint': 'Tabs, workspaces, favorites, nicknames, tab pictures, the profile each repository uses, and scanned folders.',
+  'settingsImport.partReposHint': 'Tabs, workspaces, favorites, nicknames, tab pictures, the profile and own commit signature of each repository, and scanned folders.',
   'settingsImport.partMachine': 'Programs on this computer',
   'settingsImport.partMachineHint': 'Terminal, external editor, default apps and the path of the AI CLIs.',
   'settingsImport.credentialsLabel': 'Credentials in the file:',

@@ -5984,7 +5984,7 @@ export const ptBR: Dict = {
   'settingsImport.partPrefs': 'Preferências do app',
   'settingsImport.partPrefsHint': 'Tema, idioma, atalhos, layout, grafo e cores dos ícones.',
   'settingsImport.partRepos': 'Repositórios e workspaces',
-  'settingsImport.partReposHint': 'Abas, workspaces, favoritos, apelidos, imagens das abas, o perfil de cada repositório e pastas escaneadas.',
+  'settingsImport.partReposHint': 'Abas, workspaces, favoritos, apelidos, imagens das abas, o perfil e a assinatura própria de cada repositório e pastas escaneadas.',
   'settingsImport.partMachine': 'Programas deste computador',
   'settingsImport.partMachineHint': 'Terminal, editor externo, apps padrão e o caminho das CLIs de IA.',
   'settingsImport.credentialsLabel': 'Credenciais do arquivo:',
