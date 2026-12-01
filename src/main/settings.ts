@@ -57,6 +57,7 @@ import {
 } from '../shared/secrets'
 import { accountFor, migrateAIConfig } from '../shared/aiAccounts'
 import { effectiveAI, ensureGeneralAI } from '../shared/aiScope'
+import { getAutoProfileId } from '../shared/autoProfile'
 import {
   adoptExistingConsent,
   canUseKeychain,
@@ -72,6 +73,7 @@ import {
   sealSecret,
   WeakKeychainError
 } from './keychain'
+import { getBoundProfileId } from '../shared/repoPathKey'
 
 const settingsPath = (): string => join(app.getPath('userData'), 'githuttbr-settings.json')
 const secretsPath = (): string => join(app.getPath('userData'), 'githuttbr-secrets.enc')
@@ -866,7 +868,9 @@ async function profileAuth(
   peek = false
 ): Promise<PeekedAuth> {
   const plain = await readSettings()
-  const id = profileId ?? plain.activeProfileId
+  // No profile named: Auto — the active one, unless the remote is on an Azure
+  // organization that another single profile belongs to (shared/autoProfile.ts).
+  const id = profileId ?? getAutoProfileId(plain.profiles, plain.activeProfileId, remoteUrl)
   const candidate = plain.profiles.find((p) => p.id === id) ?? (profileId !== undefined ? undefined : plain.profiles[0])
   if (!candidate) return {}
   // Which provider and server the remote is on, decided once across every
@@ -1111,7 +1115,7 @@ export async function boundProfileAuth(
   remoteUrl?: string
 ): Promise<{ token?: string; link?: AccountLink; username?: string; tokenKind?: BitbucketServerTokenKind } | undefined> {
   const plain = await readSettings()
-  const boundId = plain.repoProfiles?.[repoPath]
+  const boundId = getBoundProfileId(plain.repoProfiles, repoPath)
   if (!boundId || !plain.profiles.some((p) => p.id === boundId)) return undefined
   return profileAuth(host, boundId, remoteUrl)
 }
@@ -1119,7 +1123,7 @@ export async function boundProfileAuth(
 /** The name of the profile a repository is explicitly bound to, or undefined when it is not bound. */
 export async function boundProfileName(repoPath: string): Promise<string | undefined> {
   const plain = await readSettings()
-  const boundId = plain.repoProfiles?.[repoPath]
+  const boundId = getBoundProfileId(plain.repoProfiles, repoPath)
   return boundId ? plain.profiles.find((p) => p.id === boundId)?.name : undefined
 }
 
@@ -1130,7 +1134,7 @@ export async function peekBoundProfileAuth(
   remoteUrl?: string
 ): Promise<PeekedAuth | undefined> {
   const plain = await readSettings()
-  const boundId = plain.repoProfiles?.[repoPath]
+  const boundId = getBoundProfileId(plain.repoProfiles, repoPath)
   if (!boundId || !plain.profiles.some((p) => p.id === boundId)) return undefined
   return profileAuth(host, boundId, remoteUrl, undefined, true)
 }

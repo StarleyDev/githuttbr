@@ -4,7 +4,7 @@ category: Deixe do seu jeito
 order: 101
 summary: Identidades e tokens separados para o trabalho e para todo o resto.
 keywords: perfil perfis profile profiles identidade git usuário user e-mail email tokens contas alternar trocar contas conectadas integrações status expirado renovar noreply
-source: cdca42bbf11c8a5668b73249f3bd0bd71acd39b2
+source: ee18903c8766410c262e3878a77b189f67a0bd02
 ---
 
 # Perfis
@@ -89,8 +89,23 @@ cada página por trás dela — detalhe, arquivos, checks e os logs deles, comen
 e respostas, aprovar, pedir alterações, fazer merge; criar ou redirecionar um pull
 request e enviar uma pilha; os selos de CI no grafo; issues, marcos e releases; os
 work items do Azure Boards. Não importa qual perfil está ativo na barra de título,
-nem qual aba está na frente. Um repositório que não está vinculado usa o perfil
-ativo.
+nem qual aba está na frente.
+
+Um repositório que não está vinculado fica no **Automático**. O Automático usa o
+perfil ativo, com uma exceção que ele consegue tirar do próprio remote: um remote
+no Azure DevOps traz o nome da organização, então quando exatamente um perfil tem
+essa **organização do Azure** configurada, o Automático escolhe esse perfil — para
+a credencial do push e do fetch, para as chamadas de hospedagem e como perfil
+ativo ao abrir o repositório. Sair de um repositório vinculado a uma empresa para
+um sem vínculo de outra não faz mais o push sair com a conta da primeira.
+
+**Limites do Automático:** só remotes do Azure DevOps são reconhecidos. No
+github.com, gitlab.com ou Bitbucket nada na URL diz qual das suas contas é a
+certa, então esses repositórios seguem o perfil ativo — vincule-os para ter
+certeza. Dois perfis com a mesma organização também não decidem nada, e o perfil
+ativo fica. E o Automático confia nesse campo: um perfil com a organização do Azure
+preenchida mas sem token do Azure continua sendo o escolhido, e o push falha
+pedindo senha — dê o token a esse perfil, ou limpe o campo.
 
 A [janela de clonagem](cloning.md) vincula um repositório novo por você: a aba do
 provedor lista os repositórios, clona e depois vincula como o **perfil escolhido na

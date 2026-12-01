@@ -7,6 +7,7 @@ import { useUIStore } from '../stores/ui'
 import { useT, interp } from '../i18n'
 import { repoMood } from '../lib/repoMood'
 import { ProfileAvatar } from './ProfileAvatar'
+import { getBoundProfileId } from '../../../shared/repoPathKey'
 
 /**
  * Title-bar profile selector. Shows the active profile's avatar + name and
@@ -48,7 +49,7 @@ export function ProfileSwitcher(): React.JSX.Element {
   const hint = repoMood({ status, mergeState, stashCount, newestCommitAt, now: Date.now() })
   const moodText = hint.key ? interp(t(hint.key), hint.vars ?? {}) : null
 
-  const bound = repo ? settings.repoProfiles[repo.path] : undefined
+  const bound = repo ? getBoundProfileId(settings.repoProfiles, repo.path) : undefined
   const isAuto = !!repo && !bound
   // Which profile row shows the check: the bound one when a repo is bound,
   // otherwise the globally active one.

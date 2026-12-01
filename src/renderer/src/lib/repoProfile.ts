@@ -1,18 +1,23 @@
+import { getAutoProfileId } from '../../../shared/autoProfile'
+import { getBoundProfileId } from '../../../shared/repoPathKey'
+
 /** The slice of settings that decides which profile a repository acts as. */
 export interface RepoProfileSettings {
   activeProfileId: string
-  profiles: ReadonlyArray<{ id: string }>
+  profiles: ReadonlyArray<{ id: string; azureOrg?: string }>
   repoProfiles?: Readonly<Record<string, string>>
 }
 
 /**
  * The profile a repository's hosting actions run as: the one it is bound to,
- * else the active one — the same rule main applies (`boundProfileAuth`). A
- * binding to a deleted profile counts as none.
+ * else Auto's pick for its remote (`getAutoProfileId`: the active profile, or
+ * the one that belongs to the remote's Azure organization) — the same rule main
+ * applies (`boundProfileAuth`, then `profileAuth`). A binding to a deleted
+ * profile counts as none.
  */
-export function effectiveProfileId(s: RepoProfileSettings, repoPath: string): string {
-  const bound = s.repoProfiles?.[repoPath]
-  return bound && s.profiles.some((p) => p.id === bound) ? bound : s.activeProfileId
+export function effectiveProfileId(s: RepoProfileSettings, repoPath: string, remoteUrl?: string): string {
+  const bound = getBoundProfileId(s.repoProfiles, repoPath)
+  return bound && s.profiles.some((p) => p.id === bound) ? bound : getAutoProfileId(s.profiles, s.activeProfileId, remoteUrl)
 }
 
 /**

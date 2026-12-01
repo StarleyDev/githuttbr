@@ -88,8 +88,23 @@ it — detail, files, checks and their logs, comments and replies, approve,
 request changes, merge; creating or retargeting a pull request and submitting a
 stack; CI badges in the graph; issues, milestones and releases; Azure Boards
 work items. Which profile is active in the title bar does not matter, and
-neither does which tab is in front. A repository that is not bound uses the
-active profile.
+neither does which tab is in front.
+
+A repository that is not bound is on **Auto**. Auto uses the active profile,
+with one exception it can tell from the remote alone: a remote on Azure DevOps
+names its organization, so when exactly one profile has that **Azure
+organization** set, Auto picks that profile — for the push and fetch
+credential, for the hosting calls, and as the active profile when you open the
+repository. Going from a repository bound to one company to an unbound one of
+another then no longer pushes as the first company's account.
+
+**Limits of Auto:** only Azure DevOps remotes are matched. On github.com,
+gitlab.com or Bitbucket nothing in the URL says which of your accounts is
+meant, so those repositories follow the active profile — bind them to be sure.
+Two profiles set to the same organization are no answer either, and the active
+profile stays. And Auto trusts that field: a profile whose Azure organization is
+set but which holds no Azure token is still the one picked, and the push fails
+asking for a password — give that profile its token, or clear the field.
 
 The [clone dialog](cloning.md) binds a new repository for you: its provider tab
 lists repositories, clones and then binds as the **profile picked in the

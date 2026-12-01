@@ -700,7 +700,7 @@ function announceReviewRequests(
   // re-binding) can finish after it: keep that result out of the other
   // account's seen set and notifications. Switching the active profile does
   // not change a bound repository's account, so its PRs are not re-announced.
-  if (effectiveProfileId(settings.settings, path) !== profileId) return
+  if (effectiveProfileId(settings.settings, path, remoteUrl) !== profileId) return
   const key = awaitingSeenKey(profileId, path)
   const { fresh, seen } = newlyAwaitingReview(awaitingSeen.get(key), prs)
   awaitingSeen.set(key, seen)
@@ -873,9 +873,11 @@ export const useRepoStore = create<RepoStoreState>((set, get) => ({
     const repo = get().repos[path]
     const origin = repo?.remotes.find((r) => r.name === 'origin') ?? repo?.remotes[0]
     if (!repo || !origin) return
-    const profile = useSettingsStore.getState().activeProfile()
-    // Whose review requests these are: main lists them as this account.
-    const account = effectiveProfileId(useSettingsStore.getState().settings, path)
+    // Whose review requests these are, and whose tokens ask: the repository's
+    // bound profile, else Auto's pick for its remote.
+    const { settings: current, activeProfile } = useSettingsStore.getState()
+    const account = effectiveProfileId(current, path, origin.url)
+    const profile = current.profiles.find((p) => p.id === account) ?? activeProfile()
     try {
       const { provider, prs, me } = await hostingApi.listPRs(path, origin.url, {
         github: profile.githubToken || undefined,
