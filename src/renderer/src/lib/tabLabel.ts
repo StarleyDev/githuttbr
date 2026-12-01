@@ -102,3 +102,13 @@ export function tabLabel(tab: PageTab, t: (key: TranslationKey) => string): stri
 function basename(path: string): string {
   return path.split('/').pop() || path
 }
+
+/**
+ * A page's name in the repository's page bar, where there is room for more
+ * than a chip: a pull request or issue keeps its title beside its number. The
+ * repository is not repeated — the bar belongs to it.
+ */
+export function pageBarLabel(page: PageContent, t: (key: TranslationKey) => string): string {
+  if (page.type === 'pr') return page.title ? `#${page.number} ${page.title}` : `#${page.number}`
+  return pageChipLabel(page, t)
+}

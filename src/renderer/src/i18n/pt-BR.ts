@@ -5857,6 +5857,9 @@ export const ptBR: Dict = {
   'titlebar.morePages': 'Mostrar todas as páginas abertas ({count} ocultas)',
   // The "+N" after a tab's page chips: how many pages are scrolled out of sight.
   'titlebar.morePagesShort': '+{count}',
+  'titlebar.pagesOpen': '{count} páginas abertas — listadas na barra abaixo',
+  'pagesBar.label': 'Páginas deste repositório',
+  'pagesBar.repository': 'Repositório',
   'titlebar.pullAll': 'Pull em todos ({count})',
   'titlebar.fetchAllTitle': 'Fetch em todos os {count} {repoWord}',
   'titlebar.newFolder': 'Nova pasta',

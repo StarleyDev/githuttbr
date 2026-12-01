@@ -89,6 +89,7 @@ import { useAppMenu } from './useAppMenu'
 import { trackRepoSwitch } from './lib/repoSwitch'
 import { APP_ISSUES_NEW_URL } from '../../shared/appRepo'
 import { effectiveProfileId } from './lib/repoProfile'
+import { RepoPagesBar } from './components/RepoPagesBar'
 
 /**
  * Carry out what a `githuttbr <verb>` invocation asked for, once its repository
@@ -1396,6 +1397,8 @@ export default function App(): React.JSX.Element {
   return (
     <div className="app">
       <TitleBar />
+      {/* The active repository's open pages, as sub-tabs: hidden with none open. */}
+      {!missionOpen && <RepoPagesBar />}
 
       {!settings.onboardingCompleted && <OnboardingWizard />}
 

@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { requestClosePrPage } from '../stores/prView'
 import { Plus, FolderGit2, X, Minus, Square, Settings, Sparkles, LifeBuoy, FileText, Bell, BarChart3, BookOpen, ScrollText, CircleDot, Flag, GitPullRequest, Tag, Download, ArrowDownToLine, KeyRound, Folder, FolderOpen, FolderPlus, FolderTree, Trash2, Scale, Wrench, Ungroup, Workflow, History, BrushCleaning, Radar } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { colorMenuItems } from './colorMenu'
@@ -21,9 +20,8 @@ import {
 import { ProfileSwitcher } from './ProfileSwitcher'
 import { WorkspaceSwitcher } from './WorkspaceSwitcher'
 import { RepoTabLabel } from './RepoTabLabel'
-import { PageChipStrip, type PageChip } from './PageChipStrip'
 import { getWheelScroll } from '../lib/chipStrip'
-import { tabLabel, pageTabLabel, pageChipLabel } from '../lib/tabLabel'
+import { tabLabel } from '../lib/tabLabel'
 import { pagesForRepo } from '../lib/tabPages'
 import { repoCloseStatus, tabCloseStatus, type TabStatus } from '../lib/tabClose'
 import { canonicalRepoName, lookupRepoAlias, repoDisplayName } from '../lib/repoAlias'
@@ -47,7 +45,7 @@ const dnd = (...args: unknown[]): void => {
 }
 
 /** Icon for a page tab, by page type. */
-function pageTabIcon(type: string): React.JSX.Element {
+export function pageTabIcon(type: string): React.JSX.Element {
   switch (type) {
     case 'notifications':
       return <Bell size={13} />
@@ -114,7 +112,7 @@ type DropTarget =
 export function TitleBar(): React.JSX.Element {
   const t = useT()
   const {
-    settings, setGroupActiveRepo, closeTab, setActiveTab, renameTab, setRepoPage, closeRepoPage,
+    settings, setGroupActiveRepo, closeTab, setActiveTab, renameTab, setRepoPage,
     setTabColor, toggleTabCollapsed,
     reorderTabs, moveTabIntoGroup, groupRepoTab, ungroupTab, ejectRepoFromGroup,
     moveRepoBetweenGroups, reorderReposInGroup, moveTabToWorkspace,
@@ -932,38 +930,18 @@ export function TitleBar(): React.JSX.Element {
   }
 
   /**
-   * The icons for the pages a repository has open — DevTools, its wiki — drawn
-   * on the thing that owns them. A click shows one (and a second click on the
-   * lit one goes back to the repository); the ✕ appears on hover.
+   * How many pages the repository has open, as a small count on its tab. The
+   * pages themselves are listed in the bar under the title bar (RepoPagesBar),
+   * where they have the room to be named in full.
    */
-  const renderPageChips = (
-    tabId: string,
-    pages: PageContent[] | undefined,
-    activePage: number | null | undefined,
-    repoPath: string
-  ): React.JSX.Element => {
-    const show = (index: number): void => {
-      setActiveTab(tabId)
-      setRepoPage(tabId, index)
-    }
-    const chips: PageChip[] = pagesForRepo(pages, repoPath).map(({ page, index }) => ({
-      key: `${page.type}-${index}`,
-      label: pageTabLabel(page, t),
-      short: pageChipLabel(page, t),
-      icon: pageTabIcon(page.type),
-      pr: page.type === 'pr',
-      active: activePage === index,
-      onToggle: () => {
-        setActiveTab(tabId)
-        setRepoPage(tabId, activePage === index ? null : index)
-      },
-      onShow: () => show(index),
-      onClose: () => {
-        if (page.type === 'pr') requestClosePrPage(page, () => closeRepoPage(tabId, index))
-        else closeRepoPage(tabId, index)
-      }
-    }))
-    return <PageChipStrip chips={chips} />
+  const renderPageCount = (pages: PageContent[] | undefined, repoPath: string): React.JSX.Element | null => {
+    const n = pagesForRepo(pages, repoPath).length
+    if (n === 0) return null
+    return (
+      <span className="tab-page-count" title={interp(t('titlebar.pagesOpen'), { count: String(n) })}>
+        {n}
+      </span>
+    )
   }
 
   // One repository chip inside a group — same markup whether it sits at the
@@ -1018,13 +996,8 @@ export function TitleBar(): React.JSX.Element {
           status={rs}
           statusTitle={rs === 'conflict' ? t('titlebar.conflictsInProgress') : t('titlebar.uncommittedChangesShort')}
         />
-        {/* Only on the selected repository: the icons belong to it, and every
-            chip carrying its own row of them would drown the group. */}
-        {isActiveRepo && renderPageChips(tab.id, tab.pages, tab.activePage, repo.path)}
-        {/* While its page chips are showing the repository's ✕ is hidden: beside
-            them it reads as a page's close. Middle-click and the context menu
-            still close the repository. */}
-        {!(isActiveRepo && pagesForRepo(tab.pages, repo.path).length > 0) && (
+        {renderPageCount(tab.pages, repo.path)}
+        {(
           <button
             className="tab-close"
             aria-label={interp(t('a11y.closeTab'), { name: chipLabel })}
@@ -1192,9 +1165,8 @@ export function TitleBar(): React.JSX.Element {
                     status === 'conflict' ? t('titlebar.conflictsInProgress') : t('titlebar.uncommittedChangesShort')
                   }
                 />
-                {renderPageChips(tab.id, tab.pages, tab.activePage, tab.repos[0]?.path ?? '')}
-                {/* Hidden while the repository has pages open, so it is not taken for a page's close. */}
-                {pagesForRepo(tab.pages, tab.repos[0]?.path ?? '').length === 0 && (
+                {renderPageCount(tab.pages, tab.repos[0]?.path ?? '')}
+                {(
                   <button
                     className="tab-close"
                     aria-label={interp(t('a11y.closeTab'), { name: tab.name })}

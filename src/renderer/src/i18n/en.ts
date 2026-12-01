@@ -5855,6 +5855,9 @@ export const en = {
   'titlebar.morePages': 'Show all open pages ({count} hidden)',
   // The "+N" after a tab's page chips: how many pages are scrolled out of sight.
   'titlebar.morePagesShort': '+{count}',
+  'titlebar.pagesOpen': '{count} pages open — listed in the bar below',
+  'pagesBar.label': 'Pages of this repository',
+  'pagesBar.repository': 'Repository',
   'titlebar.pullAll': 'Pull all ({count})',
   'titlebar.fetchAllTitle': 'Fetch all {count} {repoWord}',
   'titlebar.newFolder': 'New folder',
