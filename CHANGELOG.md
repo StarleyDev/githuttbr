@@ -1,5 +1,26 @@
 
 
+## [4.71.0](https://github.com/StarleyDev/githuttbr/compare/v4.70.1...v4.71.0) (2026-12-01)
+
+### Features
+
+* **composer:** add stash actions beside Stage all ([7f0c236](https://github.com/StarleyDev/githuttbr/commit/7f0c2362d2335181298e69219020b2d447d02c0a))
+* keep the last errors of each repository in the problems dock ([b97b334](https://github.com/StarleyDev/githuttbr/commit/b97b33422f2eafb43df68cc6abdca924990660a2))
+* open pages as sub-tabs under the title bar ([3f1b558](https://github.com/StarleyDev/githuttbr/commit/3f1b55870ff3cf282dfe19f2d5e706e5bf5197b1))
+* **push:** choose where the fixed signature is kept ([3534eba](https://github.com/StarleyDev/githuttbr/commit/3534ebadc0c1d7ec3fa2a66240df7e766656622d))
+* **repo-settings:** a commit signature of the repository's own ([667c40b](https://github.com/StarleyDev/githuttbr/commit/667c40b2aff8cce121458be4d6bb6376ccc7e972))
+* **repo-settings:** start a repository's own signature from the profile's name ([53f6ce3](https://github.com/StarleyDev/githuttbr/commit/53f6ce31337e8883f44e7a1881b91a9d87331a39))
+
+### Bug Fixes
+
+* **ai:** co-author trailer off by default ([3bb4513](https://github.com/StarleyDev/githuttbr/commit/3bb4513644deb32a11d4e9b0893eb9a08204dff8))
+* **commit:** commit as the repository's profile, and re-author refused pushes ([6a88081](https://github.com/StarleyDev/githuttbr/commit/6a88081f1ec2a62f801dbff65b32b95493ea102b))
+* **commit:** sign merges, cherry-picks and reverts as the repository too ([07ced7d](https://github.com/StarleyDev/githuttbr/commit/07ced7d8dc3d341f964d4416800958375eb71d4f))
+* **push:** recognise GitLab's verified-email refusal as an author problem ([4682e71](https://github.com/StarleyDev/githuttbr/commit/4682e71bbd4311cd9e3fc5269e0942c83e899bb4))
+* **push:** show which e-mail and profile a re-author uses ([6f6c1b3](https://github.com/StarleyDev/githuttbr/commit/6f6c1b38c4bcf34601e485fe2469ab0ab39c46f7))
+* **repo-settings:** keep a repository's signature when the profile's is chosen ([6571eae](https://github.com/StarleyDev/githuttbr/commit/6571eaee23a88f6dba3b40acbbc445efb99a24a8))
+* **settings:** name the repository signature in the export's repositories part ([2acfe0f](https://github.com/StarleyDev/githuttbr/commit/2acfe0fb026307b2628949f58ba27099ec5f0e52))
+
 ## [4.70.1](https://github.com/StarleyDev/githuttbr/compare/v4.70.0...v4.70.1) (2026-12-01)
 
 ### Bug Fixes
