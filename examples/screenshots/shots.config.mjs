@@ -3984,6 +3984,28 @@ export const shots = [
     }
   },
   {
+    // The same page on its Full diff tab: the changed files beside the diffs,
+    // drawn as a folder tree (the app-wide Path / Tree choice).
+    out: 'range-diff-files',
+    repos: ['range-review'],
+    themes: ['dark'],
+    drive: async (page, repoPaths) => {
+      const repo = repoPaths['range-review']
+      await page.evaluate(() =>
+        window.__shot.settings.getState().update((s) => ({ ...s, fileListView: 'tree' }))
+      )
+      await page.evaluate(
+        (p) => window.__shot.settings.getState().openPageTab({ type: 'range-diff', repoPath: p, branch: 'feature/offline-sync' }),
+        repo
+      )
+      await page.waitForSelector('.rdp-row', { timeout: 15000 }).catch(() => {})
+      await page.locator('.rdp-row.modified .rdp-row-main').first().click().catch(() => {})
+      await page.locator('.rdp-tabs button').last().click().catch(() => {})
+      await page.waitForSelector('.rdp-full-files .file-path', { timeout: 15000 }).catch(() => {})
+      await page.waitForTimeout(700)
+    }
+  },
+  {
     out: 'absorb',
     repos: ['absorb'],
     themes: ['dark'],

@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Check, Copy, ExternalLink, Loader2 } from 'lucide-react'
 import type { PrFile, RangeDiffCommit, RangeDiffEntry } from '../../../shared/types'
 import { gitApi } from '../infrastructure/api'
@@ -6,11 +6,14 @@ import { useUIStore } from '../stores/ui'
 import { showCommitInRepo } from '../stores/repo'
 import { useSettingsStore } from '../stores/settings'
 import { DiffViewer } from './DiffViewer'
+import { ChangedFilesList } from './ChangedFilesList'
+import { ViewToggle } from './CommitComposer'
+import { SidePaneHandle, useSidePaneWidth } from './SidePaneHandle'
 import { interpNodes } from './ConflictWorkspace'
 import { useT, interp, type TranslationKey } from '../i18n'
 import { emojifyGitmoji } from '../../../shared/gitmoji'
 import { guessLanguage } from '../lib/highlight'
-import { splitDiffByFile } from '../lib/diffFiles'
+import { getChangedFileFromPrFile, splitDiffByFile } from '../lib/diffFiles'
 import { isSecretFile, maskSecretLine } from '../lib/secrets'
 import { timeAgo } from '../lib/timeAgo'
 import {
@@ -210,7 +213,12 @@ export function RangeDiffInspector({
           ))}
         </div>
       </div>
-      <div className="rdp-insp-body" role="tabpanel" id="rdp-tabpanel" aria-labelledby={`rdp-tab-${tab}`}>
+      <div
+        className={`rdp-insp-body${tab === 'full' ? ' rdp-insp-body-full' : ''}`}
+        role="tabpanel"
+        id="rdp-tabpanel"
+        aria-labelledby={`rdp-tab-${tab}`}
+      >
         {tab === 'interdiff' && <InterdiffView entry={entry} sections={sections} />}
         {tab === 'side' && <SideBySideView entry={entry} before={sides.before} after={sides.after} loading={sides.loading} repoPath={repoPath} />}
         {tab === 'message' && <MessageView entry={entry} before={sides.before} after={sides.after} loading={sides.loading} />}
@@ -384,16 +392,24 @@ function MessageView({
   )
 }
 
-/** `git diff <before> <after>` — the branch as a plain diff sees it, rebase noise and all. */
+/**
+ * `git diff <before> <after>` — the branch as a plain diff sees it, rebase noise
+ * and all. The files are listed beside it, as paths or as a tree like the PR
+ * page; picking one scrolls its diff into view.
+ */
 function FullDiffView({ repoPath, beforeSha, afterSha }: { repoPath: string; beforeSha: string; afterSha: string }): React.JSX.Element {
   const t = useT()
   const masked = useMask()
+  const filesWidth = useSidePaneWidth('rangeDiffFiles')
   const [files, setFiles] = useState<PrFile[] | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [current, setCurrent] = useState<string | null>(null)
+  const diffsRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     let live = true
     setFiles(null)
     setError(null)
+    setCurrent(null)
     gitApi.getCommitRangeFiles(repoPath, beforeSha, afterSha).then(
       (list) => live && setFiles(list),
       (err: unknown) => live && setError(err instanceof Error ? err.message : String(err))
@@ -402,55 +418,85 @@ function FullDiffView({ repoPath, beforeSha, afterSha }: { repoPath: string; bef
       live = false
     }
   }, [repoPath, beforeSha, afterSha])
+  const changed = useMemo(() => (files ?? []).map(getChangedFileFromPrFile), [files])
+  const showFile = (path: string): void => {
+    setCurrent(path)
+    const el = [...(diffsRef.current?.querySelectorAll<HTMLElement>('[data-diff-path]') ?? [])].find(
+      (n) => n.dataset.diffPath === path
+    )
+    el?.scrollIntoView({ block: 'start' })
+  }
+  const note = (
+    <p className="rdp-note">
+      {interpNodes(t('rangeDiff.fullExplain'), {
+        before: (
+          <code key="b" className="rdp-sha before">
+            {beforeSha.slice(0, 7)}
+          </code>
+        ),
+        after: (
+          <code key="a" className="rdp-sha after">
+            {afterSha.slice(0, 7)}
+          </code>
+        )
+      })}
+    </p>
+  )
+  if (error || !files || files.length === 0) {
+    return (
+      <div className="rdp-full-diffs">
+        {note}
+        {error ? (
+          <p className="rdp-note rdp-error">{error}</p>
+        ) : !files ? (
+          <Loading />
+        ) : (
+          <p className="rdp-note">{t('rangeDiff.fullEmpty')}</p>
+        )}
+      </div>
+    )
+  }
   return (
     <>
-      <p className="rdp-note">
-        {interpNodes(t('rangeDiff.fullExplain'), {
-          before: (
-            <code key="b" className="rdp-sha before">
-              {beforeSha.slice(0, 7)}
-            </code>
-          ),
-          after: (
-            <code key="a" className="rdp-sha after">
-              {afterSha.slice(0, 7)}
-            </code>
-          )
-        })}
-      </p>
-      {error ? (
-        <p className="rdp-note rdp-error">{error}</p>
-      ) : !files ? (
-        <Loading />
-      ) : files.length === 0 ? (
-        <p className="rdp-note">{t('rangeDiff.fullEmpty')}</p>
-      ) : (
-        files.map((f) => (
-          <Fragment key={f.filename}>
-            <div className="rdp-file">
-              <div className="rdp-file-head">
-                <span className="rdp-mono">{f.filename}</span>
-                <span className="rdp-mono">
-                  <span className="rdp-plus">+{f.additions}</span> <span className="rdp-minus">−{f.deletions}</span>
-                </span>
-              </div>
-              {f.patch ? (
-                <div className="rdp-side-scroll">
-                  <DiffViewer
-                    diff={f.patch}
-                    file={f.filename}
-                    lang={guessLanguage(f.filename)}
-                    maskValues={masked(f.filename)}
-                    repoPath={repoPath}
-                  />
-                </div>
-              ) : (
-                <div className="rdp-side-none">{t('rangeDiff.fullNoPatch')}</div>
-              )}
+      <aside className="rdp-full-files" style={{ width: filesWidth }} aria-label={t('rangeDiff.fullFiles')}>
+        <div className="rdp-full-files-head">
+          <span>{t('rangeDiff.fullFiles')}</span>
+          <span className="rdp-full-files-count">{files.length}</span>
+          <span className="rdp-full-files-toggle">
+            <ViewToggle />
+          </span>
+        </div>
+        <div className="rdp-full-files-list">
+          <ChangedFilesList files={changed} current={current} onSelect={showFile} />
+        </div>
+      </aside>
+      <SidePaneHandle pane="rangeDiffFiles" />
+      <div className="rdp-full-diffs" ref={diffsRef}>
+        {note}
+        {files.map((f) => (
+          <div key={f.filename} className="rdp-file" data-diff-path={f.filename}>
+            <div className="rdp-file-head">
+              <span className="rdp-mono">{f.filename}</span>
+              <span className="rdp-mono">
+                <span className="rdp-plus">+{f.additions}</span> <span className="rdp-minus">−{f.deletions}</span>
+              </span>
             </div>
-          </Fragment>
-        ))
-      )}
+            {f.patch ? (
+              <div className="rdp-side-scroll">
+                <DiffViewer
+                  diff={f.patch}
+                  file={f.filename}
+                  lang={guessLanguage(f.filename)}
+                  maskValues={masked(f.filename)}
+                  repoPath={repoPath}
+                />
+              </div>
+            ) : (
+              <div className="rdp-side-none">{t('rangeDiff.fullNoPatch')}</div>
+            )}
+          </div>
+        ))}
+      </div>
     </>
   )
 }

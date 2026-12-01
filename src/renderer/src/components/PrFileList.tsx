@@ -18,6 +18,7 @@ import {
 import { ViewToggle } from './CommitComposer'
 import { useT, interp, type TranslationKey } from '../i18n'
 import { hasKnownLineCounts } from '../lib/prNoPatch'
+import { useSidePaneWidth } from './SidePaneHandle'
 
 type PrTreeNode = FileTreeNode<PrFile>
 
@@ -258,6 +259,7 @@ export const PrFileList = memo(function PrFileList({
   onQueryChange?: (query: string) => void
 }): React.JSX.Element {
   const t = useT()
+  const prFilesWidth = useSidePaneWidth('prFiles')
   const view = useSettingsStore((s) => s.settings.fileListView ?? 'path')
   const listRef = useRef<HTMLDivElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -372,6 +374,7 @@ export const PrFileList = memo(function PrFileList({
   return (
     <div
       className="prp-file-list"
+      style={{ width: prFilesWidth }}
       ref={scrollRef}
       onScroll={onListScroll ? (e) => onListScroll(e.currentTarget.scrollTop) : undefined}
       onContextMenu={

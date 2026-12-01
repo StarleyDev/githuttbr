@@ -3092,6 +3092,7 @@ export const en = {
   'commitPanel.messageLabel': 'Message',
   'commitPanel.trailers': 'Trailers',
   'commitPanel.resizeBody': 'Drag to resize the description; double-click for six lines',
+  'sidePane.resize': 'Drag to resize this column; double-click for its default width',
   'commitPanel.refsLabel': 'Refs',
   'commitPanel.coauthorsLabel': 'Co-authors',
 
@@ -3653,6 +3654,8 @@ export const en = {
   'rangeDiff.pairedWith': 'Paired with {tool}',
   'rangeDiff.base': 'Base (optional)',
   'rangeDiff.basePlaceholder': 'automatic',
+  'rangeDiff.swapTitle': 'Swap Before and After',
+  'rangeDiff.fullFiles': 'Files',
   'rangeDiff.unknownRef': 'No branch, tag or commit is called {ref}.',
   'rangeDiff.toastAction': 'See what changed',
   'rangeDiff.pickBefore': 'Pick a Before: a previous position or any ref.',

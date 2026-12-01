@@ -191,7 +191,11 @@ Shortcuts page, whose editor lists them.
 
 ## Layout
 
-Sidebar on the left or the right, resizable panels everywhere, a collapsible
+Sidebar on the left or the right, resizable panels everywhere — the side
+column of every page (the runs on CI runs, the pairs on What changed since, the
+branches on Branch cleanup, a pull request's files and details…) starts narrow
+and drags wider, remembers its width, and goes back to its default on a
+double-click on the bar — a collapsible
 sidebar for when the graph deserves the whole window, where the
 [terminal](terminal.md) docks (under the graph by default) and whether it opens
 with each repository, and the global **Sidebar sections** checklist — the default set of

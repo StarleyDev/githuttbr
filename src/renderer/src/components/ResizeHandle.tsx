@@ -15,6 +15,10 @@ interface ResizeHandleProps {
   onReset?: () => void
   /** What the handle resizes, for screen readers. */
   label?: string
+  /** Start a drag from the pane's drawn size rather than `value`: a CSS cap (a
+   *  `max-width` in %) can draw it smaller than the stored size, and the first
+   *  stretch of the drag would then move nothing. */
+  measure?: boolean
   className?: string
 }
 
@@ -28,14 +32,19 @@ export function ResizeHandle({
   onDragging,
   onReset,
   label,
-  className
+  className,
+  measure
 }: ResizeHandleProps): React.JSX.Element {
   const start = useRef({ pos: 0, value: 0 })
 
   const onPointerDown = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
       e.preventDefault()
-      start.current = { pos: axis === 'x' ? e.clientX : e.clientY, value }
+      // The pane sits before the handle, or after it when dragging shrinks it.
+      const pane = measure ? (invert ? e.currentTarget.nextElementSibling : e.currentTarget.previousElementSibling) : null
+      const rect = pane?.getBoundingClientRect()
+      const drawn = rect ? Math.round(axis === 'x' ? rect.width : rect.height) : value
+      start.current = { pos: axis === 'x' ? e.clientX : e.clientY, value: drawn }
       onDragging?.(true)
       const target = e.currentTarget
       target.setPointerCapture(e.pointerId)
@@ -53,7 +62,7 @@ export function ResizeHandle({
       window.addEventListener('pointermove', move)
       window.addEventListener('pointerup', up)
     },
-    [axis, value, min, max, invert, onChange, onDragging]
+    [axis, value, min, max, invert, measure, onChange, onDragging]
   )
 
   return (

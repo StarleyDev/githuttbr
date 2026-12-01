@@ -6,11 +6,14 @@ import { useUIStore, type CompareMode, type CompareViewState } from '../stores/u
 import { useRepoStore } from '../stores/repo'
 import { useSettingsStore } from '../stores/settings'
 import { DiffViewer } from './DiffViewer'
+import { ChangedFilesList } from './ChangedFilesList'
+import { ViewToggle } from './CommitComposer'
 import { RefPicker, type RefOption } from './RefPicker'
 import { useT, t as tNow, interp } from '../i18n'
 import { emojifyGitmoji } from '../../../shared/gitmoji'
 import { guessLanguage } from '../lib/highlight'
 import { splitDiffByFile } from '../lib/diffFiles'
+import { SidePaneHandle, useSidePaneWidth } from './SidePaneHandle'
 
 function timeAgo(unix: number): string {
   const d = Date.now() / 1000 - unix
@@ -37,6 +40,7 @@ export function BranchCompareView({ repoPath }: { repoPath: string }): React.JSX
 }
 
 function CompareContent({ view }: { view: CompareViewState }): React.JSX.Element {
+  const branchCompareWidth = useSidePaneWidth('branchCompare')
   const { repoPath, branchA: a, branchB: b, mode } = view
   const t = useT()
   const toast = useUIStore((s) => s.toast)
@@ -259,7 +263,7 @@ function CompareContent({ view }: { view: CompareViewState }): React.JSX.Element
         </div>
       ) : result ? (
         <div className="compare-body">
-          <aside className="compare-side">
+          <aside className="compare-side" style={{ width: branchCompareWidth }}>
             <div className="compare-modes" role="group" aria-label={t('compare.modeLabel')}>
               <button
                 type="button"
@@ -289,6 +293,9 @@ function CompareContent({ view }: { view: CompareViewState }): React.JSX.Element
                 <span>{t('compare.files')}</span>
                 <span className="compare-files-count">{files.length}</span>
                 {loading && <Loader2 size={12} className="spin" />}
+                <span className="compare-files-toggle">
+                  <ViewToggle />
+                </span>
               </div>
               <div className="compare-files-caption" title={mode === 'all' ? undefined : commit?.subject}>
                 {mode === 'all'
@@ -298,26 +305,11 @@ function CompareContent({ view }: { view: CompareViewState }): React.JSX.Element
                     : t('compare.noUnique')}
               </div>
               <div className="compare-files-list">
-                {files.map((f) => (
-                  <button
-                    type="button"
-                    key={f.path}
-                    className={`snapshot-file-row compare-file ${file?.path === f.path ? 'active' : ''}`}
-                    title={f.oldPath ? `${f.path}\n${interp(t('compare.renamedFrom'), { path: f.oldPath })}` : f.path}
-                    onClick={() => update({ file: f.path })}
-                  >
-                    <span className={`snapshot-file-status st-${f.status.toLowerCase()}`}>{f.status}</span>
-                    <span className="snapshot-file-path">{f.path}</span>
-                    {!f.binary && (
-                      <span className="compare-file-stat">
-                        <span className="add">+{f.additions}</span> <span className="del">−{f.deletions}</span>
-                      </span>
-                    )}
-                  </button>
-                ))}
+                <ChangedFilesList files={files} current={file?.path ?? null} onSelect={(path) => update({ file: path })} />
               </div>
             </div>
           </aside>
+          <SidePaneHandle pane="branchCompare" />
 
           <div className="compare-diff">
             {commitError !== undefined ? (

@@ -181,7 +181,11 @@ página Atalhos, cujo editor lista todos eles.
 
 ## Layout
 
-Barra lateral à esquerda ou à direita, painéis redimensionáveis por toda parte, uma
+Barra lateral à esquerda ou à direita, painéis redimensionáveis por toda parte — a
+coluna lateral de cada página (as execuções no CI runs, os pares no O que mudou
+desde, as branches na Limpeza de branches, os arquivos e detalhes de um pull
+request…) começa estreita e se arrasta para alargar, guarda a largura e volta ao
+padrão com um duplo clique na barra —, uma
 barra lateral colapsável para quando o grafo merece a janela inteira, e posição do
 terminal por repositório.
 

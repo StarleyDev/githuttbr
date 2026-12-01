@@ -38,6 +38,7 @@ import {
   type TrailStep
 } from '../lib/objectTrail'
 import { ObjectView } from './ObjectExplorerViews'
+import { SidePaneHandle, useSidePaneWidth } from './SidePaneHandle'
 
 /** How many refs a group lists before asking for the filter. */
 const GROUP_LIMIT = 100
@@ -105,6 +106,7 @@ function getRefRev(ref: string, refNames: readonly string[]): string {
  * above the pane is that walk, kept: every chip is a step you can return to.
  */
 export function ObjectExplorer({ repoPath, rev }: { repoPath: string; rev?: string }): React.JSX.Element {
+  const objectsWidth = useSidePaneWidth('objects')
   const t = useT()
   const [refs, setRefs] = useState<RefObject[] | null>(null)
   const [history, setHistory] = useState<ObjectHistory>(EMPTY_HISTORY)
@@ -340,7 +342,7 @@ export function ObjectExplorer({ repoPath, rev }: { repoPath: string; rev?: stri
       </nav>
 
       <div className="obj-body">
-        <aside className="obj-rail" aria-label={t('objects.refsLabel')}>
+        <aside className="obj-rail" style={{ width: objectsWidth }} aria-label={t('objects.refsLabel')}>
           <label className="obj-filter">
             <Search size={13} aria-hidden="true" />
             <input
@@ -399,6 +401,7 @@ export function ObjectExplorer({ repoPath, rev }: { repoPath: string; rev?: stri
             )
           })}
         </aside>
+        <SidePaneHandle pane="objects" />
 
         <main className="obj-pane">
           {error && <p className="obj-error">{error}</p>}

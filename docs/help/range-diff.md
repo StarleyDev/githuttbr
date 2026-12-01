@@ -40,7 +40,12 @@ any ref, SHA or reflog selector (`feature@{1}`). Leave **Base** empty and the
 comparison starts at the two versions' common ancestor; name a base (`main`)
 when the branch was rebased onto something newer and you only want its own
 commits. A ref you type runs when you press Enter or pick it from the list, not
-while you are still typing it; *Compare* runs it again.
+while you are still typing it; *Compare* runs it again. The **⇄** button
+between Before and After swaps them and compares at once.
+
+The page remembers the three refs of the last comparison: switch to another
+page and come back, and it reopens on them rather than on the branch's previous
+position.
 
 ## Previous positions
 
@@ -71,7 +76,9 @@ what changed, and four views of it.
 | **Interdiff** | Only what changed in this commit's patch between the two versions, file by file. A `+` line entered the new patch and a `−` line left it, so `−+  if (x > 5)` above `++  if (x > MAX)` is one added line that changed, not two edits to the file. |
 | **Side by side** | The old commit's patch beside the new one's, file by file. |
 | **Message** | The old and new commit messages, with the lines that differ marked. |
-| **Full diff before → after** | `git diff` between the two tips: the whole branch as a plain diff sees it, including whatever the rebase brought in. |
+| **Full diff before → after** | `git diff` between the two tips: the whole branch as a plain diff sees it, including whatever the rebase brought in. The changed files are listed beside it, as paths or as a folder tree — the same **Path / Tree** choice as the pull request page, and changing it here changes it there — and picking one scrolls to its diff. |
+
+![The Full diff tab: the changed files as a folder tree beside the diffs](../screenshots/range-diff-files.webp)
 
 **Copy summary** puts one line about the pair on the clipboard (kind, subject,
 both SHAs, what changed and the interdiff's size) to paste into a review

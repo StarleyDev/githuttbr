@@ -4,7 +4,7 @@ category: Lendo mudanças
 order: 23
 summary: Alguém deu force-push na branch que você revisou. Veja o que realmente mudou e revise par a par.
 keywords: range-diff force push rebase reescrito rewritten revisão review interdiff reflog atualização forçada revisado posições anteriores
-source: d86711caf1577111cd5bd4bad79d696f46f08526
+source: 6273b0f3b350125a25099ba037b56def07855ede
 ---
 
 # O que mudou desde
@@ -43,7 +43,11 @@ qualquer ref, SHA ou seletor do reflog (`feature@{1}`). Deixe **Base** vazia e
 a comparação começa no ancestral comum das duas versões; informe uma base
 (`main`) quando a branch foi rebaseada sobre algo mais novo e você quer só os
 commits dela. Um ref digitado roda quando você aperta Enter ou o escolhe na lista,
-não enquanto ainda está digitando; *Comparar* roda de novo.
+não enquanto ainda está digitando; *Comparar* roda de novo. O botão **⇄** entre
+Antes e Depois inverte os dois e compara na hora.
+
+A página guarda os três refs da última comparação: vá para outra página e volte,
+e ela reabre neles, e não na posição anterior da branch.
 
 ## Posições anteriores
 
@@ -76,7 +80,9 @@ que mudou e quatro formas de ver isso.
 | **Interdiff** | Só o que mudou no patch deste commit entre as duas versões, arquivo por arquivo. Uma linha `+` entrou no patch novo e uma `−` saiu dele, então `−+  if (x > 5)` acima de `++  if (x > MAX)` é uma linha adicionada que mudou, não duas edições no arquivo. |
 | **Lado a lado** | O patch do commit antigo ao lado do novo, arquivo por arquivo. |
 | **Mensagem** | As mensagens antiga e nova, com as linhas diferentes marcadas. |
-| **Diff inteiro antes → depois** | O `git diff` entre as duas pontas: a branch inteira como um diff comum a vê, incluindo o que o rebase trouxe. |
+| **Diff inteiro antes → depois** | O `git diff` entre as duas pontas: a branch inteira como um diff comum a vê, incluindo o que o rebase trouxe. Os arquivos alterados ficam listados ao lado, como caminhos ou como árvore de pastas — a mesma escolha **Caminho / Árvore** da página do pull request, e mudar aqui muda lá — e escolher um rola até o diff dele. |
+
+![A aba Diff inteiro: os arquivos alterados em árvore de pastas ao lado dos diffs](../../screenshots/range-diff-files.webp)
 
 **Copiar resumo** põe na área de transferência uma linha sobre o par (tipo,
 assunto, os dois SHAs, o que mudou e o tamanho do interdiff) para colar num

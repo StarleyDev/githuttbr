@@ -25,6 +25,7 @@ import { CiRunList } from './CiRunList'
 import { CiWorkflowCards } from './CiWorkflowCards'
 import type { StepFocus } from './CiJobLog'
 import { useCiHost } from './useCiHost'
+import { SidePaneHandle, useSidePaneWidth } from './SidePaneHandle'
 
 type CiRunsPageContent = Extract<PageContent, { type: 'ci-runs' }>
 
@@ -51,6 +52,7 @@ function errorText(err: unknown): string {
  * "Trigger workflow" where the host allows them.
  */
 export function CiRunsPage({ page }: { page: CiRunsPageContent }): React.JSX.Element {
+  const ciRunsWidth = useSidePaneWidth('ciRuns')
   const t = useT()
   const toast = useUIStore((s) => s.toast)
   const openModal = useUIStore((s) => s.openModal)
@@ -321,7 +323,7 @@ export function CiRunsPage({ page }: { page: CiRunsPageContent }): React.JSX.Ele
         />
       )}
       <div className="cis-split">
-        <aside className="cis-list-pane" aria-label={t('ciRuns.recent')}>
+        <aside className="cis-list-pane" style={{ width: ciRunsWidth }} aria-label={t('ciRuns.recent')}>
           <div className="cis-list-head">
             <span className="cis-caption">{t('ciRuns.recent')}</span>
             <span className="ci-runs-spacer" />
@@ -362,6 +364,7 @@ export function CiRunsPage({ page }: { page: CiRunsPageContent }): React.JSX.Ele
             )}
           </div>
         </aside>
+        <SidePaneHandle pane="ciRuns" />
         <main className="cis-detail">
           {run && remoteUrl ? (
             <CiRunDetail

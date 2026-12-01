@@ -14,6 +14,7 @@ import {
 import { useT } from '../i18n'
 import { useSettingsStore } from '../stores/settings'
 import { APP_ISSUES_NEW_URL } from '../../../shared/appRepo'
+import { SidePaneHandle, useSidePaneWidth } from './SidePaneHandle'
 
 const ISSUES_URL = APP_ISSUES_NEW_URL
 
@@ -26,6 +27,7 @@ const ISSUES_URL = APP_ISSUES_NEW_URL
  * in-app navigation here, with no separate link syntax to maintain.
  */
 export function HelpPage({ initialPage, request }: { initialPage?: string; request?: object }): React.JSX.Element {
+  const helpWidth = useSidePaneWidth('help')
   const t = useT()
   const lang = useSettingsStore((s) => s.settings.language ?? 'en')
   const [current, setCurrent] = useState(initialPage ?? HELP_PAGES[0]?.id ?? '')
@@ -117,7 +119,7 @@ export function HelpPage({ initialPage, request }: { initialPage?: string; reque
 
   return (
     <div className="help-root">
-      <aside className="help-nav">
+      <aside className="help-nav" style={{ width: helpWidth }}>
         <div className="help-search">
           <Search size={13} className="help-search-icon" />
           <input
@@ -180,6 +182,7 @@ export function HelpPage({ initialPage, request }: { initialPage?: string; reque
           </button>
         </div>
       </aside>
+      <SidePaneHandle pane="help" />
 
       <div className="help-body" ref={bodyRef}>
         {page ? (

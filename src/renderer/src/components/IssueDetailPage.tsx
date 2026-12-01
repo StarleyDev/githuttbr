@@ -36,6 +36,7 @@ import { useRepoStore } from '../stores/repo'
 import { NO_ITEMS } from '../lib/stableEmpty'
 import { collectMentionNames } from '../lib/markdownEdit'
 import { MarkdownEditor, useRepoReferenceGetter } from './MarkdownEditor'
+import { SidePaneHandle, useSidePaneWidth } from './SidePaneHandle'
 
 type IssuePage = Extract<PageContent, { type: 'issue' }>
 
@@ -46,6 +47,7 @@ const PR_STATE_KEY: Record<LinkedPr['state'], TranslationKey> = {
 }
 
 export function IssueDetailPage({ page }: { page: IssuePage }): React.JSX.Element {
+  const issueSideWidth = useSidePaneWidth('issueSide')
   const { repoPath, remoteUrl, issue } = page
   const toast = useUIStore((s) => s.toast)
   const t = useT()
@@ -265,7 +267,8 @@ export function IssueDetailPage({ page }: { page: IssuePage }): React.JSX.Elemen
         ) : null}
       </div>
 
-      <aside className="issue-side">
+      <SidePaneHandle pane="issueSide" />
+      <aside className="issue-side" style={{ width: issueSideWidth }}>
         <button className="btn primary small issue-branch-btn" onClick={createBranch}>
           <GitBranchPlus size={13} /> {t('issue.createBranch')}
         </button>

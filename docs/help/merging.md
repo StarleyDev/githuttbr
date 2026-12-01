@@ -85,8 +85,9 @@ unique to each side.
 | **All changes** | Everything the compare ref adds since it left the base, as one combined diff. |
 | **By commit** | One commit at a time. Click a commit in either list to see only its changes — from *All changes* too. |
 
-The changed files are listed on the left with their added and removed lines, and
-only the file you pick is drawn, so a huge comparison scrolls like a small one.
+The changed files are listed on the left with their added and removed lines, as
+paths or as a folder tree (the same choice as the pull request page), and only
+the file you pick is drawn, so a huge comparison scrolls like a small one.
 **Create PR…** hands the commits to a new pull request; <kbd>Esc</kbd> or the
 close button goes back to the graph.
 

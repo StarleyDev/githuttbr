@@ -13,6 +13,7 @@ import { ImportMap, LanguageBar, PageMap, StackList } from './WikiOverview'
 import { topLanguages } from '../../../shared/repoFacts'
 import type { ImportGraph, RepoFacts, RepoWiki, WikiArchetype, WikiProgress } from '../../../shared/types'
 import { PageHead } from './PageHead'
+import { SidePaneHandle, useSidePaneWidth } from './SidePaneHandle'
 
 type Freshness = 'current' | 'behind' | 'outdated'
 
@@ -32,6 +33,7 @@ function pageIcon(archetype: WikiArchetype): React.JSX.Element {
 
 /** A generated wiki for one repo: pages on the left, the page itself on the right. */
 export function WikiPageView({ repoPath }: { repoPath: string }): React.JSX.Element {
+  const wikiWidth = useSidePaneWidth('wiki')
   const t = useT()
   const toast = useUIStore((s) => s.toast)
   const openModal = useUIStore((s) => s.openModal)
@@ -365,7 +367,7 @@ export function WikiPageView({ repoPath }: { repoPath: string }): React.JSX.Elem
           </>
         ) : (
           <div className="wiki-body">
-            <nav className="wiki-nav">
+            <nav className="wiki-nav" style={{ width: wikiWidth }}>
               {wiki.pages.map((p) => (
                 <button
                   key={p.slug}
@@ -378,6 +380,7 @@ export function WikiPageView({ repoPath }: { repoPath: string }): React.JSX.Elem
                 </button>
               ))}
             </nav>
+            <SidePaneHandle pane="wiki" />
 
             {page && (
               <article className="wiki-content">

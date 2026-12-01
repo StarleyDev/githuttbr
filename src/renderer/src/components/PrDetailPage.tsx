@@ -115,6 +115,7 @@ import {
   type CommentEditDraft
 } from '../lib/commentEdit'
 import { stripOuterNewlines } from '../../../shared/prCommentHandle'
+import { SidePaneHandle, useSidePaneWidth } from './SidePaneHandle'
 
 type PrPage = Extract<PageContent, { type: 'pr' }>
 type Section = 'conversation' | 'commits' | 'updates' | 'files' | 'checks'
@@ -152,6 +153,7 @@ const fmtDate = (iso: string | null | undefined): string => (iso ? new Date(iso)
  * which crammed all of it into one scrolling column.
  */
 export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
+  const prSideWidth = useSidePaneWidth('prSide')
   const { repoPath, remoteUrl, number } = page
   const t = useT()
   const toast = useUIStore((s) => s.toast)
@@ -1096,7 +1098,8 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
           )}
         </div>
 
-        <aside className="prp-side">
+        <SidePaneHandle pane="prSide" />
+        <aside className="prp-side" style={{ width: prSideWidth }}>
           {pr && (
             <>
               <Field label={t('prPage.author')}>
@@ -2000,6 +2003,7 @@ function FilesSection({
           query={query}
           onQueryChange={setQuery}
         />
+        <SidePaneHandle pane="prFiles" />
 
         <div className="prp-file-diff" ref={diffRef}>
           {file && (
