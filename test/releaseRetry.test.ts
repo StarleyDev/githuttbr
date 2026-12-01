@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import yaml from 'js-yaml'
+import { load as loadYaml } from 'js-yaml'
 import { ROOT } from './helpers'
 // @ts-expect-error — a plain .mjs script, untyped on purpose
 import { retryDecision, formatDecision, MAC_BUILD_RE, MAC_REPORT_RE } from '../scripts/release-retry.mjs'
@@ -149,7 +149,7 @@ describe('release retry decision', () => {
 // silently stops the retry, so pin both.
 describe('macOS job names', () => {
   type Wf = { jobs: Record<string, { name?: string; uses?: string }> }
-  const load = (f: string) => yaml.load(readFileSync(join(ROOT, '.github/workflows', f), 'utf8')) as Wf
+  const load = (f: string) => loadYaml(readFileSync(join(ROOT, '.github/workflows', f), 'utf8')) as Wf
 
   it('match what Release and release-mac.yml produce', () => {
     const release = load('release.yml')

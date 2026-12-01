@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import yaml from 'js-yaml'
+import { load as loadYaml } from 'js-yaml'
 import { ROOT } from './helpers'
 // @ts-expect-error — plain .mjs scripts, untyped on purpose
 import { parseUpdateInfo, publishGate, macUploadPlan, macUploadCheck, hasMac, assetNames } from '../scripts/release-assets.mjs'
@@ -244,7 +244,7 @@ describe('release workflows', () => {
     steps?: Array<{ name?: string; uses?: string; run?: string; with?: Record<string, unknown> }>
   }
   const load = (f: string) =>
-    yaml.load(readFileSync(join(ROOT, '.github/workflows', f), 'utf8')) as { jobs: Record<string, Job> }
+    loadYaml(readFileSync(join(ROOT, '.github/workflows', f), 'utf8')) as { jobs: Record<string, Job> }
   const release = load('release.yml')
 
   it('publishes after Linux and Windows only, never waiting for macOS', () => {

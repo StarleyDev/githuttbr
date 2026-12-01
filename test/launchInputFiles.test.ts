@@ -46,6 +46,17 @@ describe('file values in launch inputs', () => {
     expect(await readFile(join(dir, 'version.yaml'), 'utf8')).toBe(source)
   })
 
+  // js-yaml 5 throws on an empty or multi-document source where 4 returned
+  // undefined; both end as the same "could not read the file" answer.
+  it('reports an empty, a multi-document and a non-JSON-schema YAML file as unreadable', async () => {
+    const dir = await workspace()
+    for (const body of ['', '---\na: 1\n---\nb: 2\n', 'settings: !!binary aGVsbG8=\n']) {
+      await writeFile(join(dir, 'version.yaml'), body)
+      const result = await resolveLaunchInputs(dir, [versionInput])
+      expect(result).toEqual({ error: { id: 'version', source: 'version.yaml#settings.base.MARKETING_VERSION', reason: 'file' } })
+    }
+  })
+
   it('reads the file again for each launch, including manual corrections', async () => {
     const dir = await workspace()
     await writeFile(join(dir, 'version.yaml'), yaml('1.0.1', 2))

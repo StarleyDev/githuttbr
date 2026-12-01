@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { FuseV1Options } from '@electron/fuses'
 import { spawnSync } from 'node:child_process'
-import yaml from 'js-yaml'
+import { load as loadYaml } from 'js-yaml'
 import { ROOT } from './helpers'
 import { BUNDLE_ID } from '../src/main/appIdentity'
 
@@ -85,7 +85,7 @@ describe('packaging hardening', () => {
 
   describe('release workflow: a signed macOS build must also be notarized', () => {
     // macOS builds in its own reusable workflow, called by Release and by the backfill.
-    const wf = yaml.load(readFileSync(join(ROOT, '.github/workflows/release-mac.yml'), 'utf8')) as {
+    const wf = loadYaml(readFileSync(join(ROOT, '.github/workflows/release-mac.yml'), 'utf8')) as {
       jobs: { build: { steps: Step[] } }
     }
     const steps = wf.jobs.build.steps
