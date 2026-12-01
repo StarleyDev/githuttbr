@@ -45,7 +45,7 @@ import { BranchMultiSelect } from './BranchMultiSelect'
 import { RepoConfigTab } from './RepoConfigTab'
 import type { HostingProvider, LogEntry } from '../../../shared/types'
 import { getBoundProfileId, trimRepoPath } from '../../../shared/repoPathKey'
-import { getCommitIdentity } from '../lib/repoProfile'
+import { effectiveProfileId, getCommitIdentity } from '../lib/repoProfile'
 
 function relTime(ms: number): string {
   const m = Math.round((Date.now() - ms) / 60000)
@@ -188,6 +188,20 @@ function GeneralTab({ repoPath, onOpenPage }: { repoPath: string; onOpenPage: (p
   const [signName, setSignName] = useState(storedIdentity?.name ?? '')
   const [signEmail, setSignEmail] = useState(storedIdentity?.email ?? '')
   const signatureIncomplete = ownSignature && (!signName.trim() || !signEmail.trim())
+  // Turning the repository's own on starts from the profile's name: usually only
+  // the e-mail differs. Still editable; a name already typed is kept.
+  const useOwnSignature = (): void => {
+    setOwnSignature(true)
+    if (signName.trim()) return
+    const settings = useSettingsStore.getState().settings
+    const r = useRepoStore.getState().repos[repoPath]
+    const origin = (r?.remotes.find((x) => x.name === 'origin') ?? r?.remotes[0])?.url
+    const draft = { ...settings, repoProfiles: { ...settings.repoProfiles } }
+    if (profileId) draft.repoProfiles[trimRepoPath(repoPath)] = profileId
+    else delete draft.repoProfiles[trimRepoPath(repoPath)]
+    const profile = settings.profiles.find((p) => p.id === effectiveProfileId(draft, repoPath, origin))
+    if (profile?.gitName?.trim()) setSignName(profile.gitName.trim())
+  }
   const [imagePath, setImagePath] = useState(
     () => lookupRepoImage(repoPath, useSettingsStore.getState().settings.repoImages) ?? ''
   )
@@ -308,7 +322,7 @@ function GeneralTab({ repoPath, onOpenPage }: { repoPath: string; onOpenPage: (p
               <button type="button" role="radio" aria-checked={!ownSignature} className={!ownSignature ? 'on' : ''} onClick={() => setOwnSignature(false)}>
                 {t('repoSettings.signatureProfile')}
               </button>
-              <button type="button" role="radio" aria-checked={ownSignature} className={ownSignature ? 'on' : ''} onClick={() => setOwnSignature(true)}>
+              <button type="button" role="radio" aria-checked={ownSignature} className={ownSignature ? 'on' : ''} onClick={useOwnSignature}>
                 {t('repoSettings.signatureOwn')}
               </button>
             </span>
