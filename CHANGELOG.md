@@ -1,5 +1,20 @@
 
 
+## [4.68.0](https://github.com/StarleyDev/githuttbr/compare/v4.67.1...v4.68.0) (2026-12-01)
+
+### Features
+
+* ci runs split page, time machine, conflict radar, cleanup and range-diff pages ([f2ac20c](https://github.com/StarleyDev/githuttbr/commit/f2ac20c5ae42c6ded62d79f2c22e96476df49ab1))
+  - CI runs and their logs on one split page, with workflow cards and per-step log cards
+  - Time Machine as a page: commits, reflog, stashes and tags on one track, with undoable restores
+  - Conflict Radar as a page: all branches against a base, or one pair file by file, with simulation
+  - Clean up local branches as a page with an inspector of what each deletion would lose
+  - What changed since as a review page: previous positions, pairs to review, interdiff
+  - Copy a pull request's link; create pull request redesigned with a resizable description
+  - One-box Markdown editor everywhere; a tab's page chips scroll and list the hidden ones
+  - Files with accents in their names show their change instead of "No changes to display"
+  - The app now ships English and Portuguese (Brazil) only; other saved languages open in English
+
 ## [4.67.1](https://github.com/StarleyDev/githuttbr/compare/v4.67.0...v4.67.1) (2026-11-30)
 
 ### Features
