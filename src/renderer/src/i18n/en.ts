@@ -3446,6 +3446,8 @@ export const en = {
   'ciRuns.commitNotHere': "Commit {sha} is not in this clone yet. Fetch, then try again.",
   'ciRuns.pipelineJobs': "Pipeline jobs ({count})",
   'ciRuns.runner': "Runner: {runner}",
+  'ciRuns.goToRunning': 'Go to what is running',
+  'ciRuns.goToRunningTitle': 'Select the running job, open its running step and follow the log',
   'ciRuns.jobs': "Jobs",
   'ciRuns.jobDotTitle': "{job} · {state}",
   'ciRuns.dispatchRef': "Branch or tag",

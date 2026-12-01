@@ -39,8 +39,11 @@ type LogState = 'loading' | 'ready' | 'waiting' | 'unavailable'
 
 /** A request from the page to show one step: `seq` makes the same step a new request. */
 export interface StepFocus {
+  /** The step to open and show; -1 for none (a host without steps). */
   step: number
   seq: number
+  /** Keep following the log's tail afterwards (what is running now). */
+  follow?: boolean
 }
 
 /**
@@ -246,10 +249,9 @@ export function CiJobLog({
   // A step asked for by the page (a link from elsewhere): open it and go there.
   useEffect(() => {
     if (!focus || !log) return
-    const line = rail[focus.step]?.line
-    if (line == null) return
-    setFollow(false)
-    showLine(line)
+    const line = focus.step >= 0 ? rail[focus.step]?.line : null
+    if (line != null) showLine(line)
+    setFollow(!!focus.follow || line == null)
     // Once per request, when the log is there to show it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focus, log === null])

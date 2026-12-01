@@ -4,7 +4,7 @@ category: Sincronização e vários repositórios
 order: 59
 summary: Acompanhe GitHub Actions, pipelines do GitLab, Azure Pipelines e Forgejo Actions pelo app — as execuções à esquerda, os jobs da execução escolhida e o log passo a passo à direita, com reexecutar, cancelar e disparar workflow.
 keywords: execuções de ci ci runs actions workflow pipeline build github actions gitlab pipelines azure pipelines forgejo actions jobs passos steps logs log do ci log do job log de build trace console buscar erros avisos acompanhar ao vivo live tail log bruto raw baixar código de saída exit code reexecutar re-run cancelar dispatch disparar workflow_dispatch selo badge status grafo
-source: 0d15c2ba5f58a018b2aaaf76e8419b5e9f00a632
+source: d8b7a2d08a7604b870cd179b200bc19f331ba5aa
 ---
 
 # Execuções de CI
@@ -59,7 +59,7 @@ execução terminada uma vez só.
 | **Reexecutar jobs com falha** | Quando falhou ou foi cancelada: só os jobs que não passaram rodam de novo |
 | **Reexecutar tudo** | Quando terminou, nos serviços que permitem: todos os jobs rodam de novo |
 | **Ver commit** | O commit no grafo do repositório, selecionado. Um commit que este clone ainda não buscou avisa em vez de abrir |
-| **Jobs do pipeline** | Os jobs da execução em ordem, numa faixa — estado, nome, estágio onde o serviço tem estágios (GitLab, Azure), tempo. Clique num para ler o log dele. A máquina que rodou o job selecionado fica à direita, quando o serviço informa |
+| **Jobs do pipeline** | Os jobs da execução em ordem, numa faixa — estado, nome, estágio onde o serviço tem estágios (GitLab, Azure), tempo. Clique num para ler o log dele. Enquanto algo roda, **Ir para o que está rodando**, ao lado do título, seleciona o job em execução, abre o passo que está rodando e acompanha o log. A máquina que rodou o job selecionado fica à direita, quando o serviço informa |
 
 Uma execução selecionada abre no job que mais diz: o primeiro que falhou,
 senão o que está rodando, senão o último.

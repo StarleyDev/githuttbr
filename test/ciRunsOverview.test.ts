@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { CiRun, CiRunJob, CiRunStep } from '../src/shared/types'
 import {
+  getRunningTarget,
   NO_FILTERS,
   filterRuns,
   getDurationPhrase,
@@ -276,5 +277,22 @@ describe('CI runs — the pull request a run belongs to', () => {
       web_url: ''
     })
     expect(gl.pullRequest).toBe(12)
+  })
+})
+
+describe('getRunningTarget', () => {
+  const step = (phase: 'queued' | 'running' | 'completed') => ({ name: 's', phase, outcome: null })
+  const job = (id: string, phase: 'queued' | 'running' | 'completed', steps = [step('completed')]) =>
+    ({ id, name: id, phase, outcome: null, url: '', steps, hasLog: true }) as unknown as CiRunJob
+  it('is null when nothing runs', () => {
+    expect(getRunningTarget([job('a', 'completed'), job('b', 'queued')])).toBeNull()
+  })
+  it('lands on the running job and its running step', () => {
+    const jobs = [job('a', 'completed'), job('b', 'running', [step('completed'), step('running'), step('queued')])]
+    expect(getRunningTarget(jobs)).toEqual({ jobId: 'b', step: 1 })
+  })
+  it('falls back to the first unfinished step, then to no step', () => {
+    expect(getRunningTarget([job('b', 'running', [step('completed'), step('queued')])])).toEqual({ jobId: 'b', step: 1 })
+    expect(getRunningTarget([job('c', 'running', [])])).toEqual({ jobId: 'c', step: null })
   })
 })

@@ -1,5 +1,5 @@
 import { Fragment } from 'react'
-import { ArrowRight, Calendar, Clock, ExternalLink, GitBranch, GitPullRequest, Globe, Loader2, RotateCcw, User, XCircle } from 'lucide-react'
+import { ArrowRight, Calendar, Crosshair, Clock, ExternalLink, GitBranch, GitPullRequest, Globe, Loader2, RotateCcw, User, XCircle } from 'lucide-react'
 import type { CiRun, CiRunAction, CiRunJob } from '../../../shared/types'
 import { shellApi } from '../infrastructure/api'
 import { interp, useT } from '../i18n'
@@ -29,6 +29,7 @@ export function CiRunDetail({
   tokens,
   focus,
   onSelectJob,
+  onGoToRunning,
   onAction,
   onViewCommit,
   onOpenPullRequest,
@@ -46,6 +47,8 @@ export function CiRunDetail({
   tokens: CiTokens
   focus: StepFocus | null
   onSelectJob: (id: string) => void
+  /** Select the running job and follow its running step. */
+  onGoToRunning: () => void
   onAction: (action: CiRunAction) => void
   onViewCommit: () => void
   onOpenPullRequest: () => void
@@ -165,6 +168,12 @@ export function CiRunDetail({
         <div className="cis-jobs">
           <div className="cis-jobs-head">
             <span className="cis-caption">{interp(t('ciRuns.pipelineJobs'), { count: String(jobs?.length ?? 0) })}</span>
+            {jobs?.some((j) => j.phase === 'running') && (
+              <button className="cis-link cis-go-running" title={t('ciRuns.goToRunningTitle')} onClick={onGoToRunning}>
+                <Crosshair size={12} aria-hidden="true" />
+                {t('ciRuns.goToRunning')}
+              </button>
+            )}
             <span className="ci-runs-spacer" />
             {job?.runner && <span className="cis-runner">{interp(t('ciRuns.runner'), { runner: job.runner })}</span>}
           </div>

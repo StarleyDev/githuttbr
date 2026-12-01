@@ -16,8 +16,7 @@ import {
   hasRunFilters,
   pickJob,
   type RunFilters,
-  type StatusFilter
-} from '../lib/ciRunsOverview'
+  type StatusFilter, getRunningTarget } from '../lib/ciRunsOverview'
 import { CiDispatchDialog } from './CiDispatchDialog'
 import { CiRunDetail } from './CiRunDetail'
 import { CiRunList } from './CiRunList'
@@ -378,6 +377,12 @@ export function CiRunsPage({ page }: { page: CiRunsPageContent }): React.JSX.Ele
               onSelectJob={(id) => {
                 setSelectedJob(id)
                 setStepFocus(null)
+              }}
+              onGoToRunning={() => {
+                const target = getRunningTarget(jobsByRun[run.id] ?? [])
+                if (!target) return
+                setSelectedJob(target.jobId)
+                setStepFocus((f) => ({ step: target.step ?? -1, seq: (f?.seq ?? 0) + 1, follow: true }))
               }}
               onAction={(action) => onAction(run, action)}
               onViewCommit={() => void viewCommit(run)}

@@ -110,6 +110,20 @@ export function pickJob(jobs: readonly CiRunJob[]): CiRunJob | null {
   )
 }
 
+/**
+ * Where "go to what is running" lands: the first running job, and in it the
+ * running step (the first one not yet finished when none says running). `step`
+ * is null for hosts that report no steps (GitLab, Forgejo) — the log's tail is
+ * then the place.
+ */
+export function getRunningTarget(jobs: readonly CiRunJob[]): { jobId: string; step: number | null } | null {
+  const job = jobs.find((j) => j.phase === 'running')
+  if (!job) return null
+  let step = job.steps.findIndex((s) => s.phase === 'running')
+  if (step < 0) step = job.steps.findIndex((s) => s.phase !== 'completed')
+  return { jobId: job.id, step: step < 0 ? null : step }
+}
+
 /** Which icon an event gets. The host's own word is what the card prints. */
 export type EventKind = 'push' | 'pull-request' | 'manual' | 'schedule' | 'release' | 'other'
 
