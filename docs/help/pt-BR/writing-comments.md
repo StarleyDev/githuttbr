@@ -4,7 +4,7 @@ category: Sincronização e vários repositórios
 order: 57.5
 summary: O editor de Markdown por trás de toda caixa de comentário — Escrever / Visualizar, uma barra de formatação com os atalhos do GitHub, listas que continuam no Enter e sugestões de @menção / #referência.
 keywords: editor markdown caixa de comentário barra de ferramentas negrito itálico código link citação título lista com marcadores numerada tarefas checklist visualizar escrever atalho menção arroba referência cerquilha número da issue autocompletar resposta descrição do pull request corpo da issue
-source: cc7673de22ce745f04a0341c4d263219c432b693
+source: e4cc0fedcb421039a457c53a6b4bc09940b6056e
 ---
 
 # Escrever comentários
@@ -102,7 +102,8 @@ quando há algo para enviar.
 
 ## O guia rápido
 
-**Markdown suportado**, embaixo de cada caixa, abre um guia rápido ali mesmo:
+O **?** no fim da barra de cada caixa, depois das ferramentas de formatação
+(sozinho ali enquanto a Visualização está aberta), abre um guia rápido ali mesmo:
 cada formato, o que digitar para ele e o atalho. Esc ou um clique fora fecha o
 guia. Nada do que você está escrevendo sai do lugar.
 

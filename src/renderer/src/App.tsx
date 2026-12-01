@@ -59,13 +59,17 @@ import { NotificationsPage } from './components/NotificationsPage'
 import { InsightsPage } from './components/InsightsPage'
 import { WikiPageView } from './components/WikiPageView'
 import { CiRunsPage } from './components/CiRunsPage'
+import { RangeDiffPage } from './components/RangeDiffPage'
+import { TimeMachinePage } from './components/TimeMachinePage'
 import { PullRequestsPage } from './components/PullRequestsPage'
+import { BranchCleanupPage } from './components/BranchCleanupPage'
 import { VaultPage } from './components/VaultPage'
 import { RepositoriesPage } from './components/RepositoriesPage'
 import { ReleasePage } from './components/ReleasePage'
 import { IssueDetailPage } from './components/IssueDetailPage'
 import { MilestoneDetailPage } from './components/MilestoneDetailPage'
 import { PrDetailPage } from './components/PrDetailPage'
+import { ConflictRadarPage } from './components/ConflictRadarPage'
 import { ResizeHandle } from './components/ResizeHandle'
 import { ZoomControl } from './components/ZoomControl'
 import { RepoChatPanel } from './components/RepoChatPanel'
@@ -141,7 +145,9 @@ async function runCliAction(path: string, action: CliAction): Promise<void> {
     case 'page':
       useSettingsStore
         .getState()
-        .openPageTab(action.page === 'insights' ? { type: 'insights', repoPath: path } : { type: 'changelog' })
+        .openPageTab(
+          action.page === 'changelog' ? { type: 'changelog' } : { type: action.page, repoPath: path }
+        )
       return
   }
 }
@@ -257,13 +263,21 @@ function PageBody({ page }: { page: PageContent }): React.JSX.Element | null {
     case 'wiki':
       return <WikiPageView repoPath={page.repoPath} />
     case 'ci-runs':
-      return <CiRunsPage repoPath={page.repoPath} />
+      return <CiRunsPage key={page.repoPath} page={page} />
+    case 'range-diff':
+      return <RangeDiffPage key={`${page.repoPath}\n${page.branch}\n${page.initialOld ?? ''}`} page={page} />
+    case 'time-machine':
+      return <TimeMachinePage key={page.repoPath} repoPath={page.repoPath} />
     case 'pull-requests':
       return <PullRequestsPage repoPath={page.repoPath} fromMission={page.from === 'mission'} />
+    case 'branch-cleanup':
+      return <BranchCleanupPage repoPath={page.repoPath} />
     case 'devtools':
       return <DevToolsPage launchId={page.launchId} url={page.url} label={page.label} tool={page.tool} />
     case 'pr':
       return <PrDetailPage key={JSON.stringify([page.repoPath, page.remoteUrl, page.number])} page={page} />
+    case 'conflict-radar':
+      return <ConflictRadarPage key={page.repoPath} page={page} />
     default:
       return null
   }
@@ -297,9 +311,17 @@ function PageView({ tab }: { tab: PageTab }): React.JSX.Element {
     case 'wiki':
       return <WikiPageView repoPath={tab.page.repoPath} />
     case 'ci-runs':
-      return <CiRunsPage repoPath={tab.page.repoPath} />
+      return <CiRunsPage key={tab.page.repoPath} page={tab.page} />
+    case 'range-diff':
+      return (
+        <RangeDiffPage key={`${tab.page.repoPath}\n${tab.page.branch}\n${tab.page.initialOld ?? ''}`} page={tab.page} />
+      )
+    case 'time-machine':
+      return <TimeMachinePage key={tab.page.repoPath} repoPath={tab.page.repoPath} />
     case 'pull-requests':
       return <PullRequestsPage repoPath={tab.page.repoPath} fromMission={tab.page.from === 'mission'} />
+    case 'branch-cleanup':
+      return <BranchCleanupPage repoPath={tab.page.repoPath} />
     case 'vault':
       return <VaultPage />
     case 'repositories':
@@ -329,6 +351,8 @@ function PageView({ tab }: { tab: PageTab }): React.JSX.Element {
       return <MilestoneDetailPage page={tab.page} />
     case 'pr':
       return <PrDetailPage key={JSON.stringify([tab.page.repoPath, tab.page.remoteUrl, tab.page.number])} page={tab.page} />
+    case 'conflict-radar':
+      return <ConflictRadarPage key={tab.page.repoPath} page={tab.page} />
     default:
       return <Welcome />
   }

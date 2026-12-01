@@ -22,8 +22,7 @@ import {
   Copy,
   MoreHorizontal,
   Target,
-  History
-} from 'lucide-react'
+  History, Link2 } from 'lucide-react'
 import type {
   PageContent,
   PrCheck,
@@ -793,6 +792,19 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
                 // No tone: leaving the app is not one of the page's own actions, so it stays grey.
                 <button className="icon-btn" title={t('common.openInBrowser')} onClick={() => void shellApi.openExternal(pr.url)}>
                   <ExternalLink size={14} />
+                </button>
+              )}
+              {pr && (
+                <button
+                  className="icon-btn"
+                  title={t('prDetail.copyLink')}
+                  aria-label={t('prDetail.copyLink')}
+                  onClick={() => {
+                    void navigator.clipboard.writeText(pr.url)
+                    toast('success', t('prDetail.linkCopied'))
+                  }}
+                >
+                  <Link2 size={14} />
                 </button>
               )}
             </header>

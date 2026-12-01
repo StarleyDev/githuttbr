@@ -80,7 +80,10 @@ const EXPECTED = [
   'multi-branch-push',
   'branch-cleanup',
   'object-model',
-  'repo-wiki'
+  'repo-wiki',
+  'range-review',
+  'time-machine-events',
+  'conflict-radar-pair'
 ]
 
 describe('playground fixtures', () => {

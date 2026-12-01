@@ -264,7 +264,7 @@ export function Toolbar({ repo }: { repo: RepoData }): React.JSX.Element {
       ...withTone<MenuItem>('shelf', [
         { label: t('tools.reflog'), icon: <History size={15} />, onClick: () => openModal({ kind: 'reflog', repoPath: path }) },
         { label: t('tools.snapshots'), icon: <Camera size={15} />, onClick: () => openModal({ kind: 'snapshots', repoPath: path }) },
-        { label: t('timeMachine.open'), icon: <Clock size={15} />, onClick: () => openModal({ kind: 'time-machine', repoPath: path }) },
+        { label: t('timeMachine.open'), icon: <Clock size={15} />, onClick: () => useSettingsStore.getState().openPageTab({ type: 'time-machine', repoPath: path }) },
         { label: t('tools.bisect'), icon: <Bug size={15} />, onClick: () => openModal({ kind: 'bisect', repoPath: path }) }
       ]),
       { separator: true },
@@ -273,12 +273,12 @@ export function Toolbar({ repo }: { repo: RepoData }): React.JSX.Element {
         {
           label: t('branchCleanup.open'),
           icon: <BrushCleaning size={15} />,
-          onClick: () => openModal({ kind: 'branch-cleanup', repoPath: path })
+          onClick: () => useSettingsStore.getState().openPageTab({ type: 'branch-cleanup', repoPath: path })
         },
         {
           label: t('radar.open'),
           icon: <Radar size={15} />,
-          onClick: () => openModal({ kind: 'conflict-radar', repoPath: path, base: repo.branches.current || 'HEAD' })
+          onClick: () => useSettingsStore.getState().openPageTab({ type: 'conflict-radar', repoPath: path })
         },
         {
           label: t('teamRadar.open'),
@@ -316,7 +316,7 @@ export function Toolbar({ repo }: { repo: RepoData }): React.JSX.Element {
           label: t('rangeDiff.open'),
           icon: <History size={15} />,
           onClick: () =>
-            openModal({ kind: 'range-diff', repoPath: path, branch: repo.branches.current || 'HEAD' })
+            useSettingsStore.getState().openPageTab({ type: 'range-diff', repoPath: path, branch: repo.branches.current || 'HEAD' })
         },
         ...(notesMenu().length
           ? [{ label: t('notes.title'), icon: <StickyNote size={15} />, submenu: notesMenu() }]

@@ -11,6 +11,9 @@ import type {
 } from '../../../shared/types'
 import type {
   AskPlan,
+  RadarFileContent,
+  RadarPairResult,
+  RadarRebaseResult,
   DoctorCheck,
   EnvCheck,
   DoctorFix,
@@ -30,6 +33,7 @@ import type {
   BlobSpec,
   MergePreviewResult,
   SemanticDiff,
+  RangeDiffCommit,
   RangeDiffEntry,
   RefTip,
   ForcedRefUpdate,
@@ -68,6 +72,7 @@ import type {
   RemoteUrlCredentials,
   PushRemoteResult,
   BranchPushState,
+  BranchCleanupDetail,
   BranchCleanupScan,
   BranchDeleteRequest,
   BranchDeleteResult,
@@ -273,6 +278,8 @@ export const gitApi = {
   deleteBranch: (path: string, name: string, force?: boolean) => call<void>('deleteBranch', path, name, force),
   deleteBranchIfAt: (path: string, name: string, sha: string) => call<boolean>('deleteBranchIfAt', path, name, sha),
   getBranchCleanupCandidates: (path: string) => call<BranchCleanupScan>('getBranchCleanupCandidates', path),
+  /** One cleanup candidate's unique commits, ahead/behind and changed files — read when its row is selected. */
+  getBranchCleanupDetail: (path: string, name: string) => call<BranchCleanupDetail>('getBranchCleanupDetail', path, name),
   getSquashMergedBranches: (path: string, names: string[]) =>
     call<BranchSquashCheck[]>('getSquashMergedBranches', path, names),
   deleteLocalBranches: (path: string, requests: BranchDeleteRequest[]) =>
@@ -398,6 +405,16 @@ export const gitApi = {
   listDir: (path: string, relDir?: string) => call<TreeEntry[]>('listDir', path, relDir),
   listDirAt: (path: string, ref: string, relDir?: string) => call<TreeEntry[]>('listDirAt', path, ref, relDir),
   timelapseData: (path: string, max?: number) => call<TimelapseCommit[]>('timelapseData', path, max),
+  // The Time Machine page: its track, a point's files, a file at a point, a diff between two points.
+  timelineSources: (path: string, limit?: number, file?: string) =>
+    call<import('../../../shared/types').TimelineSources>('timelineSources', path, limit, file),
+  timelineFiles: (path: string, sha: string) => call<import('../../../shared/types').TimelineFile[]>('timelineFiles', path, sha),
+  timelineBlob: (path: string, rev: string, file: string) =>
+    call<import('../../../shared/types').TimelineBlob>('timelineBlob', path, rev, file),
+  timelineDiff: (path: string, base: string, target: string, file: string) =>
+    call<string>('timelineDiff', path, base, target, file),
+  checkoutPathAt: (path: string, sha: string, file: string) => call<void>('checkoutPathAt', path, sha, file),
+  restorePathFromHead: (path: string, file: string) => call<void>('restorePathFromHead', path, file),
   repoPulse: (path: string) => call<RepoPulse>('repoPulse', path),
   repoDetail: (path: string, max?: number) => call<RepoDetail>('repoDetail', path, max),
   listFiles: (path: string) => call<string[]>('listFiles', path),
@@ -739,6 +756,12 @@ export const gitApi = {
     call<PrComparison>('prComparison', path, source, target, remote),
   mergePreview: (path: string, base: string, refs: string[]) =>
     call<MergePreviewResult>('mergePreview', path, base, refs),
+  scanConflictPair: (path: string, source: string, target: string) =>
+    call<RadarPairResult>('scanConflictPair', path, source, target),
+  getConflictPairFile: (path: string, blobs: { base: string; source: string; target: string }) =>
+    call<RadarFileContent>('getConflictPairFile', path, blobs),
+  simulateRebase: (path: string, source: string, target: string) =>
+    call<RadarRebaseResult>('simulateRebase', path, source, target),
   teammateRadar: (path: string) => call<TeammateRadarResult>('teammateRadar', path),
   stackPruneMerged: (path: string, alsoMerged?: string[], leaf?: string) =>
     call<string[]>('stackPruneMerged', path, alsoMerged, leaf),
@@ -753,6 +776,7 @@ export const gitApi = {
     call<SemanticDiff>('semanticDiff', path, file, oldSide, newSide),
   rangeDiff: (path: string, oldRev: string, newRev: string, base?: string) =>
     call<RangeDiffEntry[]>('rangeDiff', path, oldRev, newRev, base),
+  getRangeDiffCommit: (path: string, sha: string) => call<RangeDiffCommit>('getRangeDiffCommit', path, sha),
   refTips: (path: string, ref: string, max?: number) => call<RefTip[]>('refTips', path, ref, max),
   absorbPlan: (path: string) => call<AbsorbPlan>('absorbPlan', path),
   absorbApply: (path: string, opts?: { rebase?: boolean }) =>
@@ -1111,6 +1135,11 @@ export const shellApi = {
    *  the equivalent of running `code <path>` from a terminal. */
   openWithApp: (targetPath: string, appPath: string) => window.api.shell.openWithApp(targetPath, appPath),
   openExternal: (url: string) => window.api.openExternal(url),
+  /** The OS, for the words a shortcut hint uses (⌘ or Ctrl). */
+  platform: window.api.platform,
+  /** Saves text where the user picks; the path, or null when cancelled. Filter names are shown: pass them translated. */
+  saveTextFile: (defaultName: string, text: string, filters?: { name: string; extensions: string[] }[]) =>
+    window.api.saveBinary(defaultName, new TextEncoder().encode(text), filters),
   writeFiles: (repoPath: string, files: GeneratedFile[]) =>
     window.api.shell.writeFiles(repoPath, files) as Promise<void>,
   // A key, not the label: this object is built once at import, and a string
@@ -1323,6 +1352,11 @@ export const hostingApi = {
     window.api.hosting.ciRunJobs(repoPath, remoteUrl, tokens, runId) as Promise<import('../../../shared/types').CiRunJob[]>,
   ciJobLog: (repoPath: string, remoteUrl: string, tokens: PrTokens, runId: string, jobId: string) =>
     window.api.hosting.ciJobLog(repoPath, remoteUrl, tokens, runId, jobId) as Promise<string | null>,
+  /** A job's whole log for the log page; with `startLine`, only what follows it where the host can. */
+  ciJobLogFull: (repoPath: string, remoteUrl: string, tokens: PrTokens, runId: string, jobId: string, startLine?: number) =>
+    window.api.hosting.ciJobLogFull(repoPath, remoteUrl, tokens, runId, jobId, startLine) as Promise<
+      import('../../../shared/types').CiJobLog | null
+    >,
   ciRunAction: (repoPath: string, remoteUrl: string, tokens: PrTokens, runId: string, action: import('../../../shared/types').CiRunAction) =>
     window.api.hosting.ciRunAction(repoPath, remoteUrl, tokens, runId, action) as Promise<void>,
   ciWorkflows: (repoPath: string, remoteUrl: string, tokens: PrTokens) =>

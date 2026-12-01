@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronDown, GitPullRequest, Loader2, Plus, RefreshCw } from 'lucide-react'
-import type { CiStatus, HostingProvider, PullRequest } from '../../../shared/types'
+import type { CiStatus, PullRequest } from '../../../shared/types'
 import { countChecks } from '../../../shared/ciSummary'
 import { gitlabServerBases } from '../../../shared/gitlabInstance'
 import { hostingApi, shellApi } from '../infrastructure/api'
@@ -30,7 +30,7 @@ import {
 } from '../lib/prList'
 import { countCiFailing, getPrTriage } from '../lib/prListRow'
 import { withPrFileCounts } from '../lib/prFileCounts'
-import { bitbucketServerBasesOf, enterpriseBasesOf, prRemoteIdentity, repoSupportsPrReview } from '../lib/hosting'
+import { bitbucketServerBasesOf, enterpriseBasesOf, HOST_PRODUCT_NAME, prRemoteIdentity, repoSupportsPrReview } from '../lib/hosting'
 import { NO_ITEMS } from '../lib/stableEmpty'
 import { readableError } from '../lib/gitErrorHint'
 import { PageHead } from './PageHead'
@@ -42,15 +42,6 @@ const TAB_KEY: Record<PrListTab, TranslationKey> = {
   drafts: 'prList.tabDrafts',
   merged: 'prList.tabMerged',
   closed: 'prList.tabClosed'
-}
-
-// Product names: the same in every language.
-const PROVIDER_NAME: Record<Exclude<HostingProvider, null>, string> = {
-  github: 'GitHub',
-  gitlab: 'GitLab',
-  bitbucket: 'Bitbucket',
-  azure: 'Azure DevOps',
-  forgejo: 'Forgejo'
 }
 
 /**
@@ -285,7 +276,7 @@ export function PullRequestsPage({
               <h1>{t('prList.title')}</h1>
               <span className="prl-header-sub">
                 {/* i18n-ignore repository and product names are data */}
-                {provider ? `${repoName} · ${PROVIDER_NAME[provider]}` : repoName}
+                {provider ? `${repoName} · ${HOST_PRODUCT_NAME[provider]}` : repoName}
               </span>
             </div>
             <span className="prl-header-gap" />

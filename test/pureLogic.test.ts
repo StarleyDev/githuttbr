@@ -28,6 +28,21 @@ import { bindBeforeOpen, bindingAfterAddRemote, effectiveProfileId } from '../sr
 import { treeStatusOf } from '../src/renderer/src/lib/treeStatus'
 import { focusOpenRepo } from '../src/renderer/src/lib/tabLookup'
 import { timeAgo, isStale, STALE_AFTER_MS } from '../src/renderer/src/lib/timeAgo'
+import {
+  buildTimeline,
+  countDiffLines,
+  filterTimeline,
+  getBadgeText,
+  getRowOffsets,
+  getRowsInView,
+  splitTemplate,
+  recoveryBranchName,
+  resolveJump,
+  stepCursor,
+  thinTrack,
+  type TimelineEvent
+} from '../src/renderer/src/lib/timeline'
+import type { TimelineSourceEntry, TimelineSources } from '../src/shared/types'
 import { isLockErrorMessage, lockRepairPlan } from '../src/renderer/src/lib/gitLocks'
 import { GROUP_COLORS, colorNameKey, pickGroupColor } from '../src/renderer/src/lib/groupColors'
 import { stackOrder, moveLevel, adoptableBranches, targetFor } from '../src/renderer/src/lib/stackOrder'
@@ -132,7 +147,7 @@ import {
 } from '../src/renderer/src/lib/launchActions'
 import { countBySeverity, filterProblems, groupByFile, baseName, dirName } from '../src/renderer/src/lib/problems'
 import { locateBookmark, bookmarkLabel, sortBookmarks } from '../src/renderer/src/lib/bookmarks'
-import { planAttach, planClose, pagesForRepo } from '../src/renderer/src/lib/tabPages'
+import { migrateSavedPage, migrateSavedPages, planAttach, planClose, pagesForRepo } from '../src/renderer/src/lib/tabPages'
 import {
   deviceFamily,
   familyPlatforms,
@@ -5710,6 +5725,18 @@ describe('pages that ride on a repository tab', () => {
     expect(planClose([wiki('/r'), devtools('/r', 7)], 1, 0)).toEqual({ pages: [devtools('/r', 7)], activePage: 0 })
     expect(planClose([wiki('/r')], 0, 0)).toEqual({ pages: [], activePage: null })
   })
+
+  it('loads a saved CI log page as the CI runs page with that job selected', () => {
+    const old = { type: 'ci-log', repoPath: '/r', runId: '147', jobId: '9002', job: 'test', step: 3 } as never
+    expect(migrateSavedPage(old)).toEqual({ type: 'ci-runs', repoPath: '/r', runId: '147', jobId: '9002', step: 3 })
+    expect(migrateSavedPage(wiki('/r'))).toEqual({ type: 'wiki', repoPath: '/r' })
+    // Two old logs and the runs page of one repository are one page now; what was shown follows.
+    const pages = [wiki('/r'), old, { type: 'ci-runs', repoPath: '/r' } as never, { ...(old as object), jobId: '9003' } as never]
+    const out = migrateSavedPages(pages, 3)
+    expect(out.pages.map((p) => p.type)).toEqual(['wiki', 'ci-runs'])
+    expect(out.activePage).toBe(1)
+    expect(migrateSavedPages([wiki('/r')], null).activePage).toBeNull()
+  })
 })
 
 describe('bookmarks: finding the line again', () => {
@@ -6472,6 +6499,24 @@ describe('timeAgo', () => {
 
   it('reads a clock that jumped backwards as "just now", not as a negative age', () => {
     expect(timeAgo(NOW + 60_000, NOW)).toEqual({ key: 'time.justNow', n: 0 })
+  })
+
+  it('stays in days past two weeks unless asked for the coarse scale', () => {
+    expect(ago(1001 * 86_400_000)).toEqual({ key: 'time.daysAgo', n: 1001 })
+  })
+
+  it('grows to weeks, months and years on the coarse scale', () => {
+    const coarse = (ms: number): ReturnType<typeof timeAgo> => timeAgo(NOW - ms, NOW, { coarse: true })
+    const DAY = 86_400_000
+    // Below two weeks it is the ordinary scale.
+    expect(coarse(3 * 3_600_000)).toEqual({ key: 'time.hoursAgo', n: 3 })
+    expect(coarse(13 * DAY)).toEqual({ key: 'time.daysAgo', n: 13 })
+    expect(coarse(14 * DAY)).toEqual({ key: 'time.weeksAgo', n: 2 })
+    expect(coarse(59 * DAY)).toEqual({ key: 'time.weeksAgo', n: 8 })
+    expect(coarse(60 * DAY)).toEqual({ key: 'time.monthsAgo', n: 2 })
+    expect(coarse(364 * DAY)).toEqual({ key: 'time.monthsAgo', n: 12 })
+    expect(coarse(1001 * DAY)).toEqual({ key: 'time.yearsAgo', n: 2 })
+    expect(timeAgo(null, NOW, { coarse: true })).toBeNull()
   })
 })
 
@@ -9103,5 +9148,176 @@ describe('editing and deleting your own comments (lib/commentEdit)', () => {
     expect(isEditedAfter(1000, 5000)).toBe(true)
     expect(isEditedAfter(undefined, '2026-01-01T10:00:02Z')).toBe(false)
     expect(isEditedAfter('nonsense', '2026-01-01T10:00:02Z')).toBe(false)
+  })
+})
+
+describe('Time Machine timeline (lib/timeline)', () => {
+  const sha = (c: string): string => c.repeat(40)
+  const entry = (e: Partial<TimelineSourceEntry> & { kind: TimelineSourceEntry['kind']; sha: string; date: number }): TimelineSourceEntry => ({
+    ref: '',
+    action: e.kind,
+    note: '',
+    subject: '',
+    author: 'Ana',
+    ...e
+  })
+  // Sources arrive newest first, as git lists them.
+  const sources: TimelineSources = {
+    head: sha('c'),
+    more: false,
+    entries: [
+      entry({ kind: 'commit', sha: sha('c'), date: 300, subject: 'feat: c' }),
+      entry({ kind: 'commit', sha: sha('a'), date: 100, subject: 'init: a' }),
+      entry({ kind: 'reflog', sha: sha('c'), ref: 'HEAD@{0}', action: 'commit', date: 300 }),
+      entry({ kind: 'reflog', sha: sha('a'), ref: 'HEAD@{1}', action: 'reset', note: 'moving to HEAD~1', date: 250 }),
+      entry({ kind: 'reflog', sha: sha('b'), ref: 'HEAD@{2}', action: 'commit', subject: 'wip: lost', date: 200 }),
+      entry({ kind: 'reflog', sha: sha('a'), ref: 'HEAD@{3}', action: 'commit (initial)', date: 100 }),
+      entry({ kind: 'stash', sha: sha('d'), ref: 'stash@{0}', action: 'stash', note: 'On main: try', date: 280 }),
+      entry({ kind: 'tag', sha: sha('a'), ref: 'v1.0.0', action: 'tag', date: 150 })
+    ],
+    stats: {
+      [sha('c')]: { additions: 3, deletions: 1, files: ['src/c.ts'] },
+      [sha('a')]: { additions: 10, deletions: 0, files: ['README.md', 'docs/relatório.md'] },
+      [sha('d')]: { additions: 2, deletions: 2, files: ['src/c.ts'] }
+    }
+  }
+
+  it('merges the sources oldest first, folding the reflog entries that only repeat a commit', () => {
+    const { events, more } = buildTimeline(sources, 300)
+    expect(more).toBe(false)
+    expect(events.map((e) => `${e.kind}:${e.ref || e.shortSha}`)).toEqual([
+      'commit:HEAD@{3}',
+      'tag:v1.0.0',
+      'reflog:HEAD@{2}', // a commit no branch has any more: it stays a point of its own
+      'reflog:HEAD@{1}',
+      'stash:stash@{0}',
+      'commit:HEAD@{0}'
+    ])
+    expect(events[0]).toMatchObject({ additions: 10, deletions: 0, files: ['README.md', 'docs/relatório.md'] })
+  })
+
+  it('keeps the newest points under the cap and says there is more', () => {
+    const { events, more } = buildTimeline(sources, 2)
+    expect(more).toBe(true)
+    expect(events.map((e) => e.ref)).toEqual(['stash@{0}', 'HEAD@{0}'])
+    expect(buildTimeline({ ...sources, more: true }, 300).more).toBe(true)
+  })
+
+  it('in file mode keeps only the points that changed the file, plus the commits git chose for it', () => {
+    const fileSources: TimelineSources = { ...sources, stats: { [sha('d')]: sources.stats[sha('d')] } }
+    const { events } = buildTimeline(fileSources, 300, 'src/c.ts')
+    expect(events.map((e) => e.kind)).toEqual(['commit', 'stash', 'commit'])
+    // A tag or a reset standing on a commit already on the track adds nothing new.
+    const withA = buildTimeline(sources, 300, 'README.md').events
+    expect(withA.map((e) => `${e.kind}:${e.ref}`)).toEqual(['commit:HEAD@{3}', 'stash:stash@{0}', 'commit:HEAD@{0}'])
+  })
+
+  it('orders points that share a second by kind, then by git\'s own order', () => {
+    const same: TimelineSources = {
+      head: '',
+      more: false,
+      stats: {},
+      entries: [
+        entry({ kind: 'reflog', sha: sha('e'), ref: 'HEAD@{0}', action: 'checkout', date: 50 }),
+        entry({ kind: 'reflog', sha: sha('f'), ref: 'HEAD@{1}', action: 'reset', date: 50 }),
+        entry({ kind: 'tag', sha: sha('e'), ref: 'v2', date: 50 })
+      ]
+    }
+    expect(buildTimeline(same, 10).events.map((e) => e.ref)).toEqual(['HEAD@{1}', 'HEAD@{0}', 'v2'])
+  })
+
+  const { events } = buildTimeline(sources, 300)
+
+  it('filters by tab and by message, sha, ref, author, action or file', () => {
+    expect(filterTimeline(events, 'all', '')).toEqual([0, 1, 2, 3, 4, 5])
+    expect(filterTimeline(events, 'commit', '')).toEqual([0, 5])
+    expect(filterTimeline(events, 'reflog', '')).toEqual([2, 3])
+    expect(filterTimeline(events, 'stash', '')).toEqual([4])
+    expect(filterTimeline(events, 'all', 'WIP')).toEqual([2])
+    expect(filterTimeline(events, 'all', 'bbbb')).toEqual([2])
+    expect(filterTimeline(events, 'all', 'head@{1}')).toEqual([3])
+    expect(filterTimeline(events, 'all', 'reset')).toEqual([3])
+    expect(filterTimeline(events, 'all', 'relatório')).toEqual([0, 1, 3])
+    expect(filterTimeline(events, 'reflog', 'ana')).toEqual([2, 3])
+  })
+
+  it('resolves jump-to: reflog refs, short shas, tags and dates', () => {
+    expect(resolveJump(events, 'HEAD@{1}')).toBe(3)
+    expect(resolveJump(events, 'stash@{0}')).toBe(4)
+    expect(resolveJump(events, 'head@{9}')).toBe(-1)
+    // A sha matches the newest point on that commit.
+    expect(resolveJump(events, 'aaaa')).toBe(3)
+    expect(resolveJump(events, 'ccccccc')).toBe(5)
+    expect(resolveJump(events, 'v1.0.0')).toBe(1)
+    expect(resolveJump(events, 'zzz')).toBe(-1)
+    expect(resolveJump(events, '')).toBe(-1)
+    expect(resolveJump([], 'HEAD@{0}')).toBe(-1)
+  })
+
+  it('jumps to the state the repository was in at a date', () => {
+    const at = (secs: number): TimelineEvent[] => events.map((e, i) => ({ ...e, date: secs + i * 3600 }))
+    // 2026-11-28 00:00 UTC, then one point an hour.
+    const day = Date.UTC(2026, 10, 28) / 1000
+    const local = at(day)
+    const iso = (secs: number): string => {
+      const d = new Date(secs * 1000)
+      const p = (n: number): string => String(n).padStart(2, '0')
+      return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
+    }
+    expect(resolveJump(local, iso(day + 2 * 3600 + 60))).toBe(2)
+    expect(resolveJump(local, iso(day - 86400 * 30))).toBe(0)
+    expect(resolveJump(local, '2099-01-01')).toBe(5)
+  })
+
+  it('thins the track to what fits, keeping the selection, the ends and the rare kinds', () => {
+    const kinds = Array.from({ length: 1000 }, (_, i) => (i === 500 ? 'tag' : i === 700 ? 'stash' : 'commit') as TimelineEvent['kind'])
+    const kept = thinTrack(kinds, 600, 10, 250)
+    const step = 600 / 999
+    expect(kept.length).toBeLessThanOrEqual(61)
+    expect(kept).toContain(0)
+    expect(kept).toContain(999)
+    expect(kept).toContain(250)
+    expect(kept).toContain(500)
+    expect(kept).toContain(700)
+    // No two kept points closer than the gap.
+    for (let i = 1; i < kept.length; i++) expect((kept[i] - kept[i - 1]) * step).toBeGreaterThanOrEqual(10 - 1e-9)
+    // Room for all: nothing is dropped.
+    expect(thinTrack(['commit', 'tag', 'stash'], 600, 10, 1)).toEqual([0, 1, 2])
+    expect(thinTrack([], 600, 10, 0)).toEqual([])
+    expect(thinTrack(['commit'], 600, 10, 0)).toEqual([0])
+  })
+
+  it('labels badges so a reflog-only commit never reads like a commit on the track', () => {
+    expect(getBadgeText({ kind: 'commit', action: 'commit', ref: '' })).toBe('commit')
+    expect(getBadgeText({ kind: 'reflog', action: 'commit', ref: 'HEAD@{3}' })).toBe('reflog · commit')
+    expect(getBadgeText({ kind: 'reflog', action: 'commit (amend)', ref: 'HEAD@{5}' })).toBe('commit (amend)')
+    expect(getBadgeText({ kind: 'reflog', action: 'reset', ref: 'HEAD@{1}' })).toBe('reset')
+    expect(getBadgeText({ kind: 'tag', action: 'tag', ref: 'v1.0.0' })).toBe('tag: v1.0.0')
+  })
+
+  it('windows rows of mixed heights', () => {
+    const offsets = getRowOffsets([88, 104, 88, 88, 104])
+    expect(offsets).toEqual([0, 88, 192, 280, 368, 472])
+    expect(getRowsInView(offsets, 0, 100, 0)).toEqual({ first: 0, last: 1 })
+    expect(getRowsInView(offsets, 190, 100, 0)).toEqual({ first: 1, last: 3 })
+    expect(getRowsInView(offsets, 400, 500, 1)).toEqual({ first: 3, last: 4 })
+    expect(getRowsInView(getRowOffsets([]), 0, 100)).toEqual({ first: 0, last: -1 })
+  })
+
+  it('counts a diff\'s lines without its headers, and cuts a sentence around its placeholders', () => {
+    const diff = 'diff --git a/x b/x\n--- a/x\n+++ b/x\n@@ -1,2 +1,2 @@\n-old\n+new\n+more\n same'
+    expect(countDiffLines(diff)).toEqual({ additions: 2, deletions: 1 })
+    expect(countDiffLines('')).toEqual({ additions: 0, deletions: 0 })
+    expect(splitTemplate('{file} as of {date}')).toEqual([{ var: 'file' }, { text: ' as of ' }, { var: 'date' }])
+    expect(splitTemplate('{date} 時点の {file}')).toEqual([{ var: 'date' }, { text: ' 時点の ' }, { var: 'file' }])
+    expect(splitTemplate('no vars')).toEqual([{ text: 'no vars' }])
+  })
+
+  it('steps the cursor within the track and names recovery branches', () => {
+    expect(stepCursor(0, -1, 5)).toBe(0)
+    expect(stepCursor(4, 1, 5)).toBe(4)
+    expect(stepCursor(2, 1, 5)).toBe(3)
+    expect(stepCursor(3, 1, 0)).toBe(0)
+    expect(recoveryBranchName('51d9e2a0123456789')).toBe('recovery/51d9e2a')
   })
 })

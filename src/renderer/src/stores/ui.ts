@@ -61,6 +61,18 @@ export interface MenuItem {
   tone?: IconTone
   /** Draws the row as Finder-style colour dots instead of a label: one click picks a colour. */
   swatches?: MenuSwatches
+  /** Marks the row as the one in use — the page on screen, in a list of pages. */
+  current?: boolean
+  /** A second, smaller action at the row's end — a page's ✕ in the list of open
+   *  pages. Delete or Backspace on the focused row runs it too. */
+  trailing?: MenuTrailingAction
+}
+
+export interface MenuTrailingAction {
+  /** Names the button for screen readers and its tooltip. */
+  label: string
+  icon: ReactNode
+  onClick: () => void
 }
 
 export interface MenuSwatches {
@@ -141,6 +153,12 @@ export type ModalSpec =
       kind: 'confirm'
       title: string
       message: string
+      /** Rich content under the message, for a confirm that has to show counts or a list. */
+      body?: ReactNode
+      /** Drawn before the title. */
+      icon?: ReactNode
+      /** The wider confirm, for a body that holds more than a sentence. */
+      wide?: boolean
       danger?: boolean
       confirmLabel?: string
       /** The way out that does nothing. "Cancel" unless the question needs another word. */
@@ -241,7 +259,8 @@ export type ModalSpec =
   | { kind: 'create-repo'; onCreate: (repo: { path: string; name: string }) => void; back?: LauncherBackTarget }
   | { kind: 'ai-config-wizard'; repoPath: string; repoName: string }
   | { kind: 'interactive-rebase'; repoPath: string; base: string; baseSubject: string }
-  | { kind: 'conflict-radar'; repoPath: string; base?: string }
+  // The Conflict radar page's merge / rebase simulation.
+  | { kind: 'radar-simulate'; repoPath: string; source: string; target: string; high: number; medium: number }
   | { kind: 'teammate-radar'; repoPath: string }
   | {
       kind: 'reset-to-commit'
@@ -265,10 +284,7 @@ export type ModalSpec =
       onResolve: (choice: 'group' | 'separate', name: string) => void
     }
   | { kind: 'keychain-consent'; reason: KeychainReason; adopted?: boolean }
-  | { kind: 'range-diff'; repoPath: string; branch: string; initialOld?: string }
   | { kind: 'absorb'; repoPath: string }
-  | { kind: 'branch-cleanup'; repoPath: string }
-  | { kind: 'time-machine'; repoPath: string }
   | { kind: 'timelapse'; repoPath: string }
   | { kind: 'ai-pr-review'; repoPath: string; prTitle: string; sourceBranch: string; targetBranch: string; diff?: string }
   /** The colour picker. Deliberately knows nothing about what it is colouring:

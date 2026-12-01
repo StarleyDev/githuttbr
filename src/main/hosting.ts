@@ -37,7 +37,7 @@ import { finishPrCommits, PR_COMMITS_MAX, type RawPrCommit } from '../shared/prC
 import { finishPrUpdates, groupGithubTimeline, groupUpdatesByHeads, type GithubTimelineItem } from '../shared/prUpdates'
 import { isEditedAfter, isValidCommentHandle, stripOuterNewlines } from '../shared/prCommentHandle'
 import { countChecks } from './ciSummary'
-import { NO_CI_CAPABILITIES, isoToMs, type CiRunsAdapter } from './ciRuns'
+import { NO_CI_CAPABILITIES, isoToMs, readFullJobLog, type CiRunsAdapter } from './ciRuns'
 import { getGithubActionsJob, githubCheckRun, githubCiRuns, type GhCheckRun } from './ciRunsGithub'
 import { gitlabCiRuns, gitlabCommitCiLookup } from './ciRunsGitlab'
 import { azureCiLookupBatch, azureCiRuns } from './ciRunsAzure'
@@ -5377,7 +5377,7 @@ async function ciRunsAdapterFor(remoteUrl: string, tokens: HostTokens): Promise<
       owner,
       repo,
       json: (url, init) => fjJson(url, token, init),
-      logTail: (target) => forgejoJobLog(base, token, target)
+      logTail: (target, max) => forgejoJobLog(base, token, target, max)
     })
   }
   return null
@@ -5411,6 +5411,7 @@ async function listCiRuns(remoteUrl: string, tokens: HostTokens, branch?: string
 }
 
 const CI_RUN_ACTIONS: readonly CiRunAction[] = ['rerun', 'rerun-failed', 'cancel']
+
 
 /**
  * Register a handler for a call that acts on one repository's remote. Its first
@@ -5585,6 +5586,11 @@ export function registerHostingHandlers(): void {
   )
   handleForRepo('hosting:ciJobLog', async (remoteUrl: string, tokens: HostTokens, runId: string, jobId: string) =>
     (await requireCiRuns(remoteUrl, tokens)).getJobLog(String(runId), String(jobId))
+  )
+  handleForRepo(
+    'hosting:ciJobLogFull',
+    async (remoteUrl: string, tokens: HostTokens, runId: string, jobId: string, startLine?: unknown) =>
+      readFullJobLog(await requireCiRuns(remoteUrl, tokens), String(runId), String(jobId), startLine)
   )
   handleForRepo('hosting:ciRunAction', async (remoteUrl: string, tokens: HostTokens, runId: string, action: CiRunAction) => {
     if (!CI_RUN_ACTIONS.includes(action)) throw new Error(`Unknown CI run action: ${String(action)}`)

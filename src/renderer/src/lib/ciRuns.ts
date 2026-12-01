@@ -14,6 +14,21 @@ export function ciDot(phase: CiRunPhase, outcome: CiRunOutcome | null): CiDot {
   return 'neutral'
 }
 
+/**
+ * The colour a state is drawn in on the CI runs page, which tells a run that
+ * is running (the accent, moving) from one still waiting in the queue
+ * (neutral) — the dots above cannot, and the graph's badge does not need to.
+ */
+export type CiTone = 'pass' | 'fail' | 'running' | 'queued' | 'neutral'
+
+export function ciTone(phase: CiRunPhase, outcome: CiRunOutcome | null): CiTone {
+  if (phase === 'queued') return 'queued'
+  if (phase === 'running') return 'running'
+  if (outcome === 'success') return 'pass'
+  if (outcome === 'failure') return 'fail'
+  return 'neutral'
+}
+
 /** The label for where a run, job or step stands. */
 export function ciStateKey(phase: CiRunPhase, outcome: CiRunOutcome | null): TranslationKey {
   if (phase === 'queued') return 'ciRuns.stateQueued'
@@ -154,10 +169,15 @@ export function runsSignature(runs: readonly Pick<CiRun, 'id' | 'phase' | 'outco
   return runs.map((r) => `${r.id}:${r.phase}:${r.outcome ?? ''}`).join('|')
 }
 
-/** A run matching the filter box: title (or the headline shown for it), workflow, branch, actor or commit. */
+/**
+ * A run matching the filter box: title (or the headline shown for it),
+ * workflow, branch, actor, commit, event — or its number, written `#147`.
+ */
 export function runMatches(run: CiRun, query: string, headline = ''): boolean {
   const q = query.trim().toLowerCase()
   if (!q) return true
-  return [run.title, headline, run.name, run.branch ?? '', run.actor ?? '', run.sha, run.event ?? '']
+  const number = run.number ?? run.id
+  if (/^#\d+$/.test(q)) return `#${number}`.startsWith(q)
+  return [run.title, headline, run.name, run.branch ?? '', run.actor ?? '', run.sha, run.event ?? '', `#${number}`]
     .some((field) => field.toLowerCase().includes(q))
 }

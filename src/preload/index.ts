@@ -410,6 +410,8 @@ const api = {
       ipcRenderer.invoke('hosting:ciRunJobs', repoPath, remoteUrl, tokens, runId),
     ciJobLog: (repoPath: string, remoteUrl: string, tokens: unknown, runId: string, jobId: string): Promise<unknown> =>
       ipcRenderer.invoke('hosting:ciJobLog', repoPath, remoteUrl, tokens, runId, jobId),
+    ciJobLogFull: (repoPath: string, remoteUrl: string, tokens: unknown, runId: string, jobId: string, startLine?: number): Promise<unknown> =>
+      ipcRenderer.invoke('hosting:ciJobLogFull', repoPath, remoteUrl, tokens, runId, jobId, startLine),
     ciRunAction: (repoPath: string, remoteUrl: string, tokens: unknown, runId: string, action: string): Promise<unknown> =>
       ipcRenderer.invoke('hosting:ciRunAction', repoPath, remoteUrl, tokens, runId, action),
     ciWorkflows: (repoPath: string, remoteUrl: string, tokens: unknown): Promise<unknown> =>

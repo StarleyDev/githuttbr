@@ -23,6 +23,11 @@ import {
 } from './repoConfig'
 import type {
   BlameLine,
+  RadarFile,
+  RadarFileContent,
+  RadarPairResult,
+  RadarRebaseResult,
+  RadarSide,
   PrFile,
   PrCommitStats,
   DoctorCheck,
@@ -109,6 +114,8 @@ import type {
   PushBranchesResult,
   UpstreamPushTarget,
   BranchCleanupCandidate,
+  BranchCleanupCommit,
+  BranchCleanupDetail,
   BranchCleanupExclusion,
   BranchCleanupScan,
   BranchDeleteRequest,
@@ -162,6 +169,7 @@ import type {
   MergeRiskKind,
   BlobSpec,
   SemanticDiff,
+  RangeDiffCommit,
   RangeDiffEntry,
   RefTip,
   ForcedRefUpdate,
@@ -171,6 +179,11 @@ import type {
   AbsorbTarget,
   AbsorbHunk,
   TimelapseCommit,
+  TimelineBlob,
+  TimelineFile,
+  TimelineSourceEntry,
+  TimelineSources,
+  TimelineStat,
   RepoPulse,
   RepoDetail,
   PrPreviewMode,
@@ -198,6 +211,15 @@ import { decodeFileBytes, decodeTextBytes } from '../shared/prFileText'
 import { DiffChunkSplitter } from './diffStream'
 import { diffFileVersions } from '../shared/prFileDiff'
 import { parseMergeTreeSingle, parseMergeTreeStdin, type MergeTreeRecord } from '../shared/mergeTree'
+import {
+  RADAR_LOG_FORMAT,
+  countConflictMarkers,
+  parseMergeTreeZ,
+  parseRadarLogZ,
+  parseRawPatchZ,
+  parseUnmergedPathsZ,
+  type MergeTreeZ
+} from '../shared/conflictRadar'
 import { parseRangeDiff } from '../shared/rangeDiff'
 import {
   conflictKindOf,
@@ -207,7 +229,12 @@ import {
   parseUnmergedStages,
   parseUnmergedStatus
 } from '../shared/conflictFiles'
-import { countUniqueCommits, parseBranchTrackingConfig, parseRevListParents } from '../shared/branchCleanup'
+import {
+  countUniqueCommits,
+  parseBranchTrackingConfig,
+  parseRevListParents,
+  UNIQUE_COMMIT_CAP
+} from '../shared/branchCleanup'
 import { branchMatches } from '../shared/repoConfig'
 import { parseForcedUpdates } from '../shared/fetchPorcelain'
 import {
@@ -282,6 +309,10 @@ const SEP = '\x1f'
  * the same file.
  */
 const CREATION_FACTOR = '--creation-factor=85'
+
+/** A range-diff pair's own patch, read whole up to this size — past it the
+ *  Side by side tab says the commit is too big rather than freeze the page. */
+const RANGE_DIFF_PATCH_MAX_BYTES = 8 << 20
 
 /** Days of commit activity summarised in a Mission Control sparkline. */
 const ACTIVITY_DAYS = 14
@@ -1959,6 +1990,88 @@ async function assertRealPathInside(root: string, abs: string): Promise<void> {
   }
 }
 
+/**
+ * `--name-status -z` output as (status letter, path) pairs. With -z git prints
+ * paths as they are: without it a name with accents or quotes comes back
+ * escaped ("relat\303\263rio.txt"), and a later `git show -- <that>` finds no
+ * such file — the "No changes to display" bug. A rename or copy (R/C) names two
+ * paths, old then new; the new one is the file.
+ */
+export function parseNameStatusZ(out: string): { code: string; path: string; oldPath?: string }[] {
+  const parts = out.split('\0')
+  const rows: { code: string; path: string; oldPath?: string }[] = []
+  for (let i = 0; i < parts.length; i++) {
+    const code = parts[i]
+    if (!code) continue
+    if (code[0] === 'R' || code[0] === 'C') {
+      const oldPath = parts[++i]
+      const path = parts[++i]
+      if (path) rows.push({ code, path, oldPath })
+    } else {
+      const path = parts[++i]
+      if (path) rows.push({ code, path })
+    }
+  }
+  return rows
+}
+
+/** How many paths a Time Machine event keeps for the filter: a commit that
+ *  rewrote a whole monorepo should not ship ninety thousand names per event. */
+const TIMELINE_FILES_CAP = 200
+/** The Time Machine's raw-file view stops here — it is a viewer, not an editor. */
+const TIMELINE_BLOB_MAX_BYTES = 2 * 1024 * 1024
+/** The empty tree: what a root commit's "parent" holds. */
+const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'
+
+/**
+ * `git diff-tree --stdin -r -z --numstat` output, by commit. Each commit is a
+ * bare hex token followed by its `added<TAB>deleted<TAB>path` tokens; with
+ * `--no-renames` a path token never stands alone, so a hex-only token is always
+ * a commit. A commit with no change in scope prints nothing at all.
+ */
+export function parseDiffTreeNumstatZ(out: string): Record<string, TimelineStat> {
+  const stats: Record<string, TimelineStat> = {}
+  let cur: TimelineStat | null = null
+  for (const part of out.split('\0')) {
+    if (!part) continue
+    if (/^[0-9a-f]{40}([0-9a-f]{24})?$/.test(part)) {
+      cur = stats[part] ??= { additions: 0, deletions: 0, files: [] }
+      continue
+    }
+    const m = /^(-|\d+)\t(-|\d+)\t([\s\S]+)$/.exec(part)
+    if (!m || !cur) continue
+    if (m[1] !== '-') cur.additions += Number(m[1])
+    if (m[2] !== '-') cur.deletions += Number(m[2])
+    if (cur.files.length < TIMELINE_FILES_CAP) cur.files.push(m[3])
+  }
+  return stats
+}
+
+/**
+ * A reflog subject split into git's action word and the rest:
+ * `reset: moving to HEAD~1` → `reset` / `moving to HEAD~1`. A subject with no
+ * colon is all action (`branch: Created from HEAD` has one; some tools write none).
+ */
+export function splitReflogSubject(subject: string): { action: string; note: string } {
+  const i = subject.indexOf(': ')
+  return i < 0 ? { action: subject.trim(), note: '' } : { action: subject.slice(0, i).trim(), note: subject.slice(i + 2).trim() }
+}
+
+/** A ref the caller names must never be read by git as an option. */
+function assertRevArg(rev: unknown): asserts rev is string {
+  if (typeof rev !== 'string' || !rev || rev.startsWith('-') || /[\0\s]/.test(rev)) {
+    throw new Error('Refusing that revision.')
+  }
+}
+
+/** A repository-relative path the caller names, as a literal pathspec. */
+function literalPath(path: unknown): string {
+  if (typeof path !== 'string' || !path || path.includes('\0') || isAbsolute(path) || path.split(/[\\/]/).includes('..')) {
+    throw new Error('Refusing that path.')
+  }
+  return `:(top,literal)${path}`
+}
+
 async function runGit(
   repoPath: string,
   args: string[],
@@ -2316,7 +2429,7 @@ async function cherryPickTree(
   onto: string,
   commit: string
 ): Promise<MergeTreeRecord> {
-  const args = ['-C', repoPath, 'merge-tree', '--write-tree', '--name-only', '--messages', `--merge-base=${base}`, onto, commit]
+  const args = ['-C', repoPath, '-c', 'core.quotePath=false', 'merge-tree', '--write-tree', '--name-only', '--messages', `--merge-base=${base}`, onto, commit]
   try {
     const { stdout } = await pexecFile('git', args, { env: noPromptEnv(), maxBuffer: 16 * 1024 * 1024 })
     return parseMergeTreeSingle(stdout, 0)
@@ -2536,7 +2649,7 @@ async function describeTreeChildren(repoPath: string, tree: string, children: Tr
 
 /** One in-memory merge of `ref` into `base`, used to fill gaps left by a batch abort. */
 async function singleMergeTree(repoPath: string, base: string, ref: string): Promise<MergeTreeRecord> {
-  const args = ['-C', repoPath, 'merge-tree', '--write-tree', '--name-only', '--messages', base, ref]
+  const args = ['-C', repoPath, '-c', 'core.quotePath=false', 'merge-tree', '--write-tree', '--name-only', '--messages', base, ref]
   try {
     const { stdout } = await pexecFile('git', args, { env: noPromptEnv(), maxBuffer: 16 * 1024 * 1024 })
     return parseMergeTreeSingle(stdout, 0)
@@ -2545,6 +2658,63 @@ async function singleMergeTree(repoPath: string, base: string, ref: string): Pro
     const code = typeof e.code === 'number' ? e.code : 2
     return parseMergeTreeSingle(e.stdout ?? '', code, e.stderr || e.message || '')
   }
+}
+
+// ── Conflict radar, one pair ──────────────────────────────────────────────
+
+/** Commits read per side for the commit trail; a branch older than this shows its newest. */
+const RADAR_LOG_LIMIT = 400
+/** Commits a rebase simulation replays at most — each is one merge-tree. */
+const RADAR_REBASE_LIMIT = 300
+/** A version larger than this is not read for snippets or the preview. */
+const RADAR_BLOB_LIMIT = 1024 * 1024
+
+/** A branch or ref name from the UI, resolved to a commit — or a throw. A
+ *  leading dash would read as an option, so it never reaches git. */
+async function radarCommit(repoPath: string, ref: string): Promise<string> {
+  if (typeof ref !== 'string' || !ref.trim() || ref.startsWith('-') || /[\0\s]/.test(ref)) {
+    throw new Error(`Not a ref: ${String(ref)}`)
+  }
+  return (await runGit(repoPath, ['rev-parse', '--verify', '--quiet', '--end-of-options', `${ref}^{commit}`])).trim()
+}
+
+/** One merge-tree with `-z`; exit 1 (conflicts) is a result, not an error. */
+async function mergeTreeZ(repoPath: string, args: string[]): Promise<MergeTreeZ> {
+  const argv = ['-C', repoPath, '-c', 'core.quotePath=false', 'merge-tree', '--write-tree', '-z', '--name-only', '--messages', ...args]
+  try {
+    const { stdout } = await pexecFile('git', argv, { env: noPromptEnv(), maxBuffer: 16 * 1024 * 1024 })
+    return parseMergeTreeZ(stdout, 0)
+  } catch (err) {
+    const e = err as { code?: number; stdout?: string; stderr?: string; message?: string }
+    return parseMergeTreeZ(e.stdout ?? '', typeof e.code === 'number' ? e.code : 2, e.stderr || e.message || '')
+  }
+}
+
+/** One side's diff against the merge base, hunk headers only (`-U0`). */
+async function radarSideDiff(repoPath: string, base: string, tip: string): Promise<Map<string, RadarSide>> {
+  const out = await runGit(
+    repoPath,
+    ['-c', 'core.quotePath=false', 'diff', '--no-color', '--no-ext-diff', '--no-textconv', '--no-renames', '--raw', '-z', '-p', '-U0', '--no-abbrev', base, tip, '--'],
+    undefined,
+    256 * 1024 * 1024
+  )
+  return parseRawPatchZ(out)
+}
+
+/** A blob's text for the radar, or why there is none. */
+async function radarBlob(repoPath: string, oid: string): Promise<{ text: string | null; binary: boolean; tooLarge: boolean }> {
+  if (!oid) return { text: null, binary: false, tooLarge: false }
+  if (!GIT_OBJECT_ID.test(oid)) throw new Error(`Not an object id: ${oid}`)
+  const size = Number((await runGit(repoPath, ['cat-file', '-s', oid])).trim())
+  if (size > RADAR_BLOB_LIMIT) return { text: null, binary: false, tooLarge: true }
+  const { stdout } = await pexecFile('git', ['-C', repoPath, 'cat-file', 'blob', oid], {
+    env: noPromptEnv(),
+    encoding: 'buffer',
+    maxBuffer: RADAR_BLOB_LIMIT * 2
+  })
+  const buf = stdout as unknown as Buffer
+  if (buf.subarray(0, 8000).includes(0)) return { text: null, binary: true, tooLarge: false }
+  return { text: buf.toString('utf8'), binary: false, tooLarge: false }
 }
 
 /** How far back absorb may reach: your unpublished commits, and no further. */
@@ -2807,6 +2977,33 @@ async function cleanupMainRefs(
   return { mainBranch, mainRef, refs }
 }
 
+/** The cleanup inspector lists at most this many changed files. */
+const CLEANUP_FILES_CAP = 2000
+
+/**
+ * `git log --format=%x1e%H%x1f%ct%x1f%s --numstat` into commits with their
+ * line counts. A binary file's numstat is `-\t-`, which counts as nothing; a
+ * merge prints no numstat at all.
+ */
+export function parseCleanupLog(out: string): BranchCleanupCommit[] {
+  const commits: BranchCleanupCommit[] = []
+  for (const chunk of out.split('\x1e')) {
+    const lines = chunk.split('\n')
+    const [sha, ct, ...subject] = (lines[0] ?? '').split('\x1f')
+    if (!sha || !/^[0-9a-f]{7,}$/.test(sha)) continue
+    let added = 0
+    let deleted = 0
+    for (const line of lines.slice(1)) {
+      const m = /^(\d+|-)\t(\d+|-)\t/.exec(line)
+      if (!m) continue
+      if (m[1] !== '-') added += +m[1]
+      if (m[2] !== '-') deleted += +m[2]
+    }
+    commits.push({ sha, subject: subject.join('\x1f'), at: +ct * 1000, added, deleted })
+  }
+  return commits
+}
+
 /** `refs/remotes/origin/main` → `origin/main`, `refs/heads/main` → `main`. */
 function shortCleanupRef(ref: string): string {
   return ref.replace(/^refs\/(remotes|heads)\//, '')
@@ -2855,7 +3052,7 @@ async function squashMergedInto(
     ])
     if (!baseSha || !baseTree) continue
     const stdin = pending.map((b) => `${baseSha} ${b.sha}`).join('\n') + '\n'
-    const records = parseMergeTreeStdin(await gitWithStdin(repoPath, ['merge-tree', '--stdin', '--name-only'], stdin))
+    const records = parseMergeTreeStdin(await gitWithStdin(repoPath, ['-c', 'core.quotePath=false', 'merge-tree', '--stdin', '--name-only'], stdin))
     for (let i = 0; i < pending.length; i++) {
       const rec = records[i] ?? (await singleMergeTree(repoPath, baseSha, pending[i].sha))
       if (rec.status === 'clean' && rec.tree === baseTree) found.set(pending[i].name, shortCleanupRef(ref))
@@ -3527,7 +3724,7 @@ export const gitService = {
     let records: MergeTreeRecord[] = []
     if (wanted.length) {
       const stdin = wanted.map((r) => `${baseSha} ${r}`).join('\n') + '\n'
-      const out = await gitWithStdin(repoPath, ['merge-tree', '--stdin', '--name-only'], stdin)
+      const out = await gitWithStdin(repoPath, ['-c', 'core.quotePath=false', 'merge-tree', '--stdin', '--name-only'], stdin)
       records = parseMergeTreeStdin(out)
     }
 
@@ -3548,6 +3745,143 @@ export const gitService = {
     }
 
     return { base, baseSha, entries, scannedAt: Date.now() }
+  },
+
+  /**
+   * Conflict radar, one pair: every file `source` changed since its merge base
+   * with `target`, with where each side wrote (hunks against the base) and
+   * merge-tree's verdict per path. Object database only — the one look at the
+   * working tree is reading files a stopped merge left unmerged, to count
+   * their markers.
+   */
+  async scanConflictPair(repoPath: string, source: string, target: string): Promise<RadarPairResult> {
+    const [sourceSha, targetSha] = await Promise.all([radarCommit(repoPath, source), radarCommit(repoPath, target)])
+    const empty: RadarPairResult = {
+      source, target, sourceSha, targetSha, mergeBase: '', status: 'ok', message: '', files: [], commits: [],
+      commitsCapped: false, active: [], scannedAt: Date.now()
+    }
+    const mergeBase = (await runGit(repoPath, ['merge-base', sourceSha, targetSha]).catch(() => '')).trim()
+    if (!mergeBase) return { ...empty, status: 'unrelated' }
+
+    const log = (tip: string): Promise<string> =>
+      runGit(
+        repoPath,
+        ['-c', 'core.quotePath=false', 'log', '-z', '--no-renames', '--numstat', `--max-count=${RADAR_LOG_LIMIT}`, `--format=${RADAR_LOG_FORMAT}`, `${mergeBase}..${tip}`, '--'],
+        undefined,
+        64 * 1024 * 1024
+      ).catch(() => '')
+    const [sourceSide, targetSide, merged, sourceLog, targetLog, unmerged] = await Promise.all([
+      radarSideDiff(repoPath, mergeBase, sourceSha),
+      radarSideDiff(repoPath, mergeBase, targetSha),
+      // target first: the question is "what if source lands on target".
+      mergeTreeZ(repoPath, [targetSha, sourceSha]),
+      log(sourceSha),
+      log(targetSha),
+      runGit(repoPath, ['ls-files', '-u', '-z']).catch(() => '')
+    ])
+    if (merged.status === 'error') return { ...empty, mergeBase, status: 'error', message: merged.message || 'merge-tree failed' }
+
+    const paths = [...sourceSide.keys()]
+    for (const p of merged.files) if (!sourceSide.has(p)) paths.push(p)
+    const files: RadarFile[] = paths.map((path) => ({
+      path,
+      source: sourceSide.get(path) ?? null,
+      target: targetSide.get(path) ?? null,
+      conflicts: merged.conflicts.get(path) ?? (merged.files.includes(path) ? ['contents'] : [])
+    }))
+
+    const sourceCommits = parseRadarLogZ(sourceLog, 'source')
+    const targetCommits = parseRadarLogZ(targetLog, 'target')
+    const commits = [...sourceCommits, ...targetCommits].sort((a, b) => b.at - a.at)
+
+    // Markers are counted only in files git itself says are unmerged, and only
+    // read — a stopped merge is the user's to finish.
+    const active: RadarPairResult['active'] = []
+    for (const path of parseUnmergedPathsZ(unmerged)) {
+      let markers = 0
+      try {
+        const abs = conflictPathInRepo(repoPath, path)
+        const info = await stat(abs)
+        if (info.isFile() && info.size <= 8 * RADAR_BLOB_LIMIT) markers = countConflictMarkers(await readFile(abs, 'utf8'))
+      } catch {
+        // Deleted on one side, or unreadable: unmerged with nothing to count.
+      }
+      active.push({ path, markers })
+    }
+
+    return {
+      ...empty,
+      mergeBase,
+      files,
+      commits,
+      commitsCapped: sourceCommits.length >= RADAR_LOG_LIMIT || targetCommits.length >= RADAR_LOG_LIMIT,
+      active
+    }
+  },
+
+  /**
+   * The three versions of one radar file, by blob id, and the diff from the
+   * target's version to the source's. Ids only — no path ever reaches git here.
+   */
+  async getConflictPairFile(
+    repoPath: string,
+    blobs: { base: string; source: string; target: string }
+  ): Promise<RadarFileContent> {
+    const [base, source, target] = await Promise.all([
+      radarBlob(repoPath, blobs.base),
+      radarBlob(repoPath, blobs.source),
+      radarBlob(repoPath, blobs.target)
+    ])
+    const binary = base.binary || source.binary || target.binary
+    const tooLarge = base.tooLarge || source.tooLarge || target.tooLarge
+    let diff = ''
+    if (source.text !== null && target.text !== null) {
+      diff = await runGit(
+        repoPath,
+        ['diff', '--no-color', '--no-ext-diff', '--no-textconv', blobs.target, blobs.source],
+        undefined,
+        16 * 1024 * 1024
+      ).catch(() => '')
+    }
+    return { base: base.text, source: source.text, target: target.text, binary, tooLarge, diff }
+  },
+
+  /**
+   * What `git rebase <target>` on `source` would meet, without running it:
+   * replay each commit a rebase would pick (merges dropped, patches the target
+   * already has skipped) onto the target's tree with merge-tree, each commit's
+   * parent as the base. Stops at the first conflict, where a real rebase stops.
+   * Loose objects only; no ref, index or working tree moves.
+   */
+  async simulateRebase(repoPath: string, source: string, target: string): Promise<RadarRebaseResult> {
+    const [sourceSha, targetSha] = await Promise.all([radarCommit(repoPath, source), radarCommit(repoPath, target)])
+    const result: RadarRebaseResult = { status: 'ok', message: '', total: 0, applied: 0, skipped: 0, stoppedAt: null, capped: false }
+    const range = `${targetSha}...${sourceSha}`
+    const [picked, all] = await Promise.all([
+      runGit(repoPath, ['rev-list', '--reverse', '--no-merges', '--right-only', '--cherry-pick', range]),
+      runGit(repoPath, ['rev-list', '--count', '--no-merges', '--right-only', range])
+    ])
+    const commits = picked.split('\n').map((l) => l.trim()).filter(Boolean)
+    result.total = commits.length
+    result.skipped = Math.max(0, (Number(all.trim()) || 0) - commits.length)
+    result.capped = commits.length > RADAR_REBASE_LIMIT
+
+    let tree = (await runGit(repoPath, ['rev-parse', `${targetSha}^{tree}`])).trim()
+    for (const sha of commits.slice(0, RADAR_REBASE_LIMIT)) {
+      // A root commit has no parent: its patch is everything, against the empty tree.
+      const parent =
+        (await runGit(repoPath, ['rev-parse', '--verify', '--quiet', `${sha}^`]).catch(() => '')).trim() ||
+        (await gitWithStdin(repoPath, ['hash-object', '-t', 'tree', '--stdin'], '')).trim()
+      const rec = await mergeTreeZ(repoPath, [`--merge-base=${parent}`, tree, sha])
+      if (rec.status === 'error') return { ...result, status: 'error', message: rec.message || 'merge-tree failed' }
+      if (rec.status === 'conflict') {
+        const subject = (await commitSubjects(repoPath, [sha])).get(sha) ?? ''
+        return { ...result, stoppedAt: { sha, subject, files: rec.files } }
+      }
+      tree = rec.tree
+      result.applied++
+    }
+    return result
   },
 
   /**
@@ -3601,7 +3935,7 @@ export const gitService = {
       )
       if (!ahead) continue
       // Three-dot diff = what the branch would bring in, measured from the merge base.
-      const files = (await runGit(repoPath, ['diff', '--name-only', `${head}...${t.ref}`]).catch(() => ''))
+      const files = (await runGit(repoPath, ['-c', 'core.quotePath=false', 'diff', '--name-only', `${head}...${t.ref}`]).catch(() => ''))
         .split('\n')
         .filter(Boolean)
       entries.push({
@@ -3669,8 +4003,36 @@ export const gitService = {
     const args = effectiveBase
       ? ['range-diff', CREATION_FACTOR, effectiveBase, oldSha, newSha]
       : ['range-diff', CREATION_FACTOR, `${oldSha}...${newSha}`]
-    const out = await runGit(repoPath, args)
+    // Paths in the interdiff's section headers read as they are spelled.
+    const out = await runGit(repoPath, ['-c', 'core.quotePath=false', ...args])
     return parseRangeDiff(out)
+  },
+
+  /**
+   * One side of a range-diff pair, for the page's inspector: when the commit
+   * was made, its whole message, and its own patch (the "Side by side" tab).
+   * Only a hex id is accepted — what rangeDiff hands back — so nothing a user
+   * typed reaches git as an option. No external diff or textconv: the patch is
+   * git's own. A patch too big to read in one go comes back empty with
+   * `truncated` set, and the message and date still arrive.
+   */
+  async getRangeDiffCommit(repoPath: string, sha: unknown): Promise<RangeDiffCommit> {
+    if (typeof sha !== 'string' || !/^[0-9a-f]{4,64}$/i.test(sha)) throw new Error('A commit id is expected.')
+    const head = await runGit(repoPath, ['log', '-1', '--no-walk', `--format=%H${SEP}%ct${SEP}%B`, sha, '--'])
+    const [full, date, ...rest] = head.split(SEP)
+    let patch = ''
+    let truncated = false
+    try {
+      patch = await runGit(
+        repoPath,
+        ['-c', 'core.quotePath=false', 'show', '--format=', '--patch', '--no-color', '--no-ext-diff', '--no-textconv', '-M', full, '--'],
+        { GIT_NO_LAZY_FETCH: '1' },
+        RANGE_DIFF_PATCH_MAX_BYTES
+      )
+    } catch {
+      truncated = true
+    }
+    return { sha: full.trim(), date: Number(date) || 0, message: rest.join(SEP).replace(/\s+$/, ''), patch, truncated }
   },
 
   /**
@@ -3681,9 +4043,14 @@ export const gitService = {
   async refTips(repoPath: string, ref: string, max = 20): Promise<RefTip[]> {
     let out = ''
     try {
+      // `--date=unix` turns the selector into `ref@{<when it moved>}`: the time
+      // of the move itself, which the commit's own date is not (a rebase or a
+      // reset moves a branch to an old commit). The `@{n}` selector is rebuilt
+      // from the line's position, which is what n counts.
       out = await runGit(repoPath, [
         'reflog',
         'show',
+        '--date=unix',
         `--max-count=${max}`,
         `--format=%H${SEP}%gd${SEP}%gs${SEP}%ct${SEP}%s`,
         ref
@@ -3692,10 +4059,13 @@ export const gitService = {
       return [] // no reflog for this ref (a fresh clone's remote refs, say)
     }
     const tips: RefTip[] = []
-    for (const line of out.split('\n').filter(Boolean)) {
-      const [sha, selector, reason, date, subject] = line.split(SEP)
+    for (const [n, line] of out.split('\n').filter(Boolean).entries()) {
+      const [sha, timed, reason, date, subject] = line.split(SEP)
       if (!sha) continue
-      tips.push({ sha, selector, reason: reason ?? '', date: Number(date) || 0, subject: subject ?? '' })
+      const m = /^(.*)@\{(\d+)\}$/.exec(timed ?? '')
+      const selector = m ? `${m[1]}@{${n}}` : (timed ?? '')
+      const movedAt = m ? Number(m[2]) : Number(date) || 0
+      tips.push({ sha, selector, reason: reason ?? '', date: Number(date) || 0, movedAt, subject: subject ?? '' })
     }
     // Consecutive entries pointing at the same commit (a checkout, a no-op
     // fetch) would offer the user a comparison against itself.
@@ -4468,7 +4838,7 @@ export const gitService = {
     try {
       await runGit(repoPath, ['merge', '--no-commit', '--no-ff', sha])
     } catch (err) {
-      const conflicts = (await runGit(repoPath, ['diff', '--name-only', '--diff-filter=U']))
+      const conflicts = (await runGit(repoPath, ['-c', 'core.quotePath=false', 'diff', '--name-only', '--diff-filter=U']))
         .split('\n')
         .map((s) => s.trim())
         .filter(Boolean)
@@ -4616,7 +4986,8 @@ export const gitService = {
       '%(HEAD)',
       '%(upstream:lstrip=2)',
       '%(upstream:track)',
-      '%(committerdate:unix)'
+      '%(committerdate:unix)',
+      '%(contents:subject)'
     ].join('%00')
     const big = 64 * 1024 * 1024
     const [refsOut, remoteRefsOut, remotesOut, worktrees, rebasing, localProtected, config, lastFetchAt] =
@@ -4634,8 +5005,16 @@ export const gitService = {
       .split('\n')
       .filter(Boolean)
       .map((line) => {
-        const [name, sha, head, upstream, track, date] = line.split('\0')
-        return { name, sha, isCurrent: head === '*', upstream: upstream || null, track: track ?? '', date: +date * 1000 }
+        const [name, sha, head, upstream, track, date, subject] = line.split('\0')
+        return {
+          name,
+          sha,
+          isCurrent: head === '*',
+          upstream: upstream || null,
+          track: track ?? '',
+          date: +date * 1000,
+          subject: subject ?? ''
+        }
       })
     const localNames = new Set(rows.map((r) => r.name))
     const remoteRefs = new Set(remoteRefsOut.split('\n').filter(Boolean))
@@ -4696,11 +5075,91 @@ export const gitService = {
         mergedInto: mergedInto.get(r.name) ?? null,
         atMainTip: tips.has(r.sha),
         lastCommitAt: r.date,
+        subject: r.subject,
         uniqueCommits: count,
         uniqueCapped: capped
       })
     }
     return { mainBranch: main.mainBranch, mainRef: main.mainRef, mainRefs: main.refs, candidates, excluded, lastFetchAt }
+  },
+
+  /**
+   * The inspector's facts for one candidate, read when its row is selected:
+   * the commits that exist only on it (newest first, capped like the scan's
+   * count), how far it is ahead of and behind the default branch, and the
+   * files it changes since their merge base. Four git calls, one branch.
+   */
+  async getBranchCleanupDetail(repoPath: string, name: string): Promise<BranchCleanupDetail> {
+    // Always a full ref: a name can never be read as an option or a range.
+    const sha = (await runGit(repoPath, ['rev-parse', '--verify', '-q', `refs/heads/${name}^{commit}`]).catch(() => '')).trim()
+    if (!sha) throw new Error(`no local branch ${name}`)
+    const [localOut, remoteRefsOut, remotesOut] = await Promise.all([
+      runGit(repoPath, ['for-each-ref', '--format=%(refname:lstrip=2)', 'refs/heads'], undefined, 64 * 1024 * 1024),
+      runGit(repoPath, ['for-each-ref', '--format=%(refname)', 'refs/remotes'], undefined, 64 * 1024 * 1024).catch(() => ''),
+      runGit(repoPath, ['remote']).catch(() => '')
+    ])
+    const localNames = new Set(localOut.split('\n').filter(Boolean))
+    const main = await cleanupMainRefs(
+      repoPath,
+      localNames,
+      new Set(remoteRefsOut.split('\n').filter(Boolean)),
+      remotesOut.split('\n').map((r) => r.trim()).filter(Boolean)
+    )
+    // The same exclusion as the scan's unique count: every remote-tracking ref
+    // and the local default branch.
+    const notMain = main.mainBranch && localNames.has(main.mainBranch) ? [`refs/heads/${main.mainBranch}`] : []
+    const mainFull = main.refs[0] ?? null
+    const [logOut, countOut, filesOut] = await Promise.all([
+      runGit(
+        repoPath,
+        [
+          '-c',
+          'core.quotePath=false',
+          'log',
+          `--max-count=${UNIQUE_COMMIT_CAP + 1}`,
+          '--format=%x1e%H%x1f%ct%x1f%s',
+          '--numstat',
+          sha,
+          '--not',
+          '--remotes',
+          ...notMain,
+          '--'
+        ],
+        undefined,
+        64 * 1024 * 1024
+      ),
+      mainFull
+        ? runGit(repoPath, ['rev-list', '--left-right', '--count', `${sha}...${mainFull}`]).catch(() => '')
+        : Promise.resolve(''),
+      // Three dots: against the merge base, so what main gained since is not
+      // counted as the branch's change. No merge base → no files, not an error.
+      mainFull
+        ? runGit(
+            repoPath,
+            ['-c', 'core.quotePath=false', 'diff', '--name-status', '-z', '-M', `${mainFull}...${sha}`, '--'],
+            undefined,
+            64 * 1024 * 1024
+          ).catch(() => '')
+        : Promise.resolve('')
+    ])
+    const commits = parseCleanupLog(logOut)
+    const [ahead, behind] = countOut.trim().split(/\s+/).map(Number)
+    const files = parseNameStatusZ(filesOut).map((f) => ({
+      status: f.code,
+      path: f.path,
+      ...(f.oldPath ? { oldPath: f.oldPath } : {})
+    }))
+    return {
+      name,
+      sha,
+      mainRef: main.mainRef,
+      ahead: mainFull && Number.isFinite(ahead) ? ahead : null,
+      behind: mainFull && Number.isFinite(behind) ? behind : null,
+      uniqueCommits: commits.slice(0, UNIQUE_COMMIT_CAP),
+      uniqueCapped: commits.length > UNIQUE_COMMIT_CAP,
+      files: files.slice(0, CLEANUP_FILES_CAP),
+      filesCapped: files.length > CLEANUP_FILES_CAP
+    }
   },
 
   /**
@@ -5583,7 +6042,7 @@ export const gitService = {
     if (!here.length) return {}
     const out = await runGit(
       repoPath,
-      ['log', '--no-walk=unsorted', '--numstat', '--no-textconv', '--no-ext-diff', '--format=%x01%H %P', ...here, '--'],
+      ['-c', 'core.quotePath=false', 'log', '--no-walk=unsorted', '--numstat', '--no-textconv', '--no-ext-diff', '--format=%x01%H %P', ...here, '--'],
       { GIT_NO_LAZY_FETCH: '1' },
       32 << 20
     ).catch(() => '')
@@ -7293,7 +7752,7 @@ export const gitService = {
     // file the *user* resolved without staging also has no markers and is also
     // still unmerged, so content alone cannot tell the two apart.
     const conflicted = new Set(
-      (await git.raw(['diff', '--name-only', '--diff-filter=U']).catch(() => ''))
+      (await git.raw(['-c', 'core.quotePath=false', 'diff', '--name-only', '--diff-filter=U']).catch(() => ''))
         .split('\n')
         .map((l) => l.trim())
         .filter(Boolean)
@@ -8394,7 +8853,7 @@ export const gitService = {
           .map(norm)
           .filter(Boolean)
       : []
-    const topLevelDirs = (await git.raw(['ls-tree', '--name-only', '-d', 'HEAD']).catch(() => ''))
+    const topLevelDirs = (await git.raw(['-c', 'core.quotePath=false', 'ls-tree', '--name-only', '-d', 'HEAD']).catch(() => ''))
       .split('\n')
       .map(norm)
       .filter(Boolean)
@@ -8617,13 +9076,13 @@ export const gitService = {
       const git = gitFor(repoPath)
       // -M: detect renames so moved files report R (with old→new paths) instead
       // of an unrelated A/D pair. diff-tree is plumbing and ignores diff.renames.
-      const out = await git.raw(['diff-tree', '--no-commit-id', '--name-status', '-M', '-r', '--root', '-m', '--first-parent', hash])
+      // -z: paths as they are (parseNameStatusZ says why).
+      const out = await git.raw(['diff-tree', '--no-commit-id', '--name-status', '-z', '-M', '-r', '--root', '-m', '--first-parent', hash])
       const seen = new Set<string>()
       const files: FileEntry[] = []
-      for (const line of out.split('\n').filter(Boolean)) {
-        const [code, ...rest] = line.split('\t')
-        const path = rest[rest.length - 1]
-        if (!path || seen.has(path)) continue
+      for (const { code, path } of parseNameStatusZ(out)) {
+        // -m prints the commit id between parents' lists; it is no status.
+        if (seen.has(path) || !/^[A-Z]/.test(code)) continue
         seen.add(path)
         files.push({ path, status: mapStatusCode(code[0]) })
       }
@@ -8670,7 +9129,10 @@ export const gitService = {
    * processes for a repo worth watching.
    */
   async timelapseData(repoPath: string, max = 2000): Promise<TimelapseCommit[]> {
+    // Paths as they are, so each one matches the file the diff is later asked for.
     const out = await runGit(repoPath, [
+      '-c',
+      'core.quotePath=false',
       'log',
       '--reverse',
       '--first-parent',
@@ -8700,19 +9162,184 @@ export const gitService = {
     return commits
   },
 
+  // ─── Time Machine ──────────────────────────────────────────────────────────
+
+  /**
+   * Every point in time the Time Machine can stand on, from four sources read
+   * at once: HEAD's history, HEAD's reflog (resets, amends, checkouts — the
+   * states no branch remembers), the stash list and the tags. Each source is
+   * capped at `limit`; `more` says one of them held more, so the page can offer
+   * to read further back. They come back apart: lib/timeline.ts merges them.
+   *
+   * `path` narrows it to one file: the history is that file's (`log -- path`),
+   * and `stats` only names the commits that changed it.
+   *
+   * Read-only: refs, index and working tree are never touched.
+   */
+  async timelineSources(repoPath: string, limit = 300, path?: string): Promise<TimelineSources> {
+    const max = Math.min(5000, Math.max(1, Math.floor(Number(limit) || 300)))
+    const spec = path ? ['--', literalPath(path)] : []
+    // One past the cap: if it comes back, there is older history to offer.
+    const n = `--max-count=${max + 1}`
+    const [logOut, reflogOut, stashOut, tagOut, headOut] = await Promise.all([
+      runGit(repoPath, ['log', n, `--format=%H${SEP}%P${SEP}%an${SEP}%ct${SEP}%s`, 'HEAD', ...spec]).catch(() => ''),
+      // --date=unix turns %gd into HEAD@{<when>}: the entry's own time. Its
+      // position in the list is its HEAD@{n}.
+      runGit(repoPath, ['reflog', 'show', '--date=unix', n, `--format=%H${SEP}%gd${SEP}%gs${SEP}%gn${SEP}%s`, 'HEAD']).catch(() => ''),
+      runGit(repoPath, ['log', '-g', '--date=unix', n, `--format=%H${SEP}%gd${SEP}%gs${SEP}%gn`, 'refs/stash']).catch(() => ''),
+      runGit(repoPath, [
+        'for-each-ref',
+        '--sort=-creatordate',
+        `--count=${max + 1}`,
+        `--format=%(objecttype)${SEP}%(objectname)${SEP}%(*objecttype)${SEP}%(*objectname)${SEP}%(refname:short)${SEP}%(creatordate:unix)${SEP}%(taggername)${SEP}%(authorname)${SEP}%(contents:subject)${SEP}%(*subject)`,
+        'refs/tags'
+      ]).catch(() => ''),
+      runGit(repoPath, ['rev-parse', '--verify', '-q', 'HEAD']).catch(() => '')
+    ])
+    let more = false
+    const rows = (out: string): string[][] => {
+      const lines = out.split('\n').filter(Boolean)
+      if (lines.length > max) more = true
+      return lines.slice(0, max).map((l) => l.split(SEP))
+    }
+    const whenOf = (selector: string | undefined): number => Number(/@\{(\d+)\}$/.exec(selector ?? '')?.[1]) || 0
+    const entries: TimelineSourceEntry[] = []
+    for (const [sha, parents, author, date, subject] of rows(logOut)) {
+      if (!sha) continue
+      const merge = (parents ?? '').split(' ').filter(Boolean).length > 1
+      entries.push({ kind: 'commit', sha, ref: '', action: merge ? 'merge' : 'commit', note: '', subject: subject ?? '', author: author ?? '', date: Number(date) || 0 })
+    }
+    // In file mode the reflog, stashes and tags still come in whole: whether
+    // one of them changed the file is answered by `stats` below.
+    rows(reflogOut).forEach(([sha, selector, gs, who, subject], i) => {
+      if (!sha) return
+      const { action, note } = splitReflogSubject(gs ?? '')
+      entries.push({ kind: 'reflog', sha, ref: `HEAD@{${i}}`, action, note, subject: subject ?? '', author: who ?? '', date: whenOf(selector) })
+    })
+    rows(stashOut).forEach(([sha, selector, gs, who], i) => {
+      if (!sha) return
+      entries.push({ kind: 'stash', sha, ref: `stash@{${i}}`, action: 'stash', note: gs ?? '', subject: gs ?? '', author: who ?? '', date: whenOf(selector) })
+    })
+    for (const [type, obj, peeledType, peeled, name, date, tagger, author, own, commitSubject] of rows(tagOut)) {
+      // A tag can point at a tree or a blob; only a commit is a point in time.
+      const sha = type === 'tag' ? (peeledType === 'commit' ? peeled : '') : type === 'commit' ? obj : ''
+      if (!sha || !name) continue
+      // The row reads like every other: the commit's title. An annotated tag's
+      // own message is the note; a lightweight tag's "subject" is the commit's.
+      const annotated = type === 'tag'
+      entries.push({
+        kind: 'tag',
+        sha,
+        ref: name,
+        action: 'tag',
+        note: annotated ? (own ?? '') : '',
+        subject: (annotated ? commitSubject : own) ?? '',
+        author: tagger || author || '',
+        date: Number(date) || 0
+      })
+    }
+
+    // Lines added and removed, and the files touched, per commit against its
+    // first parent — one diff-tree for the lot. A stash's first parent is the
+    // HEAD it was taken on, so its numbers are the work it put away.
+    const shas = [...new Set(entries.map((e) => e.sha))]
+    const statsOut = shas.length
+      ? await gitWithStdin(
+          repoPath,
+          ['-c', 'core.quotePath=false', 'diff-tree', '--stdin', '-r', '-z', '--numstat', '--root', '--no-renames', '--no-ext-diff', '--no-textconv', '--diff-merges=first-parent', ...spec],
+          shas.join('\n') + '\n',
+          { GIT_NO_LAZY_FETCH: '1' }
+        )
+      : ''
+    return { entries, stats: parseDiffTreeNumstatZ(statsOut), more, head: headOut.trim() }
+  },
+
+  /** The files one Time Machine point changed against its first parent, with counts. */
+  async timelineFiles(repoPath: string, sha: string): Promise<TimelineFile[]> {
+    assertRevArg(sha)
+    const base = ['-c', 'core.quotePath=false', 'diff-tree', '-r', '-z', '--root', '--no-commit-id', '--no-renames', '--diff-merges=first-parent']
+    const [numstat, names] = await Promise.all([
+      runGit(repoPath, [...base, '--numstat', '--no-ext-diff', '--no-textconv', sha], { GIT_NO_LAZY_FETCH: '1' }, 64 << 20),
+      runGit(repoPath, [...base, '--name-status', sha], undefined, 64 << 20)
+    ])
+    const status = new Map(parseNameStatusZ(names).map((r) => [r.path, mapStatusCode(r.code[0])]))
+    return parseNumstatZ(numstat).map((c) => ({
+      path: c.path,
+      status: status.get(c.path) ?? 'M',
+      additions: c.additions,
+      deletions: c.deletions,
+      binary: c.binary
+    }))
+  },
+
+  /** One file as it stood at `rev`, straight from the object database. */
+  async timelineBlob(repoPath: string, rev: string, path: string): Promise<TimelineBlob> {
+    assertRevArg(rev)
+    literalPath(path)
+    const type = (await runGit(repoPath, ['cat-file', '-t', `${rev}:${path}`]).catch(() => '')).trim()
+    if (type !== 'blob') return { content: null, tooLarge: false, binary: false }
+    const size = await blobSize(repoPath, path, rev)
+    if (size !== null && size > TIMELINE_BLOB_MAX_BYTES) return { content: null, tooLarge: true, binary: false }
+    const content = await runGit(repoPath, ['cat-file', 'blob', `${rev}:${path}`], { GIT_NO_LAZY_FETCH: '1' }, TIMELINE_BLOB_MAX_BYTES * 2)
+    // Git's own test for binary: a NUL in the first 8000 bytes.
+    if (content.slice(0, 8000).includes('\0')) return { content: null, tooLarge: false, binary: true }
+    return { content, tooLarge: false, binary: false }
+  },
+
+  /**
+   * One file's diff from `base` to `target`. A base that does not resolve (the
+   * parent of a root commit) is the empty tree, so the file reads as added.
+   * No external diff or textconv: a repository's config cannot run a program.
+   */
+  async timelineDiff(repoPath: string, base: string, target: string, path: string): Promise<string> {
+    assertRevArg(base)
+    assertRevArg(target)
+    const spec = literalPath(path)
+    const from = (await runGit(repoPath, ['rev-parse', '--verify', '-q', `${base}^{commit}`]).catch(() => '')).trim() || EMPTY_TREE
+    return runGit(
+      repoPath,
+      ['-c', 'core.quotePath=false', 'diff', '--no-color', '--no-ext-diff', '--no-textconv', ...DIFF_PREFIXES, from, target, '--', spec],
+      { GIT_NO_LAZY_FETCH: '1' },
+      64 << 20
+    )
+  },
+
+  /**
+   * `git checkout <sha> -- <path>`: the file as it was at `sha`, in the index
+   * and the working tree. A write — it overwrites local changes to that file —
+   * so a guard snapshot is taken first, as every overwrite here does.
+   */
+  async checkoutPathAt(repoPath: string, sha: string, path: string): Promise<void> {
+    assertRevArg(sha)
+    const spec = literalPath(path)
+    await guardSnapshot(repoPath)
+    await runGit(repoPath, ['checkout', sha, '--', spec])
+  },
+
+  /**
+   * Put one path back the way HEAD has it, in the index and the working tree —
+   * the undo of `checkoutPathAt` on a file that was clean. A path HEAD does not
+   * have is removed, since clean and absent from HEAD means it was not there.
+   */
+  async restorePathFromHead(repoPath: string, path: string): Promise<void> {
+    const spec = literalPath(path)
+    const inHead = await runGit(repoPath, ['cat-file', '-e', `HEAD:${path}`]).then(
+      () => true,
+      () => false
+    )
+    if (inHead) await runGit(repoPath, ['checkout', 'HEAD', '--', spec])
+    else await runGit(repoPath, ['rm', '-q', '-f', '--ignore-unmatch', '--', spec])
+  },
+
   async stashFiles(repoPath: string, sha: string, untrackedSha?: string | null): Promise<FileEntry[]> {
     const git = gitFor(repoPath)
-    const out = await git.raw(['diff', '--name-status', '-M', `${sha}^1`, sha])
+    const out = await git.raw(['diff', '--name-status', '-z', '-M', `${sha}^1`, sha])
     const files: FileEntry[] = []
-    for (const line of out.split('\n').filter(Boolean)) {
-      const [code, ...rest] = line.split('\t')
-      const path = rest[rest.length - 1]
-      if (path) files.push({ path, status: mapStatusCode(code[0]) })
-    }
+    for (const { code, path } of parseNameStatusZ(out)) files.push({ path, status: mapStatusCode(code[0]) })
     if (untrackedSha) {
       try {
-        const u = await git.raw(['ls-tree', '-r', '--name-only', untrackedSha])
-        for (const path of u.split('\n').filter(Boolean)) {
+        const u = await git.raw(['ls-tree', '-r', '-z', '--name-only', untrackedSha])
+        for (const path of u.split('\0').filter(Boolean)) {
           files.push({ path, status: '?', untracked: true })
         }
       } catch {
@@ -10127,7 +10754,7 @@ export const gitService = {
   async repoInsights(repoPath: string, sinceDays = 0): Promise<RepoInsights> {
     const git = gitFor(repoPath)
     // \x01 prefixes each commit header so it's distinguishable from numstat rows.
-    const args = ['log', '--no-merges', '--numstat', '-M', `--pretty=format:\x01%at${SEP}%an`]
+    const args = ['-c', 'core.quotePath=false', 'log', '--no-merges', '--numstat', '-M', `--pretty=format:\x01%at${SEP}%an`]
     if (sinceDays > 0) args.push(`--since=${sinceDays}.days.ago`)
     const out = await git.raw(args).catch(() => '')
 
@@ -10208,7 +10835,7 @@ export const gitService = {
    */
   async cosmosData(repoPath: string, limit = 2000): Promise<CosmosCommit[]> {
     const git = gitFor(repoPath)
-    const args = ['log', '-M', `-${limit}`, `--pretty=format:\x01%H${SEP}%P${SEP}%an${SEP}%ae${SEP}%at${SEP}%s`, '--numstat']
+    const args = ['-c', 'core.quotePath=false', 'log', '-M', `-${limit}`, `--pretty=format:\x01%H${SEP}%P${SEP}%an${SEP}%ae${SEP}%at${SEP}%s`, '--numstat']
     const out = await git.raw(args).catch(() => '')
 
     const commits: CosmosCommit[] = []
@@ -10777,6 +11404,11 @@ const READ_METHODS = new Set<string>([
   'listDir',
   'listDirAt',
   'timelapseData',
+  // The Time Machine's reads: log, reflog, stash list, tags and blobs, nothing written.
+  'timelineSources',
+  'timelineFiles',
+  'timelineBlob',
+  'timelineDiff',
   'repoPulse',
   'repoDetail',
   'listFiles',
@@ -10789,6 +11421,8 @@ const READ_METHODS = new Set<string>([
   'outgoingFiles',
   // The branch cleanup's scan: refs, config and history, nothing written.
   'getBranchCleanupCandidates',
+  // One branch's unique commits, ahead/behind and changed files: log, rev-list, diff.
+  'getBranchCleanupDetail',
   // Loose tree objects only, like mergePreview: no ref, index or worktree moves.
   'getSquashMergedBranches',
   'commitsTouchingPath',
@@ -10875,6 +11509,10 @@ const READ_METHODS = new Set<string>([
   'compareBranches',
   'prComparison',
   'mergePreview',
+  // The conflict radar's pair view and rebase simulation: loose objects only.
+  'scanConflictPair',
+  'getConflictPairFile',
+  'simulateRebase',
   'teammateRadar',
   'commitEditInfo',
   'commitMenuProbe',
@@ -10882,6 +11520,7 @@ const READ_METHODS = new Set<string>([
   'commitEditableFiles',
   'semanticDiff',
   'rangeDiff',
+  'getRangeDiffCommit',
   'refTips',
   'absorbPlan',
   'repoStats',

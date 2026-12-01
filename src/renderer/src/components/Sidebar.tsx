@@ -1148,17 +1148,23 @@ export function Sidebar({ repo }: { repo: RepoData }): React.JSX.Element {
     // ref badges render, from one place so the two cannot drift apart.
     ...refIntegrationItems(path, b.name, repo.branches.current),
     {
-      // Scan every branch against *this* one, i.e. "what would break if I land
-      // things on top of it".
+      // This branch against the checked-out one, file by file: "what would
+      // break if I landed it here". On the checked-out branch itself, every
+      // other branch against it instead.
       ...menuActionIcon('conflictRadar'),
       label: t('radar.open'),
-      onClick: () => openModal({ kind: 'conflict-radar', repoPath: path, base: b.name })
+      onClick: () =>
+        openPageTab(
+          b.isCurrent || !repo.branches.current
+            ? { type: 'conflict-radar', repoPath: path, target: b.name }
+            : { type: 'conflict-radar', repoPath: path, source: b.name, target: repo.branches.current }
+        )
     },
     {
       // Rebased or amended? The reflog still knows where this branch was.
       ...menuActionIcon('rangeDiff'),
       label: t('rangeDiff.open'),
-      onClick: () => openModal({ kind: 'range-diff', repoPath: path, branch: b.name })
+      onClick: () => useSettingsStore.getState().openPageTab({ type: 'range-diff', repoPath: path, branch: b.name })
     },
     { separator: true },
     {
@@ -1245,7 +1251,7 @@ export function Sidebar({ repo }: { repo: RepoData }): React.JSX.Element {
       // "what did they change when they force-pushed?".
       ...menuActionIcon('rangeDiff'),
       label: t('rangeDiff.open'),
-      onClick: () => openModal({ kind: 'range-diff', repoPath: path, branch: b.fullName })
+      onClick: () => useSettingsStore.getState().openPageTab({ type: 'range-diff', repoPath: path, branch: b.fullName })
     },
     { separator: true },
     { ...menuActionIcon('copy'), label: t('sidebar.copyBranchName'), onClick: () => void navigator.clipboard.writeText(b.fullName) },
@@ -1962,8 +1968,8 @@ export function Sidebar({ repo }: { repo: RepoData }): React.JSX.Element {
           title={t('rangeDiff.forcedTitle')}
           onClick={(e) => {
             e.stopPropagation()
-            openModal({
-              kind: 'range-diff',
+            useSettingsStore.getState().openPageTab({
+              type: 'range-diff',
               repoPath: path,
               branch: b.fullName,
               initialOld: repo.forcedUpdates[b.fullName].oldSha

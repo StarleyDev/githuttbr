@@ -203,6 +203,105 @@ export interface MergePreviewResult {
   scannedAt: number
 }
 
+// ── Conflict radar, one pair ────────────────────────────────────────────────
+// One branch against one target, file by file. Everything comes from git:
+// `merge-tree` for the verdict, `diff -U0` against the merge base for where
+// each side wrote. See lib/conflictRadar.ts for how that becomes a risk level.
+
+/** One `@@` hunk of a branch's diff against the merge base. */
+export interface RadarHunk {
+  /** Base lines this hunk replaces, 1-based. `baseCount` 0 is a pure insertion
+   *  placed after line `baseStart`. */
+  baseStart: number
+  baseCount: number
+  /** The same hunk's lines on the branch. `count` 0 is a pure deletion. */
+  start: number
+  count: number
+  /** The function context git prints after the second `@@`, or ''. */
+  context: string
+}
+
+/** What one side did to a file since the merge base. */
+export interface RadarSide {
+  /** git's status letter: A, M, D, T. */
+  status: string
+  /** Blob before (at the merge base) and after; '' when the file is absent. */
+  baseBlob: string
+  blob: string
+  binary: boolean
+  hunks: RadarHunk[]
+}
+
+export interface RadarFile {
+  path: string
+  /** Null when that side never touched the file. */
+  source: RadarSide | null
+  target: RadarSide | null
+  /** merge-tree's conflict types for this path (`contents`, `modify/delete`…);
+   *  empty when it merges clean. */
+  conflicts: string[]
+}
+
+/** A commit on one side since the merge base, with the files it touched. */
+export interface RadarCommit {
+  sha: string
+  side: 'source' | 'target'
+  author: string
+  email: string
+  /** Unix seconds. */
+  at: number
+  subject: string
+  files: { path: string; added: number; removed: number }[]
+}
+
+export interface RadarPairResult {
+  source: string
+  target: string
+  sourceSha: string
+  targetSha: string
+  mergeBase: string
+  /** 'unrelated' = no merge base; 'error' = git refused (message says why). */
+  status: 'ok' | 'unrelated' | 'error'
+  message: string
+  /** Every file the source changed, plus any other path merge-tree conflicts on. */
+  files: RadarFile[]
+  /** Both sides, newest first, capped per side. */
+  commits: RadarCommit[]
+  commitsCapped: boolean
+  /** Paths left unmerged in the working tree by a stopped merge or rebase, with
+   *  the `<<<<<<<` markers counted in the file on disk. Empty otherwise. */
+  active: { path: string; markers: number }[]
+  scannedAt: number
+}
+
+/** One file's three versions, for snippets and the side-by-side preview. */
+export interface RadarFileContent {
+  base: string | null
+  source: string | null
+  target: string | null
+  /** A version was binary or too large to show; that one reads null. */
+  binary: boolean
+  tooLarge: boolean
+  /** `git diff <target blob> <source blob>`; '' when one side is absent. */
+  diff: string
+}
+
+/** Replaying the source's commits onto the target, one merge-tree at a time. */
+export interface RadarRebaseResult {
+  status: 'ok' | 'error'
+  message: string
+  /** Commits a rebase would replay (merges dropped, upstream twins skipped). */
+  total: number
+  /** Replayed cleanly before the stop, or all of them. */
+  applied: number
+  /** Commits skipped because the target already has an equivalent patch. */
+  skipped: number
+  /** The replay stopped here: the first commit a real rebase would stop on. */
+  stoppedAt: { sha: string; subject: string; files: string[] } | null
+  /** More commits than the simulation replays; the rest were not tried. */
+  capped: boolean
+}
+
 /** Validation + metadata for editing a historical commit in place. */
 export interface CommitEditInfo {
   /** Merge-free path to HEAD. Kept for UI copy — editing no longer requires it. */
@@ -332,6 +431,17 @@ export interface RangeDiffEntry {
   body: string
 }
 
+/** One side of a range-diff pair, as the page's inspector reads it. */
+export interface RangeDiffCommit {
+  sha: string
+  date: number // unix seconds, committer date
+  message: string
+  /** The commit's own patch; empty when `truncated`. */
+  patch: string
+  /** The patch was too big to read, so it is not here. */
+  truncated: boolean
+}
+
 /** One staged hunk in an absorb plan. */
 export interface AbsorbHunk {
   file: string
@@ -435,6 +545,69 @@ export interface TimelapseCommit {
   files: { path: string; status: FileChangeKind }[]
 }
 
+/** What kind of point in time a Time Machine event is. */
+export type TimelineKind = 'commit' | 'reflog' | 'stash' | 'tag'
+
+/**
+ * One raw point in the Time Machine's history, as git lists it. The four
+ * sources (HEAD's log, HEAD's reflog, the stash list, the tags) arrive apart
+ * and are merged into one chronology by the renderer (lib/timeline.ts).
+ */
+export interface TimelineSourceEntry {
+  kind: TimelineKind
+  /** The commit this state points at — for a tag, the peeled commit. */
+  sha: string
+  /** `HEAD@{3}`, `stash@{0}`, a tag's name; empty for a plain commit. */
+  ref: string
+  /** Git's own word for what happened: `commit`, `reset`, `commit (amend)`,
+   *  `checkout`… — `merge` for a commit with two parents. */
+  action: string
+  /** The reflog's or the stash's message after the action (`moving to HEAD~1`). */
+  note: string
+  /** The commit's subject, or the tag's message. */
+  subject: string
+  author: string
+  /** When it happened, unix seconds: a reflog entry's own time, not its commit's. */
+  date: number
+}
+
+/** Lines added and removed by one commit against its first parent, and the
+ *  files it touched (capped, see TIMELINE_FILES_CAP in main). */
+export interface TimelineStat {
+  additions: number
+  deletions: number
+  files: string[]
+}
+
+/** What `timelineSources` hands the Time Machine page. */
+export interface TimelineSources {
+  entries: TimelineSourceEntry[]
+  /** By sha. In file mode only the commits that changed the file have one. */
+  stats: Record<string, TimelineStat>
+  /** A source held more than `limit` entries: older history was left out. */
+  more: boolean
+  /** The full sha HEAD points at now; '' in an empty repository. */
+  head: string
+}
+
+/** A file a Time Machine snapshot changed against its first parent. */
+export interface TimelineFile {
+  path: string
+  status: FileChangeKind
+  additions: number
+  deletions: number
+  binary: boolean
+}
+
+/** A file as it stood at one point: null content when it did not exist there. */
+export interface TimelineBlob {
+  content: string | null
+  /** Over the preview cap: content is null and the page says so. */
+  tooLarge: boolean
+  /** Git would call it binary (a NUL early on): content is null. */
+  binary: boolean
+}
+
 /** A remote-tracking ref that was rewritten under us (history was force-pushed). */
 export interface ForcedRefUpdate {
   /** Short form, e.g. `origin/feature`. */
@@ -493,7 +666,9 @@ export interface RefTip {
   selector: string
   /** What moved it: 'fetch: forced-update', 'rebase (finish)', 'commit'… */
   reason: string
-  date: number // unix seconds
+  date: number // unix seconds, the commit's own date
+  /** When the ref moved there (unix seconds) — the reflog entry's own time. */
+  movedAt: number
   subject: string
 }
 
@@ -1665,6 +1840,8 @@ export interface CiRunJob {
   steps: CiRunStep[]
   /** The app can fetch this job's log itself. */
   hasLog: boolean
+  /** The machine or agent that ran it, when the host says. */
+  runner?: string
 }
 
 /** What a host lets the app do with runs. Decided per host, not per run. */
@@ -1694,6 +1871,18 @@ export interface CiWorkflow {
 }
 
 export type CiRunAction = 'rerun' | 'rerun-failed' | 'cancel'
+
+/** A job's log as the log page reads it: whole, or the part after a line it already holds. */
+export interface CiJobLog {
+  text: string
+  /**
+   * 0 when `text` is the whole log. Otherwise the line the host was asked to
+   * start from (Azure): the caller lines it up with what it holds.
+   */
+  startLine: number
+  /** The log was longer than the app reads in one go; `text` is its end. */
+  truncated: boolean
+}
 
 export interface BranchCompareResult {
   aheadCommits: GraphCommit[]
@@ -3276,6 +3465,8 @@ export interface BranchCleanupCandidate {
   atMainTip: boolean
   /** Committer date of the tip, epoch milliseconds. */
   lastCommitAt: number
+  /** The tip commit's subject line. */
+  subject: string
   /** Commits reachable from this branch and from no remote-tracking ref and not from the default branch. */
   uniqueCommits: number
   /** `uniqueCommits` stopped counting at the cap: the real number is at least this. */
@@ -3296,6 +3487,45 @@ export interface BranchCleanupScan {
   excluded: { name: string; reason: BranchCleanupExclusion }[]
   /** When the repository last fetched (FETCH_HEAD's mtime), or null. */
   lastFetchAt: number | null
+}
+
+/** One commit that exists only on a cleanup candidate, for the page's inspector. */
+export interface BranchCleanupCommit {
+  sha: string
+  subject: string
+  /** Committer date, epoch milliseconds. */
+  at: number
+  /** Lines added and deleted; binary files count as nothing. */
+  added: number
+  deleted: number
+}
+
+/** One file a cleanup candidate changes against its merge base with the default branch. */
+export interface BranchCleanupFile {
+  /** `git diff --name-status` letter: A, M, D, R…, T. Renames and copies keep their score (`R100`). */
+  status: string
+  path: string
+  oldPath?: string
+}
+
+/**
+ * What the cleanup page's inspector shows for one branch, read on demand when
+ * the row is selected — never for every row up front.
+ */
+export interface BranchCleanupDetail {
+  name: string
+  sha: string
+  /** The default-branch ref the counts are measured against (`origin/main`), or null. */
+  mainRef: string | null
+  /** Commits on the branch that `mainRef` lacks, and the reverse; null without a `mainRef`. */
+  ahead: number | null
+  behind: number | null
+  /** The commits no remote-tracking ref and no default branch reach, newest first, capped. */
+  uniqueCommits: BranchCleanupCommit[]
+  uniqueCapped: boolean
+  /** Files changed since the merge base with `mainRef`; empty without one. */
+  files: BranchCleanupFile[]
+  filesCapped: boolean
 }
 
 /** One branch the user chose to delete, with the tip the dialog showed. */
@@ -4041,7 +4271,17 @@ export type PageContent =
   | { type: 'notifications' }
   | { type: 'insights'; repoPath: string }
   | { type: 'wiki'; repoPath: string }
-  | { type: 'ci-runs'; repoPath: string }
+  // The CI runs page. `runId` / `jobId` select a run and its job, `step` (a
+  // step's index in the job) opens that step in the log; a new page object
+  // with the same ones is a new request. A tab saved by an older version as
+  // `ci-log` (the job's log on a page of its own) loads as this.
+  | { type: 'ci-runs'; repoPath: string; runId?: string; jobId?: string; step?: number }
+  // "What changed since" for one branch. `initialOld` is the Before to open on
+  // (the commit a forced update moved the branch from); without it the page
+  // takes the branch's previous reflog position. One per repository.
+  | { type: 'range-diff'; repoPath: string; branch: string; initialOld?: string }
+  // Scrub a repository's past: commits, reflog, stashes and tags on one track.
+  | { type: 'time-machine'; repoPath: string }
   | { type: 'vault' }
   | { type: 'repositories' }
   | { type: 'help'; page?: string }
@@ -4063,6 +4303,10 @@ export type PageContent =
       listFrom?: 'mission' }
   // `from: 'mission'` — opened from Mission Control, so the page offers the way back.
   | { type: 'pull-requests'; repoPath: string; from?: 'mission' }
+  // Clean up local branches: one per repository.
+  | { type: 'branch-cleanup'; repoPath: string }
+  // No `source`: every branch in `scope` against `target`. With one: that pair, file by file.
+  | { type: 'conflict-radar'; repoPath: string; source?: string; target?: string; scope?: 'local' | 'remote' | 'all' }
 
 /** One dependency's licence, collected at build time by scripts/gen-licenses.mjs.
  *  `text` is null when the package ships an SPDX id but no licence file. */
@@ -4519,23 +4763,7 @@ export type MoveAsideReply = string | null | { refused: 'secrets-copy'; dir: str
 /** What `settings:get` / `settings:unlock` answer over IPC: the reply, or why the settings could not be read. */
 export type SettingsReplyWire = SettingsReply | { error: SettingsErrorKind }
 
-export type Language =
-  | 'en'
-  | 'es'
-  | 'de'
-  | 'fr'
-  | 'pt-BR'
-  | 'it'
-  | 'nl'
-  | 'pl'
-  | 'tr'
-  | 'ru'
-  | 'uk'
-  | 'zh-CN'
-  | 'ja'
-  | 'ko'
-  | 'ar'
-  | 'he'
+export type Language = 'en' | 'pt-BR'
 
 /** App appearance: a fixed mode or follow the operating system. */
 export type ThemeMode = 'light' | 'dark' | 'auto'

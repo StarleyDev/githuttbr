@@ -31,18 +31,15 @@ import { confirmRemoveRecentRepo, confirmRemoveRepoFromGroup } from '../lib/repo
 import { planWorktreeGroup, worktreeOpening, worktreeGroupName } from '../lib/worktrees'
 import { AIConfigWizard } from './AIConfigWizard'
 import { InteractiveRebase } from './InteractiveRebase'
-import { ConflictRadar } from './ConflictRadar'
+import { RadarSimulateModal } from './RadarSimulateModal'
 import { TeammateRadarModal } from './TeammateRadarModal'
 import { ResetToCommitModal } from './ResetToCommitModal'
 import { WorkItemBranchModal } from './WorkItemBranchModal'
 import { RemoteAuthModal } from './RemoteAuthModal'
 import { LocalCIModal } from './LocalCIModal'
 import { KeychainConsentModal } from './KeychainConsentModal'
-import { RangeDiffModal } from './RangeDiffModal'
 import { AbsorbModal } from './AbsorbModal'
-import { BranchCleanupModal } from './BranchCleanupModal'
 import { CliEditModal } from './CliEditModal'
-import { TimeMachineModal } from './TimeMachineModal'
 import { ImportSettingsDialog } from './ImportSettingsDialog'
 import { ExportSettingsDialog } from './ExportSettingsDialog'
 import { RollbackConfirmDialog } from './RollbackConfirmDialog'
@@ -2055,8 +2052,12 @@ function ConfirmModal({
   }, [spec])
   return (
     <>
-      <h3>{spec.title}</h3>
-      <p className="modal-message">{spec.message}</p>
+      <h3 className={spec.icon ? 'modal-title-row' : undefined}>
+        {spec.icon}
+        {spec.title}
+      </h3>
+      {spec.message && <p className="modal-message">{spec.message}</p>}
+      {spec.body}
       <div className="modal-actions">
         <button className="btn ghost" onClick={closeModal}>
           {spec.cancelLabel ?? t('common.cancel')}
@@ -2412,9 +2413,7 @@ function trapTabIn(e: React.KeyboardEvent, box: HTMLElement | null): void {
  * content, they would open tiny and jump as you pick a file or a result.
  */
 const FIXED_HEIGHT_MODALS: ReadonlySet<string> = new Set([
-  'time-machine',
   'timelapse',
-  'range-diff',
   'code-search',
   'todos',
   'objects',
@@ -2500,8 +2499,8 @@ export function ModalHost(): React.JSX.Element {
                   ? 'modal-clone'
                   : modal.kind === 'push-branches'
                   ? 'modal-push-branches'
-                  : modal.kind === 'branch-cleanup'
-                  ? 'modal-branch-cleanup'
+                  : modal.kind === 'confirm' && modal.wide
+                  ? 'modal-std modal-confirm-wide'
                   : modal.kind === 'create-pr'
                   ? 'modal-create-pr'
                   : SETTINGS_WIDTH_MODALS.has(modal.kind)
@@ -2510,14 +2509,11 @@ export function ModalHost(): React.JSX.Element {
                   ? 'modal-wide modal-settings'
                   : modal.kind === 'settings-import' || modal.kind === 'settings-export'
                   ? 'modal-settings-import'
-                  : modal.kind === 'ai-config-wizard'
+                  : modal.kind === 'ai-config-wizard' || modal.kind === 'radar-simulate'
                   ? 'modal-wide'
                   : modal.kind === 'launcher' || modal.kind === 'scanned-repos'
                   ? 'modal-launcher'
                   : modal.kind === 'interactive-rebase' ||
-                      modal.kind === 'conflict-radar' ||
-                      modal.kind === 'range-diff' ||
-                      modal.kind === 'time-machine' ||
                       modal.kind === 'timelapse' ||
                       modal.kind === 'ai-pr-review' ||
                       modal.kind === 'reflog' ||
@@ -2596,15 +2592,10 @@ export function ModalHost(): React.JSX.Element {
                 <KeychainConsentModal reason={modal.reason} adopted={modal.adopted} />
               )}
               {modal.kind === 'absorb' && <AbsorbModal repoPath={modal.repoPath} />}
-              {modal.kind === 'branch-cleanup' && <BranchCleanupModal repoPath={modal.repoPath} />}
               {modal.kind === 'cli-edit' && (
                 <CliEditModal file={modal.file} sentinel={modal.sentinel} content={modal.content} />
               )}
-              {modal.kind === 'time-machine' && <TimeMachineModal repoPath={modal.repoPath} />}
               {modal.kind === 'timelapse' && <TimelapseModal repoPath={modal.repoPath} />}
-              {modal.kind === 'range-diff' && (
-                <RangeDiffModal repoPath={modal.repoPath} branch={modal.branch} initialOld={modal.initialOld} />
-              )}
               {modal.kind === 'pr-preview' && (
                 <PrPreviewModal
                   repoPath={modal.repoPath}
@@ -2613,8 +2604,14 @@ export function ModalHost(): React.JSX.Element {
                   initialBranch={modal.branch}
                 />
               )}
-              {modal.kind === 'conflict-radar' && (
-                <ConflictRadar repoPath={modal.repoPath} initialBase={modal.base} />
+              {modal.kind === 'radar-simulate' && (
+                <RadarSimulateModal
+                  repoPath={modal.repoPath}
+                  source={modal.source}
+                  target={modal.target}
+                  high={modal.high}
+                  medium={modal.medium}
+                />
               )}
               {modal.kind === 'ai-pr-review' && (
                 <AIPRReview repoPath={modal.repoPath} prTitle={modal.prTitle} sourceBranch={modal.sourceBranch} targetBranch={modal.targetBranch} diff={modal.diff} />

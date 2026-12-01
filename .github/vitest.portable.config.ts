@@ -23,12 +23,16 @@ export default {
       'test/prFileThreads.test.ts',
       'test/prFilesSearchAndState.test.ts',
       'test/prSourceBranch.test.ts',
+      // The Create pull request dialog: title chip and counter, what goes in, the merge outlook.
+      'test/prCreateForm.test.ts',
       // "← Pull requests" keeps the list's way back to Mission control.
       'test/prListMissionBack.test.ts',
       'test/pureLogic.test.ts',
       // The conflict workspace: unmerged codes, the file strip, picks from the result cards.
       'test/conflictWorkspace.test.ts',
       'test/sidebarFilter.test.ts',
+      // The page-chip strip on a repository's tab: what is hidden, the "+N", the active chip.
+      'test/chipStrip.test.ts',
       // Provider drafts, status badges and the masking of provider errors.
       'test/aiAccountDraft.test.ts',
       // What each provider row says under its name.
@@ -54,8 +58,12 @@ export default {
       'test/prFileCounts.test.ts',
       'test/i18n.test.ts',
       'test/ciRunsLogic.test.ts',
-      // The CI runs overview: workflow cards, quick filters, a running run's progress.
+      // The CI runs list: status, branch, workflow and event filters; the job a run opens on.
       'test/ciRunsOverview.test.ts',
+      // The CI log: lines, steps, the step accordion, search and the virtual list, at 50,000 lines.
+      'test/ciLogView.test.ts',
+      // What changed since: pair kinds, filters, review progress, the reflog track.
+      'test/rangeDiffReview.test.ts',
       // The PR Checks tab: failed tests read from vitest, jest and pytest logs.
       'test/prChecks.test.ts',
       'test/prPickerLogic.test.ts',

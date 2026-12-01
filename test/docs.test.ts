@@ -243,19 +243,13 @@ describe('site', () => {
     }
   })
 
-  it('marks a right-to-left locale on the page itself', () => {
-    const hebrew = readFileSync(join(SITE, 'help/he/graph.html'), 'utf8')
-    expect(hebrew).toContain('<html lang="he" dir="rtl">')
-    // One level deeper than the English handbook, so the assets hop is longer.
-    expect(hebrew).toContain('src="../../assets/')
-    expect(hebrew).not.toMatch(/src="\.\.\/assets\//)
-  })
-
   it('offers every language from any page, without leaving it', () => {
-    const spanish = readFileSync(join(SITE, 'help/es/absorb.html'), 'utf8')
-    expect(spanish).toContain('href="../absorb.html" lang="en"')
-    expect(spanish).toContain('href="../ja/absorb.html" lang="ja"')
-    expect(spanish).toContain('hreflang="x-default"')
+    const portuguese = readFileSync(join(SITE, 'help/pt-BR/absorb.html'), 'utf8')
+    expect(portuguese).toContain('href="../absorb.html" lang="en"')
+    expect(portuguese).toContain('hreflang="x-default"')
+    // One level deeper than the English handbook, so the assets hop is longer.
+    expect(portuguese).toContain('src="../../assets/')
+    expect(portuguese).not.toMatch(/src="\.\.\/assets\//)
   })
 
   it('rewrites in-repo links so they resolve on the web', () => {

@@ -2,9 +2,9 @@
 title: Limpeza de branches
 category: Branches e cirurgia
 order: 47
-summary: Apague as branches locais cujo trabalho já está em outro lugar — upstreams removidos, branches mescladas — num único passo desfazível.
-keywords: limpar limpeza clean up cleanup prune apagar excluir remover branches locais gone removida mesclada merged squash parada stale mortas antigas pull request organizar lista de branches
-source: 701f92f45b9e4dcda7dc560cb20128442fd2da0d
+summary: Apague as branches locais cujo trabalho já está em outro lugar — upstreams removidos, branches mescladas — num único passo desfazível, com um inspetor que diz por que cada uma está na lista.
+keywords: limpar limpeza clean up cleanup prune apagar excluir remover branches locais gone removida mesclada merged squash parada stale mortas antigas pull request organizar lista de branches inspetor commits únicos publicar
+source: 3afcbf68d14cc7e922a20c9935b65e441ebb1337
 ---
 
 # Limpeza de branches
@@ -17,21 +17,24 @@ achar as vivas exige rolar por todas elas.
 A limpeza de branches lista as branches locais cujo trabalho já está seguro em
 outro lugar, marca as que não têm nada a perder e apaga todas num único passo
 que pode ser desfeito. "Outro lugar" quer dizer as branches remotas como
-estavam no último fetch, e a branch padrão.
+estavam no último fetch, e a branch padrão. Para cada branch listada, ela também
+diz *por quê*, e quanto custaria apagá-la — antes de você decidir.
 
-![A limpeza com as branches removidas, mescladas e mescladas com squash marcadas, e o trabalho que só existe aqui de fora](../../screenshots/branch-cleanup.webp)
+![A página de limpeza: as branches com trabalho só aqui no topo, uma delas selecionada, e o inspetor explicando por que apagá-la perde commits](../../screenshots/branch-cleanup.webp)
 
 ## Como funciona
 
-1. Ferramentas → **Limpar branches locais…** (ou <kbd>⌘K</kbd>).
-2. Se o último fetch for antigo, aperte antes **Fetch e prune**. Enquanto um
-   fetch com prune não roda, uma branch que o servidor apagou ainda parece viva
-   aqui.
-3. Se o seu time mescla pull requests com squash, aperte **Verificar merges com
-   squash** (veja abaixo).
-4. Confira as marcações e clique em **Apagar**. Uma única confirmação diz
-   quantas branches vão embora e cita cada uma que guarda commits que não
-   existem em nenhum outro lugar.
+1. Ferramentas → **Limpar branches locais…** (ou <kbd>⌘K</kbd>). Ela abre como
+   uma página na aba do repositório; o ícone dela ali traz você de volta.
+2. Se o último fetch for antigo, aperte antes **Fetch e prune** — o cabeçalho
+   diz quando foi. Enquanto um fetch com prune não roda, uma branch que o
+   servidor apagou ainda parece viva aqui.
+3. Se o seu time mescla pull requests com squash, aperte **Verificar squash
+   merges (N)** (veja abaixo). O botão só aparece quando há branches que ele
+   pode liberar.
+4. Clique numa linha para ler sobre ela à direita. Confira as marcações e clique
+   em **Apagar N branches**. Uma única confirmação diz quantas vão embora e cita
+   cada uma que guarda commits que não existem em nenhum outro lugar.
 
 A exclusão é uma operação só, com uma entrada de desfazer: **Desfazer** recria
 cada branch apagada exatamente no commit para o qual apontava, com o upstream
@@ -45,15 +48,65 @@ para o qual apontava (`feature/x (era abc1234)`), como o `git branch -D`
 imprime: o histórico de desfazer só vive enquanto o app está aberto, e essa
 linha basta para recriar uma branch à mão.
 
+A página continua aberta depois de apagar e lê as branches de novo, para que o
+que sobrou fique à sua frente. Ela também relê sozinha sempre que uma branch se
+move — um desfazer, um push, um fetch — e mantém suas marcações em toda branch
+que não se moveu.
+
+## A página
+
+| Parte | O que mostra |
+|---|---|
+| **Cabeçalho** | Contra o que "mesclada" é medido (`origin/main`, e `main`), quando foi o último fetch, o filtro, **Fetch e prune** e **Verificar squash merges**. |
+| **Faixa de resumo** | Quantas estão marcadas de quantas aparecem; quantas estão removidas, mescladas, mescladas com squash, paradas (com o limite em meses) e com trabalho que só existe aqui (com um piso de commits). A barra ao lado divide a lista entre o que pode ir com segurança, squash, só paradas e trabalho só aqui. |
+| **Pílulas de filtro** | Todas, Seguras, Removida, Mesclada, Squash, Parada, Com trabalho só aqui — cada uma com a contagem. O campo de filtro procura no nome, no upstream, no assunto da ponta e no sha dela. |
+| **Lista** | Uma linha por branch: a marcação, um ponto colorido (verde segura, azul squash, cinza só parada, vermelho trabalho só aqui), o nome, o sha curto e o assunto da ponta, por que está na lista e a idade. As branches com trabalho só aqui vêm primeiro, para que o que fica retido seja a primeira coisa que você vê. |
+| **Inspetor** | A branch selecionada: por que está na lista, os commits que só ela tem e os arquivos que ela muda. |
+| **Rodapé** | Quantas estão marcadas, se alguma delas guarda trabalho que não existe em outro lugar, **Fechar** e **Apagar N branches**. |
+
+As idades crescem de dias para semanas, meses e anos, para serem lidas contra o
+limite de parada, que é em meses.
+
+Clicar numa linha a seleciona para o inspetor sem mudar a marcação; quem muda é
+a caixa de marcação. Na lista, <kbd>↑</kbd> e <kbd>↓</kbd> movem a seleção e
+<kbd>Espaço</kbd> marca.
+
+## O inspetor
+
+O inspetor lê os detalhes só da branch que você seleciona — nunca de todas as
+linhas de uma vez, porque um repositório pode ter centenas.
+
+- **Por que está na lista** abre com um veredito, montado a partir dos fatos
+  logo abaixo: vermelho quando apagar a branch perde commits, âmbar quando é
+  seguro só num sentido mais fraco (squash, só parada, ou parada na ponta da
+  branch padrão), verde quando todo commit está em outro lugar. Depois vêm os
+  fatos: o upstream e se o servidor ainda o tem, a ponta, o último commit, se a
+  branch padrão a contém (e, se não, quanto ela está à frente e atrás), o que a
+  verificação de squash achou e o que o **Desfazer** restauraria. Quando a
+  branch tem commits próprios, os primeiros aparecem logo abaixo.
+- **Commits só aqui (N)** lista esses commits, do mais novo ao mais antigo, com
+  o tamanho em linhas adicionadas e removidas. Para em 500, como a contagem.
+- **Arquivos alterados** lista os arquivos que a branch muda desde a base de
+  merge com a branch padrão — o que mesclá-la traria, não o que a branch padrão
+  ganhou desde então.
+
+Três ações ficam acima das abas:
+
+| Ação | Faz |
+|---|---|
+| **Mostrar no grafo** | Vai para o grafo do repositório com a ponta da branch selecionada. |
+| **Comparar com main** | Abre a [comparação](merging.md) desta branch com a branch padrão. |
+| **Publicar no origin** | Só para uma branch com commits próprios, quando o repositório tem um remoto. Faz o push — nunca forçado — e passa a rastrear a branch enviada, pelas mesmas verificações de **Enviar branches…** em [Fetch, pull e push](syncing.md): o guarda de segredos e o checklist de push. Depois de publicada, os commits dela não existem mais só aqui, e a lista mostra isso. |
+
 ## Por que uma branch aparece
 
 | Selo | Significa |
 |---|---|
 | **Removida** | A branch acompanha um upstream que o servidor apagou — o rastro comum de um pull request mesclado. |
 | **Mesclada** | Todos os commits dela já estão na branch padrão. A dica diz qual cópia a contém — `main (local, sem push)` quando só a sua local contém. |
-| **Squash** | Achada por **Verificar merges com squash**: o conteúdo dela está na branch padrão, os commits individuais não. |
-| **Parada** | Nenhum commit pelo número de meses que você escolher (3 por padrão). Só aparece quando você marca **Listar também branches paradas**. |
-| **N commits existem só aqui** | Commits que não estão em nenhuma branch remota nem na branch padrão. Apagar a branch apaga esses commits. |
+| **Squash** | Achada por **Verificar squash merges**: o conteúdo dela está na branch padrão, os commits individuais não. |
+| **Parada** | Nenhum commit pelo número de meses que você escolher (3 por padrão). Só aparece quando você marca **Listar paradas há mais de N meses**, acima da lista. |
+| **N só aqui** | Commits que não estão em nenhuma branch remota nem na branch padrão. Apagar a branch apaga esses commits. |
 | **Sem commits ainda** | Ela aponta exatamente para a ponta da branch padrão — provavelmente foi criada e nunca usada. |
 
 "Mesclada" é medido em relação à cópia remota da branch padrão (`origin/main`)
@@ -64,38 +117,53 @@ consegue esconder os merges feitos desde então.
 
 Um merge com squash põe as mudanças de um pull request no `main` como um único
 commit novo; os commits da própria branch nunca chegam lá. Para o git, essa
-branch parece trabalho abandonado: **Removida**, com *N commits existem só
-aqui*.
+branch parece trabalho abandonado: **Removida**, com *N só aqui*.
 
-Quando há branches removidas com commits próprios na lista, **Verificar merges
-com squash** faz outra pergunta: mesclar esta branch no `main` mudaria alguma
+Quando há branches removidas com commits próprios na lista, **Verificar squash
+merges** faz outra pergunta: mesclar esta branch no `main` mudaria alguma
 coisa? Ela roda um único `git merge-tree` em memória para todas — sem checkout,
 sem índice — e a branch cujo merge deixa a árvore do `main` exatamente como
-está ganha o selo **Squash** e vem marcada como uma mesclada. A confirmação diz
-que o conteúdo delas está no `main` e os commits não.
+está ganha o selo **Squash** e vem marcada como uma mesclada. A confirmação as
+conta à parte: o conteúdo delas está no `main`, os commits não.
 
 A verificação roda de novo, sob o lock, na hora da exclusão: uma branch que não
-passa mais nela é recusada, não apagada.
+passa mais nela é recusada, não apagada. O veredito também só vale até a lista
+ser lida de novo — depois de apagar, de um fetch ou de qualquer branch se mover
+— e uma branch marcada só por causa dele perde a marcação, para que nada com
+trabalho próprio continue marcado sem uma nova decisão. Depois de um fetch,
+verifique outra vez.
+
+Uma branch removida que a verificação olhou e não liberou mantém o selo *N só
+aqui*, e o veredito no inspetor diz que a verificação não achou nada — publique
+a branch ou deixe-a como está.
 
 ## O que vem marcado, e o que nunca vem
 
 Marcadas ao abrir: branches **removidas ou mescladas** e **sem commits
 próprios** — e as mescladas com squash, depois da verificação. **Selecionar
-removidas + mescladas** volta a essa seleção.
+recomendadas** volta a essa seleção.
 
-Nunca marcada por você, e nunca alcançada por **Selecionar todos os exibidos**:
-uma branch com commits que só existem aqui. Marque linha por linha; a
-confirmação então fica vermelha e a lista com a contagem de commits. Branches
-apenas paradas e a que está na ponta da branch padrão também não vêm marcadas.
-Quando a seleção inclui linhas que a lista não está mostrando — escondidas pelo
-filtro ou além das primeiras 400 — a confirmação diz quantas.
+Nunca marcada por você, e nunca alcançada por **Todas as seguras**: uma branch
+com commits que só existem aqui. Marque linha por linha; a confirmação então a
+lista com a contagem de commits numa caixa vermelha, e o botão vira **Apagar,
+inclusive os commits**. Branches apenas paradas e a que está na ponta da branch
+padrão também não vêm marcadas. Quando a seleção inclui linhas que a lista não
+está mostrando — escondidas pelo filtro ou por uma pílula, ou além das
+primeiras 400 — a confirmação diz quantas.
+
+![A confirmação: contagens de branches mescladas, com squash e com trabalho só aqui, a branch cujos commits vão junto e os comandos git equivalentes](../../screenshots/branch-cleanup-confirm.webp)
+
+A confirmação também mostra os comandos `git branch -D` equivalentes, só como
+informação — o app faz as próprias verificações antes e depois apaga. Nada muda
+no servidor.
 
 A exclusão aceita, por branch, exatamente o número de commits únicos que a
 confirmação mostrou. Se a branch tiver mais até lá — ou, no **Refazer**, tiver
 ganhado commits únicos desde o desfazer (por exemplo, um prune removeu a cópia
 remota) — ela é recusada e mantida, e o refazer avisa em vez de fingir sucesso.
 
-Nunca listadas, e recusadas pela exclusão mesmo se pedidas:
+Nunca listadas, e recusadas pela exclusão mesmo se pedidas — a nota abaixo da
+lista cita essas branches:
 
 - a branch atual;
 - uma branch em uso em qualquer worktree, ou em rebase em um deles;
@@ -108,8 +176,8 @@ Nada muda no remoto. Só branches locais são apagadas.
 ## Limites
 
 - **Merges com squash são invisíveis para o git** até você verificar. Sem
-  **Verificar merges com squash**, uma branch mesclada com squash aparece como
-  **Removida** com *N commits existem só aqui*, e não vem marcada.
+  **Verificar squash merges**, uma branch mesclada com squash aparece como
+  **Removida** com *N só aqui*, e não vem marcada.
 - **A verificação de squash pode deixar passar.** Ela responde "este conteúdo
   já está no `main`?". Quando o `main` depois mudou as mesmas linhas de novo, ou
   o squash foi editado na hora do merge, o merge mudaria algo, e a branch fica
@@ -124,13 +192,19 @@ Nada muda no remoto. Só branches locais são apagadas.
 - **"Outro lugar" são as refs remotas do último fetch**, não o servidor agora —
   e não as tags. Um commit que só uma tag guarda conta como único, e um commit
   que está na branch remota de outra pessoa não conta.
-- A contagem de commits únicos para em 500 e mostra *500+*. O total da
-  confirmação é um piso — *pelo menos N* — porque branches empilhadas
-  compartilham commits.
+- A contagem de commits únicos para em 500 e mostra *500+*, e a lista do
+  inspetor também. Os totais — o da faixa de resumo e o da confirmação — são um
+  piso, *pelo menos N*, porque branches empilhadas compartilham commits.
+- O inspetor lista no máximo 2.000 arquivos alterados.
+- **Publicar** envia para o próprio nome da branch no remoto. Uma branch aberta
+  a partir de um pull request com outro nome local é publicada com esse nome
+  local, e o upstream dela passa a ser a branch enviada.
 - Desfazer restaura a branch e o upstream dela, não o reflog nem outras
   configurações `branch.<nome>.*`.
-- A janela mostra as primeiras 400 linhas de uma lista longa; o filtro acha o
-  resto. **Selecionar removidas + mescladas** vale para todas as linhas,
-  visíveis ou não.
+- Sair da página — para o grafo ou para uma comparação — mantém as marcações e a
+  branch selecionada, mas não os vereditos da verificação de squash: a lista é
+  lida de novo quando você volta.
+- A página mostra as primeiras 400 linhas de uma lista longa; o filtro acha o
+  resto. **Selecionar recomendadas** vale para todas as linhas, visíveis ou não.
 
 **Veja também:** [Branches, remotes e a barra lateral](branching.md) · [Fetch, pull e push](syncing.md) · [Pull requests](pull-requests.md)

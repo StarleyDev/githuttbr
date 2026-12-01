@@ -2,54 +2,180 @@
 title: Radar de conflitos
 category: Branches e cirurgia
 order: 44
-summary: Veja quais branches vão conflitar antes de fazer merge de qualquer uma delas.
-keywords: radar de conflitos conflict radar merge prévia preview colisão risco branches merge-tree
+summary: Veja quais branches vão conflitar e, dentro de uma branch, quais arquivos, linhas e funções colidem, antes de fazer merge ou rebase de qualquer coisa.
+keywords: radar de conflitos conflict radar merge prévia preview colisão risco branches merge-tree sobreposição hunk simular simulação dry run rebase revisado pontos quentes
+source: 04c8d5f32efb056de207c23e91be349483f51eba
 ---
 
 # Radar de conflitos
 
-Descobrir que uma branch conflita fazendo merge dela é um jeito caro de fazer uma
-pergunta. O radar responde antes.
+Descobrir que uma branch conflita fazendo o merge dela é um jeito caro de fazer
+uma pergunta. Você já está no meio da operação, a árvore de trabalho está cheia
+de marcadores e a única volta é um abort. O radar faz a mesma pergunta ao git
+antes, sem tocar em nada.
 
-O GitHuttBr faz merge de cada branch numa base à sua escolha **dentro do banco de
-objetos** (`git merge-tree --write-tree`). Sem checkout, sem mudança no índice, sem
-mudança na árvore de trabalho, nada para limpar depois. Seu trabalho não commitado
-pode ficar exatamente onde está enquanto a varredura roda.
+O GitHuttBr faz o merge **dentro do banco de objetos** (`git merge-tree
+--write-tree`): sem checkout, sem mudança no índice, sem mudança na árvore de
+trabalho, nada para limpar depois. Seu trabalho não commitado fica onde está
+enquanto o radar roda.
 
-![O radar, um veredito por branch](../../screenshots/conflict-radar.webp)
+Ele responde em dois níveis:
 
-![Varrendo branch por branch, e depois abrindo os arquivos disputados](../../screenshots/clip-conflict-radar.webp)
+- **Todas as branches** — cada branch contra um destino, um veredito para cada.
+- **Uma branch** — essa branch contra o destino, arquivo por arquivo: em quais
+  arquivos o git vai parar, quais os dois lados tocaram, e onde.
 
-## Usando
+![Uma branch contra a main, arquivo por arquivo](../../screenshots/conflict-radar.webp)
 
-Abra pelo menu de ferramentas, por <kbd>⌘K</kbd> → *Radar de conflitos*, ou clique
-com o botão direito numa branch para varrer tudo contra **aquela** branch.
+## Como abrir
 
-Ele varre assim que abre, usando a sua branch atual como base.
+O radar é uma página na aba do repositório.
+
+| De onde | Abre |
+|---|---|
+| Barra de ferramentas → menu de ferramentas, ou <kbd>⌘K</kbd> → *Radar de conflitos* | Todas as branches contra a branch em checkout |
+| Clique direito numa branch → *Radar de conflitos* | Essa branch contra a branch em checkout, arquivo por arquivo |
+| Clique direito na branch em checkout | Todas as branches contra ela |
+| `githuttbr conflicts` | Todas as branches contra a branch em checkout |
+
+O par que você está vendo fica na página: troque de aba e volte, e ele continua
+lá. Cada mudança do par escaneia de novo; *Escanear* escaneia na mão.
+
+## Todas as branches
+
+Escolha **Todas as branches** no campo de origem e o escopo — locais, remotas ou
+as duas. Cada branch é mesclada no destino e recebe um veredito:
 
 | Veredito | Significado |
 |---|---|
-| **Vai conflitar** | Fazer merge exige mãos. Os caminhos exatos são listados. |
-| **Merge limpo** | Ela se aplicaria sem briga. |
-| **Já está dentro** | A base já a contém — nada para mesclar. |
-| **Falhou** | O git recusou: históricos não relacionados, ref faltando. O motivo é mostrado. |
+| **Vai conflitar** | O merge vai precisar de você. Os caminhos em conflito aparecem listados. |
+| **Merge limpo** | Ela entraria sem briga. |
+| **Já incluída** | O destino já contém a branch — não há o que mesclar. |
+| **Falhou** | O git recusou: históricos sem relação, uma ref que não existe. O motivo aparece. |
 
-As branches são ordenadas da pior para a melhor, e a pior das piores — a que toca
-em mais arquivos — vai para o topo.
-
-## Arquivos disputados
-
-Logo abaixo, **Arquivos disputados** ordena os caminhos por quantas branches os
-estão reescrevendo. Duas branches brigando por um arquivo é uma conversa para ter
+As branches vêm da pior para a melhor, e a que toca mais arquivos fica no topo.
+Ao lado da lista, **Arquivos disputados** ordena os caminhos por quantas branches
+conflitariam neles. Duas branches brigando por um arquivo é uma conversa a ter
 agora; cinco é um problema de design.
 
-## Depois de uma varredura
+Clique numa branch para abri-la arquivo por arquivo. *Comparar* abre a
+[comparação de branches](merging.md).
 
-As linhas de branch na barra lateral ganham um ponto colorido: vermelho vai
-conflitar, verde está limpo, âmbar é uma branch que o git recusou. Branches já
-contidas na base não recebem ponto — uma fileira de pontos cinzas em tudo que já
-foi mesclado é só ruído.
+![Todas as branches contra a main, com os arquivos que disputam](../../screenshots/conflict-radar-overview.webp)
 
-> Varrer não muda nada. O `git status` continua limpo e o HEAD não se mexe.
+Depois de um escaneamento, as linhas de branch na barra lateral ganham um ponto:
+vermelho vai conflitar, verde está limpa, âmbar é uma branch que o git recusou.
+Branches já incluídas no destino não ganham ponto.
 
-**Veja também:** [O que mudou desde](range-diff.md) · [Merge e rebase](merging.md)
+## Uma branch, arquivo por arquivo
+
+A lista traz cada arquivo que a branch de origem mudou desde que saiu do destino
+(a base de merge), mais qualquer outro caminho em que o git reporte conflito. Um
+arquivo que só o destino mudou não aparece: o merge da origem não leva nada a
+ele. Cada arquivo recebe um nível de risco:
+
+| Nível | Quando |
+|---|---|
+| **Alto** | O `git merge-tree` reporta conflito no arquivo. |
+| **Médio** | As duas branches mudaram o arquivo, e mesmo assim o git faz o merge limpo. |
+| **Seguro** | Só uma branch mudou o arquivo. |
+
+Todo nível vem do git. As mudanças de cada lado são lidas como hunks contra a
+base de merge (`git diff -U0`), então os dois lados são medidos nos mesmos
+números de linha — os da base de merge. Dentro do *médio*, o radar separa três
+casos:
+
+| Caso médio | O que significa |
+|---|---|
+| Sobreposto | Os dois lados reescreveram algumas das mesmas linhas da base, e o git mesmo assim fez o merge. Leia o resultado: um merge limpo nem sempre é correto. |
+| Próximo | As duas edições estão a no máximo três linhas inalteradas uma da outra. |
+| Separado | As edições estão em lugares diferentes. |
+
+A faixa de resumo conta os níveis. **Risco de colisão** é o pior nível entre os
+arquivos — não há nota nem fórmula por trás. **Conflitos ativos** conta os
+arquivos da lista que um merge ou rebase interrompido deixou em conflito na
+árvore de trabalho, e os marcadores `<<<<<<<` neles (lidos do disco, nunca
+alterados).
+
+Filtre por nível ou por *Conflitos ativos*, e busque por caminho, nome de função
+ou autor. As linhas vêm do pior para o melhor: nível, depois marcadores ativos,
+depois a proximidade das edições.
+
+### O inspetor
+
+Escolha um arquivo para ver por que ele tem esse nível.
+
+- **Sobreposição e mapa de hunks** — o motivo numa frase montada com os fatos do
+  git ("As duas branches mudaram as linhas 7–11 da base de merge, e o git reporta
+  conflito aqui"), uma barra por branch na escala do arquivo com a zona de
+  colisão em vermelho e, para cada par de hunks que se sobrepõe ou fica perto,
+  as duas versões lado a lado, lidas do banco de objetos.
+- **Prévia lado a lado** — a versão do destino contra a da origem, no diff de
+  sempre do app, com realce de sintaxe e mascaramento de segredos.
+- **Trilha de commits e autores** — cada commit dos dois lados que tocou o
+  arquivo desde a base de merge, com as linhas adicionadas e removidas.
+
+Os nomes de função nas linhas e nos cartões são os que o git imprime nos
+cabeçalhos dos hunks (`@@ … @@ function addItem`). São o palpite do git a partir
+da linha mais próxima acima, não uma análise do código.
+
+### Ações
+
+| Ação | O que faz |
+|---|---|
+| **Abrir no resolvedor de 3 vias** | Abre o [editor de conflitos](conflicts.md) no arquivo. Só para um arquivo que um merge ou rebase interrompido deixou em conflito; nos outros fica desabilitado e explica por quê. |
+| **Marcar como revisado** | Uma marca sua: o arquivo conta como seguro nesta página. Não muda nada no git, fica guardada por repositório, origem e destino, e um novo commit no arquivo em qualquer lado desfaz a marca. Clique de novo para tirar. |
+| **Copiar resumo** | Copia o par, as contagens e o motivo do arquivo em texto simples. |
+
+## Simular merge / rebase
+
+*Simular merge / rebase* abre um diálogo que roda qualquer um dos dois no banco
+de objetos e mostra o que ele encontraria. Ele também repete quantos arquivos o
+radar classificou como risco alto e médio no par. *Rodar simulação* é o botão
+principal do diálogo.
+
+- **Merge** — um `merge-tree` de verdade da origem no destino: os arquivos em que
+  ele pararia, ou um merge limpo. Um merge não reescreve nenhum commit e nunca
+  precisa de push forçado.
+- **Rebase** — os commits que um rebase reaplicaria (commits de merge
+  descartados, os que o destino já tem pulados), cada um reaplicado sobre o
+  destino com `merge-tree`, usando o pai como base. A simulação mostra o
+  **primeiro commit que pararia** e os arquivos em que pararia. Um rebase dá um
+  SHA novo a cada commit: uma branch já enviada passa a precisar de
+  `git push --force-with-lease`.
+
+O diálogo mostra os comandos git equivalentes, só para referência. Ele nunca faz
+merge nem rebase sozinho. Depois que uma simulação roda, dois botões secundários
+passam para os fluxos do próprio app: *Merge…* abre [Opções de merge](merge-options.md)
+(só com o destino em checkout, já que o merge cai nele), e *Rebase…* pergunta
+antes e depois roda o rebase de sempre do app, com desfazer.
+
+![A simulação de rebase parando no commit que conflitaria](../../screenshots/conflict-radar-simulate.webp)
+
+![De todas as branches para uma branch, e depois os hunks que colidem](../../screenshots/clip-conflict-radar.webp)
+
+## Limites
+
+- **Por linhas, não por significado.** Duas edições distantes ainda podem
+  quebrar uma à outra — uma função renomeada e uma nova chamada ao nome antigo
+  fazem merge limpo e não compilam. *Seguro* quer dizer que o git não vai parar,
+  não que o resultado funciona.
+- **Renomeações não são seguidas** na lista de arquivos: um arquivo renomeado
+  aparece como uma remoção mais uma adição, duas linhas sem relação. O
+  merge-tree em si segue renomeações, então o veredito continua sendo o do git.
+- **Só os arquivos da origem aparecem.** Um arquivo mudado só no destino fica de
+  fora; ele não tem como conflitar com o merge da origem.
+- **A simulação de rebase para no primeiro conflito.** O que os commits
+  seguintes encontram depende de como você resolver esse, então eles não são
+  testados. Ela reaplica no máximo 300 commits e não roda hooks nem passos
+  `--exec`. Precisa do git 2.40 ou mais novo; com um git mais antigo, o diálogo
+  mostra a recusa do git.
+- **Revisado é só uma marca de exibição.** Não resolve nada, e fica guardada só
+  nesta máquina.
+- Arquivos binários e arquivos acima de 1 MB recebem veredito, mas não trechos
+  nem prévia.
+
+> Escanear não muda nada. O `git status` continua igual e o HEAD não se move —
+> nem no meio de um merge, cujos marcadores o radar só lê.
+
+**Veja também:** [Resolvendo conflitos](conflicts.md) · [Opções de merge](merge-options.md) · [O que mudou desde](range-diff.md) · [Merge e rebase](merging.md)

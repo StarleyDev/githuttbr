@@ -5,6 +5,7 @@ import {
   Code,
   GitPullRequest,
   CircleDot,
+  CircleHelp,
   Heading,
   Italic,
   Link,
@@ -502,72 +503,90 @@ export function MarkdownEditor({
               </button>
             ))}
           </div>
-          {mode === 'write' && (
-            <div
-              ref={toolbarRef}
-              className="mde-toolbar"
-              role="toolbar"
-              aria-label={t('mdEditor.toolbar')}
-              aria-controls={`${id}-input`}
-              onKeyDown={moveTool}
-            >
-              <div className="mde-heading">
-                <button
-                  type="button"
-                  className="icon-btn mde-tool"
-                  data-tool-index={0}
-                  tabIndex={toolIndex === 0 ? 0 : -1}
-                  title={t('mdEditor.heading')}
-                  aria-label={t('mdEditor.heading')}
-                  aria-haspopup="menu"
-                  aria-expanded={headingOpen}
-                  // The textarea keeps the focus — and with it the selection the tool acts on.
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => setHeadingOpen((o) => !o)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'ArrowDown') {
-                      e.preventDefault()
-                      setHeadingOpen(true)
-                    }
-                  }}
-                >
-                  <Heading size={14} />
-                </button>
-                {headingOpen && (
-                  <HeadingMenu
-                    onPick={(f) => {
-                      setHeadingOpen(false)
-                      runTool(f)
+          <div className="mde-bar-end">
+            {mode === 'write' && (
+              <div
+                ref={toolbarRef}
+                className="mde-toolbar"
+                role="toolbar"
+                aria-label={t('mdEditor.toolbar')}
+                aria-controls={`${id}-input`}
+                onKeyDown={moveTool}
+              >
+                <div className="mde-heading">
+                  <button
+                    type="button"
+                    className="icon-btn mde-tool"
+                    data-tool-index={0}
+                    tabIndex={toolIndex === 0 ? 0 : -1}
+                    title={t('mdEditor.heading')}
+                    aria-label={t('mdEditor.heading')}
+                    aria-haspopup="menu"
+                    aria-expanded={headingOpen}
+                    // The textarea keeps the focus — and with it the selection the tool acts on.
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => setHeadingOpen((o) => !o)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'ArrowDown') {
+                        e.preventDefault()
+                        setHeadingOpen(true)
+                      }
                     }}
-                    onClose={() => {
-                      setHeadingOpen(false)
-                      toolButtons()[0]?.focus()
+                  >
+                    <Heading size={14} />
+                  </button>
+                  {headingOpen && (
+                    <HeadingMenu
+                      onPick={(f) => {
+                        setHeadingOpen(false)
+                        runTool(f)
+                      }}
+                      onClose={() => {
+                        setHeadingOpen(false)
+                        toolButtons()[0]?.focus()
+                      }}
+                      labelFor={(k) => t(k)}
+                    />
+                  )}
+                </div>
+                {TOOLS.map((tool, i) => (
+                  <button
+                    key={tool.id}
+                    type="button"
+                    className="icon-btn mde-tool"
+                    data-tool-index={i + 1}
+                    tabIndex={toolIndex === i + 1 ? 0 : -1}
+                    title={label(tool.labelKey, tool.combo)}
+                    aria-label={label(tool.labelKey, tool.combo)}
+                    aria-keyshortcuts={tool.combo && ariaShortcut(tool.combo)}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      setToolIndex(i + 1)
+                      runTool(tool.id)
                     }}
-                    labelFor={(k) => t(k)}
-                  />
-                )}
+                  >
+                    {tool.icon}
+                  </button>
+                ))}
               </div>
-              {TOOLS.map((tool, i) => (
-                <button
-                  key={tool.id}
-                  type="button"
-                  className="icon-btn mde-tool"
-                  data-tool-index={i + 1}
-                  tabIndex={toolIndex === i + 1 ? 0 : -1}
-                  title={label(tool.labelKey, tool.combo)}
-                  aria-label={label(tool.labelKey, tool.combo)}
-                  aria-keyshortcuts={tool.combo && ariaShortcut(tool.combo)}
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => {
-                    setToolIndex(i + 1)
-                    runTool(tool.id)
-                  }}
-                >
-                  {tool.icon}
-                </button>
-              ))}
-            </div>
-          )}
+            )}
+            {/* The cheat sheet, from the bar's end: the box has no line under it. */}
+            <button
+              type="button"
+              className="icon-btn mde-tool mde-help"
+              title={t('mdEditor.cheatSheet')}
+              aria-label={t('mdEditor.cheatSheet')}
+              aria-haspopup="dialog"
+              aria-expanded={!!cheatAnchor}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={(e) => {
+                const btn = e.currentTarget
+                setCheatAnchor((a) => (a ? null : btn))
+              }}
+            >
+              <CircleHelp size={14} />
+            </button>
+          </div>
         </div>
       )}
 
@@ -652,23 +671,6 @@ export function MarkdownEditor({
           document.body
         )}
 
-      {expanded && (
-        <div className="mde-hint">
-          <button
-            type="button"
-            className="prp-link mde-hint-link"
-            title={t('mdEditor.cheatSheet')}
-            aria-haspopup="dialog"
-            aria-expanded={!!cheatAnchor}
-            onClick={(e) => {
-              const btn = e.currentTarget
-              setCheatAnchor((a) => (a ? null : btn))
-            }}
-          >
-            {t('mdEditor.markdownSupported')}
-          </button>
-        </div>
-      )}
       {cheatAnchor && (
         <MarkdownCheatSheet anchor={cheatAnchor} onClose={closeCheatSheet} onOpenGuide={helpLink ? openGuide : undefined} />
       )}

@@ -1,7 +1,8 @@
 import type { Language } from '../../../shared/types'
 
 /** Locales written right-to-left. */
-const RTL: ReadonlySet<Language> = new Set<Language>(['ar', 'he'])
+// None of the shipped locales is right-to-left; kept so a new one only adds its code.
+const RTL: ReadonlySet<string> = new Set<string>([])
 
 export function isRtl(lang: Language): boolean {
   return RTL.has(lang)

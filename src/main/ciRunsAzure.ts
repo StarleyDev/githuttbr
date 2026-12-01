@@ -1,6 +1,6 @@
 import type { CiJob, CiRun, CiRunJob, CiRunOutcome, CiRunPhase, CiRunStep, CiState, CiWorkflow } from '../shared/types'
 import type { Ado, AdoText } from './azurePr'
-import { CI_LOG_TAIL_BYTES, CI_RUNS_PAGE, isoToMs, pullRequestFromRef, shortBranch, type CiRunsAdapter } from './ciRuns'
+import { CI_LOG_FULL_BYTES, CI_LOG_TAIL_BYTES, CI_RUNS_PAGE, isoToMs, pullRequestFromRef, shortBranch, type CiRunsAdapter } from './ciRuns'
 import type { CiLookup } from './ciCache'
 import { aggregateCiState } from './ciStatusState'
 
@@ -49,6 +49,8 @@ export interface AzRecord {
   startTime?: string | null
   finishTime?: string | null
   log?: { id?: number } | null
+  /** The agent that ran a Job record. */
+  workerName?: string | null
 }
 
 const V = 'api-version=7.1'
@@ -149,6 +151,7 @@ export function azureJobs(records: readonly AzRecord[], buildUrl: string): CiRun
         finishedAt: isoToMs(job.finishTime),
         url: buildUrl,
         steps,
+        ...(job.workerName ? { runner: job.workerName } : {}),
         hasLog: typeof job.log?.id === 'number'
       }
     })
@@ -191,6 +194,15 @@ export function azureCiRuns(deps: AzureCiDeps): CiRunsAdapter {
   const timeline = (runId: string): Promise<{ records?: AzRecord[] }> =>
     optional<{ records?: AzRecord[] }>(`${apis}/build/builds/${buildId(runId)}/timeline?${V}`)
 
+  // The job id is the timeline record's GUID; its log id is read again from
+  // the timeline rather than packed into the id, so ids stay what Azure calls them.
+  const jobLogId = async (runId: string, jobId: string): Promise<number | null> => {
+    const id = recordId(jobId)
+    const record = ((await timeline(runId)).records ?? []).find((r) => r.id === id)
+    const logId = record?.log?.id
+    return typeof logId === 'number' ? logId : null
+  }
+
   return {
     capabilities: { rerun: false, rerunFailed: true, cancel: true, dispatch: true },
 
@@ -214,14 +226,18 @@ export function azureCiRuns(deps: AzureCiDeps): CiRunsAdapter {
       return azureJobs(tl?.records ?? [], build?._links?.web?.href ?? '')
     },
 
-    async getJobLog(runId, jobId) {
-      // The job id is the timeline record's GUID; its log id is read again from
-      // the timeline rather than packed into the id, so ids stay what Azure calls them.
-      const id = recordId(jobId)
-      const record = ((await timeline(runId)).records ?? []).find((r) => r.id === id)
-      const logId = record?.log?.id
-      if (typeof logId !== 'number') return null
-      return text(`${apis}/build/builds/${buildId(runId)}/logs/${logId}?${V}`, CI_LOG_TAIL_BYTES)
+    async getJobLog(runId, jobId, maxBytes = CI_LOG_TAIL_BYTES) {
+      const logId = await jobLogId(runId, jobId)
+      if (logId === null) return null
+      return text(`${apis}/build/builds/${buildId(runId)}/logs/${logId}?${V}`, maxBytes)
+    },
+
+    // Azure serves a log from a line on: a running job's page asks only for what is new.
+    async getJobLogFrom(runId, jobId, startLine) {
+      const logId = await jobLogId(runId, jobId)
+      if (logId === null) return null
+      const from = Math.max(0, Math.floor(Number(startLine) || 0))
+      return text(`${apis}/build/builds/${buildId(runId)}/logs/${logId}?startLine=${from}&${V}`, CI_LOG_FULL_BYTES)
     },
 
     async runAction(runId, action) {

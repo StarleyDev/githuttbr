@@ -25,7 +25,8 @@ export function PrMetaPicker({
   allowFree,
   people,
   text,
-  onTextChange
+  onTextChange,
+  placeholderAlways = false
 }: {
   label: string
   items: PickerItem[]
@@ -41,6 +42,8 @@ export function PrMetaPicker({
   people?: boolean
   text: string
   onTextChange: (text: string) => void
+  /** The placeholder stays after the picks too — a "+ add" at the end of a row of chips. */
+  placeholderAlways?: boolean
 }): React.JSX.Element {
   const t = useT()
   const listId = useId()
@@ -143,9 +146,11 @@ export function PrMetaPicker({
         {value.map((id) => {
           const item = byId.get(id)
           const name = item?.primary ?? id
+          // A label's chip takes its colour; a person without a picture shows an initial.
+          const tone = item?.color ? ({ '--prmeta-tone': item.color } as React.CSSProperties) : undefined
           return (
-            <span key={id} className="bms-chip prmeta-chip">
-              <Swatch item={item} />
+            <span key={id} className={`bms-chip prmeta-chip ${tone ? 'toned' : ''}`} style={tone}>
+              <Swatch item={item} initial={people ? name : undefined} />
               {name}
               <button
                 type="button"
@@ -174,7 +179,7 @@ export function PrMetaPicker({
           value={text}
           disabled={disabled}
           spellCheck={false}
-          placeholder={value.length ? '' : placeholder}
+          placeholder={value.length && !placeholderAlways ? '' : placeholder}
           onFocus={() => setOpen(true)}
           onBlur={(e) => {
             // Tab away closes the list; focus moving into the list itself does not.
@@ -244,9 +249,16 @@ export function PrMetaPicker({
   )
 }
 
-/** A person's picture, a label's colour, or nothing. */
-function Swatch({ item }: { item?: PickerItem }): React.JSX.Element | null {
+/** A person's picture (or the initial of `initial`), a label's colour, or nothing. */
+function Swatch({ item, initial }: { item?: PickerItem; initial?: string }): React.JSX.Element | null {
   if (item?.avatarUrl) return <img className="prmeta-avatar" src={item.avatarUrl} alt="" />
   if (item?.color) return <span className="prmeta-swatch" style={{ background: item.color }} aria-hidden="true" />
+  if (initial) {
+    return (
+      <span className="prmeta-avatar prmeta-initial" aria-hidden="true">
+        {[...initial.replace(/^@/, '')][0]?.toUpperCase()}
+      </span>
+    )
+  }
   return null
 }

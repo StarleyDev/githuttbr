@@ -1,7 +1,16 @@
-import type { Profile, RemoteInfo } from '../../../shared/types'
+import type { HostingProvider, Profile, RemoteInfo } from '../../../shared/types'
 import { GITHUB_COM, githubEndpoints, githubEnterpriseBases, githubInstanceOf } from '../../../shared/githubEnterprise'
 import { forgejoInstanceOf, gitlabInstanceOf, normalizeGitlabUrl } from '../../../shared/gitlabInstance'
 import { bitbucketServerBases, bitbucketServerRepoOf } from '../../../shared/bitbucketServer'
+
+// Product names: the same in every language.
+export const HOST_PRODUCT_NAME: Record<Exclude<HostingProvider, null>, string> = {
+  github: 'GitHub',
+  gitlab: 'GitLab',
+  bitbucket: 'Bitbucket',
+  azure: 'Azure DevOps',
+  forgejo: 'Forgejo'
+}
 
 // PR tabs are saved to settings. Keep credentials and URL parameters out of that file.
 export function prRemoteIdentity(raw: string): string {

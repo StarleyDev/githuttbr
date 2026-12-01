@@ -13,7 +13,10 @@ import type { PageContent, TabState } from '../../../shared/types'
 /** Page kinds that ride on their repository's tab. Everything else stands alone.
  *  A pull request rides too — on the repo's tab, or its chip inside a group —
  *  unless it is explicitly opened in a tab of its own. */
-export const ATTACHED_PAGES = new Set(['devtools', 'wiki', 'insights', 'ci-runs', 'pr', 'pull-requests'])
+export const ATTACHED_PAGES = new Set([
+  'devtools', 'wiki', 'insights', 'ci-runs', 'pr', 'pull-requests', 'range-diff', 'branch-cleanup', 'time-machine',
+  'conflict-radar'
+])
 
 /** Two attached pages are "the same" when they address the same thing: one wiki
  *  per repo, one DevTools per launch session. */
@@ -110,4 +113,45 @@ export function planReplace(
   const shift = (i: number): number => (i > at ? i - 1 : i)
   // The one being looked at moves on to the PR it was replaced by.
   return { pages: next, activePage: activePage === at ? shift(dup) : activePage == null ? null : shift(activePage) }
+}
+
+/**
+ * A page saved by an older version, as this one opens it. The CI log had a
+ * page of its own until the CI runs page grew a log pane: a saved `ci-log`
+ * becomes the CI runs page with that run, job and step selected. Anything
+ * else comes back as it is.
+ */
+export function migrateSavedPage(page: PageContent): PageContent {
+  const old = page as unknown as { type: string; repoPath?: unknown; runId?: unknown; jobId?: unknown; step?: unknown }
+  if (old.type !== 'ci-log' || typeof old.repoPath !== 'string') return page
+  return {
+    type: 'ci-runs',
+    repoPath: old.repoPath,
+    ...(typeof old.runId === 'string' ? { runId: old.runId } : {}),
+    ...(typeof old.jobId === 'string' ? { jobId: old.jobId } : {}),
+    ...(typeof old.step === 'number' ? { step: old.step } : {})
+  }
+}
+
+/**
+ * A repository tab's saved pages, migrated. Two old job logs of one repository
+ * both become its CI runs page, which a tab holds once: the first stays, and
+ * the page shown follows it.
+ */
+export function migrateSavedPages(
+  pages: PageContent[],
+  activePage: number | null | undefined
+): { pages: PageContent[]; activePage: number | null } {
+  const out: PageContent[] = []
+  let active: number | null = null
+  pages.forEach((p, i) => {
+    const page = migrateSavedPage(p)
+    let at = out.findIndex((q) => samePage(q, page))
+    if (at < 0) {
+      at = out.length
+      out.push(page)
+    }
+    if (i === activePage) active = at
+  })
+  return { pages: out, activePage: active }
 }

@@ -12,9 +12,38 @@ keywords: close pull request reopen abandon decline draft ready for review mark 
 
 Create a pull (or merge) request without leaving the app: branch dropdowns,
 title and body prefilled from the branch's commits, a draft toggle, and the
-people and labels it should land with.
+people and labels it should land with. Before you press **Create**, the dialog
+also tells you what the pull request will carry and whether it merges cleanly,
+so a wrong target or a forgotten rebase shows up here rather than on the host.
 
-![Creating a pull request, with a reviewer, an assignee and two labels picked, and the open-in-browser option left off](../screenshots/create-pr.webp)
+![Creating a pull request: the branches card with 4 commits, 4 files and no conflicts, a feat title, a reviewer, an assignee and two labels](../screenshots/create-pr.webp)
+
+### What the dialog shows
+
+| Part | What it tells you |
+|---|---|
+| **Header** | The repository and the host the request goes to (GitHub, GitLab, Bitbucket, Azure DevOps, Forgejo) |
+| **From → Into** | The two branches, each with an icon: a branch for one you have here, a cloud for one only on the remote |
+| **What goes in** | How many commits and files, the lines added and removed, and **No conflicts with main** or **Conflicts with main** (hover it for the files). **View the commits** unfolds their subjects in place |
+| **Source line** | Where the source stands on the remote — see the table below |
+| **Title** | The Conventional Commits type as a coloured chip, the same colours as the pull request list, and a character count against 72 |
+| **Description** | The Markdown editor with **AI draft** beside its label. Write starts at about ten lines, and its bottom edge drags it taller; Preview starts as tall and scrolls inside, so a long description never stretches the dialog |
+| **Reviewers, Assignees, Labels** | One row each in a single card: the picks as chips, then **+ add** to type and pick more |
+| **Options** | **Create as draft** and **Open in browser after creating**, side by side |
+
+The counts come from the same comparison the prefill uses (below), and the
+conflict check is the one [Conflict Radar](conflict-radar.md) runs: git merges
+the two branches in memory and reports which files would clash, without
+touching your working tree, your index or any branch.
+
+*Limits:* the conflict check works on what this computer has: your copy of the
+source, and the target as last fetched. A conflict the host sees with commits
+you have not fetched does not show here. With a git older than 2.38 (no
+`merge-tree --write-tree`) the check stays silent rather than guessing. When
+the target already contains the whole source, the line says **Already in main**
+— there is nothing for the pull request to bring. The 72 of the counter is
+where lists and notifications start cutting titles; it turns amber past it but
+never stops you from creating.
 
 ### Which branches you can pick
 
@@ -25,6 +54,7 @@ it stands:
 
 | The source is… | What the dialog does |
 |---|---|
+| **Here and there, in step** | *Up to date with origin.* — nothing to do |
 | **Only on the remote** | Nothing to do: the pull request opens from there, and the prefill reads the remote's copy. **Bring it here too** makes a local branch of it, without switching to it |
 | **Only on this computer** | **Create** waits: the host has nothing to open it from. **Push to origin** sends it, and the line goes away |
 | **Here and there, with commits not pushed** | A warning with the count — the pull request shows only what is on the remote — and the same **Push** |
@@ -67,8 +97,8 @@ under PULL REQUESTS in the sidebar.* — carries a **View in app** link that
 opens it on its own page, the same one a click in the list opens (see
 [Reviewing](#reviewing--github-and-gitlab) for what each host shows there).
 
-The browser stays shut unless you ask for it. Tick **Open the pull request in
-the browser after creating it** and the host's page for the new request opens
+The browser stays shut unless you ask for it. Tick **Open in browser after
+creating** and the host's page for the new request opens
 as well, as it did before this option existed. The choice is remembered on
 this computer for the next pull request; it starts off.
 

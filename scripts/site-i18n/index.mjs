@@ -6,62 +6,20 @@
  * keys at a reader. Adding a language is a new file plus a line here.
  */
 import { en } from './en.mjs'
-import { ar } from './ar.mjs'
-import { de } from './de.mjs'
-import { es } from './es.mjs'
-import { fr } from './fr.mjs'
-import { he } from './he.mjs'
-import { it } from './it.mjs'
-import { ja } from './ja.mjs'
-import { ko } from './ko.mjs'
-import { nl } from './nl.mjs'
-import { pl } from './pl.mjs'
 import { ptBR } from './pt-BR.mjs'
-import { ru } from './ru.mjs'
-import { tr } from './tr.mjs'
-import { uk } from './uk.mjs'
-import { zhCN } from './zh-CN.mjs'
 
 export const SITE = {
   en,
-  ar,
-  de,
-  es,
-  fr,
-  he,
-  it,
-  ja,
-  ko,
-  nl,
-  pl,
-  'pt-BR': ptBR,
-  ru,
-  tr,
-  uk,
-  'zh-CN': zhCN
+  'pt-BR': ptBR
 }
 
 /** Endonyms, so the switcher shows each language in its own name. */
 export const LOCALE_NAMES = {
   en: 'English',
-  de: 'Deutsch',
-  es: 'Español',
-  fr: 'Français',
-  it: 'Italiano',
-  nl: 'Nederlands',
-  pl: 'Polski',
-  'pt-BR': 'Português (Brasil)',
-  tr: 'Türkçe',
-  ru: 'Русский',
-  uk: 'Українська',
-  ar: 'العربية',
-  he: 'עברית',
-  ja: '日本語',
-  'zh-CN': '简体中文',
-  ko: '한국어'
+  'pt-BR': 'Português (Brasil)'
 }
 
-export const RTL_LOCALES = new Set(['ar', 'he'])
+export const RTL_LOCALES = new Set([])
 
 /**
  * A translator bound to one locale: `t('nav.handbook')`, with `{token}`

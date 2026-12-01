@@ -16,22 +16,8 @@ export { loadLocale, isLocaleLoaded } from './loader'
  * Ordered by endonym, which sorts each script into its own block.
  */
 export const LANGUAGES: { id: Language; label: string }[] = [
-  { id: 'de', label: 'Deutsch' },
   { id: 'en', label: 'English' },
-  { id: 'es', label: 'Español' },
-  { id: 'fr', label: 'Français' },
-  { id: 'it', label: 'Italiano' },
-  { id: 'nl', label: 'Nederlands' },
-  { id: 'pl', label: 'Polski' },
-  { id: 'pt-BR', label: 'Português (Brasil)' },
-  { id: 'tr', label: 'Türkçe' },
-  { id: 'ru', label: 'Русский' },
-  { id: 'uk', label: 'Українська' },
-  { id: 'ar', label: 'العربية' },
-  { id: 'he', label: 'עברית' },
-  { id: 'ja', label: '日本語' },
-  { id: 'zh-CN', label: '简体中文' },
-  { id: 'ko', label: '한국어' }
+  { id: 'pt-BR', label: 'Português (Brasil)' }
 ]
 
 /**

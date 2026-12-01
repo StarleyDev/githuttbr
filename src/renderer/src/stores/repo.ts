@@ -1336,7 +1336,7 @@ function showBranchInRepo(path: string, name: string): void {
 // The repository's view, with one commit selected (its details open) and the
 // graph scrolled to it. A sha the graph has not loaded still selects: the
 // details read the commit from git, not from the graph.
-function showCommitInRepo(path: string, sha: string): void {
+export function showCommitInRepo(path: string, sha: string): void {
   useSettingsStore.getState().showRepoView(path)
   const repo = useRepoStore.getState().repos[path]
   if (!repo) return
@@ -2273,11 +2273,25 @@ export const repoActions = {
       for (const f of forced) seen[f.ref] = f
       useRepoStore.getState().patch(path, { lastFetchAt: Date.now(), newCommits, forcedUpdates: seen })
       if (forced.length) {
+        // One rewritten branch: the toast opens the comparison at the commit it
+        // used to point at, as the ⟳ on its Remotes row does.
+        const [only] = forced
         toast(
           'info',
           forced.length === 1
-            ? interp(t('sync.forcedOne'), { ref: forced[0].ref })
-            : interp(t('sync.forcedMany'), { n: forced.length })
+            ? interp(t('sync.forcedOne'), { ref: only.ref })
+            : interp(t('sync.forcedMany'), { n: forced.length }),
+          forced.length === 1
+            ? {
+                action: {
+                  label: t('rangeDiff.toastAction'),
+                  run: () =>
+                    useSettingsStore
+                      .getState()
+                      .openPageTab({ type: 'range-diff', repoPath: path, branch: only.ref, initialOld: only.oldSha })
+                }
+              }
+            : undefined
         )
       }
       // Fresh remote state → sweep the teammate radar in the background.
@@ -2916,6 +2930,48 @@ export const repoActions = {
       .run(path, interp(t('act.restoredFromCommit'), { n: paths.length }), () =>
         gitApi.restoreFromCommit(path, hash, paths)
       , undefined, null, undefined, ['status', 'treeStatus']),
+
+  /**
+   * The Time Machine's "Restore file to working tree": `git checkout <sha> --
+   * <file>`. Undo exists only when the file was clean — then HEAD's copy is
+   * exactly what was there before. Over local changes there is nothing git
+   * could put back (the guard snapshot main takes is the way back then).
+   */
+  checkoutFileAt: (path: string, sha: string, file: string, wasClean: boolean) =>
+    useRepoStore.getState().run(
+      path,
+      interp(t('act.restoredFileAt'), { file, sha: sha.slice(0, 7) }),
+      () => gitApi.checkoutPathAt(path, sha, file),
+      wasClean
+        ? {
+            label: interp(t('undoLabel.restoredFileAt'), { file }),
+            undo: () => gitApi.restorePathFromHead(path, file),
+            redo: () => gitApi.checkoutPathAt(path, sha, file)
+          }
+        : undefined,
+      null,
+      undefined,
+      ['status', 'treeStatus']
+    ),
+
+  /** The Time Machine's "Hard reset HEAD here". `prevHead` is the full sha HEAD
+   *  points at now, read by the page — a detached HEAD has no branch to ask. */
+  hardResetTo: (path: string, sha: string, prevHead: string) =>
+    useRepoStore.getState().run(
+      path,
+      interp(t('act.reset'), { mode: 'hard', sha: sha.slice(0, 7) }),
+      () => gitApi.reset(path, sha, 'hard'),
+      prevHead
+        ? {
+            label: interp(t('undoLabel.resetToCommit'), { sha: sha.slice(0, 7) }),
+            undo: () => gitApi.reset(path, prevHead, 'hard'),
+            redo: () => gitApi.reset(path, sha, 'hard')
+          }
+        : undefined,
+      null,
+      undefined,
+      ['log', 'status', 'branches', 'treeStatus']
+    ),
 
   /** Restore a WIP snapshot (whole tree, or just `files`). A guard snapshot of
    *  the current state is taken first so the restore itself can be undone; when

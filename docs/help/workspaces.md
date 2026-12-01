@@ -128,6 +128,16 @@ tooltip, and a long tag or title is cut short with an ellipsis.
   in the group shows *that* repository, not its neighbour's tool.
 - Re-opening the same page lights the icon it already has instead of adding a
   second one.
+- **More pages than fit**: the chips sit in a strip of their own, capped so the
+  repository stays a tab. Past the cap the strip scrolls sideways — the mouse
+  wheel and a trackpad both move it — and its edges fade where chips are cut
+  off. A **+N** after the strip counts the chips out of sight; click it for a
+  list of every page open on the repository, the one on screen checked. Click a
+  row to show that page; its ✕ (or Delete on the focused row) closes it. The
+  page on screen always scrolls into view, and so does a chip you reach with
+  Tab, so the keyboard reaches every page too.
+
+![A repository's tab with eight pages open: the chips scrolled to the one on screen, and the +3 after them opened on the list of every page](../screenshots/tab-page-overflow.webp)
 
 A repository that is not open anywhere has no icon to carry, so a page for it
 opens as a tab of its own instead — opening something always opens something.
