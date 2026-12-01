@@ -1,5 +1,11 @@
 
 
+## [4.70.0](https://github.com/StarleyDev/githuttbr/compare/v4.69.1...v4.70.0) (2026-12-01)
+
+### Features
+
+* resizable side columns on every page, file tree on comparisons ([ee2b4f0](https://github.com/StarleyDev/githuttbr/commit/ee2b4f060a885da15f9c9fd37baca1be03cf2e6a))
+
 ## [4.69.1](https://github.com/StarleyDev/githuttbr/compare/v4.69.0...v4.69.1) (2026-12-01)
 
 ### Bug Fixes
