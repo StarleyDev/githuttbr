@@ -5313,3 +5313,12 @@ export interface DoctorCheck {
   why?: string
   fix?: DoctorFix
 }
+
+/** A commit no remote has yet, as the re-author confirm lists it. */
+export interface UnpushedCommit {
+  hash: string
+  subject: string
+  authorName: string
+  authorEmail: string
+  committerEmail: string
+}

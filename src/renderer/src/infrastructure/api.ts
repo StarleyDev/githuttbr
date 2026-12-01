@@ -1,5 +1,6 @@
 import type { SettingsDecryptResult } from '../../../shared/settingsEncryption'
 import type { TokenCheckResult } from '../../../shared/tokenCheck'
+import type { UnpushedCommit } from '../../../shared/types'
 import type {
   RollbackState,
   LaunchInput,
@@ -704,6 +705,8 @@ export const gitApi = {
 
   getUser: (path: string) => call<{ name: string; email: string }>('getUser', path),
   setUser: (path: string, name: string, email: string) => call<void>('setUser', path, name, email),
+  listUnpushedCommits: (path: string) =>
+    call<{ commits: UnpushedCommit[]; total: number }>('listUnpushedCommits', path),
   resetUnpushedAuthors: (path: string) =>
     call<{ previousHead: string; count: number }>('resetUnpushedAuthors', path),
 

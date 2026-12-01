@@ -22,6 +22,7 @@ import {
   writeRepoConfig
 } from './repoConfig'
 import type {
+  UnpushedCommit,
   BlameLine,
   RadarFile,
   RadarFileContent,
@@ -10116,6 +10117,31 @@ export const gitService = {
   },
 
   /**
+   * The commits of HEAD that no remote has yet, newest first, with who wrote
+   * and committed each — what `resetUnpushedAuthors` would rewrite, for its
+   * confirm to show before anything changes. Capped: a long list is a count.
+   */
+  async listUnpushedCommits(
+    repoPath: string,
+    max = 50
+  ): Promise<{ commits: UnpushedCommit[]; total: number }> {
+    const format = `--format=%H${SEP}%s${SEP}%an${SEP}%ae${SEP}%ce${REC}`
+    const [out, count] = await Promise.all([
+      runGit(repoPath, ['log', format, `--max-count=${max}`, 'HEAD', '--not', '--remotes']).catch(() => ''),
+      runGit(repoPath, ['rev-list', '--count', 'HEAD', '--not', '--remotes']).catch(() => '0')
+    ])
+    const commits = out
+      .split(REC)
+      .map((r) => r.trim())
+      .filter(Boolean)
+      .map((r) => {
+        const [hash, subject, authorName, authorEmail, committerEmail] = r.split(SEP)
+        return { hash, subject: subject ?? '', authorName: authorName ?? '', authorEmail: authorEmail ?? '', committerEmail: committerEmail ?? '' }
+      })
+    return { commits, total: Number(count.trim()) || commits.length }
+  },
+
+  /**
    * Re-author, as the repository's configured user, every commit of HEAD that
    * no remote has yet — what a host's push rule refuses when the commits were
    * made under another e-mail ("Author … is not a member of team", GitHub's
@@ -11542,6 +11568,7 @@ const READ_METHODS = new Set<string>([
   'lfsInfo',
   'sparseCheckoutInfo',
   'getUser',
+  'listUnpushedCommits',
   'mergeState',
   'mergeMessage',
   'conflictContext',

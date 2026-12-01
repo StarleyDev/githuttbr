@@ -54,6 +54,16 @@ describe('resetUnpushedAuthors', () => {
     expect(git(repo, 'status', '--porcelain')).toContain('wip.txt')
   })
 
+  it('lists the unpushed commits with who wrote and committed them, newest first', async () => {
+    const { repo } = setup()
+    const r = await gitService.listUnpushedCommits(repo)
+    expect(r.total).toBe(2)
+    expect(r.commits.map((c) => [c.subject, c.authorEmail, c.committerEmail])).toEqual([
+      ['local c', 'old@example.com', 'old@example.com'],
+      ['local b', 'old@example.com', 'old@example.com']
+    ])
+  })
+
   it('does nothing when every commit is already on a remote', async () => {
     const { repo } = setup()
     git(repo, 'push', '-q', 'origin', 'main')

@@ -63,6 +63,9 @@ import { timeAgo } from '../lib/timeAgo'
 import { splitCommitMessage } from '../lib/commitMessage'
 import { t, interp, type TranslationKey } from '../i18n'
 import { isAuthorRejectedPush } from '../lib/pushAuthorError'
+import { createElement } from 'react'
+import { UserPen } from 'lucide-react'
+import { ReauthorPreview } from '../components/ReauthorPreview'
 
 /** Repos already warned this session about pushing tracked secrets (don't nag). */
 const secretPushWarned = new Set<string>()
@@ -1181,14 +1184,14 @@ function pushChecklistGuard(path: string, retry: () => void): boolean {
  * The git identity of the profile this repository acts as — bound, else Auto's
  * pick for its remote — when the profile has both a name and an e-mail.
  */
-function getProfileIdentity(path: string): { name: string; email: string } | null {
+function getProfileIdentity(path: string): { name: string; email: string; profileName: string } | null {
   const settings = useSettingsStore.getState().settings
   const repo = useRepoStore.getState().repos[path]
   const origin = repo?.remotes.find((r) => r.name === 'origin') ?? repo?.remotes[0]
   const profile = settings.profiles.find((p) => p.id === effectiveProfileId(settings, path, origin?.url))
   const name = profile?.gitName?.trim()
   const email = profile?.gitEmail?.trim()
-  return name && email ? { name, email } : null
+  return name && email && profile ? { name, email, profileName: profile.name } : null
 }
 
 /**
@@ -2909,7 +2912,10 @@ export const repoActions = {
     useUIStore.getState().openModal({
       kind: 'confirm',
       title: t('authorFix.title'),
-      message: interp(t('authorFix.message'), { name: who.name, email: who.email, branch }),
+      message: interp(t('authorFix.message'), { profile: who.profileName }),
+      icon: createElement(UserPen, { size: 18 }),
+      wide: true,
+      body: createElement(ReauthorPreview, { repoPath: path, branch, who, profileName: who.profileName }),
       confirmLabel: t('authorFix.confirm'),
       onConfirm: () => {
         let previousHead = ''

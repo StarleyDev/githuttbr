@@ -25845,3 +25845,46 @@ button.pck-chip:hover { color: var(--text-0); }
 .mc-sort {
   border-radius: 0;
 }
+
+/* Re-author confirm (ReauthorPreview): the e-mail going out and the one going
+   in, side by side, then the commits that change. */
+.reauthor { display: flex; flex-direction: column; gap: 12px; margin-top: 4px; }
+.reauthor-swap { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; gap: 10px; }
+.reauthor-side {
+  display: flex; flex-direction: column; gap: 4px; min-width: 0;
+  padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-2);
+}
+.reauthor-side.from { border-color: color-mix(in srgb, var(--red, #e5484d) 45%, var(--border)); }
+.reauthor-side.to { border-color: color-mix(in srgb, var(--green, #46a758) 55%, var(--border)); background: color-mix(in srgb, var(--green, #46a758) 7%, var(--bg-2)); }
+.reauthor-arrow { align-self: center; color: var(--text-2); }
+.reauthor-label { font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-3); }
+.reauthor-email {
+  display: flex; align-items: center; gap: 6px; min-width: 0;
+  font-family: var(--mono, monospace); font-size: 12.5px; color: var(--text-1);
+  overflow-wrap: anywhere;
+}
+.reauthor-side.from .reauthor-email { color: var(--red, #e5484d); text-decoration: line-through; text-decoration-thickness: 1px; }
+.reauthor-email.strong { font-size: 13.5px; font-weight: 700; color: var(--green, #46a758); }
+.reauthor-email svg { flex: none; }
+.reauthor-name { font-size: 12px; color: var(--text-1); }
+.reauthor-source { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 11.5px; color: var(--text-2); }
+.reauthor-edit {
+  display: inline-flex; align-items: center; gap: 4px; padding: 1px 6px; border: none; border-radius: 4px;
+  background: none; color: var(--accent); font: inherit; cursor: pointer;
+}
+.reauthor-edit:hover { background: var(--accent-soft); }
+.reauthor-warn {
+  display: flex; gap: 8px; margin: 0; padding: 8px 10px; border-radius: 6px; font-size: 12px; line-height: 1.45;
+  background: color-mix(in srgb, var(--amber, #d4a72c) 14%, transparent); color: var(--text-0);
+}
+.reauthor-warn svg { flex: none; margin-top: 1px; color: var(--amber, #d4a72c); }
+.reauthor-commits { display: flex; flex-direction: column; gap: 6px; }
+.reauthor-commits ul { list-style: none; margin: 0; padding: 0; max-height: 160px; overflow: auto; border: 1px solid var(--border); border-radius: 6px; }
+.reauthor-commits li { display: flex; align-items: center; gap: 8px; padding: 5px 10px; font-size: 12px; border-bottom: 1px solid var(--border-soft); min-width: 0; }
+.reauthor-commits li:last-child { border-bottom: none; }
+.reauthor-commits li svg { flex: none; color: var(--text-3); }
+.reauthor-commits code { flex: none; color: var(--text-2); }
+.reauthor-subject { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-0); }
+.reauthor-was { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono, monospace); font-size: 11px; color: var(--text-3); }
+.reauthor-more { font-size: 11.5px; color: var(--text-2); }
+.reauthor-note { margin: 0; font-size: 11.5px; line-height: 1.45; color: var(--text-2); }
