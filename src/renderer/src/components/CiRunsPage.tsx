@@ -16,7 +16,9 @@ import {
   hasRunFilters,
   pickJob,
   type RunFilters,
-  type StatusFilter, getRunningTarget } from '../lib/ciRunsOverview'
+  type StatusFilter,
+  getRunningTarget
+} from '../lib/ciRunsOverview'
 import { CiDispatchDialog } from './CiDispatchDialog'
 import { CiRunDetail } from './CiRunDetail'
 import { CiRunList } from './CiRunList'

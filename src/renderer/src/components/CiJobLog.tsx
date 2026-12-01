@@ -251,7 +251,9 @@ export function CiJobLog({
     if (!focus || !log) return
     const line = focus.step >= 0 ? rail[focus.step]?.line : null
     if (line != null) showLine(line)
-    setFollow(!!focus.follow || line == null)
+    // "Go to what is running" follows the tail; a plain link to a step stops following.
+    if (focus.follow) setFollow(true)
+    else if (line != null) setFollow(false)
     // Once per request, when the log is there to show it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focus, log === null])
