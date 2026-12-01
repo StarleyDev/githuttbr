@@ -4536,6 +4536,7 @@ body.col-resizing .node-ava {
 .stage-header-actions .btn {
   margin-inline-start: 0;
 }
+.composer-stash-btn { display: inline-flex; align-items: center; gap: 4px; }
 
 .btn.ai-stage-btn {
   display: flex;

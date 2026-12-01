@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Sparkles, Loader2, Trash2, AlignLeft, FolderTree, GitMerge, ChevronDown, CheckCheck, Plus, Minus } from 'lucide-react'
+import { Sparkles, Loader2, Trash2, AlignLeft, FolderTree, GitMerge, ChevronDown, CheckCheck, Plus, Minus, Archive } from 'lucide-react'
 import type { CodeSearchHit, FileEntry } from '../../../shared/types'
 import { coAuthorTrailer } from '../lib/aiBehaviour'
 import { gitApi, aiApi, shellApi, diffToolApi } from '../infrastructure/api'
@@ -883,6 +883,36 @@ export function CommitComposer({ repo }: { repo: RepoData }): React.JSX.Element 
                 }}
               >
                 {selectedCount('unstaged') > 1 ? interp(t('composer.stageSelected'), { n: selectedCount('unstaged') }) : t('composer.stageAll')}
+              </button>
+              {/* Stash beside Stage all: the selected files when several are picked, as
+                  Stage does; otherwise every change, through the same prompt as the toolbar. */}
+              <button
+                className="btn ghost tiny composer-stash-btn"
+                disabled={unstaged.length === 0 && staged.length === 0}
+                title={
+                  selectedCount('unstaged') > 1
+                    ? interp(t('composer.stashSelectedTitle'), { n: selectedCount('unstaged') })
+                    : t('composer.stashAllTitle')
+                }
+                onClick={() => {
+                  if (selectedCount('unstaged') > 1) {
+                    void repoActions.stashPush(path, undefined, [...selection.paths], false)
+                    setSelection({ list: 'unstaged', paths: new Set() })
+                    return
+                  }
+                  useUIStore.getState().openModal({
+                    kind: 'input',
+                    title: t('stash.title'),
+                    label: t('stash.msgLabel'),
+                    placeholder: t('stash.msgPlaceholder'),
+                    allowEmpty: true,
+                    submitLabel: t('stash.submit'),
+                    onSubmit: (msg) => void repoActions.stash(path, msg.trim() || undefined)
+                  })
+                }}
+              >
+                <Archive size={12} />
+                {selectedCount('unstaged') > 1 ? interp(t('composer.stashSelected'), { n: selectedCount('unstaged') }) : t('composer.stashAll')}
               </button>
             </div>
           </div>
