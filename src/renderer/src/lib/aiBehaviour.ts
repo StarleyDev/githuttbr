@@ -65,10 +65,10 @@ export function isCoAuthorIdentity(value: string): boolean {
 
 /**
  * The Co-authored-by trailer to append, or null when it is off or its identity is not valid.
- * On unless turned off: a config saved before the setting existed keeps the trailer.
+ * Off unless turned on: a config that never stored the setting adds nothing.
  */
 export function coAuthorTrailer(ai: Pick<AIConfig, 'coAuthor' | 'coAuthorIdentity'>): string | null {
-  if (ai.coAuthor === false) return null
+  if (ai.coAuthor !== true) return null
   const who = (ai.coAuthorIdentity ?? APP_COAUTHOR).trim()
   return isCoAuthorIdentity(who) ? `Co-authored-by: ${who}` : null
 }
@@ -218,4 +218,22 @@ export function behaviourScopeLine(
   return followers.length
     ? { key: 'settings.aiBehaviourScopeGeneral', profiles: followers }
     : { key: 'settings.aiBehaviourScopeGeneralNobody', profiles: [] }
+}
+
+/**
+ * The co-author trailer turned off once, everywhere it is stored — the app's AI
+ * and each profile's own. It used to be on by default and every install saved
+ * that default, so the stored `true` is not a choice; afterwards
+ * `coAuthorOffApplied` keeps the user's own choice to turn it back on.
+ */
+export function applyCoAuthorOffDefault<
+  T extends { ai: { coAuthor: boolean }; profiles: { ai?: { coAuthor: boolean } }[]; coAuthorOffApplied?: boolean }
+>(settings: T): T {
+  if (settings.coAuthorOffApplied) return settings
+  return {
+    ...settings,
+    ai: { ...settings.ai, coAuthor: false },
+    profiles: settings.profiles.map((p) => (p.ai ? { ...p, ai: { ...p.ai, coAuthor: false } } : p)),
+    coAuthorOffApplied: true
+  }
 }

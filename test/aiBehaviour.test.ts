@@ -8,6 +8,7 @@ import {
   chatCapabilities,
   chatSummary,
   coAuthorTrailer,
+  applyCoAuthorOffDefault,
   commitPreview,
   commitStyleExample,
   conflictExample,
@@ -48,7 +49,8 @@ describe('commit style samples', () => {
   it('adds the co-author unless turned off, and only in the Name <email> form', () => {
     expect(coAuthorTrailer({ coAuthor: false, coAuthorIdentity: 'A <a@b.c>' })).toBeNull()
     // A config saved before the setting existed keeps the trailer.
-    expect(coAuthorTrailer({ coAuthor: undefined as unknown as boolean })).toBe(`Co-authored-by: ${APP_COAUTHOR}`)
+    expect(coAuthorTrailer({ coAuthor: undefined as unknown as boolean })).toBeNull()
+    expect(coAuthorTrailer({ coAuthor: true })).toBe(`Co-authored-by: ${APP_COAUTHOR}`)
     expect(coAuthorTrailer({ coAuthor: true, coAuthorIdentity: ' A B <a@b.c> ' })).toBe('Co-authored-by: A B <a@b.c>')
     expect(coAuthorTrailer({ coAuthor: true })).toBe(`Co-authored-by: ${APP_COAUTHOR}`)
     for (const bad of ['', 'A', 'a@b.c', '<a@b.c>', 'A <ab>', 'A <a@b.c>\nB <b@c.d>']) {
@@ -123,3 +125,23 @@ describe('behaviour scope line', () => {
     expect(behaviourScopeLine('profile:gone', profiles)).toBeNull()
   })
 })
+
+describe('co-author off by default', () => {
+  const base = {
+    ai: { coAuthor: true },
+    profiles: [{ ai: { coAuthor: true } }, { ai: { coAuthor: false } }]
+  }
+
+  it('turns the stored old default off once, in the app and in every profile', () => {
+    const out = applyCoAuthorOffDefault(base)
+    expect(out.ai.coAuthor).toBe(false)
+    expect(out.profiles.map((p) => p.ai.coAuthor)).toEqual([false, false])
+    expect(out.coAuthorOffApplied).toBe(true)
+  })
+
+  it('keeps a choice made after it ran', () => {
+    const later = { ...base, coAuthorOffApplied: true }
+    expect(applyCoAuthorOffDefault(later)).toBe(later)
+  })
+})
+

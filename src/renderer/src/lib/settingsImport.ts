@@ -169,6 +169,7 @@ const PART_OF_KEY: Record<keyof AppSettings, ImportPart> = {
   warnOnClose: 'prefs',
   terminalPlacement: 'prefs',
   terminalCenterApplied: 'prefs',
+  coAuthorOffApplied: 'prefs',
   openTerminalOnRepoOpen: 'prefs',
   terminalThemeId: 'prefs',
   terminalFontSize: 'prefs',

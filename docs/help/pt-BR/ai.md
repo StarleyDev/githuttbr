@@ -4,7 +4,7 @@ category: IA
 order: 80
 summary: Opcionais, agnósticos de provedor, e ancorados no seu código de verdade.
 keywords: ia ai openai anthropic ollama llm local mensagem de commit explicar revisão wiki ancorado grounded contas conta chave api assinatura cli claude codex gemini modelos lento timeout demorando continuar aguardando cancelar não está respondendo ollama fechado trocar de conta outra conta
-source: 455a69a7c540f74e441ce9131884ae2d46a55c76
+source: 983c5b6937b653d449037af186f4dabe8f7117ee
 ---
 
 # Recursos de IA
@@ -52,7 +52,7 @@ pode fazer, em seções:
 
 **Regras extras para commits** — *Instruções personalizadas* até a 4.60 — entram só na geração de mensagens de commit: o chat, as explicações, as revisões e os nomes de branch não as leem. A prévia é um exemplo fixo, não uma chamada ao modelo: mostra o formato do estilo escolhido, não o que a IA vai escrever para a sua alteração.
 
-**A linha de coautor vem ligada por padrão** e pode ser desligada. Ela adiciona uma
+**A linha de coautor vem desligada por padrão** e pode ser ligada. Ela adiciona uma
 linha `Co-authored-by:` aos commits feitos no GitHuttBr, e o campo **Coautor** diz
 quem: qualquer `Nome <email>`. Um valor em outro formato não adiciona nada, e o
 campo avisa.

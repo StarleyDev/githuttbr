@@ -84,6 +84,7 @@ import {
   type ProfileImportMode
 } from '../lib/settingsImport'
 import { trimRepoPath, trimRepoProfileKeys } from '../../../shared/repoPathKey'
+import { applyCoAuthorOffDefault } from '../lib/aiBehaviour'
 
 const uid = (): string => Math.random().toString(36).slice(2, 10)
 
@@ -636,6 +637,8 @@ function normalizeSettings(settings: AppSettings): { settings: AppSettings; noti
     settings.terminalPlacement = moved.terminalPlacement
     settings.terminalCenterApplied = moved.terminalCenterApplied
   }
+  // The co-author trailer is off by default now; turn off the stored old default once.
+  settings = applyCoAuthorOffDefault(settings)
   settings.sidebarSide = settings.sidebarSide ?? sd.sidebarSide
   settings.rightPanelFullHeight = settings.rightPanelFullHeight ?? sd.rightPanelFullHeight
   // One binding per folder, keyed without a trailing slash (shared/repoPathKey.ts).

@@ -270,7 +270,7 @@ export function AIBehaviourSettings({
           <label className="settings-toggle-card">
             <input
               type="checkbox"
-              checked={ai.coAuthor !== false}
+              checked={ai.coAuthor === true}
               onChange={(e) => onChange({ ...ai, coAuthor: e.target.checked })}
             />
             <span className="settings-toggle-control" aria-hidden="true">
@@ -282,7 +282,7 @@ export function AIBehaviourSettings({
             </span>
           </label>
         </div>
-        {ai.coAuthor !== false && (
+        {ai.coAuthor === true && (
           <label className="settings-field">
             <span className="settings-field-label">{t('settings.coAuthorIdentity')}</span>
             <input

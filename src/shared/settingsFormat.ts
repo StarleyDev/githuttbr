@@ -129,6 +129,7 @@ const KNOWN_SETTINGS: { [K in keyof Required<AppSettings>]: true } = {
   warnOnClose: true,
   terminalPlacement: true,
   terminalCenterApplied: true,
+  coAuthorOffApplied: true,
   openTerminalOnRepoOpen: true,
   terminalThemeId: true,
   terminalFontSize: true,
@@ -315,6 +316,7 @@ export const SESSION_KEYS: readonly string[] = [
   'versionRollback',
   'settingsFormat',
   'terminalCenterApplied',
+  'coAuthorOffApplied',
   'aiAccountsNoticeSeen'
 ]
 

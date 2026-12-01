@@ -2230,7 +2230,7 @@ export interface AIConfig {
   branchNamingStyle: BranchNamingStyle
   customInstructions: string
   generateDescription: boolean
-  /** Appends a Co-authored-by trailer to commits made in the app. On unless the user turns it off. */
+  /** Appends a Co-authored-by trailer to commits made in the app. Off unless the user turns it on. */
   coAuthor: boolean
   /** "Name <email>" for that trailer. Absent means APP_COAUTHOR. */
   coAuthorIdentity?: string
@@ -2340,7 +2340,7 @@ export interface RepoChatReply {
   notice?: 'file-read-only' | 'file-not-prepared'
 }
 
-/** The co-author credited when AIConfig.coAuthor is on (the default) and no other is set. */
+/** The co-author credited when AIConfig.coAuthor is turned on and no other is set. */
 // This build credits its author: the GitHub noreply address ties the trailer
 // to the account without exposing a real e-mail.
 export const APP_COAUTHOR = 'Starley - Mestre Jedi <9012499+StarleyDev@users.noreply.github.com>'
@@ -4630,6 +4630,9 @@ export interface AppSettings {
   /** Set once the 4.40 switch of the terminal to the center has run, so it
    *  never moves a placement the user picks afterwards. */
   terminalCenterApplied: boolean
+  /** Set once the co-author trailer was turned off for an install that stored
+   *  the old default (on), so a later choice to turn it on is kept. */
+  coAuthorOffApplied?: boolean
   /** Open the integrated terminal the first time each repository becomes the
    *  active one in a session. Closing it is respected until the next launch. */
   openTerminalOnRepoOpen: boolean
@@ -5071,7 +5074,7 @@ export function defaultAIConfig(): AIConfig {
     branchNamingStyle: 'prefix/description',
     customInstructions: '',
     generateDescription: true,
-    coAuthor: true,
+    coAuthor: false,
     hoverExplain: true,
     hoverExplainKey: 'shift',
     repoChat: true,
