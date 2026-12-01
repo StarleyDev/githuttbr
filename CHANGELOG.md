@@ -1,5 +1,13 @@
 
 
+## [4.71.1](https://github.com/StarleyDev/githuttbr/compare/v4.71.0...v4.71.1) (2026-12-01)
+
+### Bug Fixes
+
+* **deps:** minor updates and the cross-spawn advisory fix ([c5593f5](https://github.com/StarleyDev/githuttbr/commit/c5593f5faa7590a552313d3f5da2e5a4cd183fff))
+* **settings:** follow the repository's remotes for its profile notice ([95815b9](https://github.com/StarleyDev/githuttbr/commit/95815b9ae977a6b8a4243c8caa6bfdf07698a440))
+* **settings:** show a repository's signature only on its own profile ([28b4597](https://github.com/StarleyDev/githuttbr/commit/28b4597af68fc547feed34aed3ed67a622bc70fd))
+
 ## [4.71.0](https://github.com/StarleyDev/githuttbr/compare/v4.70.1...v4.71.0) (2026-12-01)
 
 ### Features
