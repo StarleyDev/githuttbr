@@ -127,7 +127,9 @@ import { GitlabServersSettings } from './GitlabServersSettings'
 import { EnvironmentPage } from './EnvironmentSettings'
 import { AboutSettingsPage } from './AboutSettingsPage'
 import { readableError } from '../lib/gitErrorHint'
-import { repoActions } from '../stores/repo'
+import { repoActions, useRepoStore } from '../stores/repo'
+import { effectiveProfileId } from '../lib/repoProfile'
+import { trimRepoPath } from '../../../shared/repoPathKey'
 import { useT, interp, loadLocale, type TranslationKey } from '../i18n'
 import { accountLabel, resolveAI } from '../../../shared/aiAccounts'
 import { AIAccountsEditor } from './AIAccounts'
@@ -362,8 +364,26 @@ function ProfilePage({
   // Explicit htmlFor: the noreply trigger sits inside the label and would otherwise be its control.
   const emailId = useId()
   const { identity, reread } = useRepoIdentity(repo?.path)
-  // Only a complete identity can be applied, and only a different one is worth saying.
+  // The repository on screen belongs to one profile (bound, else Auto's pick):
+  // only that profile's page speaks of it — every other profile has nothing to
+  // do with how it signs.
+  const repoProfileId = useSettingsStore((s) => {
+    if (!repo) return null
+    const r = useRepoStore.getState().repos[repo.path]
+    const origin = (r?.remotes.find((x) => x.name === 'origin') ?? r?.remotes[0])?.url
+    return effectiveProfileId(s.settings, repo.path, origin)
+  })
+  const ownSignature = useSettingsStore((s) => {
+    const own = repo ? s.settings.repoIdentities?.[trimRepoPath(repo.path)] : undefined
+    return own && !own.off && own.name && own.email ? `${own.name}\n${own.email}` : null
+  })
+  const isRepoProfile = !!repo && repoProfileId === profile.id
+  // Only a complete identity can be applied, and only a different one is worth
+  // saying. A repository with a signature of its own is not this profile's to
+  // fix: it says so instead (Repository settings → Commit signature).
   const differs =
+    isRepoProfile &&
+    !ownSignature &&
     !!repo &&
     !!identity &&
     !!profile.gitName &&
@@ -408,6 +428,18 @@ function ProfilePage({
           <button className="btn ghost small" onClick={() => void applyToRepo()}>
             {t('settings.applyIdentity')}
           </button>
+        </div>
+      )}
+
+      {isRepoProfile && ownSignature && repo && (
+        <div className="settings-identity-hint" role="status">
+          <p className="settings-hint">
+            {interpStrong(t('settings.repoOwnSignature'), {
+              repo: repo.name,
+              name: ownSignature.split('\n')[0],
+              email: ownSignature.split('\n')[1]
+            })}
+          </p>
         </div>
       )}
 

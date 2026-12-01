@@ -2415,6 +2415,7 @@ export const en = {
   'settings.secAlwaysAskHint': 'There is no switch for these: each confirmation says what would be lost.',
   'settings.privacyTitle': 'Privacy',
   'settings.identityDiffers': '{repo} commits as {name} <{email}>, not as this profile.',
+  'settings.repoOwnSignature': '{repo} signs with a signature of its own, {name} <{email}>, set in its Repository settings; this profile\'s does not apply there.',
   'settings.accountsSummaryHint': 'Where this profile is signed in. Tokens and sign-ins are managed on Connected accounts.',
   'settings.accountChecking': 'Checking…',
   'settings.accountConnected': 'Connected',

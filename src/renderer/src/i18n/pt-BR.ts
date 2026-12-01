@@ -2419,6 +2419,7 @@ export const ptBR: Dict = {
   'settings.secAlwaysAskHint': 'Não há chave para estes: cada confirmação diz o que seria perdido.',
   'settings.privacyTitle': 'Privacidade',
   'settings.identityDiffers': '{repo} faz commits como {name} <{email}>, não como este perfil.',
+  'settings.repoOwnSignature': '{repo} assina com uma assinatura própria, {name} <{email}>, definida nas Configurações do repositório; a deste perfil não vale lá.',
   'settings.accountsSummaryHint': 'Onde este perfil está conectado. Tokens e logins são gerenciados em Contas conectadas.',
   'settings.accountChecking': 'Verificando…',
   'settings.accountConnected': 'Conectada',
