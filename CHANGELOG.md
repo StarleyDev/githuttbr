@@ -1,5 +1,11 @@
 
 
+## [4.70.1](https://github.com/StarleyDev/githuttbr/compare/v4.70.0...v4.70.1) (2026-12-01)
+
+### Bug Fixes
+
+* **profiles:** auto mode picks the profile of the remote's Azure organization ([e909117](https://github.com/StarleyDev/githuttbr/commit/e90911780bbf42c87b251f36e553615fb3c6b229))
+
 ## [4.70.0](https://github.com/StarleyDev/githuttbr/compare/v4.69.1...v4.70.0) (2026-12-01)
 
 ### Features
