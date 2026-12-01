@@ -5291,6 +5291,7 @@ export const ptBR: Dict = {
     'Esta operação git falhou:\n\n{message}\n\nExplique a causa provável e proponha ações para corrigi-la.',
   'chat.actionOrderInvalid': 'As ações de arquivo devem vir antes das ações do Git.',
   'chat.actionNoBranchToPush': 'Nenhum branch para enviar.',
+  'chat.actionRevertMerge': 'Esse commit é um merge: reverta pelo grafo, que pergunta qual lado desfazer.',
   'chat.actionNoRemoteForPr': 'Este repositório não tem um remoto para abrir um pull request.',
   'chat.actionNoBranchForPr': 'Nenhum branch para abrir um pull request.',
   'app.selectRow': 'Selecione uma linha para ver os detalhes',

@@ -24,7 +24,8 @@ export function actionErrorText(error: RepoChatExecutionResult['error']): string
   return error?.detailKey ? t(error.detailKey as TranslationKey) : error?.detail
 }
 import { useSettingsStore } from '../stores/settings'
-import { submitStackCore, useRepoStore } from '../stores/repo'
+import { applyCommitIdentity, submitStackCore, useRepoStore } from '../stores/repo'
+import { isMergeWithoutMainline } from './mergeCommitPick'
 
 export interface AskRunResult {
   applied: number
@@ -52,6 +53,7 @@ export async function executeAskActions(repoPath: string, actions: AskAction[]):
     else if (action.type === 'unstage') await gitApi.unstage(repoPath, action.files)
     else if (action.type === 'commit') {
       if (action.files && action.files.length > 0) await gitApi.stage(repoPath, action.files)
+      await applyCommitIdentity(repoPath)
       await gitApi.commit(repoPath, action.message)
     } else if (action.type === 'stash') {
       await gitApi.stashPush(repoPath, action.message, action.files)
@@ -212,6 +214,7 @@ export async function executeRepoChatActions(
         if (status.staged.length === 0) {
           return failedResult(actions, applied, index, { code: 'no_staged_changes' }, actionResults)
         }
+        await applyCommitIdentity(repoPath)
         await gitApi.commit(repoPath, action.message)
       } else if (action.type === 'stash') {
         await gitApi.stashPush(repoPath, action.message, action.files)
@@ -240,17 +243,29 @@ export async function executeRepoChatActions(
           action.message ? { message: action.message } : undefined
         )
       } else if (action.type === 'merge') {
+        await applyCommitIdentity(repoPath)
         await gitApi.merge(repoPath, action.ref, action.noFf ? { noFf: true } : undefined)
       } else if (action.type === 'rebase') {
         await gitApi.rebase(repoPath, action.onto)
       } else if (action.type === 'revert') {
         // Newest first, as proposed: reverting the tip before the commit under
         // it is the order that applies cleanly.
-        for (const hash of action.hashes) await gitApi.revertCommit(repoPath, hash)
+        await applyCommitIdentity(repoPath)
+        for (const hash of action.hashes) {
+          // A merge needs to be told which side to undo: the graph asks, a plan cannot.
+          await gitApi.revertCommit(repoPath, hash).catch((error: unknown) => {
+            throw isMergeWithoutMainline(error instanceof Error ? error.message : String(error))
+              ? ownFailure('chat.actionRevertMerge')
+              : error
+          })
+        }
       } else if (action.type === 'cherry_pick') {
         // Proposed newest-first, applied oldest-first — the same flip the
         // commit list's own cherry-pick does.
-        await gitApi.cherryPickMany(repoPath, [...action.hashes].reverse())
+        await applyCommitIdentity(repoPath)
+        // Merges are left out by main; a plan of nothing but merges applied nothing.
+        const picked = await gitApi.cherryPickMany(repoPath, [...action.hashes].reverse())
+        if (picked.applied === 0) throw ownFailure('cherryPick.onlyMerges')
       } else if (action.type === 'fetch') {
         if (action.remote) await gitApi.fetchRemote(repoPath, action.remote)
         else await gitApi.fetchAll(repoPath)

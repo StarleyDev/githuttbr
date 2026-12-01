@@ -5289,6 +5289,7 @@ export const en = {
     'This git operation failed:\n\n{message}\n\nExplain the likely cause and propose actions to fix it.',
   'chat.actionOrderInvalid': 'File actions must appear before Git actions.',
   'chat.actionNoBranchToPush': 'No branch to push.',
+  'chat.actionRevertMerge': 'That commit is a merge: revert it from the graph, which asks which side to undo.',
   'chat.actionNoRemoteForPr': 'This repository has no remote to open a pull request against.',
   'chat.actionNoBranchForPr': 'No branch to open a pull request from.',
   'app.selectRow': 'Select a row to inspect details',

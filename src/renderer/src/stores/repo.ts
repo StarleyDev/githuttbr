@@ -1239,7 +1239,7 @@ function getRepoCommitIdentity(path: string): CommitIdentity | null {
  * Runs before every operation that makes a commit: commit, merge, cherry-pick,
  * revert.
  */
-async function applyCommitIdentity(path: string): Promise<void> {
+export async function applyCommitIdentity(path: string): Promise<void> {
   const who = getRepoCommitIdentity(path)
   if (!who) return
   const current = await gitApi.getUser(path).catch(() => null)
