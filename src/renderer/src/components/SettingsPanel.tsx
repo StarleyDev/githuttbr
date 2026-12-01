@@ -367,12 +367,14 @@ function ProfilePage({
   // The repository on screen belongs to one profile (bound, else Auto's pick):
   // only that profile's page speaks of it — every other profile has nothing to
   // do with how it signs.
-  const repoProfileId = useSettingsStore((s) => {
-    if (!repo) return null
-    const r = useRepoStore.getState().repos[repo.path]
-    const origin = (r?.remotes.find((x) => x.name === 'origin') ?? r?.remotes[0])?.url
-    return effectiveProfileId(s.settings, repo.path, origin)
+  // Its own subscription: the remotes may load after this page opens, and Auto
+  // reads the remote's Azure organization.
+  const originUrl = useRepoStore((s) => {
+    const r = repo ? s.repos[repo.path] : undefined
+    return (r?.remotes.find((x) => x.name === 'origin') ?? r?.remotes[0])?.url ?? null
   })
+  const settingsForProfile = useSettingsStore((s) => s.settings)
+  const repoProfileId = repo ? effectiveProfileId(settingsForProfile, repo.path, originUrl ?? undefined) : null
   const ownSignature = useSettingsStore((s) => {
     const own = repo ? s.settings.repoIdentities?.[trimRepoPath(repo.path)] : undefined
     return own && !own.off && own.name && own.email ? `${own.name}\n${own.email}` : null
