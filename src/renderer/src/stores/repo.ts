@@ -63,6 +63,7 @@ import { timeAgo } from '../lib/timeAgo'
 import { splitCommitMessage } from '../lib/commitMessage'
 import { t, interp, type TranslationKey } from '../i18n'
 import { isAuthorRejectedPush } from '../lib/pushAuthorError'
+import { isMergeWithoutMainline } from '../lib/mergeCommitPick'
 import { trimRepoPath } from '../../../shared/repoPathKey'
 import { createElement } from 'react'
 import { UserPen } from 'lucide-react'
@@ -1199,6 +1200,20 @@ function saveCommitIdentity(path: string, target: 'repo' | 'profile', who: { nam
   // The repository's own stays saved, switched off: it would win over the profile otherwise.
   const own = store.settings.repoIdentities?.[trimRepoPath(path)]
   if (own) store.setRepoIdentity(path, own, false)
+}
+
+/**
+ * A merge commit picked or reverted on its own: say what `-m 1` means before
+ * doing it — the change the merge brought into the branch it landed on.
+ */
+function confirmMergeMainline(path: string, sha: string, kind: 'pick' | 'revert', retry: () => void): void {
+  useUIStore.getState().openModal({
+    kind: 'confirm',
+    title: t(kind === 'pick' ? 'mergePick.titlePick' : 'mergePick.titleRevert'),
+    message: interp(t(kind === 'pick' ? 'mergePick.messagePick' : 'mergePick.messageRevert'), { sha }),
+    confirmLabel: t(kind === 'pick' ? 'mergePick.confirmPick' : 'mergePick.confirmRevert'),
+    onConfirm: retry
+  })
 }
 
 /** The name of the profile this repository acts as (bound, else Auto's pick). */
@@ -3250,16 +3265,36 @@ export const repoActions = {
           }
         : undefined),
 
-  cherryPick: (path: string, hash: string, noCommit = false) =>
-    noCommit
+  /**
+   * Pick one commit. A merge commit is refused by git until it is told which
+   * parent the change is against: the user is asked, and on yes it is picked
+   * against the first parent (`mainline` 1) — what the merge brought into the
+   * branch it landed on.
+   */
+  cherryPick: (path: string, hash: string, noCommit = false, mainline?: number): Promise<boolean> => {
+    const sha = hash.slice(0, 7)
+    const onError = (message: string): boolean => {
+      if (mainline || !isMergeWithoutMainline(message)) return false
+      confirmMergeMainline(path, sha, 'pick', () => void repoActions.cherryPick(path, hash, noCommit, 1))
+      return true
+    }
+    return noCommit
       ? useRepoStore
           .getState()
-          .run(path, interp(t('act.appliedNoCommit'), { sha: hash.slice(0, 7) }), () => gitApi.cherryPick(path, hash, true))
-      : useRepoStore.getState().run(path, interp(t('act.cherryPicked'), { sha: hash.slice(0, 7) }), () => applyCommitIdentity(path).then(() => gitApi.cherryPick(path, hash)), {
-          label: t('undoLabel.cherryPick'),
-          undo: () => gitApi.reset(path, 'HEAD~1', 'hard'),
-          redo: () => gitApi.cherryPick(path, hash)
-        }),
+          .run(path, interp(t('act.appliedNoCommit'), { sha }), () => gitApi.cherryPick(path, hash, true, mainline), undefined, null, onError)
+      : useRepoStore.getState().run(
+          path,
+          interp(t('act.cherryPicked'), { sha }),
+          () => applyCommitIdentity(path).then(() => gitApi.cherryPick(path, hash, false, mainline)),
+          {
+            label: t('undoLabel.cherryPick'),
+            undo: () => gitApi.reset(path, 'HEAD~1', 'hard'),
+            redo: () => gitApi.cherryPick(path, hash, false, mainline)
+          },
+          null,
+          onError
+        )
+  },
 
   // A commit dropped on another branch's badge: check that branch out, then
   // pick the commit onto it. Undo drops the picked commit, like a plain pick.
@@ -3308,13 +3343,33 @@ export const repoActions = {
     }),
 
   // Cherry-pick several commits (passed newest-first; applied oldest-first).
+  // Merge commits in the selection are left out (main says which): the undo
+  // goes back to the HEAD before, not by the number selected.
   cherryPickMany: (path: string, hashes: string[]) => {
     const ordered = [...hashes].reverse()
-    return useRepoStore.getState().run(path, interp(t('act.cherryPickedMany'), { count: hashes.length }), () => applyCommitIdentity(path).then(() => gitApi.cherryPickMany(path, ordered)), {
-      label: t('undoLabel.cherryPick'),
-      undo: () => gitApi.reset(path, `HEAD~${hashes.length}`, 'hard'),
-      redo: () => gitApi.cherryPickMany(path, ordered)
-    })
+    let result = { previousHead: '', applied: 0, skippedMerges: [] as string[] }
+    return useRepoStore.getState().run(
+      path,
+      {
+        busy: interp(t('act.cherryPickedMany'), { count: hashes.length }),
+        done: () =>
+          result.skippedMerges.length
+            ? interp(t('act.cherryPickedManySkipped'), { count: result.applied, merges: result.skippedMerges.length })
+            : interp(t('act.cherryPickedMany'), { count: result.applied })
+      },
+      async () => {
+        await applyCommitIdentity(path)
+        result = await gitApi.cherryPickMany(path, ordered)
+        if (result.applied === 0) throw new Error(t('cherryPick.onlyMerges'))
+      },
+      {
+        label: t('undoLabel.cherryPick'),
+        undo: () => gitApi.reset(path, result.previousHead, 'hard'),
+        redo: async () => {
+          result = await gitApi.cherryPickMany(path, ordered)
+        }
+      }
+    )
   },
 
   /**
@@ -3363,12 +3418,23 @@ export const repoActions = {
   conflictResolvePaths: (path: string, label: string, keep: string[], drop: string[]) =>
     runConflictResolution(path, label, [...keep, ...drop], () => gitApi.conflictResolvePaths(path, keep, drop)),
 
-  revertCommit: (path: string, hash: string) =>
-    useRepoStore.getState().run(path, interp(t('act.reverted'), { sha: hash.slice(0, 7) }), () => applyCommitIdentity(path).then(() => gitApi.revertCommit(path, hash)), {
-      label: t('undoLabel.revert'),
-      undo: () => gitApi.reset(path, 'HEAD~1', 'hard'),
-      redo: () => gitApi.revertCommit(path, hash)
-    }),
+  revertCommit: (path: string, hash: string, mainline?: number): Promise<boolean> =>
+    useRepoStore.getState().run(
+      path,
+      interp(t('act.reverted'), { sha: hash.slice(0, 7) }),
+      () => applyCommitIdentity(path).then(() => gitApi.revertCommit(path, hash, mainline)),
+      {
+        label: t('undoLabel.revert'),
+        undo: () => gitApi.reset(path, 'HEAD~1', 'hard'),
+        redo: () => gitApi.revertCommit(path, hash, mainline)
+      },
+      null,
+      (message) => {
+        if (mainline || !isMergeWithoutMainline(message)) return false
+        confirmMergeMainline(path, hash.slice(0, 7), 'revert', () => void repoActions.revertCommit(path, hash, 1))
+        return true
+      }
+    ),
 
   undoCommit: (path: string) => {
     const current = useRepoStore.getState().repos[path]?.branches.locals.find((b) => b.isCurrent)

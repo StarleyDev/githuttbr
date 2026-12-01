@@ -8879,25 +8879,57 @@ export const gitService = {
     await gitFor(repoPath).raw(['sparse-checkout', 'disable'])
   },
 
-  async cherryPick(repoPath: string, hash: string, noCommit = false): Promise<void> {
+  /**
+   * Pick one commit. A merge needs to be told which parent it is a change
+   * against (`mainline`, 1 = the branch it was merged into): git refuses one
+   * without (`is a merge but no -m option was given`).
+   */
+  async cherryPick(repoPath: string, hash: string, noCommit = false, mainline?: number): Promise<void> {
     const args = ['cherry-pick']
     if (noCommit) args.push('-n')
+    if (mainline) args.push('-m', String(mainline))
     args.push(hash)
     await withRerereCapture(repoPath, () => gitFor(repoPath).raw(args))
   },
 
-  // Cherry-pick several commits in one go. Hashes are applied in the given
-  // order, so callers should pass them oldest-first to preserve history order.
-  async cherryPickMany(repoPath: string, hashes: string[], noCommit = false): Promise<void> {
-    if (!hashes.length) return
-    const args = ['cherry-pick']
-    if (noCommit) args.push('-n')
-    args.push(...hashes)
-    await withRerereCapture(repoPath, () => gitFor(repoPath).raw(args))
+  /**
+   * Cherry-pick several commits in one go, in the given order (callers pass
+   * them oldest-first). Merge commits are left out: in a selected range they
+   * only carry another branch's changes in, which is not what picking a run of
+   * commits means, and git would refuse the whole pick over them. Returns the
+   * HEAD before, for an undo that goes back exactly that far, and what was left out.
+   */
+  async cherryPickMany(
+    repoPath: string,
+    hashes: string[],
+    noCommit = false
+  ): Promise<{ previousHead: string; applied: number; skippedMerges: string[] }> {
+    const previousHead = (await runGit(repoPath, ['rev-parse', '--verify', 'HEAD']).catch(() => '')).trim()
+    if (!hashes.length) return { previousHead, applied: 0, skippedMerges: [] }
+    const merges = new Set(
+      (await runGit(repoPath, ['rev-list', '--no-walk', '--min-parents=2', '--end-of-options', ...hashes]))
+        .split('\n')
+        .map((l) => l.trim())
+        .filter(Boolean)
+    )
+    const isMerge = (h: string): boolean => [...merges].some((m) => m.startsWith(h))
+    const skippedMerges = hashes.filter(isMerge)
+    const pick = hashes.filter((h) => !isMerge(h))
+    if (pick.length) {
+      const args = ['cherry-pick']
+      if (noCommit) args.push('-n')
+      args.push(...pick)
+      await withRerereCapture(repoPath, () => gitFor(repoPath).raw(args))
+    }
+    return { previousHead, applied: pick.length, skippedMerges }
   },
 
-  async revertCommit(repoPath: string, hash: string): Promise<void> {
-    await gitFor(repoPath).raw(['revert', '--no-edit', hash])
+  /** Revert a commit; a merge is reverted against `mainline` (see cherryPick). */
+  async revertCommit(repoPath: string, hash: string, mainline?: number): Promise<void> {
+    const args = ['revert', '--no-edit']
+    if (mainline) args.push('-m', String(mainline))
+    args.push(hash)
+    await gitFor(repoPath).raw(args)
   },
 
   async reset(repoPath: string, ref: string, mode: 'soft' | 'mixed' | 'hard' | 'keep'): Promise<void> {

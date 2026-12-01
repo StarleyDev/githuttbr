@@ -367,7 +367,7 @@ export const gitApi = {
     call<PushBranchesResult>('pushBranches', path, remote, branches, opts),
 
   cherryPickMany: (path: string, hashes: string[], noCommit?: boolean) =>
-    call<void>('cherryPickMany', path, hashes, noCommit),
+    call<{ previousHead: string; applied: number; skippedMerges: string[] }>('cherryPickMany', path, hashes, noCommit),
   squashCommits: (path: string, oldestSha: string, message: string) =>
     call<void>('squashCommits', path, oldestSha, message),
   contributors: (path: string, max?: number) =>
@@ -562,8 +562,9 @@ export const gitApi = {
   commitTemplate: (path: string) => call<string>('commitTemplate', path),
   amendCommitMessage: (path: string, message: string) => call<void>('amendCommitMessage', path, message),
 
-  cherryPick: (path: string, hash: string, noCommit?: boolean) => call<void>('cherryPick', path, hash, noCommit),
-  revertCommit: (path: string, hash: string) => call<void>('revertCommit', path, hash),
+  cherryPick: (path: string, hash: string, noCommit?: boolean, mainline?: number) =>
+    call<void>('cherryPick', path, hash, noCommit, mainline),
+  revertCommit: (path: string, hash: string, mainline?: number) => call<void>('revertCommit', path, hash, mainline),
   reset: (path: string, ref: string, mode: 'soft' | 'mixed' | 'hard' | 'keep') =>
     call<void>('reset', path, ref, mode),
   commitMenuProbe: (path: string, sha: string) => call<CommitMenuProbe>('commitMenuProbe', path, sha),
