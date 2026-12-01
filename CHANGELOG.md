@@ -1,5 +1,12 @@
 
 
+## [4.71.2](https://github.com/StarleyDev/githuttbr/compare/v4.71.1...v4.71.2) (2026-12-01)
+
+### Bug Fixes
+
+* **chat:** sign chat commits as the repository, and handle merges there ([4df0e18](https://github.com/StarleyDev/githuttbr/commit/4df0e180d3643dd70016b16667bf933588455936))
+* **cherry-pick:** handle merge commits in picks and reverts ([0725d65](https://github.com/StarleyDev/githuttbr/commit/0725d6585a8f3c9150c7974cd6d60026cb5037a7))
+
 ## [4.71.1](https://github.com/StarleyDev/githuttbr/compare/v4.71.0...v4.71.1) (2026-12-01)
 
 ### Bug Fixes
