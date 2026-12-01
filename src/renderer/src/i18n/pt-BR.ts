@@ -3450,6 +3450,8 @@ export const ptBR: Dict = {
   'ciRuns.commitNotHere': "O commit {sha} ainda não está neste clone. Faça fetch e tente de novo.",
   'ciRuns.pipelineJobs': "Jobs do pipeline ({count})",
   'ciRuns.runner': "Runner: {runner}",
+  'ciRuns.goToRunning': 'Ir para o que está rodando',
+  'ciRuns.goToRunningTitle': 'Seleciona o job em execução, abre o passo que está rodando e acompanha o log',
   'ciRuns.jobs': "Jobs",
   'ciRuns.jobDotTitle': "{job} · {state}",
   'ciRuns.dispatchRef': "Branch ou tag",

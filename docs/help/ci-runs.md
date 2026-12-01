@@ -56,7 +56,7 @@ jobs: the cards on screen are read as they scroll in, a finished run once.
 | **Re-run failed jobs** | When it failed or was cancelled: only the jobs that did not pass run again |
 | **Re-run all** | When it finished, on hosts that allow it: every job runs again |
 | **View commit** | The commit in the repository's graph, selected. A commit this clone has not fetched yet says so instead |
-| **Pipeline jobs** | The run's jobs in order, as a strip — state, name, stage where the host has stages (GitLab, Azure), time. Click one to read its log. The machine that ran the selected job is on the right, when the host says |
+| **Pipeline jobs** | The run's jobs in order, as a strip — state, name, stage where the host has stages (GitLab, Azure), time. Click one to read its log. While something runs, **Go to what is running** beside the title selects the running job, opens its running step and follows the log. The machine that ran the selected job is on the right, when the host says |
 
 A selected run opens on its most telling job: the first that failed, else the
 one running, else the last.
