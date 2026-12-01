@@ -115,6 +115,14 @@ export function RangeDiffPage({ page }: { page: RangeDiffPageContent }): React.J
 
   const [newRev, setNewRev] = useState(page.branch)
   const [oldRev, setOldRev] = useState(page.initialOld ?? '')
+  const oldRevRef = useRef(oldRev)
+  oldRevRef.current = oldRev
+  // A Before the page chose itself (the opening one, the reflog's previous
+  // position, a click on the track) compares at once. A typed one waits for
+  // Enter or a pick, as After and Base do: every keystroke would otherwise run
+  // range-diff against a half-typed ref. An object, so picking the same
+  // position again still runs.
+  const [autoRun, setAutoRun] = useState<{ rev: string } | null>(page.initialOld ? { rev: page.initialOld } : null)
   const [base, setBase] = useState('')
   const [tips, setTips] = useState<RefTip[] | null>(null)
   const [cmp, setCmp] = useState<Comparison | null>(null)
@@ -137,7 +145,11 @@ export function RangeDiffPage({ page }: { page: RangeDiffPageContent }): React.J
     void gitApi.refTips(repoPath, newRev).then((list) => {
       if (cancelled) return
       setTips(list)
-      setOldRev((cur) => cur || list[1]?.selector || '')
+      const seed = list[1]?.selector
+      if (!oldRevRef.current && seed) {
+        setOldRev(seed)
+        setAutoRun({ rev: seed })
+      }
     })
     return () => {
       cancelled = true
@@ -151,12 +163,20 @@ export function RangeDiffPage({ page }: { page: RangeDiffPageContent }): React.J
       if (!from || !to) return
       setLoading(true)
       try {
-        const [entries, beforeSha, afterSha] = await Promise.all([
-          gitApi.rangeDiff(repoPath, from, to, base.trim() || undefined),
+        const baseRev = base.trim()
+        const [beforeSha, afterSha, baseSha] = await Promise.all([
           gitApi.resolveRev(repoPath, from),
-          gitApi.resolveRev(repoPath, to)
+          gitApi.resolveRev(repoPath, to),
+          baseRev ? gitApi.resolveRev(repoPath, baseRev) : Promise.resolve(undefined)
         ])
-        setCmp({ entries, beforeSha: beforeSha ?? from, afterSha: afterSha ?? to })
+        if (!beforeSha || !afterSha || baseSha === null) {
+          const missing = !beforeSha ? from : !afterSha ? to : baseRev
+          toast('error', interp(t('rangeDiff.unknownRef'), { ref: missing }))
+          setCmp(null)
+          return
+        }
+        const entries = await gitApi.rangeDiff(repoPath, beforeSha, afterSha, baseSha ?? undefined)
+        setCmp({ entries, beforeSha, afterSha })
         // The first pair that asks for a review is what the page opens on.
         setSelectedKey((cur) => {
           if (cur && entries.some((e) => getPairKey(e) === cur)) return cur
@@ -170,13 +190,13 @@ export function RangeDiffPage({ page }: { page: RangeDiffPageContent }): React.J
         setLoading(false)
       }
     },
-    [repoPath, oldRev, newRev, base, toast]
+    [repoPath, oldRev, newRev, base, toast, t]
   )
 
   useEffect(() => {
-    if (oldRev) void run(oldRev)
+    if (autoRun) void run(autoRun.rev)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [oldRev])
+  }, [autoRun])
 
   const reviewedKey = cmp ? getReviewedPairsKey(repoPath, newRev.trim(), cmp.beforeSha, cmp.afterSha) : null
   const [reviewed, setReviewed] = useReviewedPairs(reviewedKey)
@@ -198,7 +218,7 @@ export function RangeDiffPage({ page }: { page: RangeDiffPageContent }): React.J
 
   const pickBefore = (selector: string): void => {
     setOldRev(selector)
-    if (selector === oldRev) void run(selector)
+    setAutoRun({ rev: selector })
   }
 
   const markAndNext = (): void => {

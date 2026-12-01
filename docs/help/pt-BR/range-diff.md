@@ -42,7 +42,8 @@ O cabeçalho compara **Antes** com **Depois**. Depois é a branch; Antes é
 qualquer ref, SHA ou seletor do reflog (`feature@{1}`). Deixe **Base** vazia e
 a comparação começa no ancestral comum das duas versões; informe uma base
 (`main`) quando a branch foi rebaseada sobre algo mais novo e você quer só os
-commits dela. *Comparar* roda de novo.
+commits dela. Um ref digitado roda quando você aperta Enter ou o escolhe na lista,
+não enquanto ainda está digitando; *Comparar* roda de novo.
 
 ## Posições anteriores
 

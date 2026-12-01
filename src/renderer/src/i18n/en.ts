@@ -3653,6 +3653,7 @@ export const en = {
   'rangeDiff.pairedWith': 'Paired with {tool}',
   'rangeDiff.base': 'Base (optional)',
   'rangeDiff.basePlaceholder': 'automatic',
+  'rangeDiff.unknownRef': 'No branch, tag or commit is called {ref}.',
   'rangeDiff.toastAction': 'See what changed',
   'rangeDiff.pickBefore': 'Pick a Before: a previous position or any ref.',
   'rangeDiff.pickPair': 'Pick a pair on the left.',
