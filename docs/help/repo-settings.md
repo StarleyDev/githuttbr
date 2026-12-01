@@ -46,7 +46,7 @@ Nothing is stored until you press **Save**.
 | Row | What it does | Stored in |
 |---|---|---|
 | **Display name** | The name on tabs and lists. The folder on disk is never renamed; left empty, the folder name is used | GitHuttBr's settings, this machine |
-| **Profile** | The identity, tokens and AI this repository switches to when its tab is active. **Auto** follows the active profile | GitHuttBr's settings, this machine |
+| **Profile** | The identity, tokens and AI this repository switches to when its tab is active. **Auto** follows the active profile, or the profile whose Azure organization the remote is on ([profiles](profiles.md)) | GitHuttBr's settings, this machine |
 | **Protected branches** | Warns before committing or force-pushing directly to these branches | The repository's git config |
 | **Tab image** | A small picture on the tab, below | GitHuttBr's settings, this machine |
 

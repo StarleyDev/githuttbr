@@ -88,6 +88,7 @@ import { chooseRepositories } from './openRepositories'
 import { useAppMenu } from './useAppMenu'
 import { trackRepoSwitch } from './lib/repoSwitch'
 import { APP_ISSUES_NEW_URL } from '../../shared/appRepo'
+import { effectiveProfileId } from './lib/repoProfile'
 
 /**
  * Carry out what a `githuttbr <verb>` invocation asked for, once its repository
@@ -904,16 +905,23 @@ export default function App(): React.JSX.Element {
     })
   }, [activeRepoPath, ensure])
 
-  // Auto-switch the active profile to the one bound to the active repo. Keeps
-  // tokens / git identity / AI config in sync as you move between repo tabs.
+  // Auto-switch the active profile to the one the active repo acts as: its
+  // bound profile, else Auto's pick for its remote (the profile of its Azure
+  // organization). Keeps tokens / git identity / AI config in sync as you move
+  // between repo tabs — without the second case, a repository on Auto kept
+  // whichever profile the last bound repository had switched to.
+  const activeOriginUrl = useRepoStore((s) => {
+    const r = activeRepoPath ? s.repos[activeRepoPath] : undefined
+    return (r?.remotes.find((x) => x.name === 'origin') ?? r?.remotes[0])?.url ?? null
+  })
   useEffect(() => {
     if (!activeRepoPath) return
     const { settings: s, setActiveProfile } = useSettingsStore.getState()
-    const bound = s.repoProfiles[activeRepoPath]
-    if (bound && bound !== s.activeProfileId && s.profiles.some((p) => p.id === bound)) {
-      setActiveProfile(bound)
+    const target = effectiveProfileId(s, activeRepoPath, activeOriginUrl ?? undefined)
+    if (target !== s.activeProfileId && s.profiles.some((p) => p.id === target)) {
+      setActiveProfile(target)
     }
-  }, [activeRepoPath])
+  }, [activeRepoPath, activeOriginUrl])
 
   // Ensure all repos across all tabs have at least a light status load so
   // group tab status dots are populated even for non-active repos.

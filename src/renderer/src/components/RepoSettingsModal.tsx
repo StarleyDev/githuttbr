@@ -42,6 +42,7 @@ import { useT, t as tr, interp } from '../i18n'
 import { BranchMultiSelect } from './BranchMultiSelect'
 import { RepoConfigTab } from './RepoConfigTab'
 import type { HostingProvider, LogEntry } from '../../../shared/types'
+import { getBoundProfileId } from '../../../shared/repoPathKey'
 
 function relTime(ms: number): string {
   const m = Math.round((Date.now() - ms) / 60000)
@@ -176,7 +177,7 @@ function GeneralTab({ repoPath, onOpenPage }: { repoPath: string; onOpenPage: (p
     () => lookupRepoAlias(repoPath, useSettingsStore.getState().settings.repoAliases) ?? ''
   )
   // '' is Auto: no binding, the repository follows the active profile.
-  const [profileId, setProfileId] = useState(() => useSettingsStore.getState().settings.repoProfiles[repoPath] ?? '')
+  const [profileId, setProfileId] = useState(() => getBoundProfileId(useSettingsStore.getState().settings.repoProfiles, repoPath) ?? '')
   const [imagePath, setImagePath] = useState(
     () => lookupRepoImage(repoPath, useSettingsStore.getState().settings.repoImages) ?? ''
   )
@@ -218,7 +219,7 @@ function GeneralTab({ repoPath, onOpenPage }: { repoPath: string; onOpenPage: (p
       if (alias.trim() !== (lookupRepoAlias(repoPath, store.settings.repoAliases) ?? '')) {
         store.setRepoAlias(repoPath, alias.trim() || null)
       }
-      const bound = store.settings.repoProfiles[repoPath] ?? ''
+      const bound = getBoundProfileId(store.settings.repoProfiles, repoPath) ?? ''
       if (profileId !== bound) {
         store.setRepoProfile(repoPath, profileId || null)
         // The title-bar switcher activates a profile as it binds it; do the same

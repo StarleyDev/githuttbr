@@ -47,7 +47,7 @@ Nada é gravado até você clicar em **Salvar**.
 | Linha | O que faz | Onde fica |
 |---|---|---|
 | **Nome de exibição** | O nome nas abas e listas. A pasta no disco nunca é renomeada; vazio, usa o nome da pasta | Configurações do GitHuttBr, nesta máquina |
-| **Perfil** | A identidade, os tokens e a IA que este repositório ativa quando a aba dele está ativa. **Automático** segue o perfil ativo | Configurações do GitHuttBr, nesta máquina |
+| **Perfil** | A identidade, os tokens e a IA que este repositório ativa quando a aba dele está ativa. **Automático** segue o perfil ativo, ou o perfil cuja organização do Azure é a do remote ([perfis](profiles.md)) | Configurações do GitHuttBr, nesta máquina |
 | **Branches protegidas** | Avisa antes de commitar ou fazer force push direto nessas branches | O git config do repositório |
 | **Imagem da aba** | Uma imagem pequena na aba, abaixo | Configurações do GitHuttBr, nesta máquina |
 

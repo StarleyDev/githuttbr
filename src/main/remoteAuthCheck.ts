@@ -5,6 +5,7 @@ import { activeProfileAuth, boundProfileAuth, readSettings } from './settings'
 import { pickHostAuth } from '../shared/hostToken'
 import { parseRemoteUrl } from './hosting'
 import type { AccountLink, RemoteAuthCheck, RepoHost } from '../shared/types'
+import { getBoundProfileId } from '../shared/repoPathKey'
 
 /**
  * "Which account will this push use, and can it?" — per remote.
@@ -171,7 +172,7 @@ function askHost(provider: RepoHost, remoteUrl: string, token: string): Promise<
 
 async function profileName(repoPath: string): Promise<{ name?: string; bound: boolean }> {
   const s = await readSettings()
-  const boundId = s.repoProfiles?.[repoPath]
+  const boundId = getBoundProfileId(s.repoProfiles, repoPath)
   const bound = !!boundId && s.profiles.some((p) => p.id === boundId)
   const id = bound ? boundId : s.activeProfileId
   const p = s.profiles.find((x) => x.id === id) ?? s.profiles[0]

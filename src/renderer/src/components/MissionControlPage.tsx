@@ -60,15 +60,15 @@ import { effectiveProfileId } from '../lib/repoProfile'
 const hostingCache = new Map<string, HostingSummary>()
 
 /** Keyed by the account asking too: another profile may see other pull requests. */
-function hostingKey(path: string): string {
-  return `${effectiveProfileId(useSettingsStore.getState().settings, path)}\n${path}`
+function hostingKey(path: string, remoteUrl: string | undefined): string {
+  return `${effectiveProfileId(useSettingsStore.getState().settings, path, remoteUrl)}\n${path}`
 }
 
 /** The cached answers for these repositories, as the active profiles see them. */
-function hostingView(paths: string[]): Record<string, HostingSummary> {
+function hostingView(rows: ReadonlyArray<{ path: string; remoteUrl?: string | null }>): Record<string, HostingSummary> {
   const out: Record<string, HostingSummary> = {}
-  for (const path of paths) {
-    const hit = hostingCache.get(hostingKey(path))
+  for (const { path, remoteUrl } of rows) {
+    const hit = hostingCache.get(hostingKey(path, remoteUrl ?? undefined))
     if (hit) out[path] = hit
   }
   return out
@@ -89,7 +89,7 @@ async function fetchHosting(p: RepoPulse): Promise<HostingSummary> {
   const base: HostingSummary = { hasHost: false, open: 0, capped: false, awaiting: 0, ci: null, sha, at: Date.now() }
   if (!p.remoteUrl) return base
   const { settings } = useSettingsStore.getState()
-  const profileId = effectiveProfileId(settings, p.path)
+  const profileId = effectiveProfileId(settings, p.path, p.remoteUrl)
   const profile = settings.profiles.find((x) => x.id === profileId) ?? useSettingsStore.getState().activeProfile()
   const loaded = useRepoStore.getState().repos[p.path]
 
@@ -291,21 +291,22 @@ export function MissionControlPage(): React.JSX.Element {
       let forced = force
       try {
         while (batch) {
-          const paths = batch.map((p) => p.path)
-          setHosting(hostingView(paths))
+          // The worker below runs after `batch` moves on to the next round.
+          const rows = batch
+          setHosting(hostingView(rows))
           const now = Date.now()
           const due = batch.filter(
             (p) =>
               !p.error &&
               p.remoteUrl &&
-              (forced || hostingDue(hostingCache.get(hostingKey(p.path)), p.headSha, now, refreshMs))
+              (forced || hostingDue(hostingCache.get(hostingKey(p.path, p.remoteUrl ?? undefined)), p.headSha, now, refreshMs))
           )
           let next = 0
           const worker = async (): Promise<void> => {
             while (next < due.length) {
               const p = due[next++]
-              hostingCache.set(hostingKey(p.path), await fetchHosting(p))
-              setHosting(hostingView(paths))
+              hostingCache.set(hostingKey(p.path, p.remoteUrl ?? undefined), await fetchHosting(p))
+              setHosting(hostingView(rows))
             }
           }
           await Promise.all(Array.from({ length: Math.min(HOSTING_CONCURRENCY, due.length) }, worker))

@@ -48,6 +48,7 @@ import { HOST_PRODUCT_NAME } from '../lib/hosting'
 import { resolveRemoteProvider, serverRegistryOf } from '../../../shared/remoteProvider'
 import { interpNodes } from './ConflictWorkspace'
 import type { MergePreviewResult, PrComparison, PrMetaField, PrPickerOptions } from '../../../shared/types'
+import { getBoundProfileId } from '../../../shared/repoPathKey'
 
 // Choices read once per repository + remote + account, and reused for a few
 // minutes, so reopening the dialog does not walk the host's lists again.
@@ -79,7 +80,7 @@ export function CreatePRModal({ spec }: { spec: Extract<ModalSpec, { kind: 'crea
   const closeModal = useUIStore((s) => s.closeModal)
   const toast = useUIStore((s) => s.toast)
   const profile = useSettingsStore((s) => s.activeProfile())
-  const boundProfileId = useSettingsStore((s) => s.settings.repoProfiles[spec.repoPath])
+  const boundProfileId = useSettingsStore((s) => getBoundProfileId(s.settings.repoProfiles, spec.repoPath))
   const aiFor = useSettingsStore((s) => s.aiFor)
   const repo = useRepoStore((s) => s.repos[spec.repoPath])
 

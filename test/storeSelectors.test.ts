@@ -40,7 +40,8 @@ const STABLE_CALLS = new Set([
   'effectiveProfileId',
   'repoChatAvailable',
   'lookupRepoImage',
-  'tabActiveRepoPath'
+  'tabActiveRepoPath',
+  'getBoundProfileId'
 ])
 
 type Fn = ts.ArrowFunction | ts.FunctionExpression | ts.FunctionDeclaration

@@ -6,6 +6,7 @@ import type { RegistryRepo, RepoScanResult, RepoScanRoot } from '../shared/types
 import { gitDirOf, readHeadBranch, readOriginOwner } from './repoMeta'
 import { scanForRepos } from './repoScan'
 import { writePrivateFile } from './privateFile'
+import { mergeRepoEntriesByPath, trimRepoPath } from '../shared/repoPathKey'
 
 // Every repository GitHuttBr knows about, whether or not it is open. Kept in its
 // own file rather than in settings: it is a cache of what is on *this* disk,
@@ -56,9 +57,13 @@ async function loadData(): Promise<Required<RegistryData>> {
   try {
     const raw = await readFile(registryFilePath(), 'utf-8')
     const data = JSON.parse(raw) as RegistryData
+    // Paths are keyed without a trailing slash; an entry written before that
+    // (`app/` beside `app`) merges into one here.
     return {
-      repos: Array.isArray(data.repos) ? data.repos : [],
-      forgotten: Array.isArray(data.forgotten) ? data.forgotten.filter((p) => typeof p === 'string') : []
+      repos: Array.isArray(data.repos) ? mergeRepoEntriesByPath(data.repos) : [],
+      forgotten: Array.isArray(data.forgotten)
+        ? [...new Set(data.forgotten.filter((p) => typeof p === 'string').map(trimRepoPath))]
+        : []
     }
   } catch {
     return { repos: [], forgotten: [] }
@@ -100,7 +105,7 @@ export async function listRepos(): Promise<RegistryRepo[]> {
 /** Record a repository as opened. Upserts: the same folder is one entry. */
 export async function rememberRepo(repoPath: string): Promise<RegistryRepo[]> {
   if (!isPlausibleRepoPath(repoPath)) return serialize(load)
-  const path = repoPath.trim()
+  const path = trimRepoPath(repoPath.trim())
   return serialize(async () => {
     const { repos, forgotten } = await loadData()
     const now = Math.floor(Date.now() / 1000)
@@ -133,8 +138,9 @@ export async function rememberRepo(repoPath: string): Promise<RegistryRepo[]> {
 export async function forgetRepo(repoPath: string): Promise<RegistryRepo[]> {
   return serialize(async () => {
     const data = await loadData()
-    const repos = data.repos.filter((r) => r.path !== repoPath)
-    const forgotten = data.forgotten.includes(repoPath) ? data.forgotten : [...data.forgotten, repoPath]
+    const key = trimRepoPath(repoPath)
+    const repos = data.repos.filter((r) => r.path !== key)
+    const forgotten = data.forgotten.includes(key) ? data.forgotten : [...data.forgotten, key]
     await save(repos, forgotten)
     return repos
   })
@@ -226,14 +232,15 @@ export async function locateRepo(oldPath: string, newPath: string): Promise<Regi
   if (!(await gitDirOf(newPath))) return serialize(load)
   return serialize(async () => {
     const repos = await load()
-    const entry = repos.find((r) => r.path === oldPath)
+    const entry = repos.find((r) => r.path === trimRepoPath(oldPath))
     if (!entry) return repos
-    const [branch, owner] = await Promise.all([readHeadBranch(newPath), readOriginOwner(newPath)])
-    entry.path = newPath
-    entry.name = basename(newPath)
+    const target = trimRepoPath(newPath)
+    const [branch, owner] = await Promise.all([readHeadBranch(target), readOriginOwner(target)])
+    entry.path = target
+    entry.name = basename(target)
     entry.branch = branch
     entry.owner = owner
-    entry.missing = !existsSync(newPath)
+    entry.missing = !existsSync(target)
     await save(repos)
     return repos
   })

@@ -17,6 +17,7 @@ import {
   unavailableSummaries,
   type ReferenceHost
 } from '../lib/references'
+import { getBoundProfileId } from '../../../shared/repoPathKey'
 
 /**
  * The hover card on a `#12` / `!12` / `AB#12` link: what the reference is, its
@@ -60,7 +61,7 @@ export function ReferenceScope({
   const azure = !!host?.azure
   const gitlab = !!host?.gitlab
   const github = !!host?.github
-  const profileId = useSettingsStore((s) => s.settings.repoProfiles[repoPath] ?? s.settings.activeProfileId)
+  const profileId = useSettingsStore((s) => getBoundProfileId(s.settings.repoProfiles, repoPath) ?? s.settings.activeProfileId)
   const value = useMemo(
     () =>
       remoteUrl && on

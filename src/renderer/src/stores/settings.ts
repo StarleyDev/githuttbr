@@ -83,6 +83,7 @@ import {
   type ImportPart,
   type ProfileImportMode
 } from '../lib/settingsImport'
+import { trimRepoPath, trimRepoProfileKeys } from '../../../shared/repoPathKey'
 
 const uid = (): string => Math.random().toString(36).slice(2, 10)
 
@@ -637,7 +638,8 @@ function normalizeSettings(settings: AppSettings): { settings: AppSettings; noti
   }
   settings.sidebarSide = settings.sidebarSide ?? sd.sidebarSide
   settings.rightPanelFullHeight = settings.rightPanelFullHeight ?? sd.rightPanelFullHeight
-  settings.repoProfiles = settings.repoProfiles ?? sd.repoProfiles
+  // One binding per folder, keyed without a trailing slash (shared/repoPathKey.ts).
+  settings.repoProfiles = trimRepoProfileKeys(settings.repoProfiles ?? sd.repoProfiles)
   settings.repoAliases = settings.repoAliases ?? sd.repoAliases
   settings.repoLayouts = settings.repoLayouts ?? {}
   // Workspaces: wrap a pre-workspaces install's existing tabs into a default
@@ -949,9 +951,11 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
 
   setRepoProfile: (path, profileId) =>
     get().update((s) => {
-      const repoProfiles = { ...s.repoProfiles }
-      if (profileId === null) delete repoProfiles[path]
-      else repoProfiles[path] = profileId
+      // One binding per folder: drop every spelling of it (a trailing slash
+      // from an older open) before writing the trimmed one.
+      const key = trimRepoPath(path)
+      const repoProfiles = Object.fromEntries(Object.entries(s.repoProfiles).filter(([p]) => trimRepoPath(p) !== key))
+      if (profileId !== null) repoProfiles[key] = profileId
       return { ...s, repoProfiles }
     }),
 
@@ -1007,7 +1011,9 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     })
   },
 
-  openRepoTab: (repo) => {
+  openRepoTab: (input) => {
+    // Keyed without a trailing slash (shared/repoPathKey.ts): `app/` and `app` are one repository.
+    const repo = { ...input, path: trimRepoPath(input.path) }
     // With no caller-supplied worktree hint, resolve the repo's main worktree
     // first, so a linked worktree opened from Recents or a folder joins the
     // group its project lives in — as one just created does — or is offered a
@@ -1051,7 +1057,10 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     void reposApi.remember(repo.path)
   },
 
-  openWorktreeRepo: (repo, rootPath, groupName) => {
+  openWorktreeRepo: (input, root, groupName) => {
+    // Keyed without a trailing slash (shared/repoPathKey.ts): `app/` and `app` are one repository.
+    const repo = { ...input, path: trimRepoPath(input.path) }
+    const rootPath = trimRepoPath(root)
     const repoRef: RepoRef = { ...repo, worktreeRoot: rootPath }
     const s = get().settings
     const plan = planWorktreeGroup(s.tabs, rootPath)
@@ -1087,7 +1096,9 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     })
   },
 
-  openFromCli: (payload) => {
+  openFromCli: (input) => {
+    // Keyed without a trailing slash (shared/repoPathKey.ts): `app/` and `app` are one repository.
+    const payload = { ...input, path: trimRepoPath(input.path) }
     leaveMission()
     return get().update((s) => {
       const path = payload.path
@@ -1270,7 +1281,9 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     })
   },
 
-  addRepoToGroup: (tabId, repo) => {
+  addRepoToGroup: (tabId, input) => {
+    // Keyed without a trailing slash (shared/repoPathKey.ts): `app/` and `app` are one repository.
+    const repo = { ...input, path: trimRepoPath(input.path) }
     get().update((s) => {
       // Already open in another tab or group: don't list it twice, show it.
       // Canonical paths, so `C:/x` from git and `C:\x` from a dialog are one.
