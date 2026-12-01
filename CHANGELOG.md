@@ -1,5 +1,11 @@
 
 
+## [4.69.1](https://github.com/StarleyDev/githuttbr/compare/v4.69.0...v4.69.1) (2026-12-01)
+
+### Bug Fixes
+
+* **range-diff:** stop comparing while the Before ref is still being typed ([6228e56](https://github.com/StarleyDev/githuttbr/commit/6228e56eade1ab43188fed53f0acd01316a93237))
+
 ## [4.69.0](https://github.com/StarleyDev/githuttbr/compare/v4.68.0...v4.69.0) (2026-12-01)
 
 ### Features
