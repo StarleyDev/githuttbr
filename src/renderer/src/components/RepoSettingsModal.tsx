@@ -405,7 +405,7 @@ function GeneralTab({ repoPath, onOpenPage }: { repoPath: string; onOpenPage: (p
         <button className="btn ghost" onClick={closeModal} disabled={saving}>
           {t('common.cancel')}
         </button>
-        <button className="btn primary" onClick={() => void save()} disabled={saving || loading}>
+        <button className="btn primary" onClick={() => void save()} disabled={saving || loading || signatureIncomplete}>
           {saving ? <Loader2 size={14} className="spin" /> : null} {t('common.save')}
         </button>
       </div>

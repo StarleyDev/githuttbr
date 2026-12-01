@@ -1210,20 +1210,22 @@ function getRepoProfileName(path: string): string {
 }
 
 /** Who this repository's commits are signed as: its own signature, else its profile's. */
-function getProfileIdentity(path: string): CommitIdentity | null {
+function getRepoCommitIdentity(path: string): CommitIdentity | null {
   const repo = useRepoStore.getState().repos[path]
   const origin = repo?.remotes.find((r) => r.name === 'origin') ?? repo?.remotes[0]
   return getCommitIdentity(useSettingsStore.getState().settings, path, origin?.url)
 }
 
 /**
- * Commit with the repository's signature (its own, else its profile's): the
- * name and e-mail go into the repository's own config when they differ. Switching profile never changed
- * who commits — git kept the global user — so a host that checks the author
- * refused the push of commits made "as" a profile.
+ * Sign with the repository's signature (its own, else its profile's): the name
+ * and e-mail go into the repository's own config when they differ. Switching
+ * profile never changed who commits — git kept the global user — so a host
+ * that checks the author refused the push of commits made "as" a profile.
+ * Runs before every operation that makes a commit: commit, merge, cherry-pick,
+ * revert.
  */
-async function applyProfileIdentity(path: string): Promise<void> {
-  const who = getProfileIdentity(path)
+async function applyCommitIdentity(path: string): Promise<void> {
+  const who = getRepoCommitIdentity(path)
   if (!who) return
   const current = await gitApi.getUser(path).catch(() => null)
   if (current && current.name === who.name && current.email === who.email) return
@@ -1282,7 +1284,7 @@ async function runPushInner(path: string, branch: string, force: boolean, isCurr
     }
     if (isAuthorRejectedPush(message)) {
       // Refused for who wrote the commits, not for the credential: offer to re-author them.
-      const who = getProfileIdentity(path)
+      const who = getRepoCommitIdentity(path)
       toast('error', message, {
         repoPath: path,
         explanation: who ? interp(t('authorFix.explanation'), { email: who.email }) : t('authorFix.noIdentity'),
@@ -2244,7 +2246,7 @@ export const repoActions = {
   /** `options` overrides the settings default; the plain menu entry passes none. */
   merge: (path: string, ref: string, options?: MergeOptions) => {
     const opts: MergeOptions = options ?? { noFf: useSettingsStore.getState().settings.mergeCommit }
-    return useRepoStore.getState().run(path, interp(t('act.merged'), { ref }), () => gitApi.merge(path, ref, opts), {
+    return useRepoStore.getState().run(path, interp(t('act.merged'), { ref }), () => applyCommitIdentity(path).then(() => gitApi.merge(path, ref, opts)), {
       label: interp(t('undoLabel.merge'), { ref }),
       // A squash or --no-commit merge leaves the work staged rather than
       // committed, so ORIG_HEAD is still the right place to land.
@@ -2930,7 +2932,7 @@ export const repoActions = {
    * first: the commits get new hashes. Undo puts the branch back.
    */
   fixUnpushedAuthors: (path: string, branch: string): void => {
-    const who = getProfileIdentity(path)
+    const who = getRepoCommitIdentity(path)
     // What the dialog's fields hold; read back when it is confirmed. The
     // repository is the first choice: a host that wants another e-mail is
     // usually one repository's business, not the whole profile's.
@@ -3221,7 +3223,7 @@ export const repoActions = {
     useRepoStore.getState().run(
       path,
       amend ? t('act.amendedCommit') : t('act.committed'),
-      () => applyProfileIdentity(path).then(() => gitApi.commit(path, message, amend)),
+      () => applyCommitIdentity(path).then(() => gitApi.commit(path, message, amend)),
       {
         label: t('undoLabel.commit'),
         undo: () => gitApi.reset(path, 'HEAD~1', 'soft'),
@@ -3253,7 +3255,7 @@ export const repoActions = {
       ? useRepoStore
           .getState()
           .run(path, interp(t('act.appliedNoCommit'), { sha: hash.slice(0, 7) }), () => gitApi.cherryPick(path, hash, true))
-      : useRepoStore.getState().run(path, interp(t('act.cherryPicked'), { sha: hash.slice(0, 7) }), () => gitApi.cherryPick(path, hash), {
+      : useRepoStore.getState().run(path, interp(t('act.cherryPicked'), { sha: hash.slice(0, 7) }), () => applyCommitIdentity(path).then(() => gitApi.cherryPick(path, hash)), {
           label: t('undoLabel.cherryPick'),
           undo: () => gitApi.reset(path, 'HEAD~1', 'hard'),
           redo: () => gitApi.cherryPick(path, hash)
@@ -3267,6 +3269,7 @@ export const repoActions = {
       interp(t('act.cherryPickedOnto'), { sha: hash.slice(0, 7), branch }),
       async () => {
         await gitApi.checkout(path, branch)
+        await applyCommitIdentity(path)
         await gitApi.cherryPick(path, hash)
       },
       {
@@ -3307,7 +3310,7 @@ export const repoActions = {
   // Cherry-pick several commits (passed newest-first; applied oldest-first).
   cherryPickMany: (path: string, hashes: string[]) => {
     const ordered = [...hashes].reverse()
-    return useRepoStore.getState().run(path, interp(t('act.cherryPickedMany'), { count: hashes.length }), () => gitApi.cherryPickMany(path, ordered), {
+    return useRepoStore.getState().run(path, interp(t('act.cherryPickedMany'), { count: hashes.length }), () => applyCommitIdentity(path).then(() => gitApi.cherryPickMany(path, ordered)), {
       label: t('undoLabel.cherryPick'),
       undo: () => gitApi.reset(path, `HEAD~${hashes.length}`, 'hard'),
       redo: () => gitApi.cherryPickMany(path, ordered)
@@ -3361,7 +3364,7 @@ export const repoActions = {
     runConflictResolution(path, label, [...keep, ...drop], () => gitApi.conflictResolvePaths(path, keep, drop)),
 
   revertCommit: (path: string, hash: string) =>
-    useRepoStore.getState().run(path, interp(t('act.reverted'), { sha: hash.slice(0, 7) }), () => gitApi.revertCommit(path, hash), {
+    useRepoStore.getState().run(path, interp(t('act.reverted'), { sha: hash.slice(0, 7) }), () => applyCommitIdentity(path).then(() => gitApi.revertCommit(path, hash)), {
       label: t('undoLabel.revert'),
       undo: () => gitApi.reset(path, 'HEAD~1', 'hard'),
       redo: () => gitApi.revertCommit(path, hash)
