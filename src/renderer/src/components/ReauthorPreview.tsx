@@ -4,6 +4,7 @@ import type { UnpushedCommit } from '../../../shared/types'
 import { gitApi } from '../infrastructure/api'
 import { useUIStore } from '../stores/ui'
 import { useT, interp } from '../i18n'
+import type { CommitIdentity } from '../lib/repoProfile'
 
 /**
  * The body of the re-author confirm: which e-mail the commits carry now, which
@@ -14,13 +15,11 @@ import { useT, interp } from '../i18n'
 export function ReauthorPreview({
   repoPath,
   branch,
-  who,
-  profileName
+  who
 }: {
   repoPath: string
   branch: string
-  who: { name: string; email: string }
-  profileName: string
+  who: CommitIdentity
 }): React.JSX.Element {
   const t = useT()
   const [data, setData] = useState<{ commits: UnpushedCommit[]; total: number } | null>(null)
@@ -39,10 +38,11 @@ export function ReauthorPreview({
   const before = [...new Set((data?.commits ?? []).flatMap((c) => [c.authorEmail, c.committerEmail]).filter(Boolean))]
   const unchanged = !!data && before.length > 0 && before.every((e) => e.toLowerCase() === who.email.toLowerCase())
 
-  const editProfile = (): void => {
+  // Where the signature is set is where it is changed.
+  const editSource = (): void => {
     const ui = useUIStore.getState()
     ui.closeModal()
-    ui.openModal({ kind: 'settings', page: 'profile' })
+    ui.openModal(who.source === 'repo' ? { kind: 'repo-settings', repoPath } : { kind: 'settings', page: 'profile' })
   }
 
   return (
@@ -70,10 +70,10 @@ export function ReauthorPreview({
           </span>
           <span className="reauthor-name">{who.name}</span>
           <span className="reauthor-source">
-            {interp(t('authorFix.fromProfile'), { profile: profileName })}
-            <button type="button" className="reauthor-edit" onClick={editProfile}>
+            {who.source === 'repo' ? t('authorFix.fromRepo') : interp(t('authorFix.fromProfile'), { profile: who.profileName })}
+            <button type="button" className="reauthor-edit" onClick={editSource}>
               <Pencil size={11} />
-              {t('authorFix.editProfile')}
+              {who.source === 'repo' ? t('authorFix.editRepo') : t('authorFix.editProfile')}
             </button>
           </span>
         </div>

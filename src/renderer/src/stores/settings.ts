@@ -47,6 +47,7 @@ import { t } from '../i18n'
 import { repathRepoSettings, repathRepoTabs } from '../lib/repoRepath'
 import { applyTerminalCenterDefault } from '../lib/terminalAutoOpen'
 import type { WorkspaceCandidate } from '../lib/workspacePlan'
+import type { RepoIdentity } from '../../../shared/types'
 import { useUIStore } from './ui'
 import { useProfileAvatarsStore } from './profileAvatars'
 import { focusOpenRepo } from '../lib/tabLookup'
@@ -404,6 +405,8 @@ interface SettingsState {
   /** Bind a repo path to a profile (or clear with null). Drives auto-switch
    *  when that repo becomes active. */
   setRepoProfile(path: string, profileId: string | null): void
+  /** The repository's own commit signature, or null to go back to its profile's. */
+  setRepoIdentity(path: string, identity: RepoIdentity | null): void
   /** Patch a repo's per-repo layout override (graph columns + sidebar sections),
    *  keyed by repo path. */
   updateRepoLayout(path: string, mut: (layout: RepoLayout) => RepoLayout): void
@@ -960,6 +963,17 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       const repoProfiles = Object.fromEntries(Object.entries(s.repoProfiles).filter(([p]) => trimRepoPath(p) !== key))
       if (profileId !== null) repoProfiles[key] = profileId
       return { ...s, repoProfiles }
+    }),
+
+  setRepoIdentity: (path, identity) =>
+    get().update((s) => {
+      const key = trimRepoPath(path)
+      const repoIdentities = { ...(s.repoIdentities ?? {}) }
+      const name = identity?.name.trim() ?? ''
+      const email = identity?.email.trim() ?? ''
+      if (name && email) repoIdentities[key] = { name, email }
+      else delete repoIdentities[key]
+      return { ...s, repoIdentities }
     }),
 
   updateRepoLayout: (path, mut) =>

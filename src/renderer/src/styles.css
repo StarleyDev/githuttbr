@@ -25599,6 +25599,8 @@ button.pck-chip:hover { color: var(--text-0); }
 
 /* The confirm */
 .modal.modal-std.modal-confirm-wide { width: min(560px, calc(100vw - 40px)); }
+/* The re-author confirm (ReauthorPreview) is 40% wider: two e-mails side by side and a commit list. */
+.modal.modal-std.modal-confirm-wide:has(.reauthor) { width: min(784px, calc(100vw - 40px)); }
 .bcp-confirm-icon {
   width: 30px;
   height: 30px;
@@ -25888,3 +25890,19 @@ button.pck-chip:hover { color: var(--text-0); }
 .reauthor-was { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono, monospace); font-size: 11px; color: var(--text-3); }
 .reauthor-more { font-size: 11.5px; color: var(--text-2); }
 .reauthor-note { margin: 0; font-size: 11.5px; line-height: 1.45; color: var(--text-2); }
+
+/* Repository settings → Commit signature: profile's or the repository's own. */
+.repo-signature { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.repo-signature-seg { display: inline-flex; align-self: flex-start; border: 1px solid var(--border); border-radius: 7px; overflow: hidden; }
+.repo-signature-seg button { padding: 5px 12px; border: none; border-right: 1px solid var(--border); background: none; color: var(--text-2); font: inherit; font-size: 12px; cursor: pointer; }
+.repo-signature-seg button:last-child { border-right: none; }
+.repo-signature-seg button.on { background: var(--accent-soft); color: var(--text-0); }
+.repo-signature-hint { font-size: 11.5px; color: var(--text-2); }
+.repo-signature-eff {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; padding: 7px 10px;
+  border: 1px solid var(--border); border-radius: 6px; background: var(--bg-2); font-size: 12px; color: var(--text-1);
+}
+.repo-signature-eff b { font-family: var(--mono, monospace); color: var(--green, #46a758); font-weight: 600; overflow-wrap: anywhere; }
+.repo-signature-eff.warn { color: var(--amber, #d4a72c); }
+.repo-signature-src { font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--bg-3); color: var(--text-1); }
+.repo-signature-src.repo { background: color-mix(in srgb, var(--amber, #d4a72c) 18%, transparent); color: var(--amber, #d4a72c); }

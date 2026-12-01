@@ -4437,6 +4437,10 @@ export interface AppSettings {
    *  binding becomes the active repo, its profile is auto-activated. Path-keyed
    *  (not stored on RepoRef) so the same repo across tabs/groups can't diverge. */
   repoProfiles: Record<string, string>
+  /** A repository's own commit signature, over its profile's: the name and
+   *  e-mail its commits carry. Keyed by the trimmed repository path
+   *  (shared/repoPathKey.ts). Absent = the profile's. */
+  repoIdentities?: Record<string, RepoIdentity>
   /**
    * Display aliases keyed by canonical repository path. An alias changes only
    * the name GitHuttBr shows — it never renames or moves the directory on disk.
@@ -5321,4 +5325,10 @@ export interface UnpushedCommit {
   authorName: string
   authorEmail: string
   committerEmail: string
+}
+
+/** The name and e-mail a repository's commits carry, set on the repository itself. */
+export interface RepoIdentity {
+  name: string
+  email: string
 }

@@ -1,5 +1,5 @@
 import { getAutoProfileId } from '../../../shared/autoProfile'
-import { getBoundProfileId } from '../../../shared/repoPathKey'
+import { getBoundProfileId, trimRepoPath } from '../../../shared/repoPathKey'
 
 /** The slice of settings that decides which profile a repository acts as. */
 export interface RepoProfileSettings {
@@ -51,4 +51,40 @@ export async function bindBeforeOpen(steps: {
     // Opened regardless — see above.
   }
   steps.open()
+}
+
+/** Who a repository's commits are signed as, and where that came from. */
+export interface CommitIdentity {
+  name: string
+  email: string
+  /** 'repo': the repository's own signature; 'profile': its profile's. */
+  source: 'repo' | 'profile'
+  /** The profile the repository acts as, named even when the signature is its own. */
+  profileName: string
+}
+
+/**
+ * The signature a repository's commits carry: its own (Repository settings),
+ * else the git identity of the profile it acts as (`effectiveProfileId`). Null
+ * when neither has a full name and e-mail — git's own user then signs.
+ */
+export function getCommitIdentity(
+  s: {
+    activeProfileId: string
+    profiles: ReadonlyArray<{ id: string; name: string; gitName?: string; gitEmail?: string; azureOrg?: string }>
+    repoProfiles?: Readonly<Record<string, string>>
+    repoIdentities?: Readonly<Record<string, { name: string; email: string }>>
+  },
+  repoPath: string,
+  remoteUrl?: string
+): CommitIdentity | null {
+  const profile = s.profiles.find((p) => p.id === effectiveProfileId(s, repoPath, remoteUrl))
+  const profileName = profile?.name ?? ''
+  const own = s.repoIdentities?.[trimRepoPath(repoPath)]
+  if (own?.name.trim() && own.email.trim()) {
+    return { name: own.name.trim(), email: own.email.trim(), source: 'repo', profileName }
+  }
+  const name = profile?.gitName?.trim()
+  const email = profile?.gitEmail?.trim()
+  return name && email ? { name, email, source: 'profile', profileName } : null
 }

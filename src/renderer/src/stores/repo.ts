@@ -57,7 +57,7 @@ import { isLockErrorMessage, lockRepairPlan } from '../lib/gitLocks'
 import { isAuthFailureMessage, removalConfirmPlan, remoteToBlameForAuthFailure } from '../lib/remoteUrlCredentials'
 import { enterpriseBasesOf, forkUpstream, prsFromFork } from '../lib/hosting'
 import { awaitingSeenKey, newlyAwaitingReview, notifiesReviewRequests } from '../lib/reviewNotify'
-import { effectiveProfileId } from '../lib/repoProfile'
+import { effectiveProfileId, getCommitIdentity, type CommitIdentity } from '../lib/repoProfile'
 import { parseRouteConflict } from '../lib/stackOrder'
 import { timeAgo } from '../lib/timeAgo'
 import { splitCommitMessage } from '../lib/commitMessage'
@@ -1180,23 +1180,16 @@ function pushChecklistGuard(path: string, retry: () => void): boolean {
   return true
 }
 
-/**
- * The git identity of the profile this repository acts as — bound, else Auto's
- * pick for its remote — when the profile has both a name and an e-mail.
- */
-function getProfileIdentity(path: string): { name: string; email: string; profileName: string } | null {
-  const settings = useSettingsStore.getState().settings
+/** Who this repository's commits are signed as: its own signature, else its profile's. */
+function getProfileIdentity(path: string): CommitIdentity | null {
   const repo = useRepoStore.getState().repos[path]
   const origin = repo?.remotes.find((r) => r.name === 'origin') ?? repo?.remotes[0]
-  const profile = settings.profiles.find((p) => p.id === effectiveProfileId(settings, path, origin?.url))
-  const name = profile?.gitName?.trim()
-  const email = profile?.gitEmail?.trim()
-  return name && email && profile ? { name, email, profileName: profile.name } : null
+  return getCommitIdentity(useSettingsStore.getState().settings, path, origin?.url)
 }
 
 /**
- * Commit as the repository's profile: its name and e-mail go into the
- * repository's own config when they differ. Switching profile never changed
+ * Commit with the repository's signature (its own, else its profile's): the
+ * name and e-mail go into the repository's own config when they differ. Switching profile never changed
  * who commits — git kept the global user — so a host that checks the author
  * refused the push of commits made "as" a profile.
  */
@@ -2912,10 +2905,10 @@ export const repoActions = {
     useUIStore.getState().openModal({
       kind: 'confirm',
       title: t('authorFix.title'),
-      message: interp(t('authorFix.message'), { profile: who.profileName }),
+      message: t('authorFix.message'),
       icon: createElement(UserPen, { size: 18 }),
       wide: true,
-      body: createElement(ReauthorPreview, { repoPath: path, branch, who, profileName: who.profileName }),
+      body: createElement(ReauthorPreview, { repoPath: path, branch, who }),
       confirmLabel: t('authorFix.confirm'),
       onConfirm: () => {
         let previousHead = ''

@@ -91,3 +91,27 @@ describe('push credential on Auto (main)', () => {
     }
   })
 })
+
+describe('commit signature', async () => {
+  const { getCommitIdentity } = await import('../src/renderer/src/lib/repoProfile')
+  const s = {
+    activeProfileId: 'acme',
+    profiles: [
+      { id: 'acme', name: 'Acme', gitName: 'Dev', gitEmail: 'dev@acme.example' },
+      { id: 'bare', name: 'Bare', gitName: '', gitEmail: '' }
+    ],
+    repoProfiles: { '/bound': 'bare' },
+    repoIdentities: { '/own': { name: 'Dev', email: 'dev@team.acme.example' } }
+  }
+
+  it("prefers the repository's own signature over its profile's", () => {
+    expect(getCommitIdentity(s, '/own')).toEqual({ name: 'Dev', email: 'dev@team.acme.example', source: 'repo', profileName: 'Acme' })
+    // Stored without a trailing slash, found with one.
+    expect(getCommitIdentity(s, '/own/')?.source).toBe('repo')
+  })
+
+  it("falls back to the profile's, and to nothing when neither is complete", () => {
+    expect(getCommitIdentity(s, '/other')).toEqual({ name: 'Dev', email: 'dev@acme.example', source: 'profile', profileName: 'Acme' })
+    expect(getCommitIdentity(s, '/bound')).toBeNull()
+  })
+})

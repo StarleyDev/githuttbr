@@ -12,7 +12,8 @@ import {
   AlertTriangle,
   GitBranch,
   Globe,
-  ArrowRight
+  ArrowRight,
+  PenLine
 } from 'lucide-react'
 import { gitApi, logApi } from '../infrastructure/api'
 import { applyRepoImage, lookupRepoImage, normalizeImagePath } from '../lib/repoImage'
@@ -42,7 +43,8 @@ import { useT, t as tr, interp } from '../i18n'
 import { BranchMultiSelect } from './BranchMultiSelect'
 import { RepoConfigTab } from './RepoConfigTab'
 import type { HostingProvider, LogEntry } from '../../../shared/types'
-import { getBoundProfileId } from '../../../shared/repoPathKey'
+import { getBoundProfileId, trimRepoPath } from '../../../shared/repoPathKey'
+import { getCommitIdentity } from '../lib/repoProfile'
 
 function relTime(ms: number): string {
   const m = Math.round((Date.now() - ms) / 60000)
@@ -178,6 +180,12 @@ function GeneralTab({ repoPath, onOpenPage }: { repoPath: string; onOpenPage: (p
   )
   // '' is Auto: no binding, the repository follows the active profile.
   const [profileId, setProfileId] = useState(() => getBoundProfileId(useSettingsStore.getState().settings.repoProfiles, repoPath) ?? '')
+  // The repository's own commit signature, over its profile's (shared RepoIdentity).
+  const storedIdentity = useSettingsStore.getState().settings.repoIdentities?.[trimRepoPath(repoPath)]
+  const [ownSignature, setOwnSignature] = useState(!!storedIdentity)
+  const [signName, setSignName] = useState(storedIdentity?.name ?? '')
+  const [signEmail, setSignEmail] = useState(storedIdentity?.email ?? '')
+  const signatureIncomplete = ownSignature && (!signName.trim() || !signEmail.trim())
   const [imagePath, setImagePath] = useState(
     () => lookupRepoImage(repoPath, useSettingsStore.getState().settings.repoImages) ?? ''
   )
@@ -227,6 +235,7 @@ function GeneralTab({ repoPath, onOpenPage }: { repoPath: string; onOpenPage: (p
         // take effect on the next tab switch.
         if (profileId && activeRepoPath() === repoPath) store.setActiveProfile(profileId)
       }
+      store.setRepoIdentity(repoPath, ownSignature ? { name: signName, email: signEmail } : null)
       await gitApi.setProtectedBranches(repoPath, protectedBranches)
       toast('success', t('repoSettings.saved'))
       closeModal()
@@ -289,6 +298,44 @@ function GeneralTab({ repoPath, onOpenPage }: { repoPath: string; onOpenPage: (p
               </option>
             ))}
           </select>
+        </SettingRow>
+        <SettingRow label={t('repoSettings.signature')} hint={t('repoSettings.signatureHint')}>
+          <div className="repo-signature">
+            <span className="repo-signature-seg" role="radiogroup" aria-label={t('repoSettings.signature')}>
+              <button type="button" role="radio" aria-checked={!ownSignature} className={!ownSignature ? 'on' : ''} onClick={() => setOwnSignature(false)}>
+                {t('repoSettings.signatureProfile')}
+              </button>
+              <button type="button" role="radio" aria-checked={ownSignature} className={ownSignature ? 'on' : ''} onClick={() => setOwnSignature(true)}>
+                {t('repoSettings.signatureOwn')}
+              </button>
+            </span>
+            {ownSignature && (
+              <>
+                <input
+                  className="modal-input"
+                  value={signName}
+                  aria-label={t('repoSettings.signatureName')}
+                  placeholder={t('repoSettings.signatureName')}
+                  onChange={(e) => setSignName(e.target.value)}
+                />
+                <input
+                  className="modal-input"
+                  type="email"
+                  value={signEmail}
+                  aria-label={t('repoSettings.signatureEmail')}
+                  placeholder={t('repoSettings.signatureEmail')}
+                  onChange={(e) => setSignEmail(e.target.value)}
+                />
+                <span className="repo-signature-hint">{t('repoSettings.signatureEmailHint')}</span>
+              </>
+            )}
+            <SignaturePreview
+              repoPath={repoPath}
+              profileId={profileId}
+              own={ownSignature ? { name: signName, email: signEmail } : null}
+              incomplete={signatureIncomplete}
+            />
+          </div>
         </SettingRow>
         <SettingRow label={t('repoSettings.protectedBranches')} hint={t('repoSettings.protectedBranchesHint')}>
           {loading ? (
@@ -455,5 +502,51 @@ export function RepoSettingsModal({ repoPath, initialTab }: { repoPath: string; 
         </section>
       </div>
     </div>
+  )
+}
+
+/**
+ * Who the next commits will be signed as, with the dialog's choices applied
+ * before they are saved: the repository's own signature, else the profile's
+ * (the one picked above, or Auto's), else git's own user.
+ */
+function SignaturePreview({
+  repoPath,
+  profileId,
+  own,
+  incomplete
+}: {
+  repoPath: string
+  profileId: string
+  own: { name: string; email: string } | null
+  incomplete: boolean
+}): React.JSX.Element {
+  const t = useT()
+  const settings = useSettingsStore((s) => s.settings)
+  const originUrl = useRepoStore((s) => {
+    const r = s.repos[repoPath]
+    return (r?.remotes.find((x) => x.name === 'origin') ?? r?.remotes[0])?.url ?? null
+  })
+  if (incomplete) return <p className="repo-signature-eff warn">{t('repoSettings.signatureIncomplete')}</p>
+  const key = trimRepoPath(repoPath)
+  const draft = {
+    ...settings,
+    repoProfiles: { ...settings.repoProfiles, ...(profileId ? { [key]: profileId } : {}) },
+    repoIdentities: { ...(settings.repoIdentities ?? {}) }
+  }
+  if (!profileId) delete draft.repoProfiles[key]
+  if (own) draft.repoIdentities[key] = own
+  else delete draft.repoIdentities[key]
+  const who = getCommitIdentity(draft, repoPath, originUrl ?? undefined)
+  if (!who) return <p className="repo-signature-eff">{t('repoSettings.signedNone')}</p>
+  return (
+    <p className="repo-signature-eff">
+      <PenLine size={13} />
+      <span>{t('repoSettings.signedAs')}</span>
+      <b>{who.email}</b>
+      <span className={`repo-signature-src ${who.source}`}>
+        {who.source === 'repo' ? t('repoSettings.signedFromRepo') : interp(t('repoSettings.signedFromProfile'), { profile: who.profileName })}
+      </span>
+    </p>
   )
 }
