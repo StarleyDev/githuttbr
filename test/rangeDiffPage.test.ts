@@ -46,6 +46,13 @@ describe('range-diff page (range-review playground)', () => {
     expect(entries.map(getPairChange)).toEqual(['sha', 'sha', 'both', 'message', null, null, 'code'])
   })
 
+  // A half-typed ref is a missing revision, not git's "ambiguous argument … use '--'".
+  it('rejects a ref that does not exist, and one that reads as an option', async () => {
+    await expect(gitService.rangeDiff(R, 'release/4', B)).rejects.toThrow('Unknown revision: release/4')
+    await expect(gitService.rangeDiff(R, `${B}@{1}`, B, 'nope/base')).rejects.toThrow('Unknown revision: nope/base')
+    await expect(gitService.rangeDiff(R, '--output=x', B)).rejects.toThrow('Unknown revision: --output=x')
+  })
+
   it('names the file with accents in the interdiff as it is spelled', async () => {
     const entries = await gitService.rangeDiff(R, `${B}@{1}`, B)
     const docs = entries.find((e) => e.subject.startsWith('docs(sync)'))!

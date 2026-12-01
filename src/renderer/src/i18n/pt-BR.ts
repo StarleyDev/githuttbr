@@ -3662,6 +3662,7 @@ export const ptBR: Dict = {
   'rangeDiff.pairedWith': 'Par a par com {tool}',
   'rangeDiff.base': 'Base (opcional)',
   'rangeDiff.basePlaceholder': 'automática',
+  'rangeDiff.unknownRef': 'Nenhuma branch, tag ou commit se chama {ref}.',
   'rangeDiff.toastAction': 'Ver o que mudou',
   'rangeDiff.pickBefore': 'Escolha um Antes: uma posição anterior ou qualquer ref.',
   'rangeDiff.pickPair': 'Escolha um par à esquerda.',

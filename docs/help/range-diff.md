@@ -39,7 +39,8 @@ The header compares **Before** with **After**. After is the branch; Before is
 any ref, SHA or reflog selector (`feature@{1}`). Leave **Base** empty and the
 comparison starts at the two versions' common ancestor; name a base (`main`)
 when the branch was rebased onto something newer and you only want its own
-commits. *Compare* runs it again.
+commits. A ref you type runs when you press Enter or pick it from the list, not
+while you are still typing it; *Compare* runs it again.
 
 ## Previous positions
 

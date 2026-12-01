@@ -3986,15 +3986,23 @@ export const gitService = {
     // Resolve first: git rejects reflog selectors inside the `old...new` form
     // ("need two commit ranges"), and `origin/feature@{1}` is exactly what the
     // reflog picker hands us.
-    const [oldSha, newSha] = await Promise.all([
-      runGit(repoPath, ['rev-parse', oldRev]).then((o) => o.trim()),
-      runGit(repoPath, ['rev-parse', newRev]).then((o) => o.trim())
+    // `--verify` so a half-typed ref reads as missing rather than as git's
+    // "ambiguous argument … use '--'", and radarCommit refuses one that would
+    // parse as an option — the base lands on range-diff's command line as is.
+    const resolveCommit = (rev: string): Promise<string> =>
+      radarCommit(repoPath, rev).catch(() => {
+        throw new Error(`Unknown revision: ${rev}`)
+      })
+    const [oldSha, newSha, baseSha] = await Promise.all([
+      resolveCommit(oldRev),
+      resolveCommit(newRev),
+      base?.trim() ? resolveCommit(base.trim()) : Promise.resolve('')
     ])
     // Without an explicit base, take the two versions' common ancestor: it
     // keeps the comparison to the commits that actually differ, and (unlike the
     // `old...new` form) still lists identical commits as unchanged when the
     // branch was rebased onto something newer.
-    let effectiveBase = base?.trim()
+    let effectiveBase = baseSha
     if (!effectiveBase) {
       effectiveBase = await runGit(repoPath, ['merge-base', oldSha, newSha])
         .then((o) => o.trim())
@@ -8668,7 +8676,7 @@ export const gitService = {
     // `^{commit}` peels an annotated tag down to the commit it points at, so a
     // tag name selects the commit rather than the tag object.
     const out = await gitFor(repoPath)
-      .raw(['rev-parse', '--verify', '--quiet', `${rev}^{commit}`])
+      .raw(['rev-parse', '--verify', '--quiet', '--end-of-options', `${rev}^{commit}`])
       .catch(() => '')
     const sha = out.trim()
     return /^[0-9a-f]{40}$/.test(sha) ? sha : null
