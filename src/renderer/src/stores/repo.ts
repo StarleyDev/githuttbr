@@ -63,6 +63,7 @@ import { timeAgo } from '../lib/timeAgo'
 import { splitCommitMessage } from '../lib/commitMessage'
 import { t, interp, type TranslationKey } from '../i18n'
 import { isAuthorRejectedPush } from '../lib/pushAuthorError'
+import { trimRepoPath } from '../../../shared/repoPathKey'
 import { createElement } from 'react'
 import { UserPen } from 'lucide-react'
 import { ReauthorPreview, type ReauthorDraft } from '../components/ReauthorPreview'
@@ -1183,7 +1184,7 @@ function pushChecklistGuard(path: string, retry: () => void): boolean {
 /**
  * Keep a signature where the user chose: on the repository (its own, over the
  * profile's), or on the profile it acts as — then the repository's own is
- * dropped, or it would keep winning over what was just set.
+ * switched off (kept, not deleted), or it would keep winning over it.
  */
 function saveCommitIdentity(path: string, target: 'repo' | 'profile', who: { name: string; email: string }): void {
   const store = useSettingsStore.getState()
@@ -1195,7 +1196,9 @@ function saveCommitIdentity(path: string, target: 'repo' | 'profile', who: { nam
   const origin = repo?.remotes.find((r) => r.name === 'origin') ?? repo?.remotes[0]
   const profile = store.settings.profiles.find((p) => p.id === effectiveProfileId(store.settings, path, origin?.url))
   if (profile) store.saveProfile({ ...profile, gitName: who.name, gitEmail: who.email })
-  store.setRepoIdentity(path, null)
+  // The repository's own stays saved, switched off: it would win over the profile otherwise.
+  const own = store.settings.repoIdentities?.[trimRepoPath(path)]
+  if (own) store.setRepoIdentity(path, own, false)
 }
 
 /** The name of the profile this repository acts as (bound, else Auto's pick). */

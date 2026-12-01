@@ -8299,6 +8299,27 @@ body.col-resizing .node-ava {
   display: flex;
   gap: 2px;
 }
+/* An error's buttons are the way out of it: real buttons, large enough to hit
+   in the seconds before it goes, with its one next step filled in. */
+.toast-error .toast-more {
+  display: inline-flex;
+  align-items: center;
+  margin: 8px 6px 0 0;
+  padding: 5px 11px !important;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-3);
+  color: var(--text-0) !important;
+  font-size: 12px;
+  font-weight: 600;
+}
+.toast-error .toast-more:hover { text-decoration: none; border-color: var(--accent); background: var(--bg-4); }
+.toast-error .toast-more.toast-primary { background: var(--accent); border-color: var(--accent); color: #fff !important; }
+.toast-error .toast-more.toast-primary:hover { filter: brightness(1.08); }
+.toast-error .toast-actions { gap: 4px; }
+.toast-error .toast-actions button { padding: 6px; background: var(--bg-3); border-radius: 6px; }
+.toast-error .toast-actions button:hover { background: var(--bg-4); }
+.toast-error .toast-actions button svg { width: 15px; height: 15px; }
 
 .toast-success {
   border-color: rgba(63, 208, 164, 0.5);
@@ -25907,11 +25928,17 @@ button.pck-chip:hover { color: var(--text-0); }
 .repo-signature-seg button:last-child { border-right: none; }
 .repo-signature-seg button.on { background: var(--accent-soft); color: var(--text-0); }
 .repo-signature-hint { font-size: 11.5px; color: var(--text-2); }
+.repo-signature-fields { display: flex; flex-direction: column; gap: 8px; }
+.repo-signature-fields.off .modal-input { opacity: 0.55; }
+.repo-signature-foot { display: flex; align-items: center; gap: 8px; }
+.repo-signature-foot .repo-signature-hint { flex: 1; min-width: 0; }
+.repo-signature-clear { display: inline-flex; align-items: center; gap: 4px; flex: none; color: var(--red, #e5484d); }
 .repo-signature-eff {
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; padding: 7px 10px;
   border: 1px solid var(--border); border-radius: 6px; background: var(--bg-2); font-size: 12px; color: var(--text-1);
 }
 .repo-signature-eff b { font-family: var(--mono, monospace); color: var(--green, #46a758); font-weight: 600; overflow-wrap: anywhere; }
 .repo-signature-eff.warn { color: var(--amber, #d4a72c); }
+.repo-signature-who { font-weight: 700; color: var(--text-0); }
 .repo-signature-src { font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--bg-3); color: var(--text-1); }
 .repo-signature-src.repo { background: color-mix(in srgb, var(--amber, #d4a72c) 18%, transparent); color: var(--amber, #d4a72c); }

@@ -105,7 +105,7 @@ function ToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: () => void }
         )}
         {toast.action && (
           <button
-            className="toast-more"
+            className="toast-more toast-primary"
             onClick={(e) => {
               e.stopPropagation()
               toast.action?.run()

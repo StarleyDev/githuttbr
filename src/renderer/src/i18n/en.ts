@@ -6363,6 +6363,8 @@ export const en = {
   'repoSettings.displayNameHint': 'The name shown on tabs and lists. The folder on disk is not renamed; leave it empty to use the folder name.',
   'repoSettings.profile': 'Profile',
   'repoSettings.profileHint': 'The identity, tokens and AI this repository switches to when its tab is active. Auto follows the active profile.',
+  'repoSettings.signatureClear': 'Clear',
+  'repoSettings.signatureKept': 'Kept for later, not in use: the profile\'s signs. Clear deletes it.',
   'repoSettings.signatureIncomplete': 'Fill in both the name and the e-mail, or go back to the profile\'s.',
   'repoSettings.signedNone': 'No signature here or in the profile: git\'s own user signs.',
   'repoSettings.signedFromProfile': 'profile {profile}',

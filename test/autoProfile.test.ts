@@ -110,6 +110,11 @@ describe('commit signature', async () => {
     expect(getCommitIdentity(s, '/own/')?.source).toBe('repo')
   })
 
+  it("ignores a signature kept but switched off, and keeps it stored", () => {
+    const off = { ...s, repoIdentities: { '/own': { name: 'Dev', email: 'dev@team.acme.example', off: true as const } } }
+    expect(getCommitIdentity(off, '/own')).toEqual({ name: 'Dev', email: 'dev@acme.example', source: 'profile', profileName: 'Acme' })
+  })
+
   it("falls back to the profile's, and to nothing when neither is complete", () => {
     expect(getCommitIdentity(s, '/other')).toEqual({ name: 'Dev', email: 'dev@acme.example', source: 'profile', profileName: 'Acme' })
     expect(getCommitIdentity(s, '/bound')).toBeNull()

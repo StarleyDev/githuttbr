@@ -13,7 +13,8 @@ import {
   GitBranch,
   Globe,
   ArrowRight,
-  PenLine
+  PenLine,
+  Trash2
 } from 'lucide-react'
 import { gitApi, logApi } from '../infrastructure/api'
 import { applyRepoImage, lookupRepoImage, normalizeImagePath } from '../lib/repoImage'
@@ -182,7 +183,8 @@ function GeneralTab({ repoPath, onOpenPage }: { repoPath: string; onOpenPage: (p
   const [profileId, setProfileId] = useState(() => getBoundProfileId(useSettingsStore.getState().settings.repoProfiles, repoPath) ?? '')
   // The repository's own commit signature, over its profile's (shared RepoIdentity).
   const storedIdentity = useSettingsStore.getState().settings.repoIdentities?.[trimRepoPath(repoPath)]
-  const [ownSignature, setOwnSignature] = useState(!!storedIdentity)
+  // In use unless stored switched off: the values stay either way.
+  const [ownSignature, setOwnSignature] = useState(!!storedIdentity && !storedIdentity.off)
   const [signName, setSignName] = useState(storedIdentity?.name ?? '')
   const [signEmail, setSignEmail] = useState(storedIdentity?.email ?? '')
   const signatureIncomplete = ownSignature && (!signName.trim() || !signEmail.trim())
@@ -235,7 +237,8 @@ function GeneralTab({ repoPath, onOpenPage }: { repoPath: string; onOpenPage: (p
         // take effect on the next tab switch.
         if (profileId && activeRepoPath() === repoPath) store.setActiveProfile(profileId)
       }
-      store.setRepoIdentity(repoPath, ownSignature ? { name: signName, email: signEmail } : null)
+      // Switching to the profile's keeps what was typed (off); only Clear deletes it.
+      store.setRepoIdentity(repoPath, { name: signName, email: signEmail }, ownSignature)
       await gitApi.setProtectedBranches(repoPath, protectedBranches)
       toast('success', t('repoSettings.saved'))
       closeModal()
@@ -309,11 +312,12 @@ function GeneralTab({ repoPath, onOpenPage }: { repoPath: string; onOpenPage: (p
                 {t('repoSettings.signatureOwn')}
               </button>
             </span>
-            {ownSignature && (
-              <>
+            {(ownSignature || signName || signEmail) && (
+              <div className={`repo-signature-fields ${ownSignature ? '' : 'off'}`}>
                 <input
                   className="modal-input"
                   value={signName}
+                  disabled={!ownSignature}
                   aria-label={t('repoSettings.signatureName')}
                   placeholder={t('repoSettings.signatureName')}
                   onChange={(e) => setSignName(e.target.value)}
@@ -322,12 +326,31 @@ function GeneralTab({ repoPath, onOpenPage }: { repoPath: string; onOpenPage: (p
                   className="modal-input"
                   type="email"
                   value={signEmail}
+                  disabled={!ownSignature}
                   aria-label={t('repoSettings.signatureEmail')}
                   placeholder={t('repoSettings.signatureEmail')}
                   onChange={(e) => setSignEmail(e.target.value)}
                 />
-                <span className="repo-signature-hint">{t('repoSettings.signatureEmailHint')}</span>
-              </>
+                <span className="repo-signature-foot">
+                  <span className="repo-signature-hint">
+                    {ownSignature ? t('repoSettings.signatureEmailHint') : t('repoSettings.signatureKept')}
+                  </span>
+                  {(signName || signEmail) && (
+                    <button
+                      type="button"
+                      className="btn ghost tiny repo-signature-clear"
+                      onClick={() => {
+                        setSignName('')
+                        setSignEmail('')
+                        setOwnSignature(false)
+                      }}
+                    >
+                      <Trash2 size={12} />
+                      {t('repoSettings.signatureClear')}
+                    </button>
+                  )}
+                </span>
+              </div>
             )}
             <SignaturePreview
               repoPath={repoPath}
@@ -543,6 +566,7 @@ function SignaturePreview({
     <p className="repo-signature-eff">
       <PenLine size={13} />
       <span>{t('repoSettings.signedAs')}</span>
+      <span className="repo-signature-who">{who.name}</span>
       <b>{who.email}</b>
       <span className={`repo-signature-src ${who.source}`}>
         {who.source === 'repo' ? t('repoSettings.signedFromRepo') : interp(t('repoSettings.signedFromProfile'), { profile: who.profileName })}

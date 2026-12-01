@@ -73,7 +73,7 @@ export function getCommitIdentity(
     activeProfileId: string
     profiles: ReadonlyArray<{ id: string; name: string; gitName?: string; gitEmail?: string; azureOrg?: string }>
     repoProfiles?: Readonly<Record<string, string>>
-    repoIdentities?: Readonly<Record<string, { name: string; email: string }>>
+    repoIdentities?: Readonly<Record<string, { name: string; email: string; off?: true }>>
   },
   repoPath: string,
   remoteUrl?: string
@@ -81,7 +81,7 @@ export function getCommitIdentity(
   const profile = s.profiles.find((p) => p.id === effectiveProfileId(s, repoPath, remoteUrl))
   const profileName = profile?.name ?? ''
   const own = s.repoIdentities?.[trimRepoPath(repoPath)]
-  if (own?.name.trim() && own.email.trim()) {
+  if (own && !own.off && own.name.trim() && own.email.trim()) {
     return { name: own.name.trim(), email: own.email.trim(), source: 'repo', profileName }
   }
   const name = profile?.gitName?.trim()

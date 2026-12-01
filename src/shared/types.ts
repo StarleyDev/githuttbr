@@ -5331,4 +5331,7 @@ export interface UnpushedCommit {
 export interface RepoIdentity {
   name: string
   email: string
+  /** Kept but not in use: the repository signs with its profile's, and the
+   *  values stay for when it switches back. */
+  off?: true
 }

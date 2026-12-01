@@ -6365,6 +6365,8 @@ export const ptBR: Dict = {
   'repoSettings.displayNameHint': 'O nome mostrado nas abas e listas. A pasta no disco não é renomeada; deixe vazio para usar o nome da pasta.',
   'repoSettings.profile': 'Perfil',
   'repoSettings.profileHint': 'A identidade, os tokens e a IA que este repositório ativa quando a aba dele está ativa. Automático segue o perfil ativo.',
+  'repoSettings.signatureClear': 'Apagar',
+  'repoSettings.signatureKept': 'Guardada para depois, sem uso: assina a do perfil. Apagar remove de vez.',
   'repoSettings.signatureIncomplete': 'Preencha o nome e o e-mail, ou volte para a do perfil.',
   'repoSettings.signedNone': 'Sem assinatura aqui nem no perfil: assina o usuário do próprio git.',
   'repoSettings.signedFromProfile': 'do perfil {profile}',
