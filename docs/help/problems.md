@@ -3,7 +3,7 @@ title: Problems
 category: Workspace tools
 order: 92
 summary: What your project's own analyzers say, and which of it your diff caused.
-keywords: problems analyzer analyzers diagnostics errors warnings lint tsc typescript eslint dart analyze clippy cargo go vet ruff panel dock changed files tests test suite vitest jest unit failing run tests
+keywords: problems errors error history alert toast copy analyzer analyzers diagnostics errors warnings lint tsc typescript eslint dart analyze clippy cargo go vet ruff panel dock changed files tests test suite vitest jest unit failing run tests
 ---
 
 # Problems
@@ -111,6 +111,23 @@ Limits, plainly:
 - If the runner crashes before writing its report, the tab shows what it
   printed instead.
 - It runs the project's code, as `npm test` would — on demand, never on its own.
+
+## Errors
+
+An error alert leaves after a few seconds — too soon to read a long git error,
+let alone copy it. Rest the pointer on the alert and it stays; it goes a few
+seconds after the pointer leaves, or stays put while it is opened to read.
+
+The **Errors** tab keeps the last five errors of each repository, in full,
+newest first, each with **Copy** and a ✕ to delete it (the bin deletes them
+all). **See error history** on an error alert opens it. An error with no
+repository named is kept under the one on screen.
+
+They are kept on this machine only, and credentials in a quoted URL are masked
+before anything is stored. The same error shown again moves to the top rather
+than filling the list. Five is the limit: it is a place to read what just
+went wrong, not a log — the [operation log](repo-settings.md) is the record of
+every git operation.
 
 ## The limits
 

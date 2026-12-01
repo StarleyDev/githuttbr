@@ -459,6 +459,12 @@ export interface PanelLayout {
   paneWidths: Partial<Record<SidePaneId, number>>
 }
 
+// A toast's dismissal timer, so a pointer resting on it can stop the countdown:
+// a long error has to stay while it is read or copied.
+const toastTimers = new Map<number, ReturnType<typeof setTimeout>>()
+/** What a held toast gets once the pointer leaves it. */
+const TOAST_AFTER_HOLD_MS = 4000
+
 const LAYOUT_KEY = 'githuttbr-layout'
 const SIDEBAR_KEY = 'githuttbr-sidebar-collapsed'
 const DEFAULT_LAYOUT: PanelLayout = {
@@ -600,6 +606,10 @@ interface UIState {
   setGithubUnread(n: number): void
   toast(kind: Toast['kind'], message: string, opts?: ToastOpts): void
   dismissToast(id: number): void
+  /** Stop a toast's countdown — the pointer is on it, or it was opened to read. */
+  holdToast(id: number): void
+  /** Start it again, short: it was already read. */
+  releaseToast(id: number): void
   toggleTerminal(repoPath: string): void
   toggleProblems(repoPath: string): void
   setProblemsOpen(repoPath: string, open: boolean): void
@@ -736,9 +746,22 @@ export const useUIStore = create<UIState>((set, get) => ({
     // An explained error carries a next step to read and act on: it stays longer.
     // So does a toast with a button — it has to stay long enough to be reached.
     const ms = kind === 'error' ? (opts?.explanation || explainGitError(message) ? 15000 : 7000) : opts?.action ? 8000 : 3500
-    setTimeout(() => get().dismissToast(id), ms)
+    toastTimers.set(id, setTimeout(() => get().dismissToast(id), ms))
   },
-  dismissToast: (id) => set({ toasts: get().toasts.filter((t) => t.id !== id) }),
+  dismissToast: (id) => {
+    clearTimeout(toastTimers.get(id))
+    toastTimers.delete(id)
+    set({ toasts: get().toasts.filter((t) => t.id !== id) })
+  },
+  holdToast: (id) => {
+    clearTimeout(toastTimers.get(id))
+    toastTimers.delete(id)
+  },
+  releaseToast: (id) => {
+    if (!get().toasts.some((t) => t.id === id)) return
+    clearTimeout(toastTimers.get(id))
+    toastTimers.set(id, setTimeout(() => get().dismissToast(id), TOAST_AFTER_HOLD_MS))
+  },
 
   toggleTerminal: (repoPath) =>
     set((s) => ({ terminalOpenByRepo: { ...s.terminalOpenByRepo, [repoPath]: !s.terminalOpenByRepo[repoPath] } })),

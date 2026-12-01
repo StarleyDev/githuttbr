@@ -20,7 +20,7 @@ import { t, interp } from '../i18n'
  */
 
 /** Which half of the dock is showing. */
-export type ProblemsMode = 'problems' | 'todos' | 'tests'
+export type ProblemsMode = 'problems' | 'todos' | 'tests' | 'errors'
 
 export interface ProblemsState {
   resultByRepo: Record<string, AnalyzeResult>

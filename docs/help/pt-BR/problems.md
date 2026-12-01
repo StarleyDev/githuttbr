@@ -114,6 +114,24 @@ Os limites, sem rodeios:
 - Ele roda o código do projeto, como o `npm test` faria — quando você pede,
   nunca sozinho.
 
+## Erros
+
+Um alerta de erro some depois de alguns segundos — cedo demais para ler um erro
+longo do git, quanto mais copiar. Deixe o ponteiro em cima do alerta e ele fica;
+ele sai alguns segundos depois que o ponteiro sai, ou fica parado enquanto
+estiver aberto para leitura.
+
+A aba **Erros** guarda os últimos cinco erros de cada repositório, completos, do
+mais novo para o mais antigo, cada um com **Copiar** e um ✕ para apagar (a
+lixeira apaga todos). **Ver histórico de erros**, no alerta de erro, abre a aba.
+Um erro que não diz de qual repositório é fica guardado no que está na tela.
+
+Eles ficam só nesta máquina, e credenciais numa URL citada são mascaradas antes
+de qualquer coisa ser gravada. O mesmo erro mostrado de novo sobe para o topo em
+vez de encher a lista. Cinco é o limite: é um lugar para ler o que acabou de dar
+errado, não um log — o [log de operações](repo-settings.md) é o registro de cada
+operação git.
+
 ## Os limites
 
 - **Sem language server.** Isto é uma varredura, não um daemon: sem rabiscos

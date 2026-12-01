@@ -10,6 +10,7 @@ import { useUIStore } from '../stores/ui'
 import { useT, interp } from '../i18n'
 import { baseName, countBySeverity, dirName, filterProblems, groupByFile } from '../lib/problems'
 import { NO_ITEMS } from '../lib/stableEmpty'
+import { ErrorHistoryView } from './ErrorHistoryView'
 
 /** Severity glyphs, the same three the counter in the status bar uses. */
 export function severityIcon(severity: ProblemSeverity, size = 13): React.JSX.Element {
@@ -59,6 +60,14 @@ export function DockTabs(): React.JSX.Element {
       >
         {t('tests.title')}
       </button>
+      <button
+        className={`prob-tab ${mode === 'errors' ? 'on' : ''}`}
+        role="tab"
+        aria-selected={mode === 'errors'}
+        onClick={() => setMode('errors')}
+      >
+        {t('errorHistory.title')}
+      </button>
     </span>
   )
 }
@@ -70,6 +79,7 @@ export function ProblemsPanel({ repoPath }: { repoPath: string }): React.JSX.Ele
   // With the analyzers off the dock is the TODO scan and nothing else, even if
   // the analyzer half happened to be the one selected last.
   if (mode === 'tests') return <TestsView repoPath={repoPath} />
+  if (mode === 'errors') return <ErrorHistoryView repoPath={repoPath} />
   return mode === 'todos' || analyzerMode === 'off' ? (
     <CodeTodosView repoPath={repoPath} />
   ) : (

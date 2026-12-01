@@ -5490,6 +5490,17 @@ body.col-resizing .node-ava {
   .prob-spin { animation: none; }
 }
 
+/* Errors tab: the last errors of the repository, each one readable and copyable in full. */
+.error-history { list-style: none; margin: 0; padding: 6px 10px; display: flex; flex-direction: column; gap: 8px; }
+.error-history-item { border: 1px solid var(--border); border-radius: 6px; background: var(--bg-2); }
+.error-history-head { display: flex; align-items: center; gap: 6px; padding: 4px 6px 4px 10px; border-bottom: 1px solid var(--border-soft); font-size: 11.5px; color: var(--text-2); }
+.error-history-head .btn { display: inline-flex; align-items: center; gap: 4px; }
+.error-history-msg {
+  margin: 0; padding: 8px 10px; max-height: 180px; overflow: auto;
+  white-space: pre-wrap; word-break: break-word; user-select: text;
+  font-family: var(--mono, monospace); font-size: 11.5px; color: var(--text-1);
+}
+
 .problems-body {
   flex: 1;
   min-height: 0;
