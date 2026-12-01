@@ -65,7 +65,7 @@ import { t, interp, type TranslationKey } from '../i18n'
 import { isAuthorRejectedPush } from '../lib/pushAuthorError'
 import { createElement } from 'react'
 import { UserPen } from 'lucide-react'
-import { ReauthorPreview } from '../components/ReauthorPreview'
+import { ReauthorPreview, type ReauthorDraft } from '../components/ReauthorPreview'
 
 /** Repos already warned this session about pushing tracked secrets (don't nag). */
 const secretPushWarned = new Set<string>()
@@ -1180,6 +1180,32 @@ function pushChecklistGuard(path: string, retry: () => void): boolean {
   return true
 }
 
+/**
+ * Keep a signature where the user chose: on the repository (its own, over the
+ * profile's), or on the profile it acts as — then the repository's own is
+ * dropped, or it would keep winning over what was just set.
+ */
+function saveCommitIdentity(path: string, target: 'repo' | 'profile', who: { name: string; email: string }): void {
+  const store = useSettingsStore.getState()
+  if (target === 'repo') {
+    store.setRepoIdentity(path, who)
+    return
+  }
+  const repo = useRepoStore.getState().repos[path]
+  const origin = repo?.remotes.find((r) => r.name === 'origin') ?? repo?.remotes[0]
+  const profile = store.settings.profiles.find((p) => p.id === effectiveProfileId(store.settings, path, origin?.url))
+  if (profile) store.saveProfile({ ...profile, gitName: who.name, gitEmail: who.email })
+  store.setRepoIdentity(path, null)
+}
+
+/** The name of the profile this repository acts as (bound, else Auto's pick). */
+function getRepoProfileName(path: string): string {
+  const settings = useSettingsStore.getState().settings
+  const repo = useRepoStore.getState().repos[path]
+  const origin = repo?.remotes.find((r) => r.name === 'origin') ?? repo?.remotes[0]
+  return settings.profiles.find((p) => p.id === effectiveProfileId(settings, path, origin?.url))?.name ?? ''
+}
+
 /** Who this repository's commits are signed as: its own signature, else its profile's. */
 function getProfileIdentity(path: string): CommitIdentity | null {
   const repo = useRepoStore.getState().repos[path]
@@ -1257,7 +1283,8 @@ async function runPushInner(path: string, branch: string, force: boolean, isCurr
       toast('error', message, {
         repoPath: path,
         explanation: who ? interp(t('authorFix.explanation'), { email: who.email }) : t('authorFix.noIdentity'),
-        ...(who ? { action: { label: t('authorFix.action'), run: () => repoActions.fixUnpushedAuthors(path, branch) } } : {})
+        // Offered even with no signature anywhere: the dialog is where one is typed.
+        action: { label: t('authorFix.action'), run: () => repoActions.fixUnpushedAuthors(path, branch) }
       })
       return false
     }
@@ -2901,16 +2928,26 @@ export const repoActions = {
    */
   fixUnpushedAuthors: (path: string, branch: string): void => {
     const who = getProfileIdentity(path)
-    if (!who) return
+    // What the dialog's fields hold; read back when it is confirmed. The
+    // repository is the first choice: a host that wants another e-mail is
+    // usually one repository's business, not the whole profile's.
+    const draft: ReauthorDraft = { name: who?.name ?? '', email: who?.email ?? '', target: 'repo' }
     useUIStore.getState().openModal({
       kind: 'confirm',
       title: t('authorFix.title'),
       message: t('authorFix.message'),
       icon: createElement(UserPen, { size: 18 }),
       wide: true,
-      body: createElement(ReauthorPreview, { repoPath: path, branch, who }),
+      body: createElement(ReauthorPreview, { repoPath: path, branch, who, draft, profileName: getRepoProfileName(path) }),
       confirmLabel: t('authorFix.confirm'),
       onConfirm: () => {
+        const name = draft.name.trim()
+        const email = draft.email.trim()
+        if (!name || !email) {
+          toast('error', t('authorFix.incomplete'), { repoPath: path })
+          return
+        }
+        saveCommitIdentity(path, draft.target, { name, email })
         let previousHead = ''
         void useRepoStore
           .getState()
@@ -2918,7 +2955,7 @@ export const repoActions = {
             path,
             t('act.authorsFixed'),
             async () => {
-              await gitApi.setUser(path, who.name, who.email)
+              await gitApi.setUser(path, name, email)
               previousHead = (await gitApi.resetUnpushedAuthors(path)).previousHead
             },
             {
