@@ -704,6 +704,8 @@ export const gitApi = {
 
   getUser: (path: string) => call<{ name: string; email: string }>('getUser', path),
   setUser: (path: string, name: string, email: string) => call<void>('setUser', path, name, email),
+  resetUnpushedAuthors: (path: string) =>
+    call<{ previousHead: string; count: number }>('resetUnpushedAuthors', path),
 
   clone: (parentDir: string, url: string, name: string, opts?: CloneOptions) =>
     call<string>('clone', parentDir, url, name, opts ?? {}),

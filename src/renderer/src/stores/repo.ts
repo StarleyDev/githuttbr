@@ -62,6 +62,7 @@ import { parseRouteConflict } from '../lib/stackOrder'
 import { timeAgo } from '../lib/timeAgo'
 import { splitCommitMessage } from '../lib/commitMessage'
 import { t, interp, type TranslationKey } from '../i18n'
+import { isAuthorRejectedPush } from '../lib/pushAuthorError'
 
 /** Repos already warned this session about pushing tracked secrets (don't nag). */
 const secretPushWarned = new Set<string>()
@@ -1176,6 +1177,34 @@ function pushChecklistGuard(path: string, retry: () => void): boolean {
   return true
 }
 
+/**
+ * The git identity of the profile this repository acts as — bound, else Auto's
+ * pick for its remote — when the profile has both a name and an e-mail.
+ */
+function getProfileIdentity(path: string): { name: string; email: string } | null {
+  const settings = useSettingsStore.getState().settings
+  const repo = useRepoStore.getState().repos[path]
+  const origin = repo?.remotes.find((r) => r.name === 'origin') ?? repo?.remotes[0]
+  const profile = settings.profiles.find((p) => p.id === effectiveProfileId(settings, path, origin?.url))
+  const name = profile?.gitName?.trim()
+  const email = profile?.gitEmail?.trim()
+  return name && email ? { name, email } : null
+}
+
+/**
+ * Commit as the repository's profile: its name and e-mail go into the
+ * repository's own config when they differ. Switching profile never changed
+ * who commits — git kept the global user — so a host that checks the author
+ * refused the push of commits made "as" a profile.
+ */
+async function applyProfileIdentity(path: string): Promise<void> {
+  const who = getProfileIdentity(path)
+  if (!who) return
+  const current = await gitApi.getUser(path).catch(() => null)
+  if (current && current.name === who.name && current.email === who.email) return
+  await gitApi.setUser(path, who.name, who.email)
+}
+
 function runPush(path: string, branch: string, force: boolean, isCurrent = true): Promise<boolean> {
   return enqueue(path, () => runPushInner(path, branch, force, isCurrent))
 }
@@ -1224,6 +1253,16 @@ async function runPushInner(path: string, branch: string, force: boolean, isCurr
               onConfirm: () => void runPush(path, branch, true, false)
             }
       )
+      return false
+    }
+    if (isAuthorRejectedPush(message)) {
+      // Refused for who wrote the commits, not for the credential: offer to re-author them.
+      const who = getProfileIdentity(path)
+      toast('error', message, {
+        repoPath: path,
+        explanation: who ? interp(t('authorFix.explanation'), { email: who.email }) : t('authorFix.noIdentity'),
+        ...(who ? { action: { label: t('authorFix.action'), run: () => repoActions.fixUnpushedAuthors(path, branch) } } : {})
+      })
       return false
     }
     toast('error', message)
@@ -2859,6 +2898,46 @@ export const repoActions = {
   pushPreflight: (path: string, branch: string, retry: () => void): Promise<boolean> =>
     pushGuards(path, branch, false, retry),
 
+  /**
+   * Re-author the branch's unpushed commits as the repository's profile, then
+   * push again — the way out of a host refusing the commits' e-mail. Asks
+   * first: the commits get new hashes. Undo puts the branch back.
+   */
+  fixUnpushedAuthors: (path: string, branch: string): void => {
+    const who = getProfileIdentity(path)
+    if (!who) return
+    useUIStore.getState().openModal({
+      kind: 'confirm',
+      title: t('authorFix.title'),
+      message: interp(t('authorFix.message'), { name: who.name, email: who.email, branch }),
+      confirmLabel: t('authorFix.confirm'),
+      onConfirm: () => {
+        let previousHead = ''
+        void useRepoStore
+          .getState()
+          .run(
+            path,
+            t('act.authorsFixed'),
+            async () => {
+              await gitApi.setUser(path, who.name, who.email)
+              previousHead = (await gitApi.resetUnpushedAuthors(path)).previousHead
+            },
+            {
+              label: t('undoLabel.authorsFixed'),
+              undo: () => gitApi.reset(path, previousHead, 'keep'),
+              redo: () => gitApi.resetUnpushedAuthors(path).then(() => undefined)
+            },
+            null,
+            undefined,
+            ['log', 'status', 'branches']
+          )
+          .then((ok) => {
+            if (ok) void runPush(path, branch, false)
+          })
+      }
+    })
+  },
+
   stash: (path: string, message?: string) =>
     useRepoStore.getState().run(path, t('act.stashed'), () => gitApi.stash(path, message), {
       label: t('undoLabel.stash'),
@@ -3103,7 +3182,7 @@ export const repoActions = {
     useRepoStore.getState().run(
       path,
       amend ? t('act.amendedCommit') : t('act.committed'),
-      () => gitApi.commit(path, message, amend),
+      () => applyProfileIdentity(path).then(() => gitApi.commit(path, message, amend)),
       {
         label: t('undoLabel.commit'),
         undo: () => gitApi.reset(path, 'HEAD~1', 'soft'),

@@ -10115,6 +10115,41 @@ export const gitService = {
     await git.addConfig('user.email', email)
   },
 
+  /**
+   * Re-author, as the repository's configured user, every commit of HEAD that
+   * no remote has yet — what a host's push rule refuses when the commits were
+   * made under another e-mail ("Author … is not a member of team", GitHub's
+   * GH007). Only unpushed commits are rewritten, so nothing anyone else has is
+   * touched; merges are kept (`--rebase-merges`) and changes in progress ride
+   * along in an autostash. The author date becomes now, as `--reset-author`
+   * does. Returns the HEAD before, for undo, and how many commits changed.
+   */
+  async resetUnpushedAuthors(repoPath: string): Promise<{ previousHead: string; count: number }> {
+    const previousHead = (await runGit(repoPath, ['rev-parse', '--verify', 'HEAD'])).trim()
+    const unpushed = (await runGit(repoPath, ['rev-list', '--reverse', 'HEAD', '--not', '--remotes']))
+      .split('\n')
+      .map((l) => l.trim())
+      .filter(Boolean)
+    if (unpushed.length === 0) return { previousHead, count: 0 }
+    const oldest = unpushed[0]
+    const hasParent = await runGit(repoPath, ['rev-parse', '--verify', '--quiet', `${oldest}^`])
+      .then(() => true)
+      .catch(() => false)
+    const exec = 'git commit --amend --no-edit --reset-author --no-verify --allow-empty'
+    try {
+      await runGit(
+        repoPath,
+        ['-c', 'rebase.autoStash=true', 'rebase', '--rebase-merges', '--exec', exec, hasParent ? `${oldest}^` : '--root'],
+        { GIT_EDITOR: 'true', GIT_SEQUENCE_EDITOR: 'true' }
+      )
+    } catch (err) {
+      // Never leave a half-done rebase behind: the branch goes back as it was.
+      await runGit(repoPath, ['rebase', '--abort']).catch(() => '')
+      throw err
+    }
+    return { previousHead, count: unpushed.length }
+  },
+
   /** Branch names a remote advertises, for the clone dialog's branch picker.
    *  Never touches disk — `ls-remote` is a network read with no local repo. */
   async remoteBranches(url: string, host?: string, token?: string, profileId?: string): Promise<string[]> {
