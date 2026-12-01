@@ -1,5 +1,13 @@
 
 
+## [4.69.0](https://github.com/StarleyDev/githuttbr/compare/v4.68.0...v4.69.0) (2026-12-01)
+
+### Features
+
+* go to what is running from the ci runs pipeline jobs ([4c82a6e](https://github.com/StarleyDev/githuttbr/commit/4c82a6ed2f0c8c4314d68dbc218c0b26189db3e8))
+  - CI runs: "Go to what is running" selects the running job and follows its running step
+  - A link to a step the log does not have no longer turns live tail on
+
 ## [4.68.0](https://github.com/StarleyDev/githuttbr/compare/v4.67.1...v4.68.0) (2026-12-01)
 
 ### Features
