@@ -3096,6 +3096,7 @@ export const ptBR: Dict = {
   'commitPanel.messageLabel': 'Mensagem',
   'commitPanel.trailers': 'Trailers',
   'commitPanel.resizeBody': 'Arraste para redimensionar a descrição; duplo clique volta a seis linhas',
+  'sidePane.resize': 'Arraste para redimensionar esta coluna; duplo clique volta à largura padrão',
   'commitPanel.refsLabel': 'Refs',
   'commitPanel.coauthorsLabel': 'Coautores',
 
@@ -3662,6 +3663,8 @@ export const ptBR: Dict = {
   'rangeDiff.pairedWith': 'Par a par com {tool}',
   'rangeDiff.base': 'Base (opcional)',
   'rangeDiff.basePlaceholder': 'automática',
+  'rangeDiff.swapTitle': 'Inverter Antes e Depois',
+  'rangeDiff.fullFiles': 'Arquivos',
   'rangeDiff.unknownRef': 'Nenhuma branch, tag ou commit se chama {ref}.',
   'rangeDiff.toastAction': 'Ver o que mudou',
   'rangeDiff.pickBefore': 'Escolha um Antes: uma posição anterior ou qualquer ref.',

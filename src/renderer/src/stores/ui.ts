@@ -19,6 +19,7 @@ import type { WorkspaceCandidate } from '../lib/workspacePlan'
 import { touchMru } from '../lib/repoSwitcher'
 import { nextConflictSession, type ConflictSession } from '../lib/conflictWorkspace'
 import type { ConflictChoiceCounts } from '../lib/conflict'
+import type { SidePaneId } from '../lib/sidePanes'
 
 export type CiFilter = 'all' | CiState
 
@@ -454,6 +455,8 @@ export interface PanelLayout {
   composerConflictedCollapsed: boolean
   composerUnstagedCollapsed: boolean
   composerStagedCollapsed: boolean
+  /** Side columns of the pages, dragged by the user (lib/sidePanes.ts); absent = the default. */
+  paneWidths: Partial<Record<SidePaneId, number>>
 }
 
 const LAYOUT_KEY = 'githuttbr-layout'
@@ -472,7 +475,8 @@ const DEFAULT_LAYOUT: PanelLayout = {
   conflictFilesRatio: 0.55,
   composerConflictedCollapsed: false,
   composerUnstagedCollapsed: false,
-  composerStagedCollapsed: false
+  composerStagedCollapsed: false,
+  paneWidths: {}
 }
 
 function loadLayout(): PanelLayout {

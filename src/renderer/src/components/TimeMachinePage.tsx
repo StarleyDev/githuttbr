@@ -31,6 +31,7 @@ import {
 import { TimeMachineTrack } from './TimeMachineTrack'
 import { TimeMachineEventList } from './TimeMachineEventList'
 import { TimeMachineInspector, type CompareBase, type InspectorView } from './TimeMachineInspector'
+import { SidePaneHandle, useSidePaneWidth } from './SidePaneHandle'
 
 /** How many points one read brings in; "Load more" asks for this many again. */
 const PAGE_SIZE = 300
@@ -53,6 +54,7 @@ type Mode = 'snapshot' | 'file'
  * each confirmed and each undoable where git can undo it.
  */
 export function TimeMachinePage({ repoPath }: { repoPath: string }): React.JSX.Element {
+  const timeMachineWidth = useSidePaneWidth('timeMachine')
   const t = useT()
   const repo = useRepoStore((s) => s.repos[repoPath])
   const openModal = useUIStore((s) => s.openModal)
@@ -419,7 +421,7 @@ export function TimeMachinePage({ repoPath }: { repoPath: string }): React.JSX.E
       )}
 
       <div className="tm-body">
-        <aside className="tm-side">
+        <aside className="tm-side" style={{ width: timeMachineWidth }}>
           <div className="tm-filters" role="tablist">
             {TIMELINE_FILTERS.map((f) => (
               <button
@@ -465,6 +467,7 @@ export function TimeMachinePage({ repoPath }: { repoPath: string }): React.JSX.E
             </div>
           )}
         </aside>
+        <SidePaneHandle pane="timeMachine" />
 
         <div className="tm-main">
           {main}

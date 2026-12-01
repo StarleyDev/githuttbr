@@ -17,6 +17,7 @@ import { getReviewedKey, isFileReviewed, parseReviewedMarks, setFileReviewed, ty
 import { timeAgo } from '../lib/timeAgo'
 import { RadarInspector } from './RadarInspector'
 import { Avatar } from './Avatar'
+import { SidePaneHandle, useSidePaneWidth } from './SidePaneHandle'
 
 const FILTERS: { id: RadarFilter; labelKey: TranslationKey }[] = [
   { id: 'all', labelKey: 'radar.filter.allFiles' },
@@ -80,6 +81,7 @@ export function RadarPairView({
   query: string
 }): React.JSX.Element {
   const t = useT()
+  const conflictRadarWidth = useSidePaneWidth('conflictRadar')
   const [filter, setFilter] = useState<RadarFilter>('all')
   const [selected, setSelected] = useState<string | null>(null)
   const { marks, setReviewed } = useReviewed(repoPath, source, target)
@@ -169,7 +171,7 @@ export function RadarPairView({
       </section>
 
       <div className="crp-split">
-        <aside className="crp-list">
+        <aside className="crp-list" style={{ width: conflictRadarWidth }}>
           <div className="crp-pills" role="group" aria-label={t('radar.filterLabel')}>
             {FILTERS.map((f) => (
               <button
@@ -272,6 +274,7 @@ export function RadarPairView({
             )}
           </div>
         </aside>
+        <SidePaneHandle pane="conflictRadar" />
 
         {row ? (
           <RadarInspector

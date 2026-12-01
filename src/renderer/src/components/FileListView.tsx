@@ -74,6 +74,8 @@ interface FileListProps {
   onMatchClick?: (file: string, line: number) => void
   /** Line currently open in the viewer, highlighted in the match list. */
   activeLine?: number | null
+  /** A row's tooltip; the file's path when absent. */
+  rowTitle?: (file: FileEntry) => string
 }
 
 type TreeNode = FileTreeNode<FileEntry>
@@ -149,7 +151,7 @@ function FileRowInner({
         }}
         onClick={(e) => props.onFileClick(file, e)}
         onContextMenu={(e) => props.onFileContext?.(file, e)}
-        title={file.path}
+        title={props.rowTitle?.(file) ?? file.path}
       >
         {hits && hits.length > 0 && (
           <span

@@ -87,7 +87,8 @@ commits exclusivos de cada lado.
 | **Por commit** | Um commit por vez. Clique num commit de qualquer uma das listas para ver só as alterações dele — também a partir de *Todas as alterações*. |
 
 Os arquivos alterados ficam listados à esquerda, com as linhas adicionadas e
-removidas, e só o arquivo escolhido é desenhado, então uma comparação enorme
+removidas, como caminhos ou como árvore de pastas (a mesma escolha da página do
+pull request), e só o arquivo escolhido é desenhado, então uma comparação enorme
 rola como uma pequena. **Criar PR…** leva os commits para um novo pull request;
 <kbd>Esc</kbd> ou o botão de fechar volta para o grafo.
 

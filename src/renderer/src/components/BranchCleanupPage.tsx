@@ -46,6 +46,7 @@ import {
   type CleanupRow
 } from '../lib/branchCleanup'
 import { useT, useUiLanguage, interp, type TranslationKey } from '../i18n'
+import { SidePaneHandle, useSidePaneWidth } from './SidePaneHandle'
 
 const REASON_KEY: Record<CleanupReason, TranslationKey> = {
   gone: 'branchCleanup.reasonGone',
@@ -112,6 +113,7 @@ function closeCleanupPage(repoPath: string): void {
  * it is listed and what deleting it would cost.
  */
 export function BranchCleanupPage({ repoPath }: { repoPath: string }): React.JSX.Element {
+  const branchCleanupWidth = useSidePaneWidth('branchCleanup')
   const t = useT()
   const lang = useUiLanguage()
   const openModal = useUIStore((s) => s.openModal)
@@ -634,7 +636,7 @@ export function BranchCleanupPage({ repoPath }: { repoPath: string }): React.JSX
       </section>
 
       <div className="bcp-body">
-        <aside className="bcp-list-pane" aria-label={t('branchCleanup.listLabel')}>
+        <aside className="bcp-list-pane" style={{ width: branchCleanupWidth }} aria-label={t('branchCleanup.listLabel')}>
           <div className="bcp-pills" role="group" aria-label={t('branchCleanup.pillsLabel')}>
             {CLEANUP_PILLS.map((p) => (
               <button
@@ -747,6 +749,7 @@ export function BranchCleanupPage({ repoPath }: { repoPath: string }): React.JSX
             </div>
           )}
         </aside>
+        <SidePaneHandle pane="branchCleanup" />
 
         <main className="bcp-inspector" aria-label={t('branchCleanup.inspectorLabel')}>
           {!activeRow ? (

@@ -11449,6 +11449,7 @@ input.is-invalid {
   margin: 0 -2px;
   cursor: col-resize;
 }
+.side-pane-handle { align-self: stretch; }
 .rh-y {
   height: 4px;
   margin: -2px 0;
@@ -14779,7 +14780,7 @@ input[type='range']:focus-visible {
 .file-viewer.conflict-workspace,
 .file-viewer.conflict-resolver { background: var(--bg-1); }
 .compare-side {
-  width: clamp(260px, 28%, 400px);
+  max-width: 60%;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
@@ -14836,21 +14837,12 @@ input[type='range']:focus-visible {
 .compare-files-count { font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 10px; background: var(--bg-3); color: var(--text-2); }
 .compare-files-caption { padding: 0 10px 6px; font-size: 11px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .compare-files-list { flex: 1; min-height: 0; overflow-y: auto; }
-/* A button, so the list is reachable by Tab; it keeps the shared row's look. */
-.compare-file {
-  width: 100%;
-  border-inline: none;
-  border-bottom: none;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: 12px;
-  text-align: start;
-}
+.compare-files-toggle { margin-inline-start: auto; }
 .compare-error { color: var(--red, #e5484d); white-space: pre-wrap; text-align: start; }
-.compare-file-stat { flex-shrink: 0; font-family: var(--mono, monospace); font-size: 10.5px; }
-.compare-file-stat .add { color: var(--green, #46a758); }
-.compare-file-stat .del { color: var(--red, #e5484d); }
+/* The +/− at the end of a changed-files row (ChangedFilesList). */
+.changed-file-stat { flex-shrink: 0; margin-inline-start: auto; padding-inline-end: 8px; font-family: var(--mono, monospace); font-size: 10.5px; }
+.changed-file-stat .add { color: var(--green, #46a758); }
+.changed-file-stat .del { color: var(--red, #e5484d); }
 .compare-diff { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .compare-diff-path { display: flex; align-items: baseline; gap: 8px; padding: 6px 14px; border-bottom: 1px solid var(--border-soft); font-size: 12px; flex-shrink: 0; }
 .compare-diff-file { font-family: var(--mono, monospace); color: var(--text-0); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -14931,7 +14923,7 @@ input[type='range']:focus-visible {
 /* ── In-app handbook ── */
 .help-root { display: flex; height: 100%; min-height: 0; }
 .help-nav {
-  width: 240px;
+  max-width: 50%;
   flex: 0 0 auto;
   display: flex;
   flex-direction: column;
@@ -15522,7 +15514,7 @@ input[type='range']:focus-visible {
 /* Body: sidebar + stage */
 .tm-body { flex: 1; min-height: 0; display: flex; }
 .tm-side {
-  width: 350px; flex: none; display: flex; flex-direction: column; min-height: 0;
+  max-width: 60%; flex: none; display: flex; flex-direction: column; min-height: 0;
   background: var(--bg-1); border-inline-end: 1px solid var(--border);
 }
 .tm-filters {
@@ -15756,7 +15748,8 @@ input[type='range']:focus-visible {
 .rdp-ref { width: 210px; }
 .rdp-field.base .rdp-ref { width: 130px; }
 .rdp-ref .refpick-input { height: 30px; box-sizing: border-box; font-family: var(--mono); font-size: 12px; padding: 0 26px 0 10px; }
-.rdp-field-arrow { color: var(--text-2); margin-bottom: 8px; }
+.rdp-swap { color: var(--text-2); margin-bottom: 4px; padding: 5px; }
+.rdp-swap:hover:not(:disabled) { color: var(--text-0); }
 .rdp-compare { height: 30px; display: inline-flex; align-items: center; gap: 6px; }
 
 /* The reflog track. */
@@ -15822,7 +15815,7 @@ input[type='range']:focus-visible {
 .rdp-state { flex: 1; display: flex; align-items: center; justify-content: center; padding: 40px; color: var(--text-2); font-size: 13px; }
 .rdp-body { flex: 1; min-height: 0; display: flex; }
 .rdp-list {
-  width: 560px; max-width: 45%; flex: none; display: flex; flex-direction: column;
+  max-width: 60%; flex: none; display: flex; flex-direction: column;
   background: var(--rdp-panel); border-inline-end: 1px solid var(--rdp-border);
 }
 .rdp-filters { display: flex; flex-wrap: wrap; gap: 4px; padding: 10px 14px; border-bottom: 1px solid var(--rdp-border); }
@@ -15907,6 +15900,17 @@ input[type='range']:focus-visible {
 .rdp-tabs button.active { background: var(--bg-3); color: var(--text-0); }
 .rdp-tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .rdp-insp-body { flex: 1; min-height: 0; overflow: auto; padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; }
+/* Diff completo: the files beside the diffs, each with its own scroll. */
+.rdp-insp-body.rdp-insp-body-full { flex-direction: row; padding: 0; gap: 0; overflow: hidden; }
+.rdp-full-files {
+  flex: none; max-width: 50%; min-width: 0; display: flex; flex-direction: column;
+  background: var(--bg-2); border-inline-end: 1px solid var(--rdp-border);
+}
+.rdp-full-files-head { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--rdp-border); font-size: 11.5px; font-weight: 600; color: var(--text-1); }
+.rdp-full-files-count { font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 10px; background: var(--bg-3); color: var(--text-2); }
+.rdp-full-files-toggle { margin-inline-start: auto; }
+.rdp-full-files-list { flex: 1; min-height: 0; overflow-y: auto; }
+.rdp-full-diffs { flex: 1; min-width: 0; overflow: auto; padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; }
 .rdp-note {
   margin: 0; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--rdp-border); background: var(--bg-2);
   font-size: 12.5px; line-height: 1.5; color: var(--text-1);
@@ -16323,7 +16327,7 @@ input[type='range']:focus-visible {
 /* Master / detail */
 .crp-split { flex: 1; min-height: 0; display: flex; }
 .crp-list {
-  width: 430px; flex-shrink: 0; display: flex; flex-direction: column; min-height: 0;
+  max-width: 60%; flex-shrink: 0; display: flex; flex-direction: column; min-height: 0;
   border-inline-end: 1px solid var(--border-soft); background: var(--bg-1);
 }
 .crp-pills { display: flex; flex-wrap: wrap; gap: 5px; padding: 10px 14px 6px; }
@@ -16497,7 +16501,6 @@ input[type='range']:focus-visible {
 .crp-sim-commands .mergeopt-preview { margin: 0; white-space: pre; }
 @media (max-width: 1100px) {
   .crp-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .crp-list { width: 340px; }
 }
 
 /* "History was rewritten" marker on a remote-tracking branch row. */
@@ -16539,7 +16542,9 @@ input[type='range']:focus-visible {
 .wiki-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 48px 24px; color: var(--text-1); }
 .wiki-empty p { margin: 0; font-size: 13px; }
 .wiki-empty .settings-hint { max-width: 520px; }
-.wiki-body { display: grid; grid-template-columns: 220px 1fr; gap: 20px; align-items: start; }
+.wiki-body { display: flex; gap: 20px; align-items: start; }
+.wiki-body > .wiki-nav { flex: none; max-width: 50%; min-width: 0; }
+.wiki-body > .wiki-content { flex: 1; min-width: 0; }
 /* Sticks just below the page's own sticky head, not underneath it. */
 .wiki-nav { display: flex; flex-direction: column; gap: 2px; position: sticky; top: calc(var(--page-head-h, 0px) + 8px); }
 .wiki-nav-item { display: flex; align-items: center; gap: 8px; text-align: start; background: none; border: none; border-radius: 6px; padding: 7px 9px; cursor: pointer; color: var(--text-1); }
@@ -17928,7 +17933,7 @@ mark.find-hit.active {
 /* ── Issue detail page (tab) ── */
 .issue-page { display: flex; gap: 18px; height: 100%; overflow: hidden; padding: 18px 22px; }
 .issue-main { flex: 1; min-width: 0; overflow-y: auto; padding-inline-end: 6px; }
-.issue-side { flex: 0 0 240px; display: flex; flex-direction: column; gap: 14px; border-inline-start: 1px solid var(--border); padding-inline-start: 16px; overflow-y: auto; }
+.issue-side { flex: none; max-width: 45%; display: flex; flex-direction: column; gap: 14px; border-inline-start: 1px solid var(--border); padding-inline-start: 16px; overflow-y: auto; }
 .issue-head { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
 .issue-head h2 { font-size: 18px; margin: 0; flex: 1; min-width: 0; }
 .issue-num { color: var(--text-3); font-weight: 400; }
@@ -19644,7 +19649,7 @@ button.obj-chip:hover { background: color-mix(in srgb, var(--k) 22%, transparent
 .obj-body { display: flex; flex: 1 1 auto; min-height: min(560px, calc(100vh - 320px)); }
 
 .obj-rail {
-  width: 250px;
+  max-width: 50%;
   flex-shrink: 0;
   box-sizing: border-box;
   display: flex;
@@ -23878,7 +23883,7 @@ button.pck-chip:hover { color: var(--text-0); }
 .prp-files, .prp-checks { max-height: none; }
 /* Files: the list to pick from beside the selected file's diff. */
 .prp-files-split { display: flex; gap: 14px; min-height: 0; height: 100%; }
-.prp-file-list { flex: 0 0 300px; min-width: 0; overflow-y: auto; }
+.prp-file-list { flex: none; max-width: 60%; min-width: 0; overflow-y: auto; }
 .prp-file-row { cursor: pointer; border-radius: 5px; }
 .prp-file-row.selected { background: var(--accent-soft); }
 /* Pinned while the list scrolls under it: the viewed count and the Path/Tree switch stay at hand. */
@@ -24016,7 +24021,7 @@ button.pck-chip:hover { color: var(--text-0); }
 .prp-update-missing { margin: 8px 0 0; }
 
 .prp-side {
-  flex: 0 0 270px; display: flex; flex-direction: column; gap: 0; overflow-y: auto;
+  flex: none; max-width: 45%; display: flex; flex-direction: column; gap: 0; overflow-y: auto;
   border-inline-start: 1px solid var(--border); padding-inline-start: 18px;
 }
 .prp-field { padding: 12px 0; border-bottom: 1px solid var(--border); }
@@ -24093,6 +24098,9 @@ button.pck-chip:hover { color: var(--text-0); }
   }
   .prp-files-split { flex-direction: column; height: auto; }
   .prp-file-list { flex: none; max-height: 240px; }
+  /* Stacked: the columns take the full width, whatever width was dragged beside. */
+  .prp-side, .prp-file-list { width: auto !important; max-width: none; }
+  .prp-page .side-pane-handle { display: none; }
   /* The diff keeps its own scroller (long lines scroll sideways), so it gets a bounded height:
      its toolbar then stays pinned inside it, as it does beside the list. */
   .prp-file-diff { max-height: 75vh; }
@@ -24406,7 +24414,7 @@ button.pck-chip:hover { color: var(--text-0); }
 /* The split. */
 .cis-split { flex: 1; min-height: 0; display: flex; }
 .cis-list-pane {
-  flex: 0 0 420px; min-width: 0; display: flex; flex-direction: column; border-inline-end: 1px solid var(--border); background: var(--bg-2);
+  flex: none; max-width: 60%; min-width: 0; display: flex; flex-direction: column; border-inline-end: 1px solid var(--border); background: var(--bg-2);
 }
 .cis-list-head {
   flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-bottom: 1px solid var(--border-soft);
@@ -24694,7 +24702,6 @@ button.pck-chip:hover { color: var(--text-0); }
 .cis-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; padding: 12px 20px; border-top: 1px solid var(--border); }
 
 @media (max-width: 1100px) {
-  .cis-list-pane { flex-basis: 340px; }
   .cis-search { width: 190px; }
 }
 
@@ -25277,7 +25284,7 @@ button.pck-chip:hover { color: var(--text-0); }
 /* Master–detail */
 .bcp-body { flex: 1; min-height: 0; display: flex; }
 .bcp-list-pane {
-  width: min(620px, 46%);
+  max-width: 60%;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;

@@ -3,6 +3,8 @@
 // a whole branch comparison as one DiffViewer is what made large ones
 // unscrollable.
 
+import type { FileChangeKind, PrFile } from '../../../shared/types'
+
 export type DiffFileStatus = 'A' | 'M' | 'D' | 'R' | 'C'
 
 export interface DiffFile {
@@ -130,4 +132,29 @@ export function splitDiffByFile(diff: string): DiffFile[] {
   })
   close(lines.length)
   return out
+}
+
+/** One row of a changed-files list, whichever diff it came from. */
+export interface ChangedFile {
+  path: string
+  /** Path before a rename or copy. */
+  oldPath?: string
+  status: FileChangeKind
+  additions: number
+  deletions: number
+  binary?: boolean
+}
+
+// A hosting API's words for a file's change, as git's one-letter kinds.
+const PR_FILE_KIND: Record<string, FileChangeKind> = { added: 'A', removed: 'D', renamed: 'R', copied: 'C' }
+
+/** A PR-shaped file (`getCommitRangeFiles`, a host's API) as a changed-files row. */
+export function getChangedFileFromPrFile(file: PrFile): ChangedFile {
+  return {
+    path: file.filename,
+    oldPath: file.previousFilename,
+    status: PR_FILE_KIND[file.status] ?? 'M',
+    additions: file.additions,
+    deletions: file.deletions
+  }
 }

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ArrowRight, Check, History, Loader2, RefreshCw } from 'lucide-react'
+import { ArrowLeftRight, ArrowRight, Check, History, Loader2, RefreshCw } from 'lucide-react'
 import type { PageContent, RangeDiffEntry, RangeDiffKind, RefTip } from '../../../shared/types'
 import { gitApi } from '../infrastructure/api'
 import { useUIStore } from '../stores/ui'
 import { useRepoStore } from '../stores/repo'
+import { useSettingsStore } from '../stores/settings'
 import { RefPicker, type RefOption } from './RefPicker'
 import { RangeDiffInspector } from './RangeDiffInspector'
 import { interpNodes } from './ConflictWorkspace'
@@ -33,6 +34,7 @@ import {
   parseReviewedPairs,
   type PairFilter
 } from '../lib/rangeDiffReview'
+import { SidePaneHandle, useSidePaneWidth } from './SidePaneHandle'
 
 type RangeDiffPageContent = Extract<PageContent, { type: 'range-diff' }>
 
@@ -107,14 +109,16 @@ function useAgo(): (unix: number) => string {
  * tick off, and the selected pair's interdiff, patches and messages beside it.
  */
 export function RangeDiffPage({ page }: { page: RangeDiffPageContent }): React.JSX.Element {
+  const rangeDiffWidth = useSidePaneWidth('rangeDiff')
   const { repoPath } = page
   const toast = useUIStore((s) => s.toast)
   const branches = useRepoStore((s) => s.repos[repoPath]?.branches)
   const t = useT()
   const ago = useAgo()
 
-  const [newRev, setNewRev] = useState(page.branch)
-  const [oldRev, setOldRev] = useState(page.initialOld ?? '')
+  // The page remembers the refs last compared: navigating away unmounts it.
+  const [newRev, setNewRev] = useState(page.after ?? page.branch)
+  const [oldRev, setOldRev] = useState(page.before ?? page.initialOld ?? '')
   const oldRevRef = useRef(oldRev)
   oldRevRef.current = oldRev
   // A Before the page chose itself (the opening one, the reflog's previous
@@ -122,8 +126,8 @@ export function RangeDiffPage({ page }: { page: RangeDiffPageContent }): React.J
   // Enter or a pick, as After and Base do: every keystroke would otherwise run
   // range-diff against a half-typed ref. An object, so picking the same
   // position again still runs.
-  const [autoRun, setAutoRun] = useState<{ rev: string } | null>(page.initialOld ? { rev: page.initialOld } : null)
-  const [base, setBase] = useState('')
+  const [autoRun, setAutoRun] = useState<{ rev: string } | null>(oldRev ? { rev: oldRev } : null)
+  const [base, setBase] = useState(page.base ?? '')
   const [tips, setTips] = useState<RefTip[] | null>(null)
   const [cmp, setCmp] = useState<Comparison | null>(null)
   const [loading, setLoading] = useState(false)
@@ -177,6 +181,9 @@ export function RangeDiffPage({ page }: { page: RangeDiffPageContent }): React.J
         }
         const entries = await gitApi.rangeDiff(repoPath, beforeSha, afterSha, baseSha ?? undefined)
         setCmp({ entries, beforeSha, afterSha })
+        if (page.before !== from || page.after !== to || (page.base ?? '') !== baseRev) {
+          useSettingsStore.getState().replaceOpenPage(page, { ...page, before: from, after: to, base: baseRev || undefined })
+        }
         // The first pair that asks for a review is what the page opens on.
         setSelectedKey((cur) => {
           if (cur && entries.some((e) => getPairKey(e) === cur)) return cur
@@ -190,7 +197,7 @@ export function RangeDiffPage({ page }: { page: RangeDiffPageContent }): React.J
         setLoading(false)
       }
     },
-    [repoPath, oldRev, newRev, base, toast, t]
+    [repoPath, page, oldRev, newRev, base, toast, t]
   )
 
   useEffect(() => {
@@ -215,6 +222,14 @@ export function RangeDiffPage({ page }: { page: RangeDiffPageContent }): React.J
     [entries, filter, reviewed]
   )
   const selected = entries.find((e) => getPairKey(e) === selectedKey) ?? null
+
+  // Before becomes After and the other way round, and the comparison runs at once.
+  const swapRefs = (): void => {
+    const before = oldRev
+    setOldRev(newRev)
+    setNewRev(before)
+    setAutoRun({ rev: newRev })
+  }
 
   const pickBefore = (selector: string): void => {
     setOldRev(selector)
@@ -283,7 +298,16 @@ export function RangeDiffPage({ page }: { page: RangeDiffPageContent }): React.J
             </span>
             <RefPicker className="rdp-ref" value={oldRev} options={refOptions} onChange={setOldRev} onCommit={(v) => void run(v)} />
           </label>
-          <ArrowRight size={14} className="rdp-field-arrow" aria-hidden="true" />
+          <button
+            type="button"
+            className="btn ghost icon-only rdp-swap"
+            title={t('rangeDiff.swapTitle')}
+            aria-label={t('rangeDiff.swapTitle')}
+            disabled={!oldRev.trim() || !newRev.trim()}
+            onClick={swapRefs}
+          >
+            <ArrowLeftRight size={14} />
+          </button>
           <label className="rdp-field after">
             <span className="rdp-field-label">
               {t('rangeDiff.after')}
@@ -360,7 +384,7 @@ export function RangeDiffPage({ page }: { page: RangeDiffPageContent }): React.J
         <div className="rdp-state">{t('rangeDiff.empty')}</div>
       ) : (
         <div className="rdp-body">
-          <aside className="rdp-list" aria-label={t('rangeDiff.list.label')}>
+          <aside className="rdp-list" style={{ width: rangeDiffWidth }} aria-label={t('rangeDiff.list.label')}>
             <div className="rdp-filters" role="group" aria-label={t('rangeDiff.list.filters')}>
               {PAIR_FILTERS.map((f) => (
                 <button
@@ -420,6 +444,7 @@ export function RangeDiffPage({ page }: { page: RangeDiffPageContent }): React.J
             </div>
             <div className="rdp-list-foot">{t('rangeDiff.list.footer')}</div>
           </aside>
+          <SidePaneHandle pane="rangeDiff" />
           {selected ? (
             <RangeDiffInspector
               key={getPairKey(selected)}

@@ -6,6 +6,7 @@ import { useT, interp } from '../i18n'
 import type { TranslationKey } from '../i18n'
 import { openBranchCompare } from '../lib/branchCompare'
 import { conflictHotspots, filterEntries, sortEntries, type VerdictFilter } from '../lib/conflictRadar'
+import { SidePaneHandle, useSidePaneWidth } from './SidePaneHandle'
 
 const FILTERS: { id: VerdictFilter; labelKey: TranslationKey }[] = [
   { id: 'all', labelKey: 'radar.filter.allBranches' },
@@ -45,6 +46,7 @@ export function RadarOverview({
   onPick: (ref: string) => void
 }): React.JSX.Element {
   const t = useT()
+  const conflictRadarWidth = useSidePaneWidth('conflictRadar')
   const [filter, setFilter] = useState<VerdictFilter>('all')
 
   const entries = useMemo(() => sortEntries(result?.entries ?? []), [result])
@@ -105,7 +107,7 @@ export function RadarOverview({
       </section>
 
       <div className="crp-split">
-        <aside className="crp-list">
+        <aside className="crp-list" style={{ width: conflictRadarWidth }}>
           <div className="crp-pills" role="group" aria-label={t('radar.filterLabel')}>
             {FILTERS.map((f) => (
               <button
@@ -190,6 +192,7 @@ export function RadarOverview({
             )}
           </div>
         </aside>
+        <SidePaneHandle pane="conflictRadar" />
 
         <main className="crp-inspector">
           <div className="crp-inspector-body">

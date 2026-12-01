@@ -1,0 +1,55 @@
+/**
+ * Every page's side column — a list beside a detail, a nav beside a document —
+ * shares one rule: it starts narrow and the user drags it wider. One table here
+ * so the sizes stay consistent from page to page and the clamping is testable.
+ */
+export type SidePaneId =
+  | 'rangeDiff'
+  | 'rangeDiffFiles'
+  | 'ciRuns'
+  | 'branchCompare'
+  | 'branchCleanup'
+  | 'conflictRadar'
+  | 'timeMachine'
+  | 'prFiles'
+  | 'prSide'
+  | 'issueSide'
+  | 'objects'
+  | 'help'
+  | 'wiki'
+
+export interface SidePaneSize {
+  /** Width in px the pane opens at, and returns to on a double-click. */
+  def: number
+  min: number
+  max: number
+  /** The pane sits right of its handle (a details column), so dragging right shrinks it. */
+  end?: boolean
+}
+
+export const SIDE_PANES: Record<SidePaneId, SidePaneSize> = {
+  rangeDiff: { def: 360, min: 260, max: 560 },
+  rangeDiffFiles: { def: 240, min: 180, max: 420 },
+  ciRuns: { def: 320, min: 240, max: 520 },
+  branchCompare: { def: 300, min: 240, max: 480 },
+  branchCleanup: { def: 400, min: 280, max: 620 },
+  conflictRadar: { def: 340, min: 260, max: 520 },
+  timeMachine: { def: 300, min: 240, max: 480 },
+  prFiles: { def: 260, min: 200, max: 480 },
+  prSide: { def: 240, min: 200, max: 400, end: true },
+  issueSide: { def: 220, min: 180, max: 360, end: true },
+  objects: { def: 220, min: 180, max: 400 },
+  help: { def: 220, min: 180, max: 360 },
+  wiki: { def: 200, min: 160, max: 360 }
+}
+
+/**
+ * The width to draw `id` at: the stored one when it is a usable number, held
+ * inside the pane's bounds (they may have tightened since it was saved), else
+ * the default.
+ */
+export function getSidePaneWidth(id: SidePaneId, stored: unknown): number {
+  const { def, min, max } = SIDE_PANES[id]
+  if (typeof stored !== 'number' || !Number.isFinite(stored)) return def
+  return Math.min(max, Math.max(min, Math.round(stored)))
+}
