@@ -1,5 +1,19 @@
 
 
+## [4.77.0](https://github.com/StarleyDev/githuttbr/compare/v4.76.2...v4.77.0) (2026-12-02)
+
+### Features
+
+* **radar:** side by side first, a view that stays, the standard file list and a swap ([5e5bff6](https://github.com/StarleyDev/githuttbr/commit/5e5bff63db7b884dc7736ed2b9844c4e77573ee0))
+  - The view picked — side by side, hunk map, commits — stays while the files are walked; side by side is first and where the page opens.
+  - The files are the app's usual list: tree or paths with the shared switch, file-type icons, the standard selection, a level dot and the count of live conflict markers. The code fragments that sat on each row are gone; the function a hunk touches stays in the hunk map.
+  - The six summary cards become one line: risk, counts, the level filters and the distribution bar.
+  - ⇄ between source and target swaps the pair.
+
+### Bug Fixes
+
+* **release:** retry the signed macOS build when Apple's timestamp server drops out ([4497d9b](https://github.com/StarleyDev/githuttbr/commit/4497d9bebd776bbaf64eeaafc9fd7fbf5546f210))
+
 ## [4.76.2](https://github.com/StarleyDev/githuttbr/compare/v4.76.1...v4.76.2) (2026-12-02)
 
 ### Bug Fixes
