@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Plus, FolderGit2, X, Minus, Square, Settings, Sparkles, LifeBuoy, FileText, Bell, BarChart3, BookOpen, ScrollText, CircleDot, Flag, GitPullRequest, Tag, Download, ArrowDownToLine, KeyRound, Folder, FolderOpen, FolderPlus, FolderTree, Trash2, Scale, Wrench, Ungroup, Workflow, History, BrushCleaning, Radar } from 'lucide-react'
+import { Plus, FolderGit2, X, Minus, Square, Settings, Sparkles, LifeBuoy, FileText, Bell, BarChart3, BookOpen, ScrollText, CircleDot, Flag, GitPullRequest, Tag, Download, ArrowDownToLine, KeyRound, Folder, FolderOpen, FolderPlus, FolderTree, Trash2, Scale, Wrench, Ungroup, Workflow, History, BrushCleaning, Radar, GitCompare } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { colorMenuItems } from './colorMenu'
 import { menuActionIcon } from '../lib/menuActionIcons'
@@ -58,6 +58,8 @@ export function pageTabIcon(type: string): React.JSX.Element {
     case 'range-diff':
     case 'time-machine':
       return <History size={13} />
+    case 'compare':
+      return <GitCompare size={13} />
     case 'pull-requests':
       return <GitPullRequest size={13} />
     case 'branch-cleanup':

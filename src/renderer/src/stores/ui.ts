@@ -808,10 +808,8 @@ export const useUIStore = create<UIState>((set, get) => ({
     set((s) => ({
       // Stamp each line-targeted open so clicking the same search hit twice
       // scrolls again instead of being deduped away by identical state.
-      fileView: fileView?.line != null ? { ...fileView, revealSeq: ++revealSeq } : fileView,
-      // The comparison sits above the file viewer and holds no work: a file
-      // opened in its repository leaves it, or the file would open out of sight.
-      ...(fileView && s.compareView?.repoPath === fileView.repoPath ? { compareView: null } : {})
+      fileView: fileView?.line != null ? { ...fileView, revealSeq: ++revealSeq } : fileView
+      // A comparison page steps back to the repository by itself (BranchComparePage).
     })),
   setEditorDirty: (editorDirty) => set({ editorDirty }),
   setConflictView: (conflictView) => set({ conflictView }),
@@ -844,11 +842,8 @@ export const useUIStore = create<UIState>((set, get) => ({
     set((s) => (s.compareView && s.compareView.repoPath === repoPath ? { compareView: { ...s.compareView, ...patch } } : {})),
   setConflictWhy: (conflictWhy) => set({ conflictWhy }),
   setFileSearch: (fileSearch) => set({ fileSearch }),
-  requestScrollTo: (scrollToHash, repoPath) =>
-    set((s) => ({
-      scrollToHash,
-      ...(scrollToHash && repoPath && s.compareView?.repoPath === repoPath ? { compareView: null } : {})
-    })),
+  // A comparison page steps back to the graph by itself when this is set (BranchComparePage).
+  requestScrollTo: (scrollToHash) => set({ scrollToHash }),
   setLayout: (partial) => {
     const layout = { ...get().layout, ...partial }
     set({ layout })

@@ -3184,7 +3184,6 @@ export const en = {
   'compare.files': 'Files',
   'compare.binary': 'Binary file — no text diff',
   'compare.renamedFrom': 'renamed from {path}',
-  'compare.closeEditorFirst': 'Close the open editor before comparing branches',
   'compare.modeLabel': 'Show changes',
 
   // Conflict radar
@@ -3753,7 +3752,10 @@ export const en = {
   'rangeDiff.copy.removed': 'Dropped: {subject} ({before})',
   'rangeDiff.copy.unchanged': 'Unchanged: {subject} ({before} → {after}), only the SHA',
   'tab.rangeDiff': 'What changed · {ref}',
+  'tab.compare': 'Compare {a} ↔ {b}',
   'chip.rangeDiff': 'What changed',
+  'chip.compareRefs': '{a} ↔ {b}',
+  'chip.compare': 'Compare',
 
   // Absorb (staged hunks → fixup! commits)
   'absorb.title': 'Absorb staged changes',

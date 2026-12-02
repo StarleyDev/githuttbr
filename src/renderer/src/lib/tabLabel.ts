@@ -39,6 +39,8 @@ export function pageTabLabel(page: PageContent, t: (key: TranslationKey) => stri
       return interp(t('tab.ciRuns'), { repo: basename(page.repoPath) })
     case 'range-diff':
       return interp(t('tab.rangeDiff'), { ref: page.branch })
+    case 'compare':
+      return interp(t('tab.compare'), { a: page.branchA, b: page.branchB })
     case 'time-machine':
       return interp(t('tab.timeMachine'), { repo: basename(page.repoPath) })
     case 'pull-requests':
@@ -71,6 +73,8 @@ export function pageChipLabel(page: PageContent, t: (key: TranslationKey) => str
       return `#${page.issue.number}`
     case 'ci-runs':
       return t('chip.ciRuns')
+    case 'compare':
+      return t('chip.compare')
     case 'range-diff':
       return t('chip.rangeDiff')
     case 'time-machine':
@@ -110,5 +114,6 @@ function basename(path: string): string {
  */
 export function pageBarLabel(page: PageContent, t: (key: TranslationKey) => string): string {
   if (page.type === 'pr') return page.title ? `#${page.number} ${page.title}` : `#${page.number}`
+  if (page.type === 'compare') return interp(t('chip.compareRefs'), { a: page.branchA, b: page.branchB })
   return pageChipLabel(page, t)
 }

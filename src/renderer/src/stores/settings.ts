@@ -1240,6 +1240,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
           (page.type !== 'pull-requests' ||
             (t.page.type === 'pull-requests' && t.page.repoPath === page.repoPath)) &&
           (page.type !== 'range-diff' || (t.page.type === 'range-diff' && t.page.repoPath === page.repoPath)) &&
+          (page.type !== 'compare' || (t.page.type === 'compare' && t.page.repoPath === page.repoPath)) &&
           (page.type !== 'branch-cleanup' ||
             (t.page.type === 'branch-cleanup' && t.page.repoPath === page.repoPath)) &&
           (page.type !== 'conflict-radar' ||
@@ -1261,6 +1262,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
           : page.type === 'pull-requests' ||
             (page.type === 'ci-runs' && !!page.runId) ||
             page.type === 'range-diff' ||
+            page.type === 'compare' ||
             page.type === 'conflict-radar')
       ) {
         return { ...s, activeTabId: existing.id, tabs: s.tabs.map((t) => (t.id === existing.id ? { ...t, page } : t)) }

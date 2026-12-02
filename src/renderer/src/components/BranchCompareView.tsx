@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeftRight, GitCompare, Loader2, X } from 'lucide-react'
-import type { BranchCompareResult, GraphCommit, HostingAccess } from '../../../shared/types'
+import type { BranchCompareResult, GraphCommit, HostingAccess, PageContent } from '../../../shared/types'
 import { gitApi, hostingApi } from '../infrastructure/api'
 import { useUIStore, type CompareMode, type CompareViewState } from '../stores/ui'
+import { leaveComparePage, saveCompareRefs } from '../lib/branchCompare'
 import { useRepoStore } from '../stores/repo'
 import { useSettingsStore } from '../stores/settings'
 import { DiffViewer } from './DiffViewer'
@@ -27,16 +28,42 @@ function timeAgo(unix: number): string {
  *  spawn git and flash "No differences" on every keystroke. */
 const REF_TYPING_DELAY_MS = 300
 
+type ComparePageContent = Extract<PageContent, { type: 'compare' }>
+
 /**
- * Compare any two refs — formerly the `BranchComparison` modal.
+ * Compare any two refs, as a page of the repository (formerly laid over the
+ * graph, and before that the `BranchComparison` modal).
  *
- * The app selects only which repository the comparison belongs to; the view
- * reads its own state here. Every click and keystroke in it writes to the
- * store, and selecting the whole object in App re-rendered the entire app.
+ * The page holds the two refs; the mode, commit and file picked live in the
+ * session's `compareView`, written on every click — read here, not in App,
+ * which would re-render whole for each one.
  */
-export function BranchCompareView({ repoPath }: { repoPath: string }): React.JSX.Element | null {
+export function BranchComparePage({ page }: { page: ComparePageContent }): React.JSX.Element | null {
+  const { repoPath, branchA, branchB } = page
   const view = useUIStore((s) => (s.compareView?.repoPath === repoPath ? s.compareView : null))
-  return view ? <CompareContent view={view} /> : null
+  // A restart, or a page reopened with other refs: the session state follows the page.
+  useEffect(() => {
+    if (!view || view.branchA !== branchA || view.branchB !== branchB) {
+      useUIStore.getState().setCompareView({ repoPath, branchA, branchB, mode: 'all', commit: '', file: '' })
+    }
+    // Only the page's refs decide: the view's own changes are saved to the page first.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [repoPath, branchA, branchB, view === null])
+  // Something the page asked for lives on the repository view — a commit shown
+  // in the graph, a file opened: step back to it, the page stays in the bar.
+  // Only requests made while the page is up: one left pending from before
+  // would otherwise close it the moment it opens.
+  const fileViewHere = useUIStore((s) => (s.fileView?.repoPath === repoPath ? s.fileView : null))
+  const scrollHash = useUIStore((s) => s.scrollToHash)
+  const seen = useRef({ fileViewHere, scrollHash })
+  useEffect(() => {
+    const before = seen.current
+    seen.current = { fileViewHere, scrollHash }
+    if ((fileViewHere && fileViewHere !== before.fileViewHere) || (scrollHash && scrollHash !== before.scrollHash)) {
+      leaveComparePage(repoPath)
+    }
+  }, [fileViewHere, scrollHash, repoPath])
+  return view && view.branchA === branchA && view.branchB === branchB ? <CompareContent view={view} /> : null
 }
 
 function CompareContent({ view }: { view: CompareViewState }): React.JSX.Element {
@@ -44,7 +71,6 @@ function CompareContent({ view }: { view: CompareViewState }): React.JSX.Element
   const { repoPath, branchA: a, branchB: b, mode } = view
   const t = useT()
   const toast = useUIStore((s) => s.toast)
-  const setCompareView = useUIStore((s) => s.setCompareView)
   const updateCompareView = useUIStore((s) => s.updateCompareView)
   const repo = useRepoStore((s) => s.repos[repoPath])
   const profile = useSettingsStore((s) => s.activeProfile())
@@ -62,17 +88,19 @@ function CompareContent({ view }: { view: CompareViewState }): React.JSX.Element
     (patch: Partial<Omit<CompareViewState, 'repoPath'>>) => updateCompareView(repoPath, patch),
     [repoPath, updateCompareView]
   )
-  const close = useCallback(() => setCompareView(null), [setCompareView])
+  // ✕ closes the page; Escape only goes back to the graph, the page stays in the bar.
+  const close = useCallback(() => leaveComparePage(repoPath, true), [repoPath])
+  const leave = useCallback(() => leaveComparePage(repoPath), [repoPath])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       // A dialog on top (Create PR) owns Escape; an open ref picker stops it
       // itself, and the diff's find box marks it handled when Escape closes it.
-      if (e.key === 'Escape' && !e.defaultPrevented && !useUIStore.getState().modal) close()
+      if (e.key === 'Escape' && !e.defaultPrevented && !useUIStore.getState().modal) leave()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [close])
+  }, [leave])
 
   const origin = repo?.remotes.find((r) => r.name === 'origin') ?? repo?.remotes[0]
   const originUrl = origin?.url
@@ -156,7 +184,11 @@ function CompareContent({ view }: { view: CompareViewState }): React.JSX.Element
   const files = useMemo(() => splitDiffByFile(diff ?? ''), [diff])
   const file = files.find((f) => f.path === view.file) ?? files[0]
 
-  const setRefs = (next: { branchA?: string; branchB?: string }): void => update({ ...next, commit: '', file: '' })
+  const setRefs = (next: { branchA?: string; branchB?: string }): void => {
+    // The page first: the session state is reset from it when they differ.
+    saveCompareRefs(repoPath, next.branchA ?? a, next.branchB ?? b)
+    update({ ...next, commit: '', file: '' })
+  }
   const setMode = (next: CompareMode): void => update({ mode: next, file: '' })
   // A click on a commit shows that commit, whichever mode was on: that keeps
   // "all changes" one click away from any single commit, and back.

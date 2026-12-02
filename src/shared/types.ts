@@ -4280,6 +4280,8 @@ export type PageContent =
   // (the commit a forced update moved the branch from); without it the page
   // takes the branch's previous reflog position. One per repository.
   // before/after/base: the refs last compared, so leaving the page and coming back keeps them.
+  // Compare any two refs: the two compared are kept, so the page survives leaving it.
+  | { type: 'compare'; repoPath: string; branchA: string; branchB: string }
   | { type: 'range-diff'; repoPath: string; branch: string; initialOld?: string; before?: string; after?: string; base?: string }
   // Scrub a repository's past: commits, reflog, stashes and tags on one track.
   | { type: 'time-machine'; repoPath: string }

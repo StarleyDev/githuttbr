@@ -86,6 +86,7 @@
       "vault": "vault",
       "wiki": "repo-wiki",
       "ci-runs": "ci-runs",
+      "compare": "merging",
       "range-diff": "range-diff",
       "time-machine": "time-machine",
       "pull-requests": "pull-requests",

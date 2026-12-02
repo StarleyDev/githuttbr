@@ -8,9 +8,18 @@ import { splitDiffByFile, unquoteGitPath } from '../src/renderer/src/lib/diffFil
 
 // The opener reads the dictionaries; only the open/close rules are under test.
 vi.mock('../src/renderer/src/i18n', () => ({ t: (key: string) => key }))
+// The comparison is a page now: the tabs it lives in are faked, the calls recorded.
+const settingsState = {
+  settings: { tabs: [] as unknown[] },
+  openPageTab: vi.fn(),
+  setRepoPage: vi.fn(),
+  closeRepoPage: vi.fn(),
+  replaceOpenPage: vi.fn()
+}
+vi.mock('../src/renderer/src/stores/settings', () => ({ useSettingsStore: { getState: () => settingsState } }))
 
 import { useUIStore } from '../src/renderer/src/stores/ui'
-import { openBranchCompare } from '../src/renderer/src/lib/branchCompare'
+import { leaveComparePage, openBranchCompare, saveCompareRefs } from '../src/renderer/src/lib/branchCompare'
 
 describe('splitDiffByFile', () => {
   it('reads status, paths and line counts per file', () => {
@@ -144,53 +153,56 @@ describe('compareBranches output, split by file', () => {
   })
 })
 
-describe('openBranchCompare', () => {
+describe('the comparison page', () => {
   const target = { repoPath: '/repo', branchA: 'feature', branchB: 'main' }
+  const page = { type: 'compare' as const, ...target }
 
   beforeEach(() => {
     useUIStore.setState({ compareView: null, commitEditView: null, conflictView: null, modal: null, toasts: [] })
+    settingsState.settings.tabs = []
+    for (const fn of [settingsState.openPageTab, settingsState.setRepoPage, settingsState.closeRepoPage, settingsState.replaceOpenPage]) {
+      fn.mockClear()
+    }
   })
 
-  it('opens in the centre pane on all changes and closes the dialog it came from', () => {
+  it('opens as a page of the repository, on all changes, and closes the dialog it came from', () => {
     useUIStore.setState({ modal: { kind: 'teammate-radar', repoPath: '/repo' } })
     openBranchCompare(target)
     const s = useUIStore.getState()
     expect(s.modal).toBeNull()
     expect(s.compareView).toEqual({ ...target, mode: 'all', commit: '', file: '' })
+    expect(settingsState.openPageTab).toHaveBeenCalledWith(page)
   })
 
-  it('refuses while the commit editor is open in that repository, which would hide it', () => {
+  it('opens beside the commit editor too: a page hides nothing under it', () => {
     useUIStore.setState({ commitEditView: { repoPath: '/repo', sha: 'a'.repeat(40), subject: 'x' } })
-    openBranchCompare(target)
-    expect(useUIStore.getState().compareView).toBeNull()
-    expect(useUIStore.getState().toasts.at(-1)?.message).toBe('compare.closeEditorFirst')
-  })
-
-  it('opens when the editor belongs to another repository', () => {
-    useUIStore.setState({ commitEditView: { repoPath: '/other', sha: 'a'.repeat(40), subject: 'x' } })
     openBranchCompare(target)
     expect(useUIStore.getState().compareView?.repoPath).toBe('/repo')
   })
 
-  it('gives way to a file opened in the same repository, which would open out of sight', () => {
-    openBranchCompare(target)
-    useUIStore.getState().setFileView({ repoPath: '/other', file: 'a.ts', source: { type: 'tree' }, mode: 'file' })
+  it('steps back to the graph on Escape, and closes on the close button', () => {
+    settingsState.settings.tabs = [{ id: 't1', kind: 'repo', repos: [{ path: '/repo' }], pages: [{ type: 'ci-runs', repoPath: '/repo' }, page] }]
+    useUIStore.setState({ compareView: { ...target, mode: 'all', commit: '', file: '' } })
+    leaveComparePage('/repo')
+    expect(settingsState.setRepoPage).toHaveBeenCalledWith('t1', null)
     expect(useUIStore.getState().compareView).not.toBeNull()
-    useUIStore.getState().setFileView({ repoPath: '/repo', file: 'a.ts', source: { type: 'tree' }, mode: 'file' })
+    leaveComparePage('/repo', true)
+    expect(settingsState.closeRepoPage).toHaveBeenCalledWith('t1', 1)
     expect(useUIStore.getState().compareView).toBeNull()
   })
 
-  it('gives way to a jump to a commit in the graph it covers', () => {
+  it('saves refs changed inside it to the page, and only when they changed', () => {
+    settingsState.settings.tabs = [{ id: 't1', kind: 'repo', repos: [{ path: '/repo' }], pages: [page] }]
+    saveCompareRefs('/repo', 'feature', 'main')
+    expect(settingsState.replaceOpenPage).not.toHaveBeenCalled()
+    saveCompareRefs('/repo', 'main', 'feature')
+    expect(settingsState.replaceOpenPage).toHaveBeenCalledWith(page, { ...page, branchA: 'main', branchB: 'feature' })
+  })
+
+  it('keeps its session state when the graph is asked to show a commit', () => {
     openBranchCompare(target)
-    // No repository named (an internal reset): nothing to close.
-    useUIStore.getState().requestScrollTo('abc')
-    expect(useUIStore.getState().compareView).not.toBeNull()
-    useUIStore.getState().requestScrollTo('abc', '/other')
-    expect(useUIStore.getState().compareView).not.toBeNull()
-    useUIStore.getState().requestScrollTo(null, '/repo')
-    expect(useUIStore.getState().compareView).not.toBeNull()
     useUIStore.getState().requestScrollTo('abc', '/repo')
-    expect(useUIStore.getState().compareView).toBeNull()
+    expect(useUIStore.getState().compareView).not.toBeNull()
     expect(useUIStore.getState().scrollToHash).toBe('abc')
   })
 

@@ -3188,7 +3188,6 @@ export const ptBR: Dict = {
   'compare.files': 'Arquivos',
   'compare.binary': 'Arquivo binário — sem diff de texto',
   'compare.renamedFrom': 'renomeado de {path}',
-  'compare.closeEditorFirst': 'Feche o editor aberto antes de comparar branches',
   'compare.modeLabel': 'Mostrar alterações',
 
   // Radar de conflitos
@@ -3762,7 +3761,10 @@ export const ptBR: Dict = {
   'rangeDiff.copy.removed': 'Removido: {subject} ({before})',
   'rangeDiff.copy.unchanged': 'Inalterado: {subject} ({before} → {after}), só o SHA',
   'tab.rangeDiff': 'O que mudou · {ref}',
+  'tab.compare': 'Comparar {a} ↔ {b}',
   'chip.rangeDiff': 'O que mudou',
+  'chip.compareRefs': '{a} ↔ {b}',
+  'chip.compare': 'Comparar',
 
   // Absorb (trechos em stage → commits fixup!)
   'absorb.title': 'Absorver as alterações em stage',

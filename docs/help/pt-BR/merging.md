@@ -78,8 +78,10 @@ topologia registrada. Se conflitar, você cai n[o resolvedor](conflicts.md).
 
 Veja o que uma branch traria, ou o que falta nela, antes de fazer o merge.
 Escolha uma ref de comparação e uma base — branch, tag ou SHA cru, com um botão
-de troca — e a comparação abre no painel central, no lugar do grafo, com os
-commits exclusivos de cada lado.
+de troca — e a comparação abre como uma página do repositório — na faixa de
+páginas, ao lado do grafo em vez de por cima dele — com os commits exclusivos de
+cada lado. A página guarda as duas refs: saia e volte, ou reinicie, e ela
+continua lá.
 
 | Modo | Mostra |
 |------|-------|
@@ -90,11 +92,11 @@ Os arquivos alterados ficam listados à esquerda, com as linhas adicionadas e
 removidas, como caminhos ou como árvore de pastas (a mesma escolha da página do
 pull request), e só o arquivo escolhido é desenhado, então uma comparação enorme
 rola como uma pequena. **Criar PR…** leva os commits para um novo pull request;
-<kbd>Esc</kbd> ou o botão de fechar volta para o grafo.
+<kbd>Esc</kbd> volta para o grafo e deixa a página na faixa, e o botão de fechar
+fecha a página.
 
 Limites: um commit de merge é mostrado contra o primeiro pai, e um arquivo
-binário aparece na lista sem diff de texto. Com o resolvedor de conflitos ou o
-editor de commit aberto, feche-o antes — a comparação abriria atrás dele.
+binário aparece na lista sem diff de texto.
 
 ![Comparando duas branches: os commits exclusivos de cada lado, os arquivos e o diff de um arquivo](../../screenshots/branch-compare.webp)
 

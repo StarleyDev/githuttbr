@@ -81,6 +81,8 @@ async function openCompareShot(page, repoPath, mode) {
       const branchB = names.find((n) => n === 'main') ?? names[0]
       const branchA = names.find((n) => n !== branchB) ?? names[1]
       if (branchA && branchB) {
+        // A page of the repository now: the page holds the refs, the session the mode.
+        s.settings.getState().openPageTab({ type: 'compare', repoPath: p, branchA, branchB })
         s.ui.getState().setCompareView({ repoPath: p, branchA, branchB, mode, commit: '', file: '' })
       }
     },
@@ -4208,7 +4210,7 @@ export const shots = [
   },
   {
     // Branch comparison, all changes — the commits unique to each side, the
-    // file list and one file's diff, in the centre pane. Branch names come from
+    // file list and one file's diff, as a page of the repository. Branch names come from
     // the loaded repo so the shot survives scenario edits.
     out: 'branch-compare',
     repos: ['octopus-merge'],

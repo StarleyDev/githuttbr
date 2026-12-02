@@ -77,8 +77,9 @@ recorded. If it conflicts, you land in [the resolver](conflicts.md).
 
 See what a branch would bring in, or what it is missing, before you merge it.
 Pick a compare ref and a base — branch, tag or raw SHA, with a swap button — and
-the comparison opens in the centre pane, in place of the graph, with the commits
-unique to each side.
+the comparison opens as a page of the repository — in its page bar, beside the
+graph rather than over it — with the commits unique to each side. The page
+keeps the two refs: leave it and come back, or restart, and it is still there.
 
 | Mode | Shows |
 |------|-------|
@@ -88,12 +89,11 @@ unique to each side.
 The changed files are listed on the left with their added and removed lines, as
 paths or as a folder tree (the same choice as the pull request page), and only
 the file you pick is drawn, so a huge comparison scrolls like a small one.
-**Create PR…** hands the commits to a new pull request; <kbd>Esc</kbd> or the
-close button goes back to the graph.
+**Create PR…** hands the commits to a new pull request; <kbd>Esc</kbd> goes back
+to the graph and leaves the page in the bar, and the close button closes it.
 
 Limits: a merge commit is shown against its first parent, and a binary file is
-listed without a text diff. While the conflict resolver or the commit editor is
-open, close it first — the comparison would open behind it.
+listed without a text diff.
 
 ![Comparing two branches: the commits unique to each side, the files, and one file's diff](../screenshots/branch-compare.webp)
 

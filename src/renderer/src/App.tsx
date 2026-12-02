@@ -21,7 +21,7 @@ import { Sidebar } from './components/Sidebar'
 import { GraphView } from './components/GraphView'
 import { FileViewer } from './components/FileViewer'
 import { CommitEditView } from './components/CommitEditView'
-import { BranchCompareView } from './components/BranchCompareView'
+import { BranchComparePage } from './components/BranchCompareView'
 import { ConflictWorkspace } from './components/ConflictWorkspace'
 import { CommitDetails } from './components/CommitDetails'
 import { StashDetails } from './components/StashDetails'
@@ -268,6 +268,8 @@ function PageBody({ page }: { page: PageContent }): React.JSX.Element | null {
       return <CiRunsPage key={page.repoPath} page={page} />
     case 'range-diff':
       return <RangeDiffPage key={`${page.repoPath}\n${page.branch}\n${page.initialOld ?? ''}`} page={page} />
+    case 'compare':
+      return <BranchComparePage key={page.repoPath} page={page} />
     case 'time-machine':
       return <TimeMachinePage key={page.repoPath} repoPath={page.repoPath} />
     case 'pull-requests':
@@ -318,6 +320,8 @@ function PageView({ tab }: { tab: PageTab }): React.JSX.Element {
       return (
         <RangeDiffPage key={`${tab.page.repoPath}\n${tab.page.branch}\n${tab.page.initialOld ?? ''}`} page={tab.page} />
       )
+    case 'compare':
+      return <BranchComparePage key={tab.page.repoPath} page={tab.page} />
     case 'time-machine':
       return <TimeMachinePage key={tab.page.repoPath} repoPath={tab.page.repoPath} />
     case 'pull-requests':
@@ -581,9 +585,6 @@ export default function App(): React.JSX.Element {
   // keystroke, and the whole app must not re-render with it.
   const commitEditRepo = useUIStore((s) => s.commitEditView?.repoPath ?? null)
   const commitEditSha = useUIStore((s) => s.commitEditView?.sha ?? null)
-  // Only which repository: the comparison writes its mode, commit and file to
-  // the store on every click, and the whole app must not re-render for that.
-  const compareRepo = useUIStore((s) => s.compareView?.repoPath ?? null)
   const conflictView = useUIStore((s) => s.conflictView)
   const layout = useUIStore((s) => s.layout)
   const setLayout = useUIStore((s) => s.setLayout)
@@ -1228,8 +1229,6 @@ export default function App(): React.JSX.Element {
                   <ConflictWorkspace view={conflictView} />
                 ) : commitEditSha && commitEditRepo === repo.path ? (
                   <CommitEditView key={commitEditSha} repoPath={repo.path} sha={commitEditSha} />
-                ) : compareRepo === repo.path ? (
-                  <BranchCompareView repoPath={repo.path} />
                 ) : fileView && fileView.repoPath === repo.path ? (
                   <FileViewer key={`${fileView.file}`} view={fileView} />
                 ) : (
