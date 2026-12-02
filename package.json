@@ -18,9 +18,9 @@
   "scripts": {
     "dev": "electron-vite dev -w",
     "build": "node scripts/sync-grammars.mjs && node scripts/gen-licenses.mjs && electron-vite build",
-    "dist:mac": "node scripts/check-native.mjs && electron-builder --mac",
-    "dist:win": "node scripts/check-native.mjs && electron-builder --win",
-    "dist:linux": "node scripts/check-native.mjs && electron-builder --linux",
+    "dist:mac": "npm run build && node scripts/check-native.mjs && electron-builder --mac",
+    "dist:win": "npm run build && node scripts/check-native.mjs && electron-builder --win",
+    "dist:linux": "npm run build && node scripts/check-native.mjs && electron-builder --linux",
     "release": "npm run build && node scripts/check-native.mjs && electron-builder --publish never",
     "release:patch": "release-it --increment patch",
     "release:minor": "release-it --increment minor",
