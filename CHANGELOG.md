@@ -1,5 +1,14 @@
 
 
+## [4.74.0](https://github.com/StarleyDev/githuttbr/compare/v4.73.1...v4.74.0) (2026-12-02)
+
+### Features
+
+* **tabs:** short names or a picker for groups with many repositories ([e756d0a](https://github.com/StarleyDev/githuttbr/commit/e756d0adfd0e77cb33a0a67d6ac2ccca34b83f83))
+  - Default: as it always was.
+  - Short names: the words the group's repositories share are left out of each tab (shop-api reads api; ShopApi reads Api), a +N lists the tabs out of sight with a search, and the active tab is kept in view.
+  - Picker on hover: a group shows a few repositories (3 by default, configurable), the one in use among them, and counts the rest in its chip, Platform (+7). Resting the pointer on the chip or clicking it opens a picker with every repository: branch, ahead and behind, changes, and a search.
+
 ## [4.73.1](https://github.com/StarleyDev/githuttbr/compare/v4.73.0...v4.73.1) (2026-12-02)
 
 ### Features
