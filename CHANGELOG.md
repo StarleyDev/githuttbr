@@ -1,5 +1,11 @@
 
 
+## [4.77.3](https://github.com/StarleyDev/githuttbr/compare/v4.77.2...v4.77.3) (2026-12-02)
+
+### Performance Improvements
+
+* **conflict:** render resolver panes in memoized blocks for large files ([85b5d41](https://github.com/StarleyDev/githuttbr/commit/85b5d41245198757419f56b9f73d2fd0198ddd3d))
+
 ## [4.77.2](https://github.com/StarleyDev/githuttbr/compare/v4.77.1...v4.77.2) (2026-12-02)
 
 ### Bug Fixes
