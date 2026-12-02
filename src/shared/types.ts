@@ -5014,6 +5014,8 @@ export interface AppTheme {
   id: string
   name: string
   builtin?: boolean
+  /** The built-in theme a custom one was copied from, for "Restore the original". */
+  basedOn?: string
   light: AppThemeColors
   dark: AppThemeColors
 }
@@ -5040,6 +5042,8 @@ export interface CodeTheme {
   id: string
   name: string
   builtin?: boolean
+  /** The built-in theme a custom one was copied from, for "Restore the original". */
+  basedOn?: string
   light: CodeThemeColors
   dark: CodeThemeColors
 }

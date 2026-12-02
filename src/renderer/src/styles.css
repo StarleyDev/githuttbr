@@ -13384,6 +13384,12 @@ input.is-invalid {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* Name over what the colour paints. */
+.theme-color-field { align-items: flex-start; }
+.theme-color-field input[type='color'] { margin-top: 1px; }
+.theme-color-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.theme-color-field .theme-color-text > span { font-size: 12px; color: var(--text-0); }
+.theme-color-text > small { font-size: 10.5px; line-height: 1.35; color: var(--text-2); white-space: normal; }
 .theme-editor-actions {
   display: flex;
   gap: 8px;

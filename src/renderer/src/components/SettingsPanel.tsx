@@ -1264,39 +1264,40 @@ export function AIPage({
     </>
   )
 }
-const APP_COLOR_FIELDS: { key: keyof AppThemeColors; labelKey: TranslationKey }[] = [
-  { key: 'bg0', labelKey: 'themeColor.bg0' },
-  { key: 'bg1', labelKey: 'themeColor.bg1' },
-  { key: 'bg2', labelKey: 'themeColor.bg2' },
-  { key: 'bg3', labelKey: 'themeColor.bg3' },
-  { key: 'bg4', labelKey: 'themeColor.bg4' },
-  { key: 'border', labelKey: 'themeColor.border' },
-  { key: 'borderSoft', labelKey: 'themeColor.borderSoft' },
-  { key: 'text0', labelKey: 'themeColor.text0' },
-  { key: 'text1', labelKey: 'themeColor.text1' },
-  { key: 'text2', labelKey: 'themeColor.text2' },
-  { key: 'accent', labelKey: 'themeColor.accent' },
-  { key: 'green', labelKey: 'themeColor.green' },
-  { key: 'red', labelKey: 'themeColor.red' },
-  { key: 'yellow', labelKey: 'themeColor.yellow' },
-  { key: 'purple', labelKey: 'themeColor.purple' }
+// What each colour paints, under its name — the slots are roles, not places.
+const APP_COLOR_FIELDS: { key: keyof AppThemeColors; labelKey: TranslationKey; hintKey: TranslationKey }[] = [
+  { key: 'bg0', labelKey: 'themeColor.bg0', hintKey: 'themeColor.bg0Hint' },
+  { key: 'bg1', labelKey: 'themeColor.bg1', hintKey: 'themeColor.bg1Hint' },
+  { key: 'bg2', labelKey: 'themeColor.bg2', hintKey: 'themeColor.bg2Hint' },
+  { key: 'bg3', labelKey: 'themeColor.bg3', hintKey: 'themeColor.bg3Hint' },
+  { key: 'bg4', labelKey: 'themeColor.bg4', hintKey: 'themeColor.bg4Hint' },
+  { key: 'border', labelKey: 'themeColor.border', hintKey: 'themeColor.borderHint' },
+  { key: 'borderSoft', labelKey: 'themeColor.borderSoft', hintKey: 'themeColor.borderSoftHint' },
+  { key: 'text0', labelKey: 'themeColor.text0', hintKey: 'themeColor.text0Hint' },
+  { key: 'text1', labelKey: 'themeColor.text1', hintKey: 'themeColor.text1Hint' },
+  { key: 'text2', labelKey: 'themeColor.text2', hintKey: 'themeColor.text2Hint' },
+  { key: 'accent', labelKey: 'themeColor.accent', hintKey: 'themeColor.accentHint' },
+  { key: 'green', labelKey: 'themeColor.green', hintKey: 'themeColor.greenHint' },
+  { key: 'red', labelKey: 'themeColor.red', hintKey: 'themeColor.redHint' },
+  { key: 'yellow', labelKey: 'themeColor.yellow', hintKey: 'themeColor.yellowHint' },
+  { key: 'purple', labelKey: 'themeColor.purple', hintKey: 'themeColor.purpleHint' }
 ]
 
-const CODE_COLOR_FIELDS: { key: keyof CodeThemeColors; labelKey: TranslationKey }[] = [
-  { key: 'text', labelKey: 'codeColor.text' },
-  { key: 'comment', labelKey: 'codeColor.comment' },
-  { key: 'keyword', labelKey: 'codeColor.keyword' },
-  { key: 'string', labelKey: 'codeColor.string' },
-  { key: 'number', labelKey: 'codeColor.number' },
-  { key: 'function', labelKey: 'codeColor.function' },
-  { key: 'title', labelKey: 'codeColor.title' },
-  { key: 'variable', labelKey: 'codeColor.variable' },
-  { key: 'type', labelKey: 'codeColor.type' },
-  { key: 'builtin', labelKey: 'codeColor.builtin' },
-  { key: 'attr', labelKey: 'codeColor.attr' },
-  { key: 'tag', labelKey: 'codeColor.tag' },
-  { key: 'operator', labelKey: 'codeColor.operator' },
-  { key: 'meta', labelKey: 'codeColor.meta' }
+const CODE_COLOR_FIELDS: { key: keyof CodeThemeColors; labelKey: TranslationKey; hintKey: TranslationKey }[] = [
+  { key: 'text', labelKey: 'codeColor.text', hintKey: 'codeColor.textHint' },
+  { key: 'comment', labelKey: 'codeColor.comment', hintKey: 'codeColor.commentHint' },
+  { key: 'keyword', labelKey: 'codeColor.keyword', hintKey: 'codeColor.keywordHint' },
+  { key: 'string', labelKey: 'codeColor.string', hintKey: 'codeColor.stringHint' },
+  { key: 'number', labelKey: 'codeColor.number', hintKey: 'codeColor.numberHint' },
+  { key: 'function', labelKey: 'codeColor.function', hintKey: 'codeColor.functionHint' },
+  { key: 'title', labelKey: 'codeColor.title', hintKey: 'codeColor.titleHint' },
+  { key: 'variable', labelKey: 'codeColor.variable', hintKey: 'codeColor.variableHint' },
+  { key: 'type', labelKey: 'codeColor.type', hintKey: 'codeColor.typeHint' },
+  { key: 'builtin', labelKey: 'codeColor.builtin', hintKey: 'codeColor.builtinHint' },
+  { key: 'attr', labelKey: 'codeColor.attr', hintKey: 'codeColor.attrHint' },
+  { key: 'tag', labelKey: 'codeColor.tag', hintKey: 'codeColor.tagHint' },
+  { key: 'operator', labelKey: 'codeColor.operator', hintKey: 'codeColor.operatorHint' },
+  { key: 'meta', labelKey: 'codeColor.meta', hintKey: 'codeColor.metaHint' }
 ]
 
 const PREVIEW_CODE = `function greet(name) {
@@ -1951,7 +1952,12 @@ function ThemesPage(): React.JSX.Element {
   const [appEditingId, setAppEditingId] = useState<string | null>(null)
   const [codeEditingId, setCodeEditingId] = useState<string | null>(null)
   const otherMode = mode === 'dark' ? 'light' : 'dark'
+  // The built-in a theme being edited comes from — itself, or the one a custom
+  // copy was made of — for "Restore the original".
+  const [appBase, setAppBase] = useState<AppTheme | null>(null)
+  const [codeBase, setCodeBase] = useState<CodeTheme | null>(null)
   const editAppTheme = (th: AppTheme): void => {
+    setAppBase(th.builtin ? th : (APP_THEMES.find((b) => b.id === th.basedOn) ?? null))
     setAppDraft(resolveAppColors(th, mode))
     setAppOther(resolveAppColors(th, otherMode))
     setAppName(th.builtin ? interp(t('settings.themeCopyName'), { name: th.name }) : th.name)
@@ -1959,6 +1965,7 @@ function ThemesPage(): React.JSX.Element {
     setShowAppEditor(true)
   }
   const editCodeTheme = (th: CodeTheme): void => {
+    setCodeBase(th.builtin ? th : (CODE_THEMES.find((b) => b.id === th.basedOn) ?? null))
     setCodeDraft(resolveCodeColors(th, mode))
     setCodeOther(resolveCodeColors(th, otherMode))
     setCodeName(th.builtin ? interp(t('settings.themeCopyName'), { name: th.name }) : th.name)
@@ -2047,6 +2054,7 @@ function ThemesPage(): React.JSX.Element {
   const saveAppTheme = (): void => {
     const theme: AppTheme = {
       id: appEditingId ?? `custom-app-${uid()}`,
+      ...(appBase ? { basedOn: appBase.id } : {}),
       name: appName || t('settings.customName'),
       light: mode === 'dark' ? (appOther ?? appDraft) : appDraft,
       dark: mode === 'dark' ? appDraft : (appOther ?? appDraft)
@@ -2066,6 +2074,7 @@ function ThemesPage(): React.JSX.Element {
   const saveCodeTheme = (): void => {
     const theme: CodeTheme = {
       id: codeEditingId ?? `custom-code-${uid()}`,
+      ...(codeBase ? { basedOn: codeBase.id } : {}),
       name: codeName || t('settings.customName'),
       light: mode === 'dark' ? (codeOther ?? codeDraft) : codeDraft,
       dark: mode === 'dark' ? codeDraft : (codeOther ?? codeDraft)
@@ -2178,7 +2187,7 @@ function ThemesPage(): React.JSX.Element {
           <button
             className="theme-icon-btn"
             title={t('settings.createAppTheme')}
-            onClick={() => { setAppDraft(resolveAppColors(currentApp, mode)); setAppOther(null); setAppEditingId(null); setShowAppEditor((v) => !v) }}
+            onClick={() => { setAppDraft(resolveAppColors(currentApp, mode)); setAppOther(null); setAppEditingId(null); setAppBase(null); setShowAppEditor((v) => !v) }}
           >
             <Plus size={14} />
           </button>
@@ -2274,7 +2283,10 @@ function ThemesPage(): React.JSX.Element {
                     value={appDraft[f.key]}
                     onChange={(e) => setAppDraft((d) => ({ ...d, [f.key]: e.target.value }))}
                   />
-                  <span>{t(f.labelKey)}</span>
+                  <span className="theme-color-text">
+                    <span>{t(f.labelKey)}</span>
+                    <small>{t(f.hintKey)}</small>
+                  </span>
                 </label>
               ))}
             </div>
@@ -2282,6 +2294,19 @@ function ThemesPage(): React.JSX.Element {
               <button className="btn primary small" onClick={saveAppTheme}>
                 {t('settings.saveTheme')}
               </button>
+              {appBase && (
+                <button
+                  className="btn ghost small theme-restore-btn"
+                  title={interp(t('settings.restoreThemeTitle'), { name: appBase.name })}
+                  onClick={() => {
+                    setAppDraft(resolveAppColors(appBase, mode))
+                    setAppOther(resolveAppColors(appBase, otherMode))
+                  }}
+                >
+                  <RotateCcw size={13} />
+                  {interp(t('settings.restoreTheme'), { name: appBase.name })}
+                </button>
+              )}
               <button className="btn ghost small" onClick={() => setShowAppEditor(false)}>
                 {t('common.cancel')}
               </button>
@@ -2296,7 +2321,7 @@ function ThemesPage(): React.JSX.Element {
           <button
             className="theme-icon-btn"
             title={t('settings.createCodeTheme')}
-            onClick={() => { setCodeDraft(resolveCodeColors(currentCode, mode)); setCodeOther(null); setCodeEditingId(null); setShowCodeEditor((v) => !v) }}
+            onClick={() => { setCodeDraft(resolveCodeColors(currentCode, mode)); setCodeOther(null); setCodeEditingId(null); setCodeBase(null); setShowCodeEditor((v) => !v) }}
           >
             <Plus size={14} />
           </button>
@@ -2405,7 +2430,10 @@ function ThemesPage(): React.JSX.Element {
                     value={codeDraft[f.key]}
                     onChange={(e) => setCodeDraft((d) => ({ ...d, [f.key]: e.target.value }))}
                   />
-                  <span>{t(f.labelKey)}</span>
+                  <span className="theme-color-text">
+                    <span>{t(f.labelKey)}</span>
+                    <small>{t(f.hintKey)}</small>
+                  </span>
                 </label>
               ))}
             </div>
@@ -2414,6 +2442,19 @@ function ThemesPage(): React.JSX.Element {
               <button className="btn primary small" onClick={saveCodeTheme}>
                 {t('settings.saveCodeTheme')}
               </button>
+              {codeBase && (
+                <button
+                  className="btn ghost small theme-restore-btn"
+                  title={interp(t('settings.restoreThemeTitle'), { name: codeBase.name })}
+                  onClick={() => {
+                    setCodeDraft(resolveCodeColors(codeBase, mode))
+                    setCodeOther(resolveCodeColors(codeBase, otherMode))
+                  }}
+                >
+                  <RotateCcw size={13} />
+                  {interp(t('settings.restoreTheme'), { name: codeBase.name })}
+                </button>
+              )}
               <button className="btn ghost small" onClick={() => setShowCodeEditor(false)}>
                 {t('common.cancel')}
               </button>
