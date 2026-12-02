@@ -1,5 +1,17 @@
 
 
+## [4.73.0](https://github.com/StarleyDev/githuttbr/compare/v4.72.0...v4.73.0) (2026-12-02)
+
+### Features
+
+* **pages:** turn the repository tools into pages beside the graph ([1dfd8d5](https://github.com/StarleyDev/githuttbr/commit/1dfd8d573cb31ceb6a9e21abe47549dc3ab8b57e))
+  - Preview locally lists the open pull requests and the previews already on this machine, explains how it works, and shows the git commands it runs.
+  - Bisect lists the verdicts so far (git bisect log), and a bisect run keeps running with its output while you look elsewhere.
+  - Code search previews the lines around a hit, masking secret files.
+  - Snapshots ask before deleting one, and show its files as a list or a tree.
+  - The todo picked opens in a column beside the list.
+  - The reflog dialog is gone: the Time Machine reads HEAD's or a branch's reflog and can check a point out. Its changed files now sit beside the diff, as a list or a tree.
+
 ## [4.72.0](https://github.com/StarleyDev/githuttbr/compare/v4.71.2...v4.72.0) (2026-12-02)
 
 ### Features
