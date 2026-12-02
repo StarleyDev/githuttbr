@@ -48,7 +48,7 @@ Detalhes e linhas em `.reviews/2026-11-27-review-release-v4.60.0.md` (item 10) e
 | 🟡 | Confirmação de "Remover da lista" usar `openDialog` (hoje substitui o modal e Cancelar fecha tudo); "Auto" no perfil do repo não troca o perfil ativo | Simples |
 | 🟡 | `useModelCatalogs` marcar `settled` só quando a resposta foi usada; dependência `ai` do effect do onboarding; `sortedTodos` em `useMemo` na barra lateral | Simples |
 | 🟡 | Traduções do handbook: `ai.md` incompleto em 14 idiomas; `source:` antigo em `pt-BR/repo-chat.md` | Médio |
-| 🟠 | **Diminuir o pacote** (medido em 2026-12-02, Linux descompactado: 506 MB, asar 199 MB) | Libs só do renderer em `dependencies` vão para o asar além do bundle: `lucide-react` 36 MB, `three` 13 MB, `highlight.js`, `framer-motion`, `xterm`… ~90 MB; o main só carrega ~10 pacotes (asar já em 113 MB depois de fontes, Ajuda e `.pptx`). O `gen-licenses` já credita devDeps que o renderer importa. Mover para `devDependencies` lib por lib e testar o app **empacotado**. Mais `electronLanguages: ['en-US','pt-BR']` (~7 MB de `locales/`) e fontes só `latin`+`latin-ext` (~2 MB) |
+| 🟠 | **Diminuir o pacote** (medido em 2026-12-02, Linux descompactado: 506 MB, asar 199 MB) | Libs só do renderer em `dependencies` vão para o asar além do bundle: `lucide-react` 36 MB, `three` 13 MB, `highlight.js`, `framer-motion`, `xterm`… ~90 MB; o main só carrega ~10 pacotes (asar já em 113 MB depois de fontes, Ajuda e `.pptx`; instalador Linux 180 → **152 MB**, medido em 2026-12-02). O `gen-licenses` já credita devDeps que o renderer importa. Mover para `devDependencies` lib por lib e testar o app **empacotado**. Mais `electronLanguages: ['en-US','pt-BR']` (~7 MB de `locales/`) e fontes só `latin`+`latin-ext` (~2 MB) |
 
 ---
 
