@@ -2315,6 +2315,8 @@ export const en = {
   'settings.modeDark': 'Dark',
   'settings.modeAuto': 'Auto',
   'settings.appTheme': 'App theme',
+  'settings.themesShowMore': 'Show more ({count})',
+  'settings.themesShowLess': 'Show less',
   'settings.codeTheme': 'Code theme',
   'settings.terminalTheme': 'Terminal theme',
   'settings.terminalShell': 'Terminal shell',

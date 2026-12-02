@@ -9,7 +9,10 @@ keywords: tema temas theme themes escuro dark claro light aparência cores taman
 # Temas e aparência
 
 Temas nativos — GitHuttBr, Nord, Dracula, Solarized, GitHub, Monokai, Midnight,
-Contrast e Daltonic — cada um com uma variante clara e uma escura.
+Contrast, Daltonic, Tokyo Night (Night / Day), Catppuccin (Mocha / Latte),
+Gruvbox e Atom One (One Dark / One Light) — cada um com uma variante clara e uma
+escura. A grade mostra os seis primeiros e **Ver mais** o resto; o tema em uso
+sempre aparece.
 
 ![Trocando do claro para o escuro](../../screenshots/clip-themes.webp)
 

@@ -153,6 +153,7 @@ import {
   useSettingsSearch
 } from './SettingsSearch'
 import { IconPaletteEditor } from './IconPaletteEditor'
+import { getThemesShown, THEMES_SHOWN } from '../lib/themeGrid'
 
 type SettingsPage = SettingsPageId
 
@@ -1926,6 +1927,12 @@ function ThemesPage(): React.JSX.Element {
   const mode = settings.themeMode
   const appThemes = allAppThemes(settings.customAppThemes)
   const codeThemes = allCodeThemes(settings.customCodeThemes)
+  // A long grid of themes shows its first few; "Show more" reveals the rest.
+  // The theme in use always shows, even past the cut.
+  const [allApp, setAllApp] = useState(false)
+  const [allCode, setAllCode] = useState(false)
+  const shownAppThemes = allApp ? appThemes : getThemesShown(appThemes, settings.appThemeId)
+  const shownCodeThemes = allCode ? codeThemes : getThemesShown(codeThemes, settings.codeThemeId)
   const currentApp = findAppTheme(settings.appThemeId, settings.customAppThemes)
   const currentCode = findCodeTheme(settings.codeThemeId, settings.customCodeThemes)
   const currentCodeColors = resolveCodeColors(currentCode, mode)
@@ -2162,7 +2169,7 @@ function ThemesPage(): React.JSX.Element {
         </div>
       </div>
       <div className="theme-grid">
-        {appThemes.map((th) => (
+        {shownAppThemes.map((th) => (
           <div
             key={th.id}
             role="button"
@@ -2188,6 +2195,11 @@ function ThemesPage(): React.JSX.Element {
           </div>
         ))}
       </div>
+      {appThemes.length > THEMES_SHOWN && (
+        <button type="button" className="btn ghost small theme-grid-more" onClick={() => setAllApp((v) => !v)}>
+          {allApp ? t('settings.themesShowLess') : interp(t('settings.themesShowMore'), { count: String(appThemes.length - THEMES_SHOWN) })}
+        </button>
+      )}
       {showAppAIPrompt && (
         <ThemeDialog
           title={<><Sparkles size={15} /> {t('settings.generateWithAI')}</>}
@@ -2278,7 +2290,7 @@ function ThemesPage(): React.JSX.Element {
         </div>
       </div>
       <div className="theme-grid">
-        {codeThemes.map((th) => (
+        {shownCodeThemes.map((th) => (
           <div
             key={th.id}
             role="button"
@@ -2304,6 +2316,11 @@ function ThemesPage(): React.JSX.Element {
           </div>
         ))}
       </div>
+      {codeThemes.length > THEMES_SHOWN && (
+        <button type="button" className="btn ghost small theme-grid-more" onClick={() => setAllCode((v) => !v)}>
+          {allCode ? t('settings.themesShowLess') : interp(t('settings.themesShowMore'), { count: String(codeThemes.length - THEMES_SHOWN) })}
+        </button>
+      )}
 
       <CodePreview colors={currentCodeColors} />
       {showCodeAIPrompt && (

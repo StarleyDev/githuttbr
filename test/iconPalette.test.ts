@@ -28,3 +28,13 @@ describe('AI icon palette answer', () => {
     expect(validateIconPalette('nope')).toHaveLength(1)
   })
 })
+
+describe('theme grid', async () => {
+  const { getThemesShown, THEMES_SHOWN } = await import('../src/renderer/src/lib/themeGrid')
+  const themes = Array.from({ length: 12 }, (_, i) => ({ id: `t${i}` }))
+  it('shows the first few, and the one in use past the cut', () => {
+    expect(getThemesShown(themes, 't0').map((x) => x.id)).toEqual(themes.slice(0, THEMES_SHOWN).map((x) => x.id))
+    expect(getThemesShown(themes, 't10').map((x) => x.id)).toEqual([...themes.slice(0, THEMES_SHOWN).map((x) => x.id), 't10'])
+    expect(getThemesShown(themes, 'gone')).toHaveLength(THEMES_SHOWN)
+  })
+})

@@ -26074,13 +26074,20 @@ button.pck-chip:hover { color: var(--text-0); }
 /* Sidebar "Hide empty sections" toggle, beside the sections menu: lit while on. */
 .sb-hide-empty-btn.on { color: var(--accent); background: var(--accent-soft); }
 
-/* Custom icon palette (IconPaletteEditor): a colour per role, then the AI prompt. */
-.icon-palette-editor { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-2); }
-.icon-palette-roles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-.icon-palette-role { display: flex; align-items: center; gap: 8px; min-width: 0; cursor: pointer; }
-.icon-palette-role input[type='color'] { flex: none; width: 30px; height: 30px; padding: 0; border: 1px solid var(--border); border-radius: 7px; background: none; cursor: pointer; }
-.icon-palette-role-text { display: flex; flex-direction: column; min-width: 0; font-size: 12px; color: var(--text-1); }
-.icon-palette-role-text code { font-size: 11px; color: var(--text-2); }
-.icon-palette-ai { display: flex; align-items: center; gap: 8px; }
-.icon-palette-ai .modal-input { flex: 1; min-width: 0; }
+/* Custom icon palette (IconPaletteEditor): the five roles side by side on one
+   row — swatch, name, hex — then the AI prompt. Compact on purpose; the
+   settings' label rule (a column, flex: 1) is undone for these rows. */
+.icon-palette-editor { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-2); }
+.icon-palette-roles { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; }
+.settings-form .icon-palette-role,
+.icon-palette-role { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; flex: 0 0 auto; min-width: 0; cursor: pointer; }
+.icon-palette-role input[type='color'] { flex: none; width: 22px; height: 22px; padding: 0; border: 1px solid var(--border); border-radius: 5px; background: none; cursor: pointer; }
+.icon-palette-role-text { display: inline-flex; align-items: baseline; gap: 5px; font-size: 12px; color: var(--text-1); white-space: nowrap; }
+.icon-palette-role-text code { font-size: 10.5px; color: var(--text-2); }
+.icon-palette-ai { display: flex; align-items: center; gap: 6px; }
+.icon-palette-ai .modal-input { flex: 1; min-width: 0; height: 28px; }
 .icon-palette-ai .btn { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.icon-palette-editor > .settings-hint { margin: 0; }
+
+/* Theme grids: "Show more" under the first few themes. */
+.theme-grid-more { align-self: flex-start; margin-top: 2px; }

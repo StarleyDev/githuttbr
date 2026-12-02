@@ -9,7 +9,10 @@ keywords: theme themes dark light appearance colors colours font size graph pale
 # Themes & appearance
 
 Built-in themes — GitHuttBr, Nord, Dracula, Solarized, GitHub, Monokai,
-Midnight, Contrast and Daltonic — each with a light and a dark variant.
+Midnight, Contrast, Daltonic, Tokyo Night (Night / Day), Catppuccin
+(Mocha / Latte), Gruvbox and Atom One (One Dark / One Light) — each with a
+light and a dark variant. The grid shows the first six and **Show more** the
+rest; the theme in use always shows.
 
 ![Switching from light to dark](../screenshots/clip-themes.webp)
 

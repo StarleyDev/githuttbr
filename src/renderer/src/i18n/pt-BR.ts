@@ -2321,6 +2321,8 @@ export const ptBR: Dict = {
   'settings.modeDark': 'Escuro',
   'settings.modeAuto': 'Automático',
   'settings.appTheme': 'Tema do app',
+  'settings.themesShowMore': 'Ver mais ({count})',
+  'settings.themesShowLess': 'Ver menos',
   'settings.codeTheme': 'Tema do código',
   'settings.terminalTheme': 'Tema do terminal',
   'settings.terminalShell': 'Shell do terminal',
