@@ -211,3 +211,17 @@ export function parseWorkflowTriggers(yaml: string): string[] {
   }
   return []
 }
+
+/** The most of a run's output the console keeps: a long build's log is megabytes. */
+export const LOCAL_CI_LOG_LIMIT = 2_000_000
+
+/**
+ * The tail of `log` within the limit, cut at a line break so no line is shown
+ * half — the beginning goes first, as in a terminal's scrollback.
+ */
+export function getLogTail(log: string, limit = LOCAL_CI_LOG_LIMIT): string {
+  if (log.length <= limit) return log
+  const tail = log.slice(log.length - limit)
+  const nl = tail.indexOf('\n')
+  return nl >= 0 ? tail.slice(nl + 1) : tail
+}

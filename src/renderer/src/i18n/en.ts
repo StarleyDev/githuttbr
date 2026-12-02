@@ -6069,7 +6069,7 @@ export const en = {
   'settingsImport.partProfiles': 'Profiles and accounts',
   'settingsImport.partProfilesHint': 'Profiles, git identity, integration links, general AI settings and avatars.',
   'settingsImport.partPrefs': 'App preferences',
-  'settingsImport.partPrefsHint': 'Theme, language, shortcuts, layout, graph and icon colors.',
+  'settingsImport.partPrefsHint': 'Themes (custom and edited ones too), language, shortcuts, layout, graph and icon colors, with the custom palette.',
   'settingsImport.partRepos': 'Repositories and workspaces',
   'settingsImport.partReposHint': 'Tabs, workspaces, favorites, nicknames, tab pictures, the profile and own commit signature of each repository, and scanned folders.',
   'settingsImport.partMachine': 'Programs on this computer',

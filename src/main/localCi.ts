@@ -76,7 +76,9 @@ function cancel(repoPath: string): void {
 }
 
 function assertWorkflowFilename(workflowFile: string): void {
-  if (workflowFile.includes('/') || workflowFile.includes('..')) {
+  // A bare name from our own listing: no separator of either platform, no
+  // parent step, no NUL — the read and the spawn never leave .github/workflows.
+  if (typeof workflowFile !== 'string' || !workflowFile || /[\\/\0]/.test(workflowFile) || workflowFile.includes('..')) {
     throw new Error(`Not a workflow filename: ${workflowFile}`)
   }
 }

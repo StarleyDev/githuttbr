@@ -161,3 +161,12 @@ describe('getActArgs', () => {
     expect(getActArgs('ci.yml')).toEqual(['--workflows', '.github/workflows/ci.yml', '--rm'])
   })
 })
+
+describe('local CI console tail', async () => {
+  const { getLogTail } = await import('../src/renderer/src/lib/localCiOutput')
+  it('keeps a short log whole and cuts a long one at a line break, keeping the end', () => {
+    expect(getLogTail('a\nb\n', 100)).toBe('a\nb\n')
+    const log = 'line-1\nline-2\nline-3\n'
+    expect(getLogTail(log, 10)).toBe('line-3\n')
+  })
+})

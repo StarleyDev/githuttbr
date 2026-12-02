@@ -4,6 +4,7 @@ import { localCiApi } from '../infrastructure/api'
 import { interp, t } from '../i18n'
 import { useRepoStore } from './repo'
 import { useUIStore } from './ui'
+import { getLogTail } from '../lib/localCiOutput'
 
 // The Local CI page's run state, per repository. In a store rather than in the
 // page because a run outlives the page being on screen: act keeps going in
@@ -205,7 +206,7 @@ export function listenToLocalCiOutput(): void {
     const store = useLocalCiStore.getState()
     const session = store.sessions[p.repoPath]
     if (!session) return
-    store.setLocalCiSession(p.repoPath, { log: session.log + p.chunk })
+    store.setLocalCiSession(p.repoPath, { log: getLogTail(session.log + p.chunk) })
   })
   localCiApi.onSweepProgress(applySweepProgress)
 }

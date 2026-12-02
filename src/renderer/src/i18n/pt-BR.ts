@@ -6071,7 +6071,7 @@ export const ptBR: Dict = {
   'settingsImport.partProfiles': 'Perfis e contas',
   'settingsImport.partProfilesHint': 'Perfis, identidade git, vínculos de integração, IA geral e avatares.',
   'settingsImport.partPrefs': 'Preferências do app',
-  'settingsImport.partPrefsHint': 'Tema, idioma, atalhos, layout, grafo e cores dos ícones.',
+  'settingsImport.partPrefsHint': 'Temas (inclusive os personalizados e os editados), idioma, atalhos, layout, grafo e cores dos ícones, com a paleta personalizada.',
   'settingsImport.partRepos': 'Repositórios e workspaces',
   'settingsImport.partReposHint': 'Abas, workspaces, favoritos, apelidos, imagens das abas, o perfil e a assinatura própria de cada repositório e pastas escaneadas.',
   'settingsImport.partMachine': 'Programas deste computador',
