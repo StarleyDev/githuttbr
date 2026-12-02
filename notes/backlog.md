@@ -23,6 +23,7 @@ Legenda: 🔴 urgente · 🟠 importante · 🟡 quando der · ⏳ esperando tes
 | | Item | Notas |
 |---|---|---|
 | 🟠 | **Instalador menor**: mover para `devDependencies` as bibliotecas usadas só pela interface (o Vite já as embute no bundle) | Estimativa: 50–70 MB a menos. Depois de mover, conferir o `app.asar` (nada da interface deve faltar), o `check:native` e um teste do AppImage e do .deb. Ver [`decisions.md`](decisions.md) |
+| 🟠 | **Ajuda pelo site, sem handbook embutido** (pedido em 2026-12-02, depois da v4.78.0: "vemos isso no futuro") | O botão Ajuda e a ajuda contextual abrem `https://git.huttbr.com/<página>` (pt-BR quando o app está em português); saem `HelpPage.tsx` e o carregamento dos `.md`/`.webp` no app. Ganho medido: **~19 MB** (18,2 MB de screenshots/clipes `.webp` + ~1 MB de texto), cerca de 10–12% do instalador. Perde a Ajuda offline, e a documentação passa a mostrar sempre a versão mais nova. `docs/help` continua sendo a fonte (site e GitHub), e `lint:docs` continua valendo. Conferir antes a URL de cada página do site. Estimativa: 40–70k tokens, 30–45 min |
 | 🟠 | **Mostrar os comentários formatados na conversa do PR.** Hoje aparecem com o markdown cru no app (no site do host aparecem formatados) | Precisa de um render próprio para conteúdo remoto (sem `style`, forms, só `https`/`mailto`), imagens de terceiros só com clique, e no GitHub usar o `body_html` (imagens via camo, anexos privados). Ver a review do editor em `.reviews/` |
 
 ### Pendências das reviews da v4.60.0 e da v4.60.1 (Starley: "deixa para a próxima")
