@@ -4,7 +4,9 @@ import { join } from 'node:path'
 import { load as loadYaml } from 'js-yaml'
 import { ROOT } from './helpers'
 // @ts-expect-error — plain .mjs scripts, untyped on purpose
-import { parseUpdateInfo, publishGate, macUploadPlan, macUploadCheck, hasMac, assetNames } from '../scripts/release-assets.mjs'
+import { parseUpdateInfo, publishGate, macUploadPlan, macUploadCheck, hasMac, assetNames, desktopUploadPlan } from '../scripts/release-assets.mjs'
+// @ts-expect-error — plain .mjs scripts, untyped on purpose
+import { assetsToReplace, checkTarget } from '../scripts/release-upload.mjs'
 // @ts-expect-error — plain .mjs scripts, untyped on purpose
 import { pickTarget, issueTitle, issueBody, releaseState, hasMacBuild, BACKFILL_WINDOW_HOURS } from '../scripts/release-mac.mjs'
 
@@ -248,11 +250,32 @@ describe('release workflows', () => {
   const release = load('release.yml')
 
   it('publishes after Linux and Windows only, never waiting for macOS', () => {
-    expect(release.jobs.publish.needs).toBe('release')
+    expect(release.jobs.publish.needs).toEqual(['draft', 'release'])
     const matrix = (release.jobs.release as { strategy: { matrix: { os: string[] } } }).strategy.matrix.os
     expect([...matrix].sort()).toEqual(['ubuntu-latest', 'windows-latest'])
     expect(release.jobs.mac.uses).toBe('./.github/workflows/release-mac.yml')
     expect(release.jobs.mac.with?.runner).toBe('macos-15-intel')
+  })
+
+  it('creates one draft and has every Linux/Windows upload and the publish go to its id', () => {
+    // v4.76.0: electron-builder --publish looked the draft up by tag, missed it, and made its own.
+    const pkgScripts = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).scripts as Record<string, string>
+    expect(pkgScripts.release).toContain('--publish never')
+    expect(pkgScripts.release).not.toContain('--publish always')
+    const draft = release.jobs.draft as Job & { outputs?: Record<string, string> }
+    expect(draft.outputs?.id).toBe('${{ steps.draft.outputs.id }}')
+    const steps = release.jobs.release.steps ?? []
+    const build = steps.find((s) => s.name === 'Build') as { env?: Record<string, unknown> } | undefined
+    // The build runs every package's scripts: no token there.
+    expect(build?.env?.GH_TOKEN).toBeUndefined()
+    const upload = steps.find((s) => s.name === 'Upload to the draft') as { run?: string; env?: Record<string, string> } | undefined
+    expect(upload?.env?.RELEASE_ID).toBe('${{ needs.draft.outputs.id }}')
+    expect(upload?.run).toContain('release-assets.mjs upload')
+    expect(upload?.run).toContain('release-upload.mjs "$GITHUB_REPOSITORY" "$RELEASE_ID"')
+    const publish = JSON.stringify(release.jobs.publish.steps)
+    expect(publish).toContain('releases/$RELEASE_ID')
+    expect(publish).not.toContain('gh release edit')
+    expect(publish).not.toContain('gh release view')
   })
 
   it('opens the issue only once the automatic re-runs are used up', () => {
@@ -322,5 +345,39 @@ describe('macOS steps run under bash 3.2', () => {
     for (const bad of [/\bmapfile\b/, /\breadarray\b/, /declare -A/, /\$\{[A-Za-z_]+(,,|\^\^)\}/]) {
       expect(src).not.toMatch(bad)
     }
+  })
+})
+
+describe('Linux and Windows uploads', () => {
+  const winYml = `version: ${V}\nfiles:\n  - url: GitHuttBr-Setup-${V}.exe\n    sha512: x\npath: GitHuttBr-Setup-${V}.exe\n`
+  const linuxYml = `version: ${V}\nfiles:\n  - url: GitHuttBr-${V}-x86_64.AppImage\n    sha512: x\n`
+
+  it('uploads the installers and blockmaps of this version, the yml last', () => {
+    const files = [`GitHuttBr-Setup-${V}.exe`, `GitHuttBr-Setup-${V}.exe.blockmap`, 'latest.yml', 'builder-debug.yml', 'win-unpacked']
+    expect(desktopUploadPlan(files, 'latest.yml', winYml, V)).toEqual({
+      ok: true,
+      upload: [`GitHuttBr-Setup-${V}.exe`, `GitHuttBr-Setup-${V}.exe.blockmap`, 'latest.yml']
+    })
+    // The .deb is not named by latest-linux.yml, and still ships.
+    const linux = [`GitHuttBr-${V}-x86_64.AppImage`, `GitHuttBr-${V}-amd64.deb`, 'latest-linux.yml', 'linux-unpacked']
+    expect(desktopUploadPlan(linux, 'latest-linux.yml', linuxYml, V)).toEqual({
+      ok: true,
+      upload: [`GitHuttBr-${V}-amd64.deb`, `GitHuttBr-${V}-x86_64.AppImage`, 'latest-linux.yml']
+    })
+  })
+
+  it('refuses a missing yml, another version, a named file the build lacks, or a mac yml', () => {
+    expect(desktopUploadPlan([], 'latest.yml', null, V).ok).toBe(false)
+    expect(desktopUploadPlan([`GitHuttBr-Setup-${V}.exe`], 'latest.yml', winYml.replace(V, '1.0.0'), V).ok).toBe(false)
+    expect(desktopUploadPlan(['latest.yml'], 'latest.yml', winYml, V).ok).toBe(false)
+    expect(desktopUploadPlan([], 'latest-mac.yml', winYml, V).ok).toBe(false)
+  })
+
+  it('replaces only the assets a re-run uploads again, and checks the target', () => {
+    const assets = [{ id: 1, name: 'latest.yml' }, { id: 2, name: `GitHuttBr-${V}-arm64.dmg` }, { id: 3, name: `GitHuttBr-Setup-${V}.exe` }]
+    expect(assetsToReplace(assets, ['latest.yml', `GitHuttBr-Setup-${V}.exe`])).toEqual([1, 3])
+    expect(checkTarget('StarleyDev/githuttbr', '466657734')).toBeNull()
+    expect(checkTarget('StarleyDev/githuttbr', 'v4.76.0')).not.toBeNull()
+    expect(checkTarget('../evil', '1')).not.toBeNull()
   })
 })

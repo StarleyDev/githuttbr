@@ -10,33 +10,43 @@ permissions:
   contents: read
 
 jobs:
-  # One draft for every job to attach to. Without it Linux and Windows raced to
-  # create it (electron-builder creates one when none exists), and macOS — which
-  # uploads with gh, not electron-builder — would have nothing to upload to.
+  # One draft for every job to attach to, handed on by its id. Uploads go to
+  # that id, never to "the release for this tag": a fresh draft is not found by
+  # tag, so whatever looks it up that way may create another. electron-builder's
+  # --publish did — v4.76.0 ended with four drafts (Windows alone made two) and
+  # the publish job read the one that was still empty.
   draft:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    outputs:
+      id: ${{ steps.draft.outputs.id }}
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       TAG: ${{ github.ref_name }}
     steps:
       - name: Create the draft release if it does not exist
+        id: draft
         run: |
           set -euo pipefail
           if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
             echo "::error::Refusing to release: tag '$TAG' is not vX.Y.Z"
             exit 1
           fi
-          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft >/dev/null 2>&1; then
-            echo "Release $TAG already exists."
-          else
-            # The title is the bare version, as electron-builder names its drafts.
-            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
-              --title "${TAG#v}" --notes ''
+          # A re-run keeps the draft it made; the first run creates one, for a tag that must exist.
+          id="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json databaseId --jq .databaseId 2>/dev/null || true)"
+          if [ -z "$id" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --silent
+            # The title is the bare version, as the releases before this one were named.
+            id="$(gh api -X POST "repos/$GITHUB_REPOSITORY/releases" -f tag_name="$TAG" -f name="${TAG#v}" \
+              -F draft=true -f body='' --jq .id)"
           fi
+          [[ "$id" =~ ^[0-9]+$ ]] || { echo "::error::no release id for $TAG"; exit 1; }
+          echo "Draft $TAG is release $id"
+          echo "id=$id" >> "$GITHUB_OUTPUT"
 
-  # Linux and Windows. electron-builder --publish uploads to the draft above.
+  # Linux and Windows. electron-builder only builds (--publish never); the
+  # files go up to the draft's id, the update yml last.
   release:
     needs: draft
     permissions:
@@ -67,12 +77,29 @@ jobs:
         run: npm ci
 
       # CSC_IDENTITY_AUTO_DISCOVERY=false keeps electron-builder from looking
-      # for a signing identity (harmless on Windows/Linux).
-      - name: Build and publish
+      # for a signing identity (harmless on Windows/Linux). No token here: the
+      # build runs every package's scripts, and it publishes nothing.
+      - name: Build
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CSC_IDENTITY_AUTO_DISCOVERY: false
         run: npm run release
+
+      # Every file the yml names, the installers of this version and their
+      # blockmaps, then the yml — checked by release-assets.mjs, sent to the id.
+      - name: Upload to the draft
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_ID: ${{ needs.draft.outputs.id }}
+          YML: ${{ matrix.os == 'windows-latest' && 'latest.yml' || 'latest-linux.yml' }}
+        run: |
+          set -euo pipefail
+          VERSION="$(node -p "require('./package.json').version")"
+          # Through a file, not <(…): set -e does not see a process substitution fail.
+          node scripts/release-assets.mjs upload dist "$VERSION" "$YML" > "$RUNNER_TEMP/upload.txt"
+          mapfile -t files < "$RUNNER_TEMP/upload.txt"
+          printf 'Uploading %s\n' "${files[@]}"
+          node scripts/release-upload.mjs "$GITHUB_REPOSITORY" "$RELEASE_ID" "${files[@]}"
 
   # macOS no longer blocks the release. It builds in its own reusable workflow
   # and attaches its files whenever it gets a runner — before or after the
@@ -100,7 +127,7 @@ jobs:
   # either fails, this job is skipped and the release stays a hidden draft (no
   # half-uploaded release ever goes public). macOS is not waited for.
   publish:
-    needs: release
+    needs: [draft, release]
     runs-on: ubuntu-latest
     # gh release edit flips the draft.
     permissions:
@@ -109,6 +136,7 @@ jobs:
     # reaches the scripts through env, never through ${{ }} inside run:.
     env:
       TAG: ${{ github.ref_name }}
+      RELEASE_ID: ${{ needs.draft.outputs.id }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -141,17 +169,20 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/ymls"
-          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets > "$RUNNER_TEMP/assets.json"
-          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/ymls" --clobber \
-            --pattern latest.yml --pattern latest-linux.yml || true
+          # The draft by its id, the same one every job uploaded to.
+          gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" > "$RUNNER_TEMP/assets.json"
+          for y in latest.yml latest-linux.yml; do
+            aid="$(jq -r --arg n "$y" '.assets[] | select(.name == $n) | .id' "$RUNNER_TEMP/assets.json")"
+            if [ -n "$aid" ]; then
+              gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/$aid" > "$RUNNER_TEMP/ymls/$y"
+            fi
+          done
           node scripts/release-assets.mjs gate "$RUNNER_TEMP/assets.json" "$RUNNER_TEMP/ymls"
 
       - name: Publish the release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release edit "$TAG" \
-            --repo "$GITHUB_REPOSITORY" \
-            --draft=false \
-            --latest \
-            --notes-file release-notes.md
+          set -euo pipefail
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" \
+            -F draft=false -f make_latest=true -F body=@release-notes.md --silent

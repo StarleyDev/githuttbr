@@ -21,7 +21,7 @@
     "dist:mac": "node scripts/check-native.mjs && electron-builder --mac",
     "dist:win": "node scripts/check-native.mjs && electron-builder --win",
     "dist:linux": "node scripts/check-native.mjs && electron-builder --linux",
-    "release": "npm run build && node scripts/check-native.mjs && electron-builder --publish always",
+    "release": "npm run build && node scripts/check-native.mjs && electron-builder --publish never",
     "release:patch": "release-it --increment patch",
     "release:minor": "release-it --increment minor",
     "release:major": "release-it --increment major",

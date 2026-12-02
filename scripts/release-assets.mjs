@@ -14,6 +14,9 @@
 //   node scripts/release-assets.mjs mac-upload-check <assets.json>
 //       Prints `upload`, or `skip: <reason>` when latest-mac.yml is already
 //       attached by another run.
+//   node scripts/release-assets.mjs upload <dist-dir> <version> <latest.yml|latest-linux.yml>
+//       Prints the Linux or Windows files to upload, the yml last. Exit 1 when
+//       the yml names a file the build did not produce, or another version.
 //   node scripts/release-assets.mjs has-mac <assets.json>
 //       Prints `yes` or `no`.
 
@@ -120,6 +123,33 @@ export function macUploadPlan(files, ymlText, version) {
   return { ok: true, upload: [...binaries, MAC_YML] }
 }
 
+/**
+ * The Linux or Windows files to upload from a `--publish never` build — the
+ * same rule as macOS: every file the yml names must exist, the yml goes last.
+ * Linux also ships a .deb its yml does not name; every installer of this
+ * version is uploaded, with the blockmaps differential updates read.
+ * @param {string[]} files names in the dist directory
+ * @param {string} yml `latest.yml` (Windows) or `latest-linux.yml`
+ * @param {string | null} ymlText that file, or null when the build wrote none
+ * @param {string} version package.json version the tag is for
+ * @returns {{ ok: true; upload: string[] } | { ok: false; error: string }}
+ */
+export function desktopUploadPlan(files, yml, ymlText, version) {
+  if (!PUBLISH_YMLS.includes(yml)) return { ok: false, error: `${yml} is not a Linux or Windows update file` }
+  if (ymlText == null) return { ok: false, error: `${yml} was not written by the build` }
+  const info = parseUpdateInfo(ymlText)
+  if (info.version !== version) {
+    return { ok: false, error: `${yml} is for ${info.version ?? 'no version'}, expected ${version}` }
+  }
+  if (!info.urls.length) return { ok: false, error: `${yml} names no file` }
+  const have = new Set(files)
+  const absent = info.urls.filter((u) => !have.has(u))
+  if (absent.length) return { ok: false, error: `${yml} names files the build did not produce: ${absent.join(', ')}` }
+  const exts = yml === 'latest.yml' ? /\.exe(\.blockmap)?$/ : /\.(AppImage|deb)(\.blockmap)?$/
+  const binaries = files.filter((f) => f.includes(version) && exts.test(f)).sort()
+  return { ok: true, upload: [...binaries, yml] }
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const [cmd, a, b] = process.argv.slice(2)
   const readJson = (f) => JSON.parse(readFileSync(f, 'utf8'))
@@ -142,13 +172,23 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       process.exit(1)
     }
     for (const f of plan.upload) console.log(join(a, f))
+  } else if (cmd === 'upload') {
+    // upload <dist-dir> <version> <latest.yml | latest-linux.yml>
+    const yml = process.argv[5]
+    const path = join(a, yml ?? '')
+    const plan = desktopUploadPlan(readdirSync(a), yml, yml && existsSync(path) ? readFileSync(path, 'utf8') : null, b)
+    if (!plan.ok) {
+      console.error(plan.error)
+      process.exit(1)
+    }
+    for (const f of plan.upload) console.log(join(a, f))
   } else if (cmd === 'has-mac') {
     console.log(hasMac(assetNames(readJson(a))) ? 'yes' : 'no')
   } else if (cmd === 'mac-upload-check') {
     const c = macUploadCheck(assetNames(readJson(a)))
     console.log(c.upload ? 'upload' : `skip: ${c.reason}`)
   } else {
-    console.error('usage: release-assets.mjs gate|mac-upload|mac-upload-check|has-mac …')
+    console.error('usage: release-assets.mjs gate|upload|mac-upload|mac-upload-check|has-mac …')
     process.exit(2)
   }
 }
