@@ -8,7 +8,7 @@ describe('stripWoffFallback', () => {
     expect(stripWoffFallback(css)).toBe("src: url(./files/nunito-latin-400-normal.woff2) format('woff2');")
   })
 
-  it('handles quoted URLs with a query string, as Hack writes them', () => {
+  it('handles quoted URLs with a query string, as some font packages write them', () => {
     const css =
       "src: url('fonts/hack-regular-subset.woff2?sha=311') format('woff2'), url('fonts/hack-regular-subset.woff?sha=311') format('woff');"
     expect(stripWoffFallback(css)).toBe("src: url('fonts/hack-regular-subset.woff2?sha=311') format('woff2');")

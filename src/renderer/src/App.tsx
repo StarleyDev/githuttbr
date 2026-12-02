@@ -56,7 +56,6 @@ import { OnboardingWizard } from './components/OnboardingWizard'
 import { BootError, bootErrorKind } from './components/BootError'
 import { ChangelogPage } from './components/ChangelogPage'
 import { MissionControlPage } from './components/MissionControlPage'
-import { HelpPage } from './components/HelpPage'
 import { AIStatusChip } from './components/AIStatusChip'
 import { LogsPage } from './components/LogsPage'
 import { NotificationsPage } from './components/NotificationsPage'
@@ -366,8 +365,6 @@ function PageView({ tab }: { tab: PageTab }): React.JSX.Element {
       return <VaultPage />
     case 'repositories':
       return <RepositoriesPage />
-    case 'help':
-      return <HelpPage initialPage={tab.page.page} request={tab.page} />
     case 'licenses':
       return (
         <Suspense fallback={<PageLoading />}>
@@ -1526,7 +1523,7 @@ export default function App(): React.JSX.Element {
                     className="status-issue-btn"
                     data-tone="ref"
                     title={t('help.title')}
-                    onClick={() => useSettingsStore.getState().openPageTab({ type: 'help' })}
+                    onClick={() => useSettingsStore.getState().openHelpPage()}
                   >
                     <LifeBuoy size={12} />
                     <span>{t('help.open')}</span>

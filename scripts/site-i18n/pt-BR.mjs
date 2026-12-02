@@ -54,8 +54,8 @@ export const ptBR = {
   'download.linuxNote': 'AppImage · deb',
   'download.forOs': 'Baixar para {os}',
 
-  'handbook.title': 'Um manual de {pages} páginas, dentro do app',
-  'handbook.sub': 'Cada recurso explicado — offline no app, e aqui mesmo.',
+  'handbook.title': 'Um manual de {pages} páginas, a um clique do app',
+  'handbook.sub': 'Cada recurso explicado — o botão Ajuda abre ele aqui mesmo.',
 
   'sponsor.title': 'Patrocine o GitHuttBr',
   'sponsor.body':
@@ -124,7 +124,7 @@ export const ptBR = {
   'nav.language': 'Idioma',
   'stat.platforms': 'sistemas — macOS, Windows e Linux',
   'stat.languages': 'idiomas, manual incluído',
-  'stat.pages': 'páginas de manual dentro do app',
+  'stat.pages': 'páginas de manual',
   'stat.servers': 'servidores nossos no meio',
   'showcase.more': 'Ler a página do manual',
   'more.title': 'E mais — construído, documentado e no app hoje',

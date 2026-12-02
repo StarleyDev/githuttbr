@@ -42,7 +42,8 @@ import {
   pruneFolders,
   updateFolder
 } from '../lib/repoFolders'
-import { gitApi, reposApi, settingsApi, SettingsSaveRefused } from '../infrastructure/api'
+import { gitApi, reposApi, settingsApi, SettingsSaveRefused, shellApi } from '../infrastructure/api'
+import { getHelpUrl } from '../lib/helpUrl'
 import { t } from '../i18n'
 import { repathRepoSettings, repathRepoTabs } from '../lib/repoRepath'
 import { applyTerminalCenterDefault } from '../lib/terminalAutoOpen'
@@ -55,7 +56,7 @@ import { planWorktreeGroup, shouldResolveWorktreeFamily, worktreeOpening } from 
 import { applyRepoAlias, canonicalRepoPath, migrateRepoAliases, repoDisplayName } from '../lib/repoAlias'
 import { sortBookmarks } from '../lib/bookmarks'
 import { prRemoteIdentity } from '../lib/hosting'
-import { migrateSavedPage, migrateSavedPages, planAttach, planClose, planReplace, samePage } from '../lib/tabPages'
+import { isRetiredPage, migrateSavedPage, migrateSavedPages, planAttach, planClose, planReplace, samePage } from '../lib/tabPages'
 import {
   clearDoneTodos,
   createTodo,
@@ -463,6 +464,8 @@ interface SettingsState {
   /** Open a page. A repo-scoped page rides on its repository's tab unless
    *  `ownTab` asks for a tab of its own. */
   openPageTab(page: PageContent, opts?: { ownTab?: boolean }): void
+  /** Open a handbook page (`conflict-radar`) on the website, in the app's language. */
+  openHelpPage(page?: string): void
   /** Show one of a repo tab's attached pages, or the repository itself (null). */
   setRepoPage(tabId: string, index: number | null): void
   /** Bring a repository's own view (the graph) to the front, opening its tab
@@ -693,12 +696,15 @@ function normalizeSettings(settings: AppSettings): { settings: AppSettings; noti
   // Pages saved by an older version load as this one opens them (`migrateSavedPage`).
   const normalizeTabs = (tabs: TabState[]): TabState[] =>
     tabs
+      .filter((t) => t.kind !== 'page' || !isRetiredPage(t.page))
       .map((t) => (t.kind === 'group' && t.folders?.length ? { ...t, folders: pruneFolders(t.folders, t.repos) } : t))
       .map((t): TabState => {
         if (t.kind === 'page') return { ...t, page: migrateSavedPage(t.page) }
         if ((t.kind === 'repo' || t.kind === 'group') && t.pages?.length) return { ...t, ...migrateSavedPages(t.pages, t.activePage) }
         return t
       })
+  // A dropped tab that was the active one leaves the welcome screen on show,
+  // as any missing active tab does.
   settings.workspaces = settings.workspaces.map((w) => ({ ...w, tabs: normalizeTabs(w.tabs ?? []) }))
   settings.tabs = normalizeTabs(settings.tabs)
   return { settings: migrateRepoAliases(settings), noticeAccounts }
@@ -1211,6 +1217,10 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       )
     })),
 
+  openHelpPage: (page) => {
+    void shellApi.openExternal(getHelpUrl(get().settings.language ?? 'en', page))
+  },
+
   openPageTab: (page, opts) => {
     if (page.type === 'pr') page = { ...page, remoteUrl: prRemoteIdentity(page.remoteUrl) }
     leaveMission()
@@ -1270,8 +1280,6 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
           // running at once are two DevTools.
           (page.type !== 'devtools' || (t.page.type === 'devtools' && t.page.launchId === page.launchId))
       )
-      // Help is one tab, but a link into it names a page: the open tab goes
-      // there. A fresh page object is what tells HelpPage the link was followed.
       // The PR list also takes the new page: it remembers where it was opened
       // from, for its "back to Mission control".
       // CI runs takes the new page too when it names a run, a job or a step to show. So does
@@ -1279,17 +1287,15 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       // Local CI too, when it names a commit to test, and "Preview locally" when it names what to preview.
       if (
         existing &&
-        (page.type === 'help'
-          ? !!page.page
-          : page.type === 'pull-requests' ||
-            (page.type === 'ci-runs' && !!page.runId) ||
-            page.type === 'range-diff' ||
-            page.type === 'compare' ||
-            page.type === 'local-ci' ||
-            page.type === 'pr-preview' ||
-            (page.type === 'time-machine' && !!page.view) ||
-            (isToolPage(page) && hasToolTarget(page)) ||
-            page.type === 'conflict-radar')
+        (page.type === 'pull-requests' ||
+          (page.type === 'ci-runs' && !!page.runId) ||
+          page.type === 'range-diff' ||
+          page.type === 'compare' ||
+          page.type === 'local-ci' ||
+          page.type === 'pr-preview' ||
+          (page.type === 'time-machine' && !!page.view) ||
+          (isToolPage(page) && hasToolTarget(page)) ||
+          page.type === 'conflict-radar')
       ) {
         return { ...s, activeTabId: existing.id, tabs: s.tabs.map((t) => (t.id === existing.id ? { ...t, page } : t)) }
       }

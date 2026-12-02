@@ -101,7 +101,6 @@
       "repositories": "repositories"
     },
     "exempt": {
-      "help": "This handbook itself.",
       "changelog": "The app's own 'What's new' release notes, not a Git feature."
     }
   },
@@ -196,7 +195,7 @@
       "run-tests": "problems"
     },
     "exempt": {
-      "help": "Opens this handbook."
+      "help": "Opens this handbook on the website."
     }
   }
 }

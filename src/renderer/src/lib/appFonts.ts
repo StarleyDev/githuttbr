@@ -1,8 +1,8 @@
 /**
  * The fonts Settings → Themes offers for the interface and for code. Every
  * bundled one ships with the app (main.tsx imports them) under a licence that
- * allows it: SIL OFL 1.1 for the @fontsource families, MIT + Bitstream Vera
- * for Hack. 'default' is the stack styles.css declares for --font / --mono —
+ * allows it: SIL OFL 1.1 for the @fontsource families. 'default' is the stack
+ * styles.css declares for --font / --mono —
  * keep the two in step.
  */
 export interface FontOption {
@@ -91,7 +91,6 @@ export const CODE_FONTS: readonly FontOption[] = [
   bundled('jetbrains-mono-nl', 'JetBrains Mono NL', 'JetBrains Mono NL', MONO_FALLBACK, { light: true, ligatures: false }),
   bundled('fira-code', 'Fira Code', 'Fira Code', MONO_FALLBACK, { light: true }),
   bundled('cascadia-code', 'Cascadia Code', 'Cascadia Code', MONO_FALLBACK, { light: true }),
-  bundled('hack', 'Hack', 'Hack', MONO_FALLBACK),
   bundled('source-code-pro', 'Source Code Pro', 'Source Code Pro', MONO_FALLBACK, { light: true }),
   bundled('roboto-mono', 'Roboto Mono', 'Roboto Mono', MONO_FALLBACK, { light: true }),
   bundled('inconsolata', 'Inconsolata', 'Inconsolata', MONO_FALLBACK, { light: true }),

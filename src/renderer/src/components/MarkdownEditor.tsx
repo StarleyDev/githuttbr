@@ -453,7 +453,7 @@ export function MarkdownEditor({
   // text not sent. Asked first, like the PR page's ‹ › do.
   const openGuide = (): void => {
     setCheatAnchor(null)
-    const go = (): void => useSettingsStore.getState().openPageTab({ type: 'help', page: 'writing-comments' })
+    const go = (): void => useSettingsStore.getState().openHelpPage('writing-comments')
     if (!(hasUnsentText ? hasUnsentText() : !!value.trim())) return go()
     useUIStore.getState().openModal({
       kind: 'confirm',

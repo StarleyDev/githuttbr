@@ -4,7 +4,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync,
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 // @ts-expect-error — a plain .mjs script, untyped on purpose
-import { productionPackages } from '../scripts/gen-licenses.mjs'
+import { importedPackages, packageClosure, productionPackages } from '../scripts/gen-licenses.mjs'
 import { ROOT } from './helpers'
 
 type Pkg = { path: string; optional: boolean }
@@ -43,6 +43,57 @@ describe('the licence list’s package set', () => {
     const paths = new Set((productionPackages(lock) as Pkg[]).map((p) => p.path))
     for (const dep of Object.keys(manifest.dependencies)) expect(paths).toContain(`node_modules/${dep}`)
     expect(paths).not.toContain('node_modules/vitest')
+  })
+})
+
+describe('devDependencies the renderer bundles', () => {
+  it('reads package imports and stylesheet urls, not relative paths or type-only imports', () => {
+    const src = [
+      "import { Icon } from 'lucide-react'",
+      "import '@fontsource/inter/400.css'",
+      "import type { Foo } from 'only-types'",
+      "import { x } from './local'",
+      "const { init } = await import('pptx-preview')",
+      "export { Thing } from 'three'",
+      "export type { T } from 'type-only'",
+      "src: url(@fontsource/jetbrains-mono/files/a.woff2) format('woff2');",
+      "background: url('./img.png'); mask: url(data:image/svg+xml,abc);"
+    ].join('\n')
+    expect([...importedPackages(src)].sort()).toEqual([
+      '@fontsource/inter',
+      '@fontsource/jetbrains-mono',
+      'lucide-react',
+      'pptx-preview',
+      'three'
+    ])
+  })
+
+  it('follows what a bundled package depends on, nested copy first', () => {
+    const lock = {
+      packages: {
+        'node_modules/viewer': { dev: true, dependencies: { charts: '^6', tslib: '^2' } },
+        'node_modules/viewer/node_modules/tslib': { dev: true },
+        'node_modules/charts': { dev: true, dependencies: { tslib: '^1' } },
+        'node_modules/tslib': { dev: true },
+        'node_modules/vitest': { dev: true }
+      }
+    }
+    expect(packageClosure(lock, ['viewer'])).toEqual([
+      'node_modules/charts',
+      'node_modules/tslib',
+      'node_modules/viewer',
+      'node_modules/viewer/node_modules/tslib'
+    ])
+  })
+
+  it('credits every font the app ships', () => {
+    // Fonts are devDependencies — Vite copies their files — but they still ship.
+    const list = JSON.parse(readFileSync(join(ROOT, 'src/renderer/src/licenses.generated.json'), 'utf8')) as { name: string }[]
+    const names = new Set(list.map((p) => p.name))
+    const manifest = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
+    const fonts = Object.keys(manifest.devDependencies).filter((n) => n.startsWith('@fontsource/'))
+    expect(fonts.length).toBeGreaterThan(0)
+    expect(fonts.filter((f) => !names.has(f))).toEqual([])
   })
 })
 

@@ -27,7 +27,7 @@ and Linux users do not have.
 | **View** | Command palette, the sidebar and panel toggles, the [terminal](terminal.md), [mission control](mission-control.md), the [vault](vault.md), zoom |
 | **Repository** | Fetch, pull, push, commit, stash, new branch, [pull request](hosting.md), undo, reveal in Finder, repository settings |
 | **Window** | Minimise, zoom, bring all to front |
-| **Help** | This handbook, the cheatsheet, what's new, licences, report an issue |
+| **Help** | This handbook (on the website), the cheatsheet, what's new, licences, report an issue |
 
 The Repository menu greys out entirely when the active tab is not a git
 repository, and **Undo** greys out when there is nothing to undo — the menu is a

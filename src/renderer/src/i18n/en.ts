@@ -4249,7 +4249,6 @@ export const en = {
   'tab.insights': 'Insights',
   'tab.vault': 'Vault',
   'tab.repositories': 'Repositories',
-  'tab.help': 'Help',
   'tab.changelog': "What's new",
   'tab.licenses': 'Licenses',
   'tab.wiki': 'Wiki — {repo}',
@@ -4264,12 +4263,8 @@ export const en = {
 
   // In-app handbook
   'help.open': 'Help',
-  'help.title': 'GitHuttBr handbook — every feature explained',
-  'help.search': 'Search the handbook…',
-  'help.noResults': 'Nothing matches that.',
-  'help.back': 'Back',
-  'help.empty': 'The handbook is empty.',
-  'help.reportIssue': 'Report an issue',
+  'help.openOnSite': 'Handbook on the website',
+  'help.title': 'Open the GitHuttBr handbook on the website',
 
   'mission.title': 'Mission control',
   'mission.open': 'Mission control',
@@ -6000,6 +5995,7 @@ export const en = {
   'composer.discardAllMsgUndoable': 'Discard ALL staged and unstaged changes, new files included? You can undo this.',
   'composer.discardAllConfirm': 'Discard all',
   'fileViewer.modePreview': 'Preview',
+  'fileViewer.binary': 'Binary file — there is no readable view of it. History lists its versions.',
   'fileViewer.modeFile': 'File View',
   'fileViewer.modeDiff': 'Diff View',
   'fileViewer.modeBlame': 'Blame',

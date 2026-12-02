@@ -79,9 +79,9 @@ tests pick the new file up automatically — no test changes needed.
 
 ## Documentation
 
-GitHuttBr carries its own handbook: **`docs/help/*.md`**. The app renders it
-(the **Help** button in the status bar) and GitHub renders the same files —
-one source, two readers, offline in both.
+GitHuttBr carries its own handbook: **`docs/help/*.md`**. The website renders it
+(the **Help** button in the status bar opens the page there) and GitHub renders
+the same files — one source, two readers.
 
 **A user-facing change is not done until the handbook covers it.** This is
 enforced, not requested:

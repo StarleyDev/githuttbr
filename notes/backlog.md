@@ -10,6 +10,7 @@ Legenda: 🔴 urgente · 🟠 importante · 🟡 quando der · ⏳ esperando tes
 
 | | Item | O que falta |
 |---|---|---|
+| ⏳ | **Ajuda pelo site** (fontes em devDependencies, sem Hack, sem handbook embutido; 2026-12-02) | No app empacotado: o botão Ajuda, `⌘K` → Ajuda, o menu Ajuda e os links contextuais (PR preview, editor de Markdown) abrem `git.huttbr.com/help/pt-BR/<página>` em português e `/help/<página>` em inglês; uma sessão salva com aba de Ajuda aberta carrega sem ela; Sobre → Licenças lista as 26 fontes; medir o instalador contra a v4.78.0. **Notas da release:** o preview de `.pptx` foi removido (vinha do upstream, ~70 MB); a Ajuda passa a abrir no navegador, não funciona mais offline e mostra sempre a documentação mais nova |
 | ⏳ | **Rollback de verdade** (v4.51.0) | Num build empacotado, voltar da v4.52 para a v4.51: deve aparecer o aviso "Você voltou…", a v4.52 não deve mais ser oferecida e, ao atualizar de novo, deve vir a pergunta "restaurar ou manter". Os ajustes desconhecidos devem ser preservados |
 | ⏳ | **Azure Pipelines**: validação de build como check e log do build | Testar num PR do Azure com validação de build que falhou e um token com *Build: Read* |
 | ⏳ | **Ajustes de PR do host** (resposta via GraphQL, commits de fork, "seu" no Azure, referências via GraphQL) | Conferir com um PR real: responder numa conversa do GitHub cuja raiz foi apagada; buscar os commits de um PR de fork (GitHub e GitLab); Editar/Excluir num comentário seu no Azure; passar o mouse em `#123` num repositório do GitHub |
@@ -23,7 +24,6 @@ Legenda: 🔴 urgente · 🟠 importante · 🟡 quando der · ⏳ esperando tes
 | | Item | Notas |
 |---|---|---|
 | 🟠 | **Instalador menor**: mover para `devDependencies` as bibliotecas usadas só pela interface (o Vite já as embute no bundle) | Estimativa: 50–70 MB a menos. Depois de mover, conferir o `app.asar` (nada da interface deve faltar), o `check:native` e um teste do AppImage e do .deb. Ver [`decisions.md`](decisions.md) |
-| 🟠 | **Ajuda pelo site, sem handbook embutido** (pedido em 2026-12-02, depois da v4.78.0: "vemos isso no futuro") | O botão Ajuda e a ajuda contextual abrem `https://git.huttbr.com/<página>` (pt-BR quando o app está em português); saem `HelpPage.tsx` e o carregamento dos `.md`/`.webp` no app. Ganho medido: **~19 MB** (18,2 MB de screenshots/clipes `.webp` + ~1 MB de texto), cerca de 10–12% do instalador. Perde a Ajuda offline, e a documentação passa a mostrar sempre a versão mais nova. `docs/help` continua sendo a fonte (site e GitHub), e `lint:docs` continua valendo. Conferir antes a URL de cada página do site. Estimativa: 40–70k tokens, 30–45 min |
 | 🟠 | **Mostrar os comentários formatados na conversa do PR.** Hoje aparecem com o markdown cru no app (no site do host aparecem formatados) | Precisa de um render próprio para conteúdo remoto (sem `style`, forms, só `https`/`mailto`), imagens de terceiros só com clique, e no GitHub usar o `body_html` (imagens via camo, anexos privados). Ver a review do editor em `.reviews/` |
 
 ### Pendências das reviews da v4.60.0 e da v4.60.1 (Starley: "deixa para a próxima")
@@ -48,6 +48,7 @@ Detalhes e linhas em `.reviews/2026-11-27-review-release-v4.60.0.md` (item 10) e
 | 🟡 | Confirmação de "Remover da lista" usar `openDialog` (hoje substitui o modal e Cancelar fecha tudo); "Auto" no perfil do repo não troca o perfil ativo | Simples |
 | 🟡 | `useModelCatalogs` marcar `settled` só quando a resposta foi usada; dependência `ai` do effect do onboarding; `sortedTodos` em `useMemo` na barra lateral | Simples |
 | 🟡 | Traduções do handbook: `ai.md` incompleto em 14 idiomas; `source:` antigo em `pt-BR/repo-chat.md` | Médio |
+| 🟠 | **Diminuir o pacote** (medido em 2026-12-02, Linux descompactado: 506 MB, asar 199 MB) | Libs só do renderer em `dependencies` vão para o asar além do bundle: `lucide-react` 36 MB, `three` 13 MB, `highlight.js`, `framer-motion`, `xterm`… ~90 MB; o main só carrega ~10 pacotes (asar já em 113 MB depois de fontes, Ajuda e `.pptx`). O `gen-licenses` já credita devDeps que o renderer importa. Mover para `devDependencies` lib por lib e testar o app **empacotado**. Mais `electronLanguages: ['en-US','pt-BR']` (~7 MB de `locales/`) e fontes só `latin`+`latin-ext` (~2 MB) |
 
 ---
 

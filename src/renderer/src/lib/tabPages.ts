@@ -116,6 +116,15 @@ export function planReplace(
   return { pages: next, activePage: activePage === at ? shift(dup) : activePage == null ? null : shift(activePage) }
 }
 
+/** Page types this version no longer has. `help` became a link to the handbook
+ *  on the website, so a saved Help tab has nothing left to show. */
+const RETIRED_PAGE_TYPES: ReadonlySet<string> = new Set(['help'])
+
+/** A page saved by an older version that this one drops on load instead of opening. */
+export function isRetiredPage(page: PageContent): boolean {
+  return RETIRED_PAGE_TYPES.has((page as unknown as { type: string }).type)
+}
+
 /**
  * A page saved by an older version, as this one opens it. The CI log had a
  * page of its own until the CI runs page grew a log pane: a saved `ci-log`
@@ -146,6 +155,8 @@ export function migrateSavedPages(
   const out: PageContent[] = []
   let active: number | null = null
   pages.forEach((p, i) => {
+    // A dropped page that was showing leaves the repository itself on screen.
+    if (isRetiredPage(p)) return
     const page = migrateSavedPage(p)
     let at = out.findIndex((q) => samePage(q, page))
     if (at < 0) {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { readdirSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import { parseRemoteUrl } from '../src/main/hosting'
@@ -147,7 +147,7 @@ import {
 } from '../src/renderer/src/lib/launchActions'
 import { countBySeverity, filterProblems, groupByFile, baseName, dirName } from '../src/renderer/src/lib/problems'
 import { locateBookmark, bookmarkLabel, sortBookmarks } from '../src/renderer/src/lib/bookmarks'
-import { migrateSavedPage, migrateSavedPages, planAttach, planClose, pagesForRepo } from '../src/renderer/src/lib/tabPages'
+import { isRetiredPage, migrateSavedPage, migrateSavedPages, planAttach, planClose, pagesForRepo } from '../src/renderer/src/lib/tabPages'
 import {
   deviceFamily,
   familyPlatforms,
@@ -267,7 +267,8 @@ import {
   topFolder
 } from '../src/renderer/src/lib/timelapse'
 import type { RepoPulse, TimelapseCommit } from '../src/shared/types'
-import { HELP_PAGES, helpSections, searchHelp } from '../src/renderer/src/help/pages'
+import { getHelpUrl, HELP_HOME_PAGE } from '../src/renderer/src/lib/helpUrl'
+import { isBinaryText } from '../src/renderer/src/lib/binaryText'
 import { pageTabLabel, tabLabel } from '../src/renderer/src/lib/tabLabel'
 import {
   activityTotal,
@@ -4592,58 +4593,70 @@ describe('mission control ordering, bulk and sparkline', () => {
   })
 })
 
-describe('help handbook loading', () => {
-  it('loads every page in docs/help with its front matter parsed', () => {
-    expect(HELP_PAGES.length).toBeGreaterThanOrEqual(8)
-    for (const page of HELP_PAGES) {
-      expect(page.id, `${page.id} has an id`).toMatch(/^[a-z0-9-]+$/)
-      expect(page.title.length, `${page.id} has a title`).toBeGreaterThan(0)
-      expect(page.summary.length, `${page.id} has a summary`).toBeGreaterThan(0)
-      expect(page.category.length, `${page.id} has a category`).toBeGreaterThan(0)
-      // Front matter must not leak into the rendered body.
-      expect(page.body.startsWith('---'), `${page.id} body is clean`).toBe(false)
-      expect(page.body.length).toBeGreaterThan(200)
-    }
+describe('binary content read as text', () => {
+  it('calls text with a NUL near the start binary, as git does', () => {
+    expect(isBinaryText('PK\u0003\u0004\u0000\u0000word/document.xml')).toBe(true)
+    expect(isBinaryText('const a = 1\nexport default a\n')).toBe(false)
+    expect(isBinaryText('')).toBe(false)
+    // Accents and emoji are text, not binary.
+    expect(isBinaryText('ação — 🚀')).toBe(false)
   })
 
-  it('groups pages into sidebar sections, ordered', () => {
-    const sections = helpSections()
-    expect(sections.length).toBeGreaterThan(1)
-    expect(sections[0].category).toBe('Start here')
-    for (const section of sections) {
-      const orders = section.pages.map((p) => p.order)
-      expect([...orders].sort((a, b) => a - b)).toEqual(orders)
-    }
+  it('only looks at the first 8000 characters', () => {
+    expect(isBinaryText(`${'a'.repeat(8000)}\u0000`)).toBe(false)
+    expect(isBinaryText(`${'a'.repeat(7999)}\u0000`)).toBe(true)
+  })
+})
+
+describe('help on the website', () => {
+  const ids = readdirSync(join(ROOT, 'docs/help')).filter((f) => f.endsWith('.md')).map((f) => f.slice(0, -3))
+
+  it('opens a page in the reader\'s language, English at the root', () => {
+    expect(getHelpUrl('en', 'conflict-radar')).toBe('https://git.huttbr.com/help/conflict-radar')
+    expect(getHelpUrl('pt-BR', 'conflict-radar')).toBe('https://git.huttbr.com/help/pt-BR/conflict-radar')
   })
 
-  it('finds pages by title, keyword and body, best match first', () => {
-    expect(searchHelp('conflict radar')[0].id).toBe('conflict-radar')
-    // A keyword that never appears in the title still finds the page.
-    expect(searchHelp('gource').map((p) => p.id)).toContain('timelapse')
-    expect(searchHelp('')).toEqual([])
-    expect(searchHelp('zzzzznothing')).toEqual([])
+  it('opens the first page when none is named, since the site has no index', () => {
+    expect(getHelpUrl('pt-BR')).toBe(`https://git.huttbr.com/help/pt-BR/${HELP_HOME_PAGE}`)
+    expect(ids).toContain(HELP_HOME_PAGE)
   })
 
-  it('never links to a page that does not exist', () => {
-    const ids = new Set(HELP_PAGES.map((p) => p.id))
-    const broken: string[] = []
-    for (const page of HELP_PAGES) {
-      for (const [, target] of page.body.matchAll(/\]\(([\w-]+)\.md\)/g)) {
-        if (!ids.has(target)) broken.push(`${page.id} → ${target}`)
+  it('opens the first page for anything that is not a page id', () => {
+    for (const bad of ['../secrets', 'themes#fonts', 'a/b', 'Themes'])
+      expect(getHelpUrl('en', bad), bad).toBe(`https://git.huttbr.com/help/${HELP_HOME_PAGE}`)
+  })
+
+  it('only links to pages the handbook has', () => {
+    // Every page the app opens by name: a renamed page would land on the site's 404.
+    // A call this test cannot read (an id in a variable) is refused rather than skipped.
+    const src = join(ROOT, 'src/renderer/src')
+    const named = new Set<string>()
+    const unreadable: string[] = []
+    const walk = (dir: string): void => {
+      for (const f of readdirSync(dir, { withFileTypes: true })) {
+        const path = join(dir, f.name)
+        if (f.isDirectory()) walk(path)
+        else if (/\.tsx?$/.test(f.name))
+          for (const [call, arg] of readFileSync(path, 'utf8').matchAll(/\.openHelpPage\(([^)]*)\)/g)) {
+            const id = /^\s*(['"`])([\w-]+)\1\s*$/.exec(arg)?.[2]
+            if (id) named.add(id)
+            else if (arg.trim()) unreadable.push(`${f.name}: ${call}`)
+          }
       }
     }
-    expect(broken).toEqual([])
+    walk(src)
+    expect(named.size).toBeGreaterThan(0)
+    expect(unreadable).toEqual([])
+    expect([...named].filter((id) => !ids.includes(id))).toEqual([])
   })
 
-  it('points every image at a file that exists', () => {
-    const shots = new Set(readdirSync(join(ROOT, 'docs/screenshots')))
-    const missing: string[] = []
-    for (const page of HELP_PAGES) {
-      for (const [, file] of page.body.matchAll(/\]\(\.\.\/screenshots\/([\w.-]+)\)/g)) {
-        if (!shots.has(file)) missing.push(`${page.id} → ${file}`)
-      }
-    }
-    expect(missing).toEqual([])
+  it('has a handbook folder for every language the app offers', () => {
+    // The site builds one per folder under docs/help: a language without one would open a 404.
+    const locales = readdirSync(join(ROOT, 'src/renderer/src/i18n'))
+      .map((f) => /^([a-z]{2}(?:-[A-Za-z]{2,4})?)\.ts$/.exec(f)?.[1])
+      .filter((id): id is string => !!id && id !== 'en')
+    expect(locales.length).toBeGreaterThan(0)
+    for (const id of locales) expect(readdirSync(join(ROOT, 'docs/help', id)).length, id).toBeGreaterThan(0)
   })
 })
 
@@ -4653,7 +4666,6 @@ describe('page tab labels', () => {
   const t = ((key: string) =>
     ({
       'tab.vault': 'Cofre',
-      'tab.help': 'Ayuda',
       'tab.logs': 'Registro',
       'tab.notifications': 'Notificaciones',
       'tab.insights': 'Estadísticas',
@@ -4663,7 +4675,6 @@ describe('page tab labels', () => {
 
   it('translates the fixed labels', () => {
     expect(pageTabLabel({ type: 'vault' }, t)).toBe('Cofre')
-    expect(pageTabLabel({ type: 'help' }, t)).toBe('Ayuda')
     expect(pageTabLabel({ type: 'changelog' }, t)).toBe('Novedades')
   })
 
@@ -5779,6 +5790,16 @@ describe('pages that ride on a repository tab', () => {
     expect(out.pages.map((p) => p.type)).toEqual(['wiki', 'ci-runs'])
     expect(out.activePage).toBe(1)
     expect(migrateSavedPages([wiki('/r')], null).activePage).toBeNull()
+  })
+
+  it('drops a saved Help page, now a link to the website', () => {
+    const help = { type: 'help', page: 'absorb' } as never
+    expect(isRetiredPage(help)).toBe(true)
+    expect(isRetiredPage(wiki('/r'))).toBe(false)
+    // The page after it keeps being the one shown, at its new position.
+    expect(migrateSavedPages([help, wiki('/r')], 1)).toEqual({ pages: [wiki('/r')], activePage: 0 })
+    // Help itself was showing: the repository is what is left on screen.
+    expect(migrateSavedPages([wiki('/r'), help], 1)).toEqual({ pages: [wiki('/r')], activePage: null })
   })
 })
 

@@ -4258,7 +4258,6 @@ export const ptBR: Dict = {
   'tab.insights': 'Insights',
   'tab.vault': 'Cofre',
   'tab.repositories': 'Repositórios',
-  'tab.help': 'Ajuda',
   'tab.changelog': 'Novidades',
   'tab.licenses': 'Licenças',
   'tab.wiki': 'Wiki — {repo}',
@@ -4273,12 +4272,8 @@ export const ptBR: Dict = {
 
   // Manual dentro do app
   'help.open': 'Ajuda',
-  'help.title': 'Manual do GitHuttBr — todos os recursos explicados',
-  'help.search': 'Buscar no manual…',
-  'help.noResults': 'Nada corresponde a isso.',
-  'help.back': 'Voltar',
-  'help.empty': 'O manual está vazio.',
-  'help.reportIssue': 'Relatar um problema',
+  'help.openOnSite': 'Manual no site',
+  'help.title': 'Abrir o manual do GitHuttBr no site',
 
   'mission.title': 'Mission control',
   'mission.open': 'Mission control',
@@ -6002,6 +5997,7 @@ export const ptBR: Dict = {
   'composer.discardAllMsgUndoable': 'Descartar TODAS as alterações, em stage e fora dele, incluindo arquivos novos? Você pode desfazer isso.',
   'composer.discardAllConfirm': 'Descartar tudo',
   'fileViewer.modePreview': 'Prévia',
+  'fileViewer.binary': 'Arquivo binário — não há como mostrá-lo legível. O Histórico lista as versões dele.',
   'fileViewer.modeFile': 'Arquivo',
   'fileViewer.modeDiff': 'Diff',
   'fileViewer.modeBlame': 'Blame',

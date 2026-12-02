@@ -607,7 +607,7 @@ function PrPreviewGuide({ source }: { source: Source }): React.JSX.Element {
       </ol>
       <button
         className="cis-link"
-        onClick={() => useSettingsStore.getState().openPageTab({ type: 'help', page: 'pr-preview' })}
+        onClick={() => useSettingsStore.getState().openHelpPage('pr-preview')}
       >
         <BookOpen size={12} aria-hidden="true" /> {t('prPreview.howManual')}
       </button>

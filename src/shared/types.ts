@@ -4339,7 +4339,6 @@ export type PageContent =
   | { type: 'time-machine'; repoPath: string; view?: 'reflog' }
   | { type: 'vault' }
   | { type: 'repositories' }
-  | { type: 'help'; page?: string }
   | { type: 'licenses' }
   // Flutter DevTools, embedded. `url` is the address at the time the tab was
   // opened; while the session lives, the live one from the store wins, so a

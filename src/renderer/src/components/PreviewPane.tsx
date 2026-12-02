@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { gitApi } from '../infrastructure/api'
 import { useT, interp } from '../i18n'
 import { formatBytes, parseTooLargeError } from '../lib/fileSize'
@@ -70,8 +70,6 @@ export function PreviewPane({ repoPath, file, gitRef, kind, prefetchedSource }: 
   const [text, setText] = useState<string | null>(null)
   const [html, setHtml] = useState<string | null>(null)
   const [sheets, setSheets] = useState<{ name: string; html: string }[] | null>(null)
-  const [slidesBuf, setSlidesBuf] = useState<ArrayBuffer | null>(null)
-  const slidesRef = useRef<HTMLDivElement>(null)
   const [sheetIdx, setSheetIdx] = useState(0)
   const [error, setError] = useState<string | null>(null)
   const [refreshKey, setRefreshKey] = useState(0)
@@ -101,7 +99,6 @@ export function PreviewPane({ repoPath, file, gitRef, kind, prefetchedSource }: 
     setText(null)
     setHtml(null)
     setSheets(null)
-    setSlidesBuf(null)
     setSheetIdx(0)
     setError(null)
     setTooLarge(null)
@@ -143,8 +140,6 @@ export function PreviewPane({ repoPath, file, gitRef, kind, prefetchedSource }: 
           const mammoth = (await import('mammoth')).default
           const result = await mammoth.convertToHtml({ arrayBuffer: dataUrlToArrayBuffer(url) })
           if (!cancelled) setHtml(sanitizeHtml(result.value))
-        } else if (kind === 'slides') {
-          if (!cancelled) setSlidesBuf(dataUrlToArrayBuffer(url))
         }
       } catch (err) {
         if (cancelled) return
@@ -164,33 +159,6 @@ export function PreviewPane({ repoPath, file, gitRef, kind, prefetchedSource }: 
   const mdHtml = useMemo(() => (text !== null ? renderMarkdown(text) : null), [text])
   const mdRef = usePendingHighlight(mdHtml)
 
-  // Render the .pptx visually once its bytes are loaded and the container is mounted.
-  useEffect(() => {
-    if (kind !== 'slides' || slidesBuf === null) return
-    let disposed = false
-    void (async () => {
-      const { init } = await import('pptx-preview')
-      const el = slidesRef.current
-      if (disposed || !el) return
-      el.innerHTML = ''
-      const width = el.clientWidth || 960
-      const previewer = init(el, { width, height: Math.round((width * 9) / 16) })
-      try {
-        await previewer.preview(slidesBuf)
-        // Hide broken-image icons for formats pptx-preview can't decode (EMF/WMF).
-        el.querySelectorAll('img').forEach((img) => {
-          if (!img.complete || img.naturalWidth === 0) img.style.visibility = 'hidden'
-          img.addEventListener('error', () => (img.style.visibility = 'hidden'))
-        })
-      } catch (err) {
-        if (!disposed) setError(err instanceof Error ? err.message : String(err))
-      }
-    })()
-    return () => {
-      disposed = true
-    }
-  }, [kind, slidesBuf])
-
   if (error) return <div className="fv-error">{error}</div>
 
   // Refused by the size cap — nothing is unreachable, the load is just opt-in.
@@ -207,8 +175,7 @@ export function PreviewPane({ repoPath, file, gitRef, kind, prefetchedSource }: 
     (!isBinaryKind(kind) && text === null) ||
     ((kind === 'image' || kind === 'pdf' || kind === 'video' || kind === 'audio') && dataUrl === null) ||
     (kind === 'sheet' && sheets === null) ||
-    (kind === 'word' && html === null) ||
-    (kind === 'slides' && slidesBuf === null)
+    (kind === 'word' && html === null)
 
   if (loading) {
     return (
@@ -272,13 +239,6 @@ export function PreviewPane({ repoPath, file, gitRef, kind, prefetchedSource }: 
   }
   if (kind === 'word' && html !== null) {
     return <div className="md-preview" dangerouslySetInnerHTML={{ __html: html }} />
-  }
-  if (kind === 'slides' && slidesBuf) {
-    return (
-      <div className="slides-preview">
-        <div className="slides-scroll" ref={slidesRef} />
-      </div>
-    )
   }
 
   // Reachable only for a kind with no render branch yet — keeps adding types safe.

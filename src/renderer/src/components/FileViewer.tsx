@@ -7,6 +7,7 @@ import { useUIStore, type FileViewMode, type FileViewState } from '../stores/ui'
 import { useRepoStore, repoActions, type HunkActionKind } from '../stores/repo'
 import { canonicalRepoPath } from '../lib/repoAlias'
 import { filePermalink } from '../lib/autolink'
+import { isBinaryText } from '../lib/binaryText'
 import { revealLineWhenReady } from '../lib/reveal'
 import { editorLineMenuItems } from '../lib/editorOpen'
 import { useT, interp, type TranslationKey } from '../i18n'
@@ -18,7 +19,7 @@ import { buildQueryRegExp, highlightHtml, type HighlightLayer } from './FileSear
 import { HUGE_LINES, guessLanguage, highlightLine } from '../lib/highlight'
 import { formatBytes, parseTooLargeError } from '../lib/fileSize'
 import { isSecretFile, maskSecretLine } from '../lib/secrets'
-import { Eye, EyeOff, Bookmark as BookmarkIcon } from 'lucide-react'
+import { Binary, Eye, EyeOff, Bookmark as BookmarkIcon } from 'lucide-react'
 import { ImageDiff } from './ImageDiff'
 import { isPreviewableImage } from '../../../shared/prImage'
 import { CodeEditor } from './CodeEditor'
@@ -365,7 +366,9 @@ export function FileViewer({ view }: { view: FileViewState }): React.JSX.Element
   // meaningful text view — they offer Preview + History only.
   const previewable = !!pvKind && !fileIsImage
   const binaryDoc = !!pvKind && isBinaryKind(pvKind) && !fileIsImage
-  const canExplain = !fileIsImage && (mode === 'file' || mode === 'diff') && !!content
+  // A binary with no preview (a .zip) reads as text full of NULs: nothing to show or edit.
+  const binaryContent = content !== null && isBinaryText(content)
+  const canExplain = !fileIsImage && !binaryContent && (mode === 'file' || mode === 'diff') && !!content
   // Host permalink to this file at the viewed commit (commit source + a remote).
   const repoData = useRepoStore((s) => s.repos[repoPath])
   // A WIP deletion is read from the live status, so it follows the file between
@@ -386,7 +389,7 @@ export function FileViewer({ view }: { view: FileViewState }): React.JSX.Element
   // File view is otherwise showing the staged (':0') version.
   const onDiskFile = source.type === 'tree' || source.type === 'wip'
   // The file can be edited at all (drives the Edit button, shown from any mode).
-  const editableFile = onDiskFile && !fileIsImage && !binaryDoc && !deleted
+  const editableFile = onDiskFile && !fileIsImage && !binaryDoc && !binaryContent && !deleted
   // The editor is actually mounted (File view + editing toggled on).
   const editable = editableFile && mode === 'file' && content !== null
   const dirty = editing && content !== null && draft !== content
@@ -1046,11 +1049,18 @@ export function FileViewer({ view }: { view: FileViewState }): React.JSX.Element
           </div>
         )}
 
-        {!error && content !== null && imageUrl === null && mode === 'file' && editing && (
+        {!error && binaryContent && imageUrl === null && mode === 'file' && (
+          <div className="graph-empty">
+            <Binary size={22} />
+            <span>{t('fileViewer.binary')}</span>
+          </div>
+        )}
+
+        {!error && content !== null && !binaryContent && imageUrl === null && mode === 'file' && editing && (
           <CodeEditor value={draft} onChange={setDraft} lang={lang} label={file} autoFocus />
         )}
 
-        {!error && content !== null && imageUrl === null && mode === 'file' && !editing && (() => {
+        {!error && content !== null && !binaryContent && imageUrl === null && mode === 'file' && !editing && (() => {
           const fileLines = content.split('\n')
           const showMinimap = showMinimapSetting && fileLines.length <= HUGE_LINES
           return (
@@ -1227,6 +1237,11 @@ export function FileViewer({ view }: { view: FileViewState }): React.JSX.Element
                   <div className="fv-error">{historyError}</div>
                 ) : historyContent === null ? (
                   <div className="graph-empty"><div className="spinner" /></div>
+                ) : isBinaryText(historyContent) ? (
+                  <div className="graph-empty">
+                    <Binary size={22} />
+                    <span>{t('fileViewer.binary')}</span>
+                  </div>
                 ) : (
                   <div className={`file-content hljs ${historyContent.split('\n').length > HUGE_LINES ? 'is-huge' : ''}`}>
                     {historyContent.split('\n').map((line, i) => (

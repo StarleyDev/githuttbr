@@ -278,10 +278,11 @@ teammate imports — no server in between.
 
 ## The handbook
 
-**Built into the app**, in every language it speaks — the **Help** button in the
-status bar, or `⌘K` → *Help*. It is the same Markdown you can
-[read right here in the repository](docs/help/getting-started.md), offline and
-versioned with the code.
+**On the website**, at [git.huttbr.com](https://git.huttbr.com/help/getting-started),
+in every language the app speaks — the **Help** button in the status bar, or
+`⌘K` → *Help*, opens it in your browser. It is the same Markdown you can
+[read right here in the repository](docs/help/getting-started.md), versioned with
+the code. It is not bundled with the app, which keeps the installer ~19 MB lighter.
 
 Contributions welcome — **[CONTRIBUTING.md](CONTRIBUTING.md)** has the working
 agreement: commit format, the translation rule, the test fixtures, and when a

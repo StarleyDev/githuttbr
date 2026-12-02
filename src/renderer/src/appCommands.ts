@@ -250,7 +250,7 @@ export function runAppCommand(id: string): boolean {
 
     // ── Help ──
     case 'help':
-      st.openPageTab({ type: 'help' })
+      st.openHelpPage()
       return true
     case 'cheatsheet':
       ui.openModal({ kind: 'cheatsheet' })

@@ -75,8 +75,8 @@ export const en = {
   'download.linuxNote': 'AppImage · deb',
   'download.forOs': 'Download for {os}',
 
-  'handbook.title': 'A {pages}-page handbook, built into the app',
-  'handbook.sub': 'Every feature explained — offline in the app, and right here.',
+  'handbook.title': 'A {pages}-page handbook, one click from the app',
+  'handbook.sub': 'Every feature explained — the Help button opens it right here.',
 
   'sponsor.title': 'Sponsor GitHuttBr',
   'sponsor.body':
@@ -145,7 +145,7 @@ export const en = {
   'nav.language': 'Language',
   'stat.platforms': 'platforms — macOS, Windows and Linux',
   'stat.languages': 'languages, handbook included',
-  'stat.pages': 'handbook pages inside the app',
+  'stat.pages': 'handbook pages',
   'stat.servers': 'servers of ours in between',
   'showcase.more': 'Read the handbook page',
   'more.title': 'And more — built, documented and in the app today',

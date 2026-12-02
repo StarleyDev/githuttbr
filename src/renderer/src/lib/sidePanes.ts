@@ -25,7 +25,6 @@ export type SidePaneId =
   | 'prSide'
   | 'issueSide'
   | 'objects'
-  | 'help'
   | 'wiki'
 
 export interface SidePaneSize {
@@ -60,7 +59,6 @@ export const SIDE_PANES: Record<SidePaneId, SidePaneSize> = {
   prSide: { def: 240, min: 200, max: 400, end: true },
   issueSide: { def: 220, min: 180, max: 360, end: true },
   objects: { def: 220, min: 180, max: 400 },
-  help: { def: 220, min: 180, max: 360 },
   wiki: { def: 200, min: 160, max: 360 }
 }
 

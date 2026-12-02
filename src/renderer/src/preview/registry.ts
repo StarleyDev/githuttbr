@@ -14,7 +14,6 @@ export type PreviewKind =
   | 'audio'
   | 'sheet'
   | 'word'
-  | 'slides'
   | 'plist'
   | 'xcodeproj'
 
@@ -34,8 +33,6 @@ const PREVIEW_KINDS: Record<string, PreviewKind> = {
   xlsx: 'sheet', xls: 'sheet', csv: 'sheet', tsv: 'sheet',
   // word documents
   docx: 'word',
-  // presentations
-  pptx: 'slides',
   // Apple property lists, and the Xcode project that is one in another syntax
   plist: 'plist', entitlements: 'plist',
   pbxproj: 'xcodeproj'

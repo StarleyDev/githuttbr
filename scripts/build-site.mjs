@@ -4,8 +4,8 @@
  *
  * Two outputs from one source of truth:
  *   - a landing page, whose feature copy is the same one the README carries;
- *   - the whole handbook (`docs/help/*.md`), the same Markdown the app renders
- *     offline and GitHub renders in the repository.
+ *   - the whole handbook (`docs/help/*.md`), the same Markdown GitHub renders in
+ *     the repository. This is the only place the app's Help opens it.
  *
  * No framework, no client-side router, no build step beyond this file — a
  * marketing page that needs `npm install` to fix a typo is a page nobody fixes.

@@ -9,8 +9,10 @@
  *
  * Scope is the production tree (every lockfile entry not flagged `dev`, the set
  * `npm ls --omit=dev --all` shows) plus Electron, which ships as the runtime
- * even though npm files it under devDeps, and the tree-sitter grammars, whose
- * .wasm ships in resources/tree-sitter although their packages are devDeps.
+ * even though npm files it under devDeps, the tree-sitter grammars, whose
+ * .wasm ships in resources/tree-sitter although their packages are devDeps, and
+ * every devDependency the renderer imports (with what it depends on): Vite
+ * bundles those into out/renderer, so they ship without being in node_modules.
  *
  * Run by `npm run build`; the result is committed so typecheck and tests work
  * on a fresh clone without a generate step.
@@ -48,11 +50,9 @@ function licenseText(dir) {
   return null
 }
 
-/** Packages whose manifest only says "SEE LICENSE IN …": the SPDX id their licence file states. */
-const LICENSE_FROM_FILE = {
-  // LICENSE.md: Hack is MIT, built on Bitstream Vera (and public-domain DejaVu).
-  'hack-font': 'MIT AND Bitstream-Vera'
-}
+/** Packages whose manifest only says "SEE LICENSE IN …": the SPDX id their licence
+ *  file states. None ships today; the map stays for the next one that does. */
+const LICENSE_FROM_FILE = {}
 
 /** npm records `license`, older packages `licenses: [{type}]`. */
 function licenseId(pkg) {
@@ -103,6 +103,66 @@ export function productionPackages(lock) {
   return out.sort((a, b) => depth(a.path) - depth(b.path) || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
 }
 
+/**
+ * The packages one source file loads at runtime, by name: `import … from 'x'`,
+ * `import 'x/y.css'`, `export … from 'x'`, a lazy `import('x')`, and the
+ * `url(@scope/pkg/…)` a stylesheet points at.
+ * Relative paths are not packages, and `import type` ships nothing.
+ * Exported for the test suite.
+ */
+export function importedPackages(source) {
+  const names = new Set()
+  const add = (spec) => names.add(spec.startsWith('@') ? spec.split('/').slice(0, 2).join('/') : spec.split('/')[0])
+  for (const m of source.matchAll(/(?:^|\n)\s*(?:import|export)\s+(type\s+)?(?:[^'"]*?\sfrom\s+)?['"]([^'"]+)['"]/g)) {
+    if (!m[1] && !/^[./]/.test(m[2])) add(m[2])
+  }
+  for (const m of source.matchAll(/\bimport\(\s*['"]([^'"]+)['"]\s*\)/g)) {
+    if (!/^[./]/.test(m[1])) add(m[1])
+  }
+  for (const m of source.matchAll(/url\(\s*['"]?([^'")\s]+)/g)) {
+    if (/^(@[\w.-]+\/)?[\w.-]+\//.test(m[1]) && !/^[./]|^[a-z]+:/i.test(m[1])) add(m[1])
+  }
+  return names
+}
+
+/**
+ * `roots` and every package they depend on, as lockfile paths. Each dependency
+ * resolves the way Node does: nested under the package that asks for it first,
+ * then one level up, up to the hoisted copy. Exported for the test suite.
+ */
+export function packageClosure(lock, roots) {
+  const seen = new Set()
+  const resolve = (from, name) => {
+    for (let base = from; ; ) {
+      const path = `${base}/node_modules/${name}`
+      if (lock.packages[path]) return path
+      const up = base.lastIndexOf('/node_modules/')
+      if (up < 0) break
+      base = base.slice(0, up)
+    }
+    return lock.packages[`node_modules/${name}`] ? `node_modules/${name}` : null
+  }
+  const visit = (path) => {
+    if (!path || seen.has(path)) return
+    seen.add(path)
+    const entry = lock.packages[path]
+    for (const dep of Object.keys({ ...entry.dependencies, ...entry.optionalDependencies })) visit(resolve(path, dep))
+  }
+  for (const name of roots) visit(lock.packages[`node_modules/${name}`] ? `node_modules/${name}` : null)
+  return [...seen].sort()
+}
+
+/** Every file under `dir` the renderer is built from. */
+function rendererSources(dir) {
+  const out = []
+  for (const f of readdirSync(dir, { withFileTypes: true })) {
+    const path = join(dir, f.name)
+    if (f.isDirectory()) out.push(...rendererSources(path))
+    else if (/\.(tsx?|css)$/.test(f.name)) out.push(path)
+  }
+  return out
+}
+
 /** Fail the build rather than ship an attribution list with holes in it. */
 function fail(message) {
   console.error(`licenses: ${message}`)
@@ -124,6 +184,18 @@ async function main() {
   const lock = readJson(join(ROOT, 'package-lock.json'))
   const manifest = readJson(join(ROOT, 'package.json'))
   const packages = productionPackages(lock)
+
+  // devDependencies the renderer imports ship inside out/renderer (fonts first):
+  // they and everything they pull in get attribution like any production package.
+  const imported = new Set()
+  for (const file of rendererSources(join(ROOT, 'src/renderer/src'))) {
+    for (const name of importedPackages(readFileSync(file, 'utf8'))) imported.add(name)
+  }
+  const bundledDev = Object.keys(manifest.devDependencies ?? {}).filter((n) => imported.has(n))
+  const known = new Set(packages.map((p) => p.path))
+  for (const path of packageClosure(lock, bundledDev)) {
+    if (!known.has(path)) packages.push({ path, optional: Boolean(lock.packages[path].optional) })
+  }
 
   // Every direct dependency must be in the lockfile; one that is not means the
   // lockfile is stale, and the list would be too.

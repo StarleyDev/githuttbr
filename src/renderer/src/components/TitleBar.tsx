@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Plus, FolderGit2, X, Minus, Square, Settings, Sparkles, LifeBuoy, FileText, Bell, BarChart3, BookOpen, ScrollText, CircleDot, Flag, GitPullRequest, Tag, Download, ArrowDownToLine, KeyRound, Folder, FolderOpen, FolderPlus, FolderTree, Trash2, Scale, Wrench, Ungroup, Workflow, History, BrushCleaning, Radar, GitCompare, FlaskConical, GitPullRequestArrow, Bug, CheckSquare, Boxes, Search, Camera, Users } from 'lucide-react'
+import { Plus, FolderGit2, X, Minus, Square, Settings, Sparkles, FileText, Bell, BarChart3, BookOpen, ScrollText, CircleDot, Flag, GitPullRequest, Tag, Download, ArrowDownToLine, KeyRound, Folder, FolderOpen, FolderPlus, FolderTree, Trash2, Scale, Wrench, Ungroup, Workflow, History, BrushCleaning, Radar, GitCompare, FlaskConical, GitPullRequestArrow, Bug, CheckSquare, Boxes, Search, Camera, Users } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { colorMenuItems } from './colorMenu'
 import { menuActionIcon } from '../lib/menuActionIcons'
@@ -98,8 +98,6 @@ export function pageTabIcon(type: string): React.JSX.Element {
       return <GitPullRequest size={13} />
     case 'release':
       return <Tag size={13} />
-    case 'help':
-      return <LifeBuoy size={13} />
     case 'licenses':
       return <Scale size={13} />
     case 'devtools':

@@ -27,7 +27,7 @@ usa Windows e Linux não tem.
 | **Visualizar** | Paleta de comandos, os interruptores da barra lateral e do painel, o [terminal](terminal.md), o [mission control](mission-control.md), o [cofre](vault.md), zoom |
 | **Repositório** | Fetch, pull, push, commit, stash, novo branch, [pull request](hosting.md), desfazer, mostrar no Finder, ajustes do repositório |
 | **Janela** | Minimizar, zoom, trazer tudo para a frente |
-| **Ajuda** | Este manual, a colinha, novidades, licenças, relatar um problema |
+| **Ajuda** | Este manual (no site), a colinha, novidades, licenças, relatar um problema |
 
 O menu Repositório fica inteiro esmaecido quando a aba ativa não é um
 repositório git, e **Desfazer** fica esmaecido quando não há nada a desfazer — o

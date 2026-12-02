@@ -197,7 +197,8 @@ export function buildMenuSpec(ctx: MenuContext, t: (key: TranslationKey) => stri
   const helpMenu: MenuSpecItem = {
     label: t('menu.help'),
     submenu: [
-      { id: 'help', label: t('help.open') },
+      // Opens the browser, so the label says where it goes.
+      { id: 'help', label: t('help.openOnSite') },
       { id: 'cheatsheet', label: t('sc.keyboardShortcuts') },
       SEP,
       { id: 'changelog', label: t('changelog.title') },

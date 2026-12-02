@@ -256,9 +256,11 @@ One concern per PR. Commit only when asked; if you are on `main`, branch first.
 
 ## 8. Documentation — the second rule that has teeth
 
-GitHuttBr ships its own handbook: **`docs/help/*.md`**, rendered inside the app
-(Help, in the status bar) and readable straight from the repository on GitHub.
-One source, two readers.
+GitHuttBr has its own handbook: **`docs/help/*.md`**, published on the website
+(Help, in the status bar, opens the page in the browser — `lib/helpUrl.ts`) and
+readable straight from the repository on GitHub. One source, two readers. It is
+not bundled with the app: the screenshots alone would add ~18 MB to every
+installer.
 
 **A user-facing change is not finished until the handbook says so.** Docs rot
 because nothing breaks when they lag; here something does — `npm run lint:docs`
@@ -396,7 +398,7 @@ redaction logic in production code.
 | `.claude/commands/verify.md` | `/verify` — the full gate |
 | `.claude/commands/add-locale.md` | `/add-locale <code>` — scaffold a new locale |
 | `.claude/hooks/` | The i18n guard (per edit) and the verify gate (per turn) |
-| `docs/help/` | The in-app handbook — one Markdown file per page |
+| `docs/help/` | The handbook, served by the website — one Markdown file per page |
 | `scripts/docs-check.mjs` | The docs guard (`npm run lint:docs`) |
 | `scripts/check-native.mjs` | The packaging guard (`npm run check:native`, run by `dist:*` and `release`): refuses to package when node-pty does not load in Electron, since the terminal would silently fall back to basic shell mode. `GITHUTTBR_ALLOW_BASIC_TERMINAL=1` overrides |
 | `scripts/docs-map.json` | Which page documents which modal / page tab / command |
