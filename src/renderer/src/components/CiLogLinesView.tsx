@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ArrowDown } from 'lucide-react'
+import { ArrowDown, Copy, X } from 'lucide-react'
 import { interp, useT } from '../i18n'
+import { useUIStore } from '../stores/ui'
 import { ansiToSpans, type AnsiSpan } from '../lib/ansi'
 import {
   LINE_ERROR,
@@ -11,6 +12,9 @@ import {
   getRowStep,
   getRowTops,
   getVisibleRows,
+  getRangeBounds,
+  getRangeText,
+  type LogLineRange,
   markSpans,
   stripLineMarker,
   type CiLogLines,
@@ -108,6 +112,59 @@ export function CiLogLinesView({
   const [charW, setCharW] = useState(7.2)
   const [focusLine, setFocusLine] = useState<number | null>(null)
   const [unseen, setUnseen] = useState(0)
+  // Lines picked by their numbers (click, Shift-click, drag down the gutter):
+  // copied from the log itself, so a pick longer than the screen copies whole.
+  const [pick, setPick] = useState<LogLineRange | null>(null)
+  const dragging = useRef(false)
+  useEffect(() => {
+    const stop = (): void => {
+      dragging.current = false
+    }
+    window.addEventListener('mouseup', stop)
+    return () => window.removeEventListener('mouseup', stop)
+  }, [])
+  // Another job's log (it starts differently, or is shorter): the lines picked
+  // were the last one's. A live log only grows, so its picks stay.
+  const logKey = useRef({ first: log.raw[0], length: log.raw.length })
+  useEffect(() => {
+    const before = logKey.current
+    logKey.current = { first: log.raw[0], length: log.raw.length }
+    if (log.raw[0] !== before.first || log.raw.length < before.length) setPick(null)
+  }, [log.raw])
+  const picked = pick ? getRangeBounds(pick) : null
+  const pickedCount = picked ? picked.to - picked.from + 1 : 0
+
+  const copyPick = (): void => {
+    if (!pick) return
+    void navigator.clipboard
+      .writeText(getRangeText(log.plain, pick))
+      .then(() => useUIStore.getState().toast('success', interp(t('ciLog.linesCopied'), { n: formatNumber(pickedCount) })))
+      .catch(() => useUIStore.getState().toast('error', t('ciLog.copyFailed')))
+  }
+
+  const onPickStart = (i: number, e: React.MouseEvent): void => {
+    if (e.button !== 0) return
+    // No text selection starts from the gutter, but the log takes the focus, so
+    // Ctrl/Cmd+C and Esc reach it right after the pick.
+    e.preventDefault()
+    scrollRef.current?.focus({ preventScroll: true })
+    window.getSelection()?.removeAllRanges()
+    dragging.current = true
+    setPick((p) => (e.shiftKey && p ? { anchor: p.anchor, head: i } : { anchor: i, head: i }))
+  }
+
+  const onKeyDown = (e: React.KeyboardEvent): void => {
+    if (e.key === 'Escape' && pick) {
+      setPick(null)
+      return
+    }
+    // Text selected with the mouse copies as text; otherwise the lines picked.
+    const mod = e.metaKey || e.ctrlKey
+    if (mod && e.key.toLowerCase() === 'c' && pick && !window.getSelection()?.toString()) {
+      e.preventDefault()
+      copyPick()
+    }
+  }
 
   useLayoutEffect(() => {
     const el = scrollRef.current
@@ -270,13 +327,23 @@ export function CiLogLinesView({
       (kind === LINE_ERROR ? ' err' : kind === LINE_WARNING ? ' warn' : COMMAND.test(plain) ? ' cmd' : '') +
       (marker === 'error' ? ' runner-err' : '') +
       (marker === 'group' || marker === 'section' ? ' group' : '') +
-      (focusLine === i ? ' focus' : '')
+      (focusLine === i ? ' focus' : '') +
+      (picked && i >= picked.from && i <= picked.to ? ' picked' : '')
     const spans = spansOf(i)
     const marked = query ? markSpans(spans, query, current && current.line === i ? current.nth : -1) : null
     const stamp = showTimes ? log.times![i] : ''
     drawn.push(
-      <div key={i} className={cls} style={{ top, height }}>
-        <span className="cil-num">{formatNumber(getLineNumber(rows, i))}</span>
+      <div
+        key={i}
+        className={cls}
+        style={{ top, height }}
+        onMouseEnter={() => {
+          if (dragging.current) setPick((p) => (p ? { anchor: p.anchor, head: i } : p))
+        }}
+      >
+        <span className="cil-num" title={t('ciLog.pickLineHint')} onMouseDown={(e) => onPickStart(i, e)}>
+          {formatNumber(getLineNumber(rows, i))}
+        </span>
         {showTimes && <span className="cil-time">{stamp ? formatTime!(stamp) : ''}</span>}
         <span className="cil-text">
           {/* GitHub shows its `##[error]` lines as "Error: …"; the marker itself is never shown. */}
@@ -308,7 +375,13 @@ export function CiLogLinesView({
 
   return (
     <>
-      <div ref={scrollRef} className={`cil-scroll${wrap ? ' cil-wrap' : ''}`} tabIndex={0} onScroll={onScroll}>
+      <div
+        ref={scrollRef}
+        className={`cil-scroll${wrap ? ' cil-wrap' : ''}`}
+        tabIndex={0}
+        onScroll={onScroll}
+        onKeyDown={onKeyDown}
+      >
         <span ref={probeRef} className="cil-probe" aria-hidden="true">
           {'0'.repeat(100)}
         </span>
@@ -328,6 +401,22 @@ export function CiLogLinesView({
           {drawn}
         </div>
       </div>
+      {pick && (
+        <div className="cil-pick-bar" role="status">
+          <span>{interp(t('ciLog.linesPicked'), { n: formatNumber(pickedCount) })}</span>
+          <button className="cil-pick-copy" onClick={copyPick}>
+            <Copy size={12} /> {t('ciLog.copyPicked')}
+          </button>
+          <button
+            className="cil-pick-clear"
+            onClick={() => setPick(null)}
+            title={t('ciLog.clearPick')}
+            aria-label={t('ciLog.clearPick')}
+          >
+            <X size={12} />
+          </button>
+        </div>
+      )}
       {live && !follow && unseen > 0 && (
         <button
           className="cil-new-pill"

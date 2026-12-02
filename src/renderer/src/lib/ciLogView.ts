@@ -618,3 +618,24 @@ export function markSpans(spans: readonly AnsiSpan[], needle: string, current: n
   }
   return out
 }
+
+/** Lines picked by their numbers: where the pick started, and where it reaches now. */
+export interface LogLineRange {
+  anchor: number
+  head: number
+}
+
+/** First and last line of a pick, in log order, whichever way it was dragged. */
+export function getRangeBounds(range: LogLineRange): { from: number; to: number } {
+  return { from: Math.min(range.anchor, range.head), to: Math.max(range.anchor, range.head) }
+}
+
+/**
+ * The picked lines as text, one per line, without colours or runner markers —
+ * read from the log itself, so a pick longer than the screen copies whole
+ * (the view only draws the rows in sight).
+ */
+export function getRangeText(plain: string[], range: LogLineRange): string {
+  const { from, to } = getRangeBounds(range)
+  return plain.slice(from, to + 1).join('\n')
+}

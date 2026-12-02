@@ -5,7 +5,6 @@ import { dirname, join } from 'node:path'
 import { repoPath } from '../helpers'
 import { en, type TranslationKey } from '../../src/renderer/src/i18n/en'
 import { ptBR } from '../../src/renderer/src/i18n/pt-BR'
-import { de } from '../../src/renderer/src/i18n/de'
 import { interp } from '../../src/renderer/src/i18n/interp'
 import { startApp, visibleCopy, type RunningApp, type StartOptions } from './app'
 import { captureFirstFrame } from './firstFrame'
@@ -106,31 +105,23 @@ describe('e2e smoke', () => {
     expect(r.errors()).toEqual([])
   })
 
-  it('cold-starts in Arabic right-to-left', async () => {
-    const r = await start({ language: 'ar' })
-    const frame = await captureFirstFrame(r.page)
-    expect(frame.dir, 'dir on the first frame with copy').toBe('rtl')
-    expect(await r.page.evaluate(() => document.documentElement.dir)).toBe('rtl')
-    expect(await r.page.evaluate(() => document.documentElement.lang)).toBe('ar')
-    expect(r.errors()).toEqual([])
-  })
-
   it('switches language at runtime without showing raw keys', async () => {
     const r = await start()
     expect(await toolbarText(r)).toContain(en['toolbar.settings'])
 
-    await r.page.evaluate(() => window.__shot!.settings.getState().update((s) => ({ ...s, language: 'de' })))
-    // The German chunk loads on demand; wait for it to land in the toolbar.
+    // Only English and Portuguese ship (no right-to-left locale any more), so the switch is to pt-BR.
+    await r.page.evaluate(() => window.__shot!.settings.getState().update((s) => ({ ...s, language: 'pt-BR' })))
+    // The Portuguese chunk loads on demand; wait for it to land in the toolbar.
     await expect
       .poll(() => toolbarText(r), { timeout: 10_000 })
-      .toContain(de['toolbar.settings'])
+      .toContain(ptBR['toolbar.settings'])
     const labels = await toolbarText(r)
     for (const key of TOOLBAR) {
-      if (de[key] === en[key]) continue
-      expect(labels).toContain(de[key])
+      if (ptBR[key] === en[key]) continue
+      expect(labels).toContain(ptBR[key])
       expect(labels).not.toContain(en[key])
     }
-    expect(await r.page.evaluate(() => document.documentElement.lang)).toBe('de')
+    expect(await r.page.evaluate(() => document.documentElement.lang)).toBe('pt-BR')
 
     // `t()` falls back to the key itself only when even English lacks it, so a
     // visible string equal to a key is a key that reached the screen raw.

@@ -90,7 +90,94 @@ body {
   color: var(--text-0);
   background: var(--bg-1);
   -webkit-font-smoothing: antialiased;
+  /* Text can be selected and copied anywhere it is content — a log, a message,
+     a description, a path. The controls around it cannot (below). */
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+/* Controls never take a selection: a drag across buttons, a double-click on a
+   row or a Shift-click that picks several rows must not paint text. The rows
+   are the app's clickable lists (the graph first), where Shift-click already
+   means "pick more"; the frame — bars, headers, the page bar — is navigation,
+   not content; a diff's gutter and +/- signs stay out so a copied diff is code.
+   Toasts stay selectable: an error message is worth copying. */
+button,
+select,
+summary,
+label,
+svg,
+[role='button'],
+[role='tab'],
+[role='tablist'],
+[role='menu'],
+[role='menuitem'],
+[role='menuitemcheckbox'],
+[role='option'],
+[role='separator'],
+[role='slider'],
+[draggable='true'],
+.ai-chip-row,
+.bcp-row,
+.cmdp-row,
+.commitedit-chain-row,
+.crp-row,
+.gitmoji-row,
+.graph-row,
+.lci-range-row,
+.licenses-row,
+.mc-row,
+.notif-row,
+.obj-row,
+.prl-row,
+.prvw-active-row,
+.prvw-row,
+.rc-doctor-row,
+.rdp-row,
+.repo-row,
+.repo-settings-row,
+.repos-row,
+.repo-switcher-row,
+.sb-tabs-row,
+.scanned-row,
+.sem-row,
+.settings-workspace-row,
+.share-row,
+.snapshot-file-row,
+.snapshot-row,
+.stack-row,
+.teamradar-row,
+.terminal-list-row,
+.tm-row,
+.todo-row,
+.tree-row,
+.wizard-file-row,
+.workspace-switcher-row,
+.ws-plan-row,
+.sb-item,
+.file-item,
+.tree-folder,
+.row-label,
+.tab,
+.titlebar,
+.codesearch-hit,
+.codesearch-commit,
+.resize-handle,
+.toolbar,
+.statusbar,
+.repo-pages,
+.graph-header,
+.sb-header,
+.cis-bar,
+.tm-header,
+.tm-track,
+.tm-filters,
+.todo-col-head,
+.context-menu,
+.diff-gutter,
+.diff-sign {
   user-select: none;
+  -webkit-user-select: none;
 }
 
 /* No sharp corners anywhere: a button that gains a hover or selected fill
@@ -24955,7 +25042,23 @@ button.pck-chip:hover { color: var(--text-0); }
 .cil-wrap .cil-line { white-space: pre-wrap; word-break: break-all; overflow: hidden; }
 .cil-num { flex: none; width: var(--cil-num-w, 24px); text-align: right; color: var(--text-2); opacity: 0.6; user-select: none; }
 .cil-time { flex: none; width: var(--cil-time-w, 96px); color: var(--text-2); user-select: none; }
-.cil-text { flex: 1 1 auto; min-width: 0; }
+.cil-text { flex: 1 1 auto; min-width: 0; user-select: text; -webkit-user-select: text; }
+/* The line number picks the line: click, Shift-click or drag down the gutter. */
+.cil-num { cursor: pointer; }
+.cil-num:hover { opacity: 1; color: var(--text-0); }
+.cil-line.picked { background: color-mix(in srgb, var(--accent) 16%, transparent); border-inline-start-color: var(--accent); }
+.cil-line.picked .cil-num { opacity: 1; color: var(--accent); }
+.cil-pick-bar {
+  position: absolute; right: 18px; top: 10px; z-index: 3; display: inline-flex; align-items: center; gap: 8px;
+  padding: 4px 6px 4px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--bg-3);
+  font-size: 12px; color: var(--text-1); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+}
+.cil-pick-copy {
+  display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border: none; border-radius: 999px;
+  background: var(--accent); color: #fff; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.cil-pick-clear { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: none; border-radius: 50%; background: none; color: var(--text-2); cursor: pointer; }
+.cil-pick-clear:hover { background: var(--bg-4); color: var(--text-0); }
 .cil-line.err { background: color-mix(in srgb, var(--red) 10%, transparent); border-inline-start-color: var(--red); }
 .cil-line.err .cil-text { color: color-mix(in srgb, var(--red) 70%, var(--text-0)); }
 .cil-line.warn { background: color-mix(in srgb, var(--yellow) 10%, transparent); border-inline-start-color: var(--yellow); }
