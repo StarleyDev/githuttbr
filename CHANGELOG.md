@@ -1,5 +1,21 @@
 
 
+## [4.79.0](https://github.com/StarleyDev/githuttbr/compare/v4.78.0...v4.79.0) (2026-12-02)
+
+### Features
+
+* **package:** lighter installer — Help on the website, no PowerPoint preview ([a450ee6](https://github.com/StarleyDev/githuttbr/commit/a450ee6070f6fc463d1eea469810a262ed0d5754))
+  - Help opens the handbook on git.huttbr.com, in the app's language, instead of bundling it: about 19 MB of screenshots and pages no longer ship. Help no longer works offline, and it always shows the newest handbook.
+  - The bundled fonts ship only the woff2 files the app uses, not whole font packages (about 85 MB less on disk). Their licences stay on the licences page.
+  - The Hack code font is gone; a code font set to Hack falls back to the default.
+  - The PowerPoint (.pptx) preview is gone, and with it about 67 MB of charting libraries it pulled in.
+  - A binary file with no preview (.zip, .pptx) shows a notice in File view and History instead of unreadable text, and can no longer be opened in the editor, where saving would have corrupted it.
+
+### Bug Fixes
+
+* **build:** build before packaging in the dist scripts ([fc2cb94](https://github.com/StarleyDev/githuttbr/commit/fc2cb9469d3edfb954db2fb56ef661e6f768983e))
+  - Packaging the app locally always builds it first, so a stale or incomplete build can no longer end up in the installer.
+
 ## [4.78.0](https://github.com/StarleyDev/githuttbr/compare/v4.77.4...v4.78.0) (2026-12-02)
 
 ### Features
