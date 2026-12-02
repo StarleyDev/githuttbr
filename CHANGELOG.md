@@ -1,5 +1,23 @@
 
 
+## [4.72.0](https://github.com/StarleyDev/githuttbr/compare/v4.71.2...v4.72.0) (2026-12-02)
+
+### Features
+
+* **compare:** compare branches on a page of its own ([6404e48](https://github.com/StarleyDev/githuttbr/commit/6404e48bbcda6e23fe6f2e8a90baf36eb1597517))
+* **dialogs:** a clearer confirm, with refs drawn as refs ([a58ffdb](https://github.com/StarleyDev/githuttbr/commit/a58ffdb7f78e255c76d2cc712a98f57341aa8d61))
+* **local-ci:** run workflows on a page of their own ([18d79be](https://github.com/StarleyDev/githuttbr/commit/18d79be6d56d9f1e8cf02c0ac8472988e9b6bbab))
+* **sidebar:** section icons, a green check, and hide empty sections ([0749c63](https://github.com/StarleyDev/githuttbr/commit/0749c6308198ee7dd8818f57211dbde7b020a7ba))
+* **themes:** add Tokyo Night, Catppuccin, Gruvbox and Atom One, behind Show more ([623e88e](https://github.com/StarleyDev/githuttbr/commit/623e88ea0f1e8f8070f57941e18ca7424526f669))
+* **themes:** edit any theme, built-in ones into a copy ([0cf5a1a](https://github.com/StarleyDev/githuttbr/commit/0cf5a1a209098ede66c9c9a0fd02247718d6aa37))
+* **themes:** four more icon palettes, a custom one, and AI-made palettes ([f7b230e](https://github.com/StarleyDev/githuttbr/commit/f7b230ee2a1ea7f81b2320bd0d56e0d121913228))
+* **themes:** say what each theme color paints, and restore a built-in ([0cae7ae](https://github.com/StarleyDev/githuttbr/commit/0cae7aecce4b78dfc72729bef7630fb5e8f013e3))
+
+### Bug Fixes
+
+* **local-ci:** guard workflow names on every platform and cap the console ([235bb87](https://github.com/StarleyDev/githuttbr/commit/235bb87b9c6022ba0cbec893120af87675422813))
+* **settings:** tighten the space between settings sections ([387f31f](https://github.com/StarleyDev/githuttbr/commit/387f31f5d361fb2735c019594c88c3fc04723c10))
+
 ## [4.71.2](https://github.com/StarleyDev/githuttbr/compare/v4.71.1...v4.71.2) (2026-12-01)
 
 ### Bug Fixes
