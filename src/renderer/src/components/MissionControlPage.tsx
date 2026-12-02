@@ -130,6 +130,8 @@ interface Row {
   path: string
   /** Group tab this repo belongs to, when it isn't a standalone tab. */
   group: string | null
+  /** That group's colour, the same one its chip shows in the tab bar. */
+  groupColor: string | null
   tabId: string
 }
 
@@ -278,7 +280,14 @@ export function MissionControlPage(): React.JSX.Element {
       for (const r of tabRepos(tab)) {
         if (seen.has(r.path)) continue
         seen.add(r.path)
-        out.push({ path: r.path, group: tab.kind === 'group' ? tab.name : null, tabId: tab.id })
+        const isGroup = tab.kind === 'group'
+        out.push({
+          path: r.path,
+          group: isGroup ? tab.name : null,
+          // Same fallback as the tab bar, so an uncoloured group matches its chip.
+          groupColor: isGroup ? (tab.color ?? '#6366f1') : null,
+          tabId: tab.id
+        })
       }
     }
     return out
@@ -688,7 +697,14 @@ export function MissionControlPage(): React.JSX.Element {
                       <span className="mc-name" title={p.path}>
                         {p.name}
                       </span>
-                      {row?.group && <span className="mc-group">{row.group}</span>}
+                      {row?.group && (
+                        <span
+                          className="mc-group"
+                          style={{ '--group-color': row.groupColor } as React.CSSProperties}
+                        >
+                          {row.group}
+                        </span>
+                      )}
                     </span>
                     <span className="mc-where">
                       <span className="mc-branch">{p.branch || t('mission.detached')}</span>
