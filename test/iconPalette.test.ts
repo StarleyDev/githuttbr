@@ -30,11 +30,28 @@ describe('AI icon palette answer', () => {
 })
 
 describe('theme grid', async () => {
-  const { getThemesShown, THEMES_SHOWN } = await import('../src/renderer/src/lib/themeGrid')
-  const themes = Array.from({ length: 12 }, (_, i) => ({ id: `t${i}` }))
-  it('shows the first few, and the one in use past the cut', () => {
-    expect(getThemesShown(themes, 't0').map((x) => x.id)).toEqual(themes.slice(0, THEMES_SHOWN).map((x) => x.id))
-    expect(getThemesShown(themes, 't10').map((x) => x.id)).toEqual([...themes.slice(0, THEMES_SHOWN).map((x) => x.id), 't10'])
-    expect(getThemesShown(themes, 'gone')).toHaveLength(THEMES_SHOWN)
+  const { getHiddenThemeCount, getThemesShown, THEMES_SHOWN } = await import('../src/renderer/src/lib/themeGrid')
+  const builtins = Array.from({ length: 12 }, (_, i) => ({ id: `t${i}`, builtin: true }))
+  const ids = (list: { id: string }[]): string[] => list.map((x) => x.id)
+  it('shows the first few built-ins, and the one in use past the cut', () => {
+    expect(ids(getThemesShown(builtins, 't0'))).toEqual(ids(builtins.slice(0, THEMES_SHOWN)))
+    expect(ids(getThemesShown(builtins, 't10'))).toEqual([...ids(builtins.slice(0, THEMES_SHOWN)), 't10'])
+    expect(getThemesShown(builtins, 'gone')).toHaveLength(THEMES_SHOWN)
+  })
+
+  it('always shows the user\'s own themes, first, even when another theme is in use', () => {
+    // Custom themes come after the built-ins in the list; switching away from
+    // one used to hide it behind "Show more", which read as the theme being lost.
+    const themes = [...builtins, { id: 'mine' }, { id: 'mine-2' }]
+    expect(ids(getThemesShown(themes, 't0')).slice(0, 2)).toEqual(['mine', 'mine-2'])
+    expect(ids(getThemesShown(themes, 'mine'))).toEqual(['mine', 'mine-2', ...ids(builtins.slice(0, THEMES_SHOWN))])
+  })
+
+  it('counts only what "Show more" still hides', () => {
+    const themes = [...builtins, { id: 'mine' }]
+    expect(getHiddenThemeCount(themes, 't0')).toBe(12 - THEMES_SHOWN)
+    // The active built-in past the cut is already on screen: it is not hidden.
+    expect(getHiddenThemeCount(themes, 't10')).toBe(12 - THEMES_SHOWN - 1)
+    expect(getHiddenThemeCount(builtins.slice(0, 3), 't0')).toBe(0)
   })
 })
