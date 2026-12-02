@@ -1,6 +1,7 @@
-import { Fragment } from 'react'
+import { Fragment, memo, useMemo } from 'react'
 import { interp, useT } from '../i18n'
 import { highlightCode } from '../lib/highlight'
+import { CHUNK_LINES, getLinesHtml } from '../lib/lineChunks'
 import { hunkChoice, lineKey, type Hunk, type LineKey, type ConflictLineSide as Side } from '../lib/conflict'
 
 type Pick = 'ours' | 'theirs' | 'both'
@@ -35,7 +36,9 @@ export function ConflictResultBlocks({
   onEdit: (hunk: Hunk) => void
 }): React.JSX.Element {
   const t = useT()
-  const ourLines = oursContent.split('\n')
+  const ourLines = useMemo(() => oursContent.split('\n'), [oursContent])
+  // The unchanged lines are most of a big file: coloured once, not per render.
+  const ourHtml = useMemo(() => getLinesHtml(ourLines, lang), [ourLines, lang])
   let outNo = 0
 
   const line = (text: string, key: string, side?: Side, no?: number): React.JSX.Element => (
@@ -48,11 +51,15 @@ export function ConflictResultBlocks({
 
   const parts: React.JSX.Element[] = []
   let cursor = 0
+  // Unchanged lines go in memoized blocks: a pick re-renders the card it
+  // touched, and the blocks after it only when their numbering shifts.
   const context = (until: number): void => {
-    while (cursor < until && cursor < ourLines.length) {
-      outNo++
-      parts.push(line(ourLines[cursor], `c${cursor}`, undefined, outNo))
-      cursor++
+    const end = Math.min(until, ourLines.length)
+    while (cursor < end) {
+      const stop = Math.min(end, cursor + CHUNK_LINES)
+      parts.push(<ContextChunk key={`c${cursor}`} start={cursor} end={stop} firstNo={outNo + 1} html={ourHtml} />)
+      outNo += stop - cursor
+      cursor = stop
     }
   }
 
@@ -118,3 +125,33 @@ export function ConflictResultBlocks({
     </div>
   )
 }
+
+const ContextChunk = memo(function ContextChunk({
+  start,
+  end,
+  firstNo,
+  html
+}: {
+  start: number
+  end: number
+  firstNo: number
+  html: string[]
+}): React.JSX.Element {
+  const rows: React.JSX.Element[] = []
+  for (let i = start; i < end; i++) {
+    rows.push(
+      <div key={i} className="crb-line">
+        <span className="crb-no">{firstNo + i - start}</span>
+        <span className="crb-text" dangerouslySetInnerHTML={{ __html: html[i] || '&nbsp;' }} />
+      </div>
+    )
+  }
+  return (
+    <div
+      className="code-chunk"
+      style={{ containIntrinsicBlockSize: `auto calc(var(--code-font-size, 12px) * 1.75 * ${end - start})` }}
+    >
+      {rows}
+    </div>
+  )
+})

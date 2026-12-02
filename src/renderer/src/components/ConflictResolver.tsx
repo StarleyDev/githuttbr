@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { Boxes, Check, ChevronDown, ChevronUp, ExternalLink, GitMerge, LayoutList, Link2, Lock, Minus, Pencil, Plus, RotateCcw, Sparkles, Loader2, Unlink2, WrapText } from 'lucide-react'
 import { gitApi, aiApi, diffToolApi } from '../infrastructure/api'
 import { useSettingsStore } from '../stores/settings'
@@ -34,7 +34,8 @@ import { ConflictResultBlocks } from './ConflictResultBlocks'
 import { TimeAgoLabel } from './PrConversationTimeline'
 import { isPbxprojPath, mergePbxproj } from '../../../shared/pbxproj'
 import { lockfileFor } from '../lib/lockfiles'
-import { guessLanguage, highlightCode } from '../lib/highlight'
+import { HUGE_LINES, escapeHtml, guessLanguage, highlightCode } from '../lib/highlight'
+import { getChunkRanges, getHunksInRange, getLinesHtml, getSideSelectionKey, type LineRange } from '../lib/lineChunks'
 import { emojifyGitmoji } from '../../../shared/gitmoji'
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
@@ -138,12 +139,15 @@ export function ConflictResolver({
   const sideRatio = clampRatio(layout.conflictSideRatio)
   const filesRatio = clampRatio(layout.conflictFilesRatio)
 
-  const outputHtml = useMemo(() => {
-    // Trailing newline keeps the highlighted layer aligned with the textarea.
-    return highlightCode(editOutput, lang) + '\n'
-  }, [editOutput, lang])
-
   const outputLineCount = useMemo(() => editOutput.split('\n').length, [editOutput])
+  const outputRanges = useMemo(() => getChunkRanges(outputLineCount), [outputLineCount])
+
+  const outputHtml = useMemo(() => {
+    // Past HUGE_LINES every keystroke would re-colour the whole file.
+    const html = outputLineCount > HUGE_LINES ? escapeHtml(editOutput) : highlightCode(editOutput, lang)
+    // Trailing newline keeps the highlighted layer aligned with the textarea.
+    return html + '\n'
+  }, [editOutput, lang, outputLineCount])
 
   // Per-output-line badge: the side a line came from, or 'edited' for anything
   // the user typed (or an AI proposal) that no longer matches what we assembled.
@@ -350,6 +354,10 @@ export function ConflictResolver({
     commit(next, new Set(touched).add(origin.hunk))
     setActiveHunk(origin.hunk)
   }
+
+  // Read by the output gutter's memoized blocks, which would otherwise re-render on every keystroke.
+  const dropLineRef = useRef(dropOutputLine)
+  dropLineRef.current = dropOutputLine
 
   /** Per-chunk checkbox: add or drop every line of one side of one chunk. The
    *  other side is left alone, so both sides (or neither) can be taken. */
@@ -878,41 +886,21 @@ export function ConflictResolver({
           ) : (
             <div className="conflict-output-code">
               <div ref={rowsRef} className="conflict-output-rows" aria-hidden="true">
-                {Array.from({ length: outputLineCount }, (_, i) => {
-                  const m = marks[i]
-                  return <div key={i} className={m ? `cor ${m === 'edited' ? 'edited' : m.side}` : 'cor'} />
-                })}
+                {outputRanges.map((r) => (
+                  <OutputRowsChunk key={r.start} range={r} marks={marks} />
+                ))}
               </div>
               <div ref={gutterRef} className="conflict-output-gutter">
-                {Array.from({ length: outputLineCount }, (_, i) => {
-                  const m = marks[i]
-                  const o = m === 'edited' ? null : m
-                  return (
-                    <div key={i} className={m ? `cog ${m === 'edited' ? 'edited' : m.side}` : 'cog'}>
-                      {m === 'edited' ? (
-                        <span className="cog-side" title={t('conflict.editedLine')}>
-                          <Pencil size={9} />
-                        </span>
-                      ) : o ? (
-                        // The side mark doubles as "drop this line from the output".
-                        <button
-                          className="cog-side cog-drop"
-                          title={t('conflict.dropLine')}
-                          aria-label={t('conflict.dropLine')}
-                          onClick={() => dropOutputLine(o)}
-                        >
-                          <span className="cog-letter cog-dot" />
-                          <Minus className="cog-x" size={11} />
-                        </button>
-                      ) : (
-                        <span className="cog-side" />
-                      )}
-                      <span className="cog-no" aria-hidden="true">
-                        {i + 1}
-                      </span>
-                    </div>
-                  )
-                })}
+                {outputRanges.map((r) => (
+                  <OutputGutterChunk
+                    key={r.start}
+                    range={r}
+                    marks={marks}
+                    onDrop={dropLineRef}
+                    editedTitle={t('conflict.editedLine')}
+                    dropTitle={t('conflict.dropLine')}
+                  />
+                ))}
               </div>
               <pre ref={highlightRef} className="conflict-output-highlight hljs" aria-hidden="true">
                 <code dangerouslySetInnerHTML={{ __html: outputHtml }} />
@@ -977,6 +965,12 @@ function OriginLine({ origin }: { origin: SideOrigin | null }): React.JSX.Elemen
 
 // ─── Base: the version both sides started from ───────────────────────────────
 
+/** A block's height before it is first laid out, so the scrollbar and the
+ *  proportional scroll sync start out right. `auto` then keeps the real one. */
+function chunkPlaceholderStyle(lines: number): React.CSSProperties {
+  return { containIntrinsicBlockSize: `auto calc(var(--code-font-size, 12px) * 1.55 * ${lines})` }
+}
+
 function BaseFile({
   content,
   baseSha,
@@ -998,6 +992,8 @@ function BaseFile({
 }): React.JSX.Element {
   const t = useT()
   const lines = useMemo(() => content.split('\n'), [content])
+  const html = useMemo(() => getLinesHtml(lines, lang), [lines, lang])
+  const ranges = useMemo(() => getChunkRanges(lines.length), [lines])
   // Which conflict each base line sits under, and where each conflict's anchor
   // goes — an empty region (both sides inserted) still needs a spot to scroll to.
   const { owner, anchors } = useMemo(() => {
@@ -1012,6 +1008,7 @@ function BaseFile({
     })
     return { owner, anchors }
   }, [regions])
+  const activeRegion = regions[activeHunk] ?? null
 
   return (
     <div className="conflict-file base" style={style}>
@@ -1026,21 +1023,19 @@ function BaseFile({
       </div>
       <div className="conflict-file-body" ref={bodyRef} onScroll={(e) => onBodyScroll(e.currentTarget)}>
         <pre className="conflict-code hljs">
-          {lines.map((line, i) => {
-            const h = owner.get(i)
-            return (
-              <div key={i}>
-                {(anchors.get(i) ?? []).map((a) => (
-                  <div key={`a${a}`} data-hunk={a} className={`conflict-base-anchor ${a === activeHunk ? 'active' : ''}`} />
-                ))}
-                <div className={`conflict-code-line ${h !== undefined ? 'in-hunk' : ''} ${h === activeHunk ? 'active' : ''}`}>
-                  <span className="conflict-code-gutter" />
-                  <span className="conflict-code-no">{i + 1}</span>
-                  <span className="conflict-code-text" dangerouslySetInnerHTML={{ __html: highlightCode(line, lang) || '&nbsp;' }} />
-                </div>
-              </div>
-            )
-          })}
+          {ranges.map((r) => (
+            <BaseChunk
+              key={r.start}
+              range={r}
+              html={html}
+              owner={owner}
+              anchors={anchors}
+              // Only the block holding the active conflict (or its anchor) sees it change.
+              activeHunk={
+                activeRegion && activeRegion.start <= r.end && activeRegion.end >= r.start ? activeHunk : -1
+              }
+            />
+          ))}
           {(anchors.get(lines.length) ?? []).map((a) => (
             <div key={`a${a}`} data-hunk={a} className="conflict-base-anchor" />
           ))}
@@ -1050,7 +1045,48 @@ function BaseFile({
   )
 }
 
+const BaseChunk = memo(function BaseChunk({
+  range,
+  html,
+  owner,
+  anchors,
+  activeHunk
+}: {
+  range: LineRange
+  html: string[]
+  owner: Map<number, number>
+  anchors: Map<number, number[]>
+  activeHunk: number
+}): React.JSX.Element {
+  const rows: React.JSX.Element[] = []
+  for (let i = range.start; i < range.end; i++) {
+    const h = owner.get(i)
+    rows.push(
+      <div key={i}>
+        {(anchors.get(i) ?? []).map((a) => (
+          <div key={`a${a}`} data-hunk={a} className={`conflict-base-anchor ${a === activeHunk ? 'active' : ''}`} />
+        ))}
+        <div className={`conflict-code-line ${h !== undefined ? 'in-hunk' : ''} ${h === activeHunk ? 'active' : ''}`}>
+          <span className="conflict-code-gutter" />
+          <span className="conflict-code-no">{i + 1}</span>
+          <span className="conflict-code-text" dangerouslySetInnerHTML={{ __html: html[i] || '&nbsp;' }} />
+        </div>
+      </div>
+    )
+  }
+  return (
+    <div className="code-chunk" style={chunkPlaceholderStyle(range.end - range.start)}>
+      {rows}
+    </div>
+  )
+})
+
 // ─── Side file viewer with per-line and per-chunk selection ──────────────────
+
+interface SideHandlers {
+  onToggleLine: (hunkIdx: number, side: Side, lineIdx: number) => void
+  onToggleSide: (hunk: Hunk, side: Side) => void
+}
 
 function SideFile({
   label,
@@ -1093,7 +1129,14 @@ function SideFile({
   chunkLabel: string
   sideLabel: string
 }): React.JSX.Element {
-  const lines = content.split('\n')
+  const lines = useMemo(() => content.split('\n'), [content])
+  const html = useMemo(() => getLinesHtml(lines, lang), [lines, lang])
+  const ranges = useMemo(() => getChunkRanges(lines.length), [lines])
+  const hunksByChunk = useMemo(() => ranges.map((r) => getHunksInRange(hunks, side, r)), [ranges, hunks, side])
+  // The parent's handlers are new on every render; blocks read them through a
+  // ref so a click does not count as a prop change for every block.
+  const handlers = useRef<SideHandlers>({ onToggleLine, onToggleSide })
+  handlers.current = { onToggleLine, onToggleSide }
 
   // Map each global line index → { hunk, lineIdx within the hunk side }.
   const lineMeta = useMemo(() => {
@@ -1105,13 +1148,6 @@ function SideFile({
     }
     return map
   }, [hunks, side])
-
-  const highlight = (text: string): string => highlightCode(text, lang)
-
-  const chunkAllOn = (h: Hunk): boolean => {
-    const arr = side === 'ours' ? h.ours : h.theirs
-    return arr.length > 0 && arr.every((_, i) => selected.has(lineKey(h.index, side, i)))
-  }
 
   return (
     <div className={`conflict-file ${side}`} style={style}>
@@ -1139,52 +1175,21 @@ function SideFile({
       </div>
       <div className="conflict-file-body" ref={bodyRef} onScroll={(e) => onBodyScroll(e.currentTarget)}>
         <pre className="conflict-code hljs">
-          {lines.map((line, i) => {
-            const meta = lineMeta.get(i)
-            if (!meta) {
-              return (
-                <div key={i} className="conflict-code-line">
-                  <span className="conflict-code-gutter" />
-                  <span className="conflict-code-no">{i + 1}</span>
-                  <span
-                    className="conflict-code-text"
-                    dangerouslySetInnerHTML={{ __html: highlight(line) || '&nbsp;' }}
-                  />
-                </div>
-              )
-            }
-            const { hunk, lineIdx } = meta
-            const isFirst = lineIdx === 0
-            const picked = selected.has(lineKey(hunk.index, side, lineIdx))
-            const active = hunk.index === activeHunk
+          {ranges.map((r, c) => {
+            const inRange = hunksByChunk[c]
             return (
-              <div key={i} className={active ? 'conflict-chunk active' : 'conflict-chunk'}>
-                {isFirst && (
-                  <div className="conflict-chunk-head" data-hunk={hunk.index}>
-                    <input
-                      type="checkbox"
-                      checked={chunkAllOn(hunk)}
-                      title={chunkLabel}
-                      aria-label={chunkLabel}
-                      onChange={() => onToggleSide(hunk, side)}
-                    />
-                  </div>
-                )}
-                <div className={`conflict-code-line conflict ${picked ? 'picked' : ''}`}>
-                  <button
-                    className={`conflict-code-add ${picked ? 'on' : ''}`}
-                    title={picked ? '✓' : '+'}
-                    onClick={() => onToggleLine(hunk.index, side, lineIdx)}
-                  >
-                    {picked ? <Check size={11} /> : <Plus size={11} />}
-                  </button>
-                  <span className="conflict-code-no">{i + 1}</span>
-                  <span
-                    className="conflict-code-text"
-                    dangerouslySetInnerHTML={{ __html: highlight(line) || '&nbsp;' }}
-                  />
-                </div>
-              </div>
+              <SideChunk
+                key={r.start}
+                range={r}
+                side={side}
+                html={html}
+                lineMeta={lineMeta}
+                selected={selected}
+                selectionKey={getSideSelectionKey(inRange, side, selected)}
+                activeHunk={inRange.some((h) => h.index === activeHunk) ? activeHunk : -1}
+                handlers={handlers}
+                chunkLabel={chunkLabel}
+              />
             )
           })}
         </pre>
@@ -1193,3 +1198,168 @@ function SideFile({
   )
 }
 
+interface SideChunkProps {
+  range: LineRange
+  side: Side
+  html: string[]
+  lineMeta: Map<number, { hunk: Hunk; lineIdx: number }>
+  /** Read while rendering, but compared through `selectionKey`: the set is new
+   *  on every pick, while the picks this block shows usually are not. */
+  selected: Set<LineKey>
+  selectionKey: string
+  activeHunk: number
+  handlers: React.RefObject<SideHandlers>
+  chunkLabel: string
+}
+
+const SideChunk = memo(
+  function SideChunk({
+    range,
+    side,
+    html,
+    lineMeta,
+    selected,
+    activeHunk,
+    handlers,
+    chunkLabel
+  }: SideChunkProps): React.JSX.Element {
+    const chunkAllOn = (h: Hunk): boolean => {
+      const arr = side === 'ours' ? h.ours : h.theirs
+      return arr.length > 0 && arr.every((_, i) => selected.has(lineKey(h.index, side, i)))
+    }
+    const rows: React.JSX.Element[] = []
+    for (let i = range.start; i < range.end; i++) {
+      const text = html[i] || '&nbsp;'
+      const meta = lineMeta.get(i)
+      if (!meta) {
+        rows.push(
+          <div key={i} className="conflict-code-line">
+            <span className="conflict-code-gutter" />
+            <span className="conflict-code-no">{i + 1}</span>
+            <span className="conflict-code-text" dangerouslySetInnerHTML={{ __html: text }} />
+          </div>
+        )
+        continue
+      }
+      const { hunk, lineIdx } = meta
+      const picked = selected.has(lineKey(hunk.index, side, lineIdx))
+      rows.push(
+        <div key={i} className={hunk.index === activeHunk ? 'conflict-chunk active' : 'conflict-chunk'}>
+          {lineIdx === 0 && (
+            <div className="conflict-chunk-head" data-hunk={hunk.index}>
+              <input
+                type="checkbox"
+                checked={chunkAllOn(hunk)}
+                title={chunkLabel}
+                aria-label={chunkLabel}
+                onChange={() => handlers.current.onToggleSide(hunk, side)}
+              />
+            </div>
+          )}
+          <div className={`conflict-code-line conflict ${picked ? 'picked' : ''}`}>
+            <button
+              className={`conflict-code-add ${picked ? 'on' : ''}`}
+              title={picked ? '✓' : '+'}
+              onClick={() => handlers.current.onToggleLine(hunk.index, side, lineIdx)}
+            >
+              {picked ? <Check size={11} /> : <Plus size={11} />}
+            </button>
+            <span className="conflict-code-no">{i + 1}</span>
+            <span className="conflict-code-text" dangerouslySetInnerHTML={{ __html: text }} />
+          </div>
+        </div>
+      )
+    }
+    return (
+      <div className="code-chunk" style={chunkPlaceholderStyle(range.end - range.start)}>
+        {rows}
+      </div>
+    )
+  },
+  (a, b) =>
+    a.range === b.range &&
+    a.side === b.side &&
+    a.html === b.html &&
+    a.lineMeta === b.lineMeta &&
+    a.selectionKey === b.selectionKey &&
+    a.activeHunk === b.activeHunk &&
+    a.handlers === b.handlers &&
+    a.chunkLabel === b.chunkLabel
+)
+
+// ─── Output text mode: side tints and gutter, in blocks ──────────────────────
+
+/** Equal when every mark inside the block is the same — `reconcileOutput`
+ *  reuses the origin objects, so identity is enough. */
+function sameMarksInRange(a: { range: LineRange; marks: OutputMark[] }, b: { range: LineRange; marks: OutputMark[] }): boolean {
+  if (a.range !== b.range) return false
+  for (let i = a.range.start; i < a.range.end; i++) if (a.marks[i] !== b.marks[i]) return false
+  return true
+}
+
+const OutputRowsChunk = memo(function OutputRowsChunk({
+  range,
+  marks
+}: {
+  range: LineRange
+  marks: OutputMark[]
+}): React.JSX.Element {
+  const rows: React.JSX.Element[] = []
+  for (let i = range.start; i < range.end; i++) {
+    const m = marks[i]
+    rows.push(<div key={i} className={m ? `cor ${m === 'edited' ? 'edited' : m.side}` : 'cor'} />)
+  }
+  return (
+    <div className="code-chunk" style={chunkPlaceholderStyle(range.end - range.start)}>
+      {rows}
+    </div>
+  )
+}, sameMarksInRange)
+
+const OutputGutterChunk = memo(
+  function OutputGutterChunk({
+    range,
+    marks,
+    onDrop,
+    editedTitle,
+    dropTitle
+  }: {
+    range: LineRange
+    marks: OutputMark[]
+    onDrop: React.RefObject<(origin: NonNullable<LineOrigin>) => void>
+    editedTitle: string
+    dropTitle: string
+  }): React.JSX.Element {
+    const rows: React.JSX.Element[] = []
+    for (let i = range.start; i < range.end; i++) {
+      const m = marks[i]
+      const o = m === 'edited' ? null : m
+      rows.push(
+        <div key={i} className={m ? `cog ${m === 'edited' ? 'edited' : m.side}` : 'cog'}>
+          {m === 'edited' ? (
+            <span className="cog-side" title={editedTitle}>
+              <Pencil size={9} />
+            </span>
+          ) : o ? (
+            // The side mark doubles as "drop this line from the output".
+            <button className="cog-side cog-drop" title={dropTitle} aria-label={dropTitle} onClick={() => onDrop.current(o)}>
+              <span className="cog-letter cog-dot" />
+              <Minus className="cog-x" size={11} />
+            </button>
+          ) : (
+            <span className="cog-side" />
+          )}
+          <span className="cog-no" aria-hidden="true">
+            {i + 1}
+          </span>
+        </div>
+      )
+    }
+    return (
+      <div className="code-chunk" style={chunkPlaceholderStyle(range.end - range.start)}>
+        {rows}
+      </div>
+    )
+  },
+  (a, b) => sameMarksInRange(a, b) && a.onDrop === b.onDrop && a.editedTitle === b.editedTitle && a.dropTitle === b.dropTitle
+)

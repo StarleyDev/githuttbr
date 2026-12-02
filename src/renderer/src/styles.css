@@ -12055,6 +12055,13 @@ input.is-invalid {
   min-width: 100%;
 }
 
+/* A block of lines in a long code pane (lib/lineChunks.ts). Off-screen blocks
+   skip layout and paint; the inline contain-intrinsic-block-size stands in for
+   their height until they are first shown. */
+.code-chunk {
+  content-visibility: auto;
+}
+
 .conflict-code-line {
   display: flex;
   align-items: flex-start;
