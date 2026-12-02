@@ -1,5 +1,11 @@
 
 
+## [4.77.4](https://github.com/StarleyDev/githuttbr/compare/v4.77.3...v4.77.4) (2026-12-02)
+
+### Features
+
+* **mission:** paint each repository's group badge in its group colour ([afabb18](https://github.com/StarleyDev/githuttbr/commit/afabb18240015fbf13bbb099146de3cc14da3c45))
+
 ## [4.77.3](https://github.com/StarleyDev/githuttbr/compare/v4.77.2...v4.77.3) (2026-12-02)
 
 ### Performance Improvements
