@@ -6054,6 +6054,7 @@ export const ptBR: Dict = {
   'titlebar.renameRepo': 'Renomear repositório',
   'titlebar.eject': 'Ejetar para uma aba própria',
   'titlebar.removeFromGroup': 'Remover do grupo',
+  'titlebar.removeNamedFromGroup': 'Remover {name} do grupo',
   'titlebar.conflictsInProgress': 'Conflitos em andamento',
   'titlebar.uncommittedChangesShort': 'Alterações não comitadas',
   'titlebar.openRepoOrGroup': 'Abrir repositório ou grupo',

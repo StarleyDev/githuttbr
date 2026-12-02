@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ChevronDown, GitBranch, Search } from 'lucide-react'
+import { ChevronDown, GitBranch, Search, X } from 'lucide-react'
 import { useT, interp } from '../i18n'
+import { useUIStore } from '../stores/ui'
 import type { TabStatus } from '../lib/tabClose'
 import { filterGroupEntries, getHiddenStripItems } from '../lib/groupTabs'
 
@@ -202,6 +203,7 @@ export function GroupRepoPicker({
   entries,
   activePath,
   onPick,
+  onRemove,
   onClose,
   onPointerEnter,
   onPointerLeave
@@ -213,6 +215,8 @@ export function GroupRepoPicker({
   entries: GroupPickerEntry[]
   activePath: string | null
   onPick: (path: string) => void
+  /** Takes a repository out of the group without opening it first. */
+  onRemove: (path: string) => void
   onClose: () => void
   onPointerEnter: () => void
   onPointerLeave: () => void
@@ -221,6 +225,9 @@ export function GroupRepoPicker({
   const [query, setQuery] = useState('')
   const popRef = useRef<HTMLDivElement>(null)
   const [left, setLeft] = useState(anchor.left)
+  // The X asks before removing: while that dialog is up the picker stays, under its dimmed
+  // backdrop, so a Cancel lands back on the picker instead of on a closed chip.
+  const held = useUIStore((s) => s.modal !== null)
 
   // Kept inside the window: a group at the right end opens leftwards.
   useLayoutEffect(() => {
@@ -230,19 +237,23 @@ export function GroupRepoPicker({
 
   useEffect(() => {
     const onDown = (e: MouseEvent): void => {
+      if (useUIStore.getState().modal) return
       const target = e.target as Element
       // The chip toggles the picker itself: closing here first would let its click reopen it.
       if (popRef.current?.contains(target) || target.closest?.('.tab-group-chip')) return
       onClose()
     }
     const onKey = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') onClose()
+      // Escape answers the dialog first; only the next one closes the picker.
+      if (e.key === 'Escape' && !useUIStore.getState().modal) onClose()
     }
-    window.addEventListener('mousedown', onDown)
-    window.addEventListener('keydown', onKey)
+    // Capture, so these run before the dialog's own Escape and backdrop handlers: those close
+    // it first, and a bubbling listener would then find no dialog and close the picker too.
+    window.addEventListener('mousedown', onDown, true)
+    window.addEventListener('keydown', onKey, true)
     return () => {
-      window.removeEventListener('mousedown', onDown)
-      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('mousedown', onDown, true)
+      window.removeEventListener('keydown', onKey, true)
     }
   }, [onClose])
 
@@ -251,7 +262,7 @@ export function GroupRepoPicker({
   return createPortal(
     <div
       ref={popRef}
-      className="tab-pop group-picker"
+      className={`tab-pop group-picker${held ? ' held' : ''}`}
       style={{ top: anchor.bottom + 6, left }}
       role="dialog"
       aria-label={interp(t('titlebar.groupPicker'), { group: groupName })}
@@ -270,28 +281,38 @@ export function GroupRepoPicker({
       {summary && <p className="group-picker-summary">{summary}</p>}
       <div className="group-picker-grid">
         {shown.map((e) => (
-          <button
-            key={e.path}
-            className={`group-picker-card${e.path === activePath ? ' current' : ''}`}
-            title={e.name}
-            onClick={() => onPick(e.path)}
-          >
-            <span className="group-picker-name">
-              {e.label}
-              <StatusDot status={e.status} />
-            </span>
-            {e.name !== e.label && <span className="group-picker-full">{e.name}</span>}
-            <span className="group-picker-sub">
-              {e.branch && (
-                <>
-                  <GitBranch size={11} aria-hidden="true" />
-                  <span className="group-picker-branch">{e.branch}</span>
-                </>
-              )}
-              {e.ahead > 0 && <span>↑{e.ahead}</span>}
-              {e.behind > 0 && <span>↓{e.behind}</span>}
-            </span>
-          </button>
+          // The X sits beside the card, not in it: a button cannot hold another button.
+          <div key={e.path} className="group-picker-cell">
+            <button
+              className={`group-picker-card${e.path === activePath ? ' current' : ''}`}
+              title={e.name}
+              onClick={() => onPick(e.path)}
+            >
+              <span className="group-picker-name">
+                {e.label}
+                <StatusDot status={e.status} />
+              </span>
+              {e.name !== e.label && <span className="group-picker-full">{e.name}</span>}
+              <span className="group-picker-sub">
+                {e.branch && (
+                  <>
+                    <GitBranch size={11} aria-hidden="true" />
+                    <span className="group-picker-branch">{e.branch}</span>
+                  </>
+                )}
+                {e.ahead > 0 && <span>↑{e.ahead}</span>}
+                {e.behind > 0 && <span>↓{e.behind}</span>}
+              </span>
+            </button>
+            <button
+              className="group-picker-remove"
+              title={interp(t('titlebar.removeNamedFromGroup'), { name: e.name })}
+              aria-label={interp(t('titlebar.removeNamedFromGroup'), { name: e.name })}
+              onClick={() => onRemove(e.path)}
+            >
+              <X size={12} />
+            </button>
+          </div>
         ))}
         {shown.length === 0 && <p className="tab-pop-empty">{t('titlebar.noTabMatch')}</p>}
       </div>

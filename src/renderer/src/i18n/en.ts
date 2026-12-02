@@ -6052,6 +6052,7 @@ export const en = {
   'titlebar.renameRepo': 'Rename repository',
   'titlebar.eject': 'Eject to standalone tab',
   'titlebar.removeFromGroup': 'Remove from group',
+  'titlebar.removeNamedFromGroup': 'Remove {name} from the group',
   'titlebar.conflictsInProgress': 'Conflicts in progress',
   'titlebar.uncommittedChangesShort': 'Uncommitted changes',
   'titlebar.openRepoOrGroup': 'Open repository or group',

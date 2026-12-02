@@ -231,7 +231,7 @@ function GroupView({ tab }: { tab: GroupTab }): React.JSX.Element {
   return (
     <div className="welcome">
       <motion.div
-        className="welcome-card"
+        className="welcome-card welcome-card-group"
         initial={{ opacity: 0, y: 24, scale: 0.97 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ type: 'spring', stiffness: 260, damping: 24 }}

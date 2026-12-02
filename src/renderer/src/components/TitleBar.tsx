@@ -1200,7 +1200,10 @@ export function TitleBar(): React.JSX.Element {
   const leaveGroupPicker = (): void => {
     window.clearTimeout(openTimer.current)
     window.clearTimeout(closeTimer.current)
-    closeTimer.current = window.setTimeout(() => setPickerGroup(null), 300)
+    closeTimer.current = window.setTimeout(() => {
+      // Pointing at the remove confirmation is not leaving the picker.
+      if (!useUIStore.getState().modal) setPickerGroup(null)
+    }, 300)
   }
   useEffect(
     () => () => {
@@ -1541,6 +1544,7 @@ export function TitleBar(): React.JSX.Element {
             setRepoPage(pickerTab.id, null)
             closeGroupPicker()
           }}
+          onRemove={(path) => confirmRemoveRepo(pickerTab.id, path)}
           onClose={closeGroupPicker}
           onPointerEnter={cancelPickerClose}
           onPointerLeave={leaveGroupPicker}
