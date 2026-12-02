@@ -91,6 +91,12 @@ async function fetchHosting(p: RepoPulse): Promise<HostingSummary> {
   const { settings } = useSettingsStore.getState()
   const profileId = effectiveProfileId(settings, p.path, p.remoteUrl)
   const profile = settings.profiles.find((x) => x.id === profileId) ?? useSettingsStore.getState().activeProfile()
+  // A repository open in the app keeps its pull requests in the store, which is no
+  // longer polled in the background (only open screens refresh): read them again here,
+  // so the count is current and the sidebar's list with it, while this page is open.
+  if (useRepoStore.getState().repos[p.path]?.prProvider) {
+    await useRepoStore.getState().refreshPRs(p.path, { silent: true }).catch(() => {})
+  }
   const loaded = useRepoStore.getState().repos[p.path]
 
   let prs: PullRequest[] | null = loaded?.prProvider ? loaded.prs : null
