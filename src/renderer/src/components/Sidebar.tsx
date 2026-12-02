@@ -1014,6 +1014,7 @@ export function Sidebar({ repo }: { repo: RepoData }): React.JSX.Element {
             kind: 'confirm',
             title: t('sidebar.hardResetTitle'),
             message: interp(t('sidebar.hardResetMsg'), { ref: tag.name }),
+            highlight: [tag.name],
             danger: true,
             confirmLabel: t('sidebar.hardResetConfirm'),
             onConfirm: () => void repoActions.reset(path, tag.name, 'hard')
@@ -1042,6 +1043,7 @@ export function Sidebar({ repo }: { repo: RepoData }): React.JSX.Element {
                 kind: 'confirm',
                 title: t('sidebar.deleteRemoteTag'),
                 message: interp(t('sidebar.deleteRemoteTagMsg'), { tag: tag.name, remote: remoteName }),
+                highlight: [tag.name, remoteName],
                 danger: true,
                 confirmLabel: t('sidebar.deleteRemoteTagConfirm'),
                 onConfirm: () => void repoActions.deleteRemoteTag(path, tag.name, remoteName)
@@ -1057,6 +1059,7 @@ export function Sidebar({ repo }: { repo: RepoData }): React.JSX.Element {
             kind: 'confirm',
             title: t('sidebar.deleteTagLocal'),
             message: interp(t('sidebar.deleteTagLocalMsg'), { tag: tag.name }),
+            highlight: [tag.name],
             danger: true,
             confirmLabel: t('sidebar.deleteTagLocalConfirm'),
             onConfirm: () => void repoActions.deleteTag(path, tag.name)
@@ -1232,6 +1235,7 @@ export function Sidebar({ repo }: { repo: RepoData }): React.JSX.Element {
           kind: 'confirm',
           title: t('sidebar.deleteBranchTitle'),
           message: interp(t('sidebar.deleteBranchMsg'), { name: b.name }),
+          highlight: [b.name],
           danger: true,
           confirmLabel: t('sidebar.deleteBranchConfirm'),
           onConfirm: () => void repoActions.deleteBranch(path, b.name, b.sha)
@@ -1264,6 +1268,7 @@ export function Sidebar({ repo }: { repo: RepoData }): React.JSX.Element {
           kind: 'confirm',
           title: t('sidebar.deleteRemoteBranchTitle'),
           message: interp(t('sidebar.deleteRemoteBranchMsg'), { branch: b.name, remote: b.remote }),
+          highlight: [b.name, b.remote],
           danger: true,
           confirmLabel: t('sidebar.deleteRemoteBranchConfirm'),
           onConfirm: () => void repoActions.deleteRemoteBranch(path, b.remote, b.name)

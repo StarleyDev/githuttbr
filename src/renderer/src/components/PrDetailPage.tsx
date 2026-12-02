@@ -423,6 +423,7 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
       kind: 'confirm',
       title: interp(t('prDetail.closePrTitle'), { number }),
       message: interp(t('prDetail.closePrMessage'), { branch: pr.source }),
+      highlight: [pr.source],
       danger: true,
       confirmLabel: t('prDetail.closePr'),
       onConfirm: () =>

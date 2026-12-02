@@ -223,6 +223,7 @@ export function BranchStatusPicker({ repo }: { repo: RepoData }): React.JSX.Elem
                   kind: 'confirm',
                   title: t('sidebar.deleteBranchTitle'),
                   message: interp(t('sidebar.deleteBranchMsg'), { name: branchName }),
+                  highlight: [branchName],
                   danger: true,
                   confirmLabel: t('sidebar.deleteBranchConfirm'),
                   onConfirm: () => void repoActions.deleteBranch(path, branchName, target.branch.sha)

@@ -122,6 +122,7 @@ export function ConflictWorkspace({ view }: { view: ConflictViewState }): React.
       danger: true,
       title: t(ABORT_TITLE_KEYS[mergeState]),
       message: interp(t('conflictWs.abortMessage'), { target: ctx?.target || 'HEAD' }),
+      highlight: [ctx?.target || 'HEAD'],
       confirmLabel: t('conflict.abort'),
       onConfirm: () => {
         void repoActions.conflictAbort(repoPath, mergeState).then((ok) => ok && setConflictView(null))

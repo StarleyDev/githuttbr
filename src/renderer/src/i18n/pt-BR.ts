@@ -2704,10 +2704,9 @@ export const ptBR: Dict = {
   'commitMenu.disabled.operation': 'Indisponível enquanto uma operação Git está em andamento.',
   'commitMenu.disabled.inflight': 'Indisponível enquanto outro comando Git está em execução.',
   'commitMenu.disabled.notOnGitHub': 'Não há remoto GitHub, ou este commit não está publicado.',
-  'commitMenu.amendPublishedTitle': 'Fazer amend num commit publicado?',
-  'commitMenu.amendPublishedMsg':
-    '{branch} já foi enviado. O amend reescreve o histórico — atualizar o remoto exigirá force push.',
-  'commitMenu.amendPublishedConfirm': 'Continuar',
+  'commitMenu.amendPublishedTitle': 'Alterar um commit que já foi enviado?',
+  'commitMenu.amendPublishedMsg': 'O último commit de {branch} já está no remoto. Alterá-lo gera um novo hash: para atualizar o remoto depois será preciso um force push, e quem já baixou o commit terá que voltar para o novo.',
+  'commitMenu.amendPublishedConfirm': 'Alterar mesmo assim',
   'commitMenu.undoTitle': 'Desfazer commit',
   'commitMenu.undoMsg':
     'Mover {branch} para o pai de {sha} e manter as mudanças unstaged. A mensagem volta para o compositor.',

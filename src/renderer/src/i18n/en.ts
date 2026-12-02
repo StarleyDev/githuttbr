@@ -2700,10 +2700,9 @@ export const en = {
   'commitMenu.disabled.operation': 'Unavailable while a Git operation is in progress.',
   'commitMenu.disabled.inflight': 'Unavailable while another Git command is running.',
   'commitMenu.disabled.notOnGitHub': 'No GitHub remote, or this commit is not published.',
-  'commitMenu.amendPublishedTitle': 'Amend a published commit?',
-  'commitMenu.amendPublishedMsg':
-    '{branch} was already pushed. Amending rewrites history — updating the remote will require a force push.',
-  'commitMenu.amendPublishedConfirm': 'Continue',
+  'commitMenu.amendPublishedTitle': 'Amend a commit that was already pushed?',
+  'commitMenu.amendPublishedMsg': 'The last commit of {branch} is already on the remote. Amending gives it a new hash, so updating the remote afterwards takes a force push, and anyone who pulled it has to reset to the new one.',
+  'commitMenu.amendPublishedConfirm': 'Amend anyway',
   'commitMenu.undoTitle': 'Undo commit',
   'commitMenu.undoMsg':
     'Move {branch} to the parent of {sha} and keep the changes unstaged. The commit message returns to the composer.',

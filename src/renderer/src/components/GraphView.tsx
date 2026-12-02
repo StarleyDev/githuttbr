@@ -1159,6 +1159,8 @@ export function GraphView({ repo }: { repo: RepoData }): React.JSX.Element {
           kind: 'confirm',
           title: t('commitMenu.amendPublishedTitle'),
           message: interp(t('commitMenu.amendPublishedMsg'), { branch: probe.branch || currentBranch }),
+          highlight: [probe.branch || currentBranch],
+          warning: true,
           confirmLabel: t('commitMenu.amendPublishedConfirm'),
           onConfirm: go
         })
@@ -1453,6 +1455,7 @@ export function GraphView({ repo }: { repo: RepoData }): React.JSX.Element {
                   kind: 'confirm',
                   title: t('tag.deleteRemoteTitle'),
                   message: interp(t('tag.deleteRemoteMsg'), { tag: g.label, remote: remoteName }),
+                  highlight: [g.label, remoteName],
                   danger: true,
                   confirmLabel: t('tag.deleteConfirm'),
                   onConfirm: () => void repoActions.deleteRemoteTag(repo.path, g.label, remoteName)
@@ -1468,6 +1471,7 @@ export function GraphView({ repo }: { repo: RepoData }): React.JSX.Element {
               kind: 'confirm',
               title: t('tag.deleteLocalTitle'),
               message: interp(t('tag.deleteLocalMsg'), { tag: g.label }),
+              highlight: [g.label],
               danger: true,
               confirmLabel: t('tag.deleteConfirm'),
               onConfirm: () => void repoActions.deleteTag(repo.path, g.label)
@@ -1646,6 +1650,7 @@ export function GraphView({ repo }: { repo: RepoData }): React.JSX.Element {
             kind: 'confirm',
             title: t('branch.deleteRemoteTitle'),
             message: interp(t('branch.deleteRemoteMsg'), { remote, branch: g.label }),
+            highlight: [g.label, remote],
             danger: true,
             confirmLabel: t('branch.deleteConfirm'),
             onConfirm: () => void repoActions.deleteRemoteBranch(repo.path, remote, g.label)

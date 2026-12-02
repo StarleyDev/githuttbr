@@ -25620,6 +25620,26 @@ button.pck-chip:hover { color: var(--text-0); }
 
 /* The confirm */
 .modal.modal-std.modal-confirm-wide { width: min(560px, calc(100vw - 40px)); }
+/* Every confirm: a mark of what kind of question it is beside the title, the
+   message under it, names in it drawn as refs. */
+.confirm-head { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 4px; }
+.confirm-badge {
+  flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%;
+  background: var(--accent-soft); color: var(--accent);
+}
+.confirm-head.warning .confirm-badge { background: color-mix(in srgb, var(--amber, #d4a72c) 18%, transparent); color: var(--amber, #d4a72c); }
+.confirm-head.danger .confirm-badge { background: color-mix(in srgb, var(--red, #e5484d) 16%, transparent); color: var(--red, #e5484d); }
+.confirm-head-text { flex: 1; min-width: 0; padding-top: 2px; }
+.confirm-head-text h3 { margin: 0 0 6px; font-size: 15.5px; line-height: 1.35; color: var(--text-0); }
+.confirm-head-text .modal-message { margin: 0; font-size: 13px; line-height: 1.55; color: var(--text-1); }
+.modal-ref {
+  display: inline-block; padding: 0 6px; margin: 0 1px; border-radius: 5px;
+  background: var(--bg-3); border: 1px solid var(--border); color: var(--text-0);
+  font-family: var(--mono, monospace); font-size: 12px; font-weight: 600; line-height: 1.55; vertical-align: baseline;
+  overflow-wrap: anywhere;
+}
+.confirm-head.danger .modal-ref { border-color: color-mix(in srgb, var(--red, #e5484d) 45%, var(--border)); }
+.confirm-head.warning .modal-ref { border-color: color-mix(in srgb, var(--amber, #d4a72c) 50%, var(--border)); }
 /* The re-author confirm (ReauthorPreview) is 40% wider: two e-mails side by side and a commit list. */
 .modal.modal-std.modal-confirm-wide:has(.reauthor) { width: min(784px, calc(100vw - 40px)); }
 .bcp-confirm-icon {

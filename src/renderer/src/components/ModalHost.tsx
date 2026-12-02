@@ -2,7 +2,7 @@ import githuttbrLaunch from '../assets/githuttbr-launch.png'
 import { resolveWorktreeDir } from '../lib/branchMenu'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { X, Globe, Cloud, Loader2, Search, Lock, FolderGit2, Folder, Plus, Check, ChevronDown, ChevronRight, RefreshCw, Sparkles, GitMerge, ArrowUpFromLine, TextCursorInput, FolderPlus } from 'lucide-react'
+import { X, Globe, Cloud, Loader2, Search, Lock, FolderGit2, Folder, Plus, Check, ChevronDown, ChevronRight, RefreshCw, Sparkles, GitMerge, ArrowUpFromLine, TextCursorInput, FolderPlus, TriangleAlert, CircleHelp } from 'lucide-react'
 import { AzureLogo, BitbucketLogo, ForgejoLogo, GithubLogo, GitlabLogo } from './HostLogos'
 import { useUIStore, type ModalSpec } from '../stores/ui'
 import { LauncherBack } from './LauncherBack'
@@ -2027,6 +2027,26 @@ function CloneModal({ spec }: { spec: Extract<ModalSpec, { kind: 'clone' }> }): 
   )
 }
 
+/**
+ * The message with each name in `names` drawn as a ref chip — the branch a
+ * force push overwrites should not read as just another word. Longest first,
+ * so `feature/x` is not split by a shorter `feature`.
+ */
+function highlightRefs(message: string, names: string[] | undefined): React.ReactNode {
+  const wanted = [...new Set((names ?? []).filter((n) => n && message.includes(n)))].sort((a, b) => b.length - a.length)
+  if (!wanted.length) return message
+  const re = new RegExp(`(${wanted.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'g')
+  return message.split(re).map((part, i) =>
+    wanted.includes(part) ? (
+      <code key={i} className="modal-ref">
+        {part}
+      </code>
+    ) : (
+      part
+    )
+  )
+}
+
 function ConfirmModal({
   spec,
   onClose
@@ -2052,11 +2072,17 @@ function ConfirmModal({
   }, [spec])
   return (
     <>
-      <h3 className={spec.icon ? 'modal-title-row' : undefined}>
-        {spec.icon}
-        {spec.title}
-      </h3>
-      {spec.message && <p className="modal-message">{spec.message}</p>}
+      {/* Every small question gets a mark of what kind it is: a red one when
+          something is lost, the accent otherwise — or the caller's own icon. */}
+      <div className={`confirm-head ${spec.danger ? 'danger' : spec.warning ? 'warning' : ''}`}>
+        <span className="confirm-badge" aria-hidden="true">
+          {spec.icon ?? (spec.danger || spec.warning ? <TriangleAlert size={18} /> : <CircleHelp size={18} />)}
+        </span>
+        <div className="confirm-head-text">
+          <h3>{spec.title}</h3>
+          {spec.message && <p className="modal-message">{highlightRefs(spec.message, spec.highlight)}</p>}
+        </div>
+      </div>
       {spec.body}
       <div className="modal-actions">
         <button className="btn ghost" onClick={closeModal}>

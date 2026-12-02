@@ -156,6 +156,10 @@ export type ModalSpec =
       message: string
       /** Rich content under the message, for a confirm that has to show counts or a list. */
       body?: ReactNode
+      /** Names in the message — a branch, a tag, a remote — drawn as refs so they stand out. */
+      highlight?: string[]
+      /** Risky but not destructive (history to rewrite, a force push to come): an amber mark. */
+      warning?: boolean
       /** Drawn before the title. */
       icon?: ReactNode
       /** The wider confirm, for a body that holds more than a sentence. */

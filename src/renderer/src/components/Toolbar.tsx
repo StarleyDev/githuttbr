@@ -205,6 +205,7 @@ export function Toolbar({ repo }: { repo: RepoData }): React.JSX.Element {
           kind: 'confirm',
           title: t('push.forceTitle'),
           message: interp(t('push.forceMsg'), { branch: repo.branches.current }),
+          highlight: [repo.branches.current],
           danger: true,
           confirmLabel: t('push.forceConfirm'),
           onConfirm: () => void repoActions.push(path, true)

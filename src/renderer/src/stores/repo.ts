@@ -1276,6 +1276,7 @@ async function runPushInner(path: string, branch: string, force: boolean, isCurr
               kind: 'confirm',
               title: t('confirm.pushRejected.title'),
               message: interp(t('confirm.pushRejected.message'), { branch }),
+              highlight: [branch],
               confirmLabel: t('confirm.pushRejected.ok'),
               onConfirm: () => {
                 void repoActions.pull(path, 'rebase').then((ok) => {
@@ -1291,6 +1292,7 @@ async function runPushInner(path: string, branch: string, force: boolean, isCurr
               danger: true,
               title: t('confirm.pushRejected.title'),
               message: interp(t('confirm.pushRejectedOther.message'), { branch }),
+              highlight: [branch],
               confirmLabel: t('confirm.forcePush.ok'),
               onConfirm: () => void runPush(path, branch, true, false)
             }
