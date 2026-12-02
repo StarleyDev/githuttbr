@@ -1,5 +1,12 @@
 
 
+## [4.77.1](https://github.com/StarleyDev/githuttbr/compare/v4.77.0...v4.77.1) (2026-12-02)
+
+### Performance Improvements
+
+* **radar:** run the radars and hosting refreshes only while their screen is open ([260e13e](https://github.com/StarleyDev/githuttbr/commit/260e13ebf9d3f6f57f8b8319a945bc7f3d8ef9ec))
+* **terminal:** read a terminal's title only while it is on screen ([c4686b2](https://github.com/StarleyDev/githuttbr/commit/c4686b25a11f67aec0ee0aa831afe2bb75e84214))
+
 ## [4.77.0](https://github.com/StarleyDev/githuttbr/compare/v4.76.2...v4.77.0) (2026-12-02)
 
 ### Features
