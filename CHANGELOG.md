@@ -1,5 +1,11 @@
 
 
+## [4.75.0](https://github.com/StarleyDev/githuttbr/compare/v4.74.0...v4.75.0) (2026-12-02)
+
+### Features
+
+* **tabs:** remove a repository from a group straight from its picker ([931fca1](https://github.com/StarleyDev/githuttbr/commit/931fca131e8b830187b7c334925690a8e1dfdec3))
+
 ## [4.74.0](https://github.com/StarleyDev/githuttbr/compare/v4.73.1...v4.74.0) (2026-12-02)
 
 ### Features
