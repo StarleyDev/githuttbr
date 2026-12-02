@@ -1,5 +1,11 @@
 
 
+## [4.76.2](https://github.com/StarleyDev/githuttbr/compare/v4.76.1...v4.76.2) (2026-12-02)
+
+### Bug Fixes
+
+* **release:** run the release scripts as commands on Windows too ([31e7434](https://github.com/StarleyDev/githuttbr/commit/31e7434895f489de36530f513dc8493ae9aa77b1))
+
 ## [4.76.1](https://github.com/StarleyDev/githuttbr/compare/v4.76.0...v4.76.1) (2026-12-02)
 
 ### Bug Fixes
