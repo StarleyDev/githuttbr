@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { AlertCircle, CheckCheck, FileCode, Loader2, ShieldAlert, ShieldCheck } from 'lucide-react'
-import type { RadarFile, RadarPairResult } from '../../../shared/types'
+import { AlertCircle, CheckCheck, Loader2, ShieldAlert, ShieldCheck } from 'lucide-react'
+import type { FileChangeKind, RadarFile, RadarPairResult } from '../../../shared/types'
 import { useT, interp } from '../i18n'
 import type { TranslationKey } from '../i18n'
 import {
@@ -15,8 +15,9 @@ import {
 } from '../lib/conflictRadar'
 import { getReviewedKey, isFileReviewed, parseReviewedMarks, setFileReviewed, type ReviewedMarks } from '../lib/radarReviewed'
 import { timeAgo } from '../lib/timeAgo'
-import { RadarInspector } from './RadarInspector'
-import { Avatar } from './Avatar'
+import { RadarInspector, type InspectorTab } from './RadarInspector'
+import { FileListView } from './FileListView'
+import { ViewToggle } from './CommitComposer'
 import { SidePaneHandle, useSidePaneWidth } from './SidePaneHandle'
 
 const FILTERS: { id: RadarFilter; labelKey: TranslationKey }[] = [
@@ -26,6 +27,12 @@ const FILTERS: { id: RadarFilter; labelKey: TranslationKey }[] = [
   { id: 'safe', labelKey: 'radar.filter.safe' },
   { id: 'active', labelKey: 'radar.filter.active' }
 ]
+
+/** The file's change on the source side, as the file list's status badge shows it. */
+function changeKindOf(file: RadarFile): FileChangeKind {
+  const st = file.source?.status ?? file.target?.status ?? 'M'
+  return st === 'A' || st === 'D' ? st : 'M'
+}
 
 function readMarks(key: string): ReviewedMarks {
   try {
@@ -84,6 +91,9 @@ export function RadarPairView({
   const conflictRadarWidth = useSidePaneWidth('conflictRadar')
   const [filter, setFilter] = useState<RadarFilter>('all')
   const [selected, setSelected] = useState<string | null>(null)
+  // The view (side by side, hunk map, commits) belongs to the page, not to one file:
+  // walking the files keeps it.
+  const [tab, setTab] = useState<InspectorTab>('preview')
   const { marks, setReviewed } = useReviewed(repoPath, source, target)
   const now = Date.now()
 
@@ -120,76 +130,54 @@ export function RadarPairView({
     )
   }
 
+  // The files as the app's file list shows them everywhere (tree or path, the
+  // shared toggle): the level and any conflict markers ride at the row's end.
+  const entries = shown.map((r) => ({ path: r.a.file.path, status: changeKindOf(r.a.file) }))
+  const rowByPath = new Map(shown.map((r) => [r.a.file.path, r]))
+  const pct = (n: number): string => `${(n / total) * 100}%`
+
   return (
     <>
-      <section className="crp-strip" aria-label={t('radar.summaryLabel')}>
-        <div className={`crp-tile crp-tile-risk ${summary.worst}`}>
-          <span className="crp-tile-label">{t('radar.tile.risk')}</span>
-          <span className="crp-tile-value">
-            <RiskIcon level={summary.worst} size={16} /> {t(levelKey(summary.worst))}
-          </span>
-          <span className="crp-tile-hint">{t('radar.tile.riskHint')}</span>
-        </div>
-        <div className="crp-tile">
-          <span className="crp-tile-label">{t('radar.tile.active')}</span>
-          <span className={`crp-tile-value ${summary.activeFiles ? 'high' : 'muted'}`}>
-            {summary.activeFiles}
-          </span>
-          <span className="crp-tile-hint">{interp(t(summary.markers === 1 ? 'radar.tile.markersOne' : 'radar.tile.markers'), { n: summary.markers })}</span>
-        </div>
-        <div className="crp-tile">
-          <span className="crp-tile-label">{t('radar.tile.high')}</span>
-          <span className="crp-tile-value high">{summary.high}</span>
-          <span className="crp-tile-hint">{t('radar.tile.highHint')}</span>
-        </div>
-        <div className="crp-tile">
-          <span className="crp-tile-label">{t('radar.tile.medium')}</span>
-          <span className="crp-tile-value medium">{summary.medium}</span>
-          <span className="crp-tile-hint">{t('radar.tile.mediumHint')}</span>
-        </div>
-        <div className="crp-tile">
-          <span className="crp-tile-label">{t('radar.tile.safe')}</span>
-          <span className="crp-tile-value safe">{summary.safe}</span>
-          <span className="crp-tile-hint">{t('radar.tile.safeHint')}</span>
-        </div>
-        <div className="crp-tile crp-tile-dist">
-          <span className="crp-tile-label">
-            {t('radar.tile.distribution')}
-            <span className="crp-muted">{interp(t(summary.total === 1 ? 'radar.tile.totalOne' : 'radar.tile.total'), { n: summary.total })}</span>
-          </span>
-          <div className="crp-dist" role="img" aria-label={t('radar.tile.distribution')}>
-            <span className="high" style={{ width: `${(summary.high / total) * 100}%` }} />
-            <span className="medium" style={{ width: `${(summary.medium / total) * 100}%` }} />
-            <span className="safe" style={{ width: `${(summary.safe / total) * 100}%` }} />
-          </div>
-          <span className="crp-dist-legend">
-            <span className="high">{interp(t('radar.tile.nHigh'), { n: summary.high })}</span>
-            <span className="medium">{interp(t('radar.tile.nMedium'), { n: summary.medium })}</span>
-            <span className="safe">{interp(t('radar.tile.nSafe'), { n: summary.safe })}</span>
-          </span>
-        </div>
+      <section className="crp-status" aria-label={t('radar.summaryLabel')}>
+        <span className={`crp-badge ${summary.worst}`}>
+          <RiskIcon level={summary.worst} size={12} /> {t(levelKey(summary.worst))}
+        </span>
+        <span className="crp-muted">
+          {interp(t(summary.total === 1 ? 'radar.tile.totalOne' : 'radar.tile.total'), { n: summary.total })}
+          {summary.activeFiles > 0 && (
+            <> · {interp(t(summary.markers === 1 ? 'radar.tile.markersOne' : 'radar.tile.markers'), { n: summary.markers })}</>
+          )}
+        </span>
+        <span className="crp-status-sep" aria-hidden="true" />
+        <span className="crp-pills" role="group" aria-label={t('radar.filterLabel')}>
+          {FILTERS.map((f) => (
+            <button
+              key={f.id}
+              className={`crp-pill ${filter === f.id ? 'active' : ''}`}
+              aria-pressed={filter === f.id}
+              onClick={() => setFilter(f.id)}
+            >
+              {f.id !== 'all' && <span className={`crp-level-dot ${f.id === 'active' ? 'high' : f.id}`} aria-hidden="true" />}
+              {t(f.labelKey)}
+              <span className="crp-pill-count">{counts[f.id]}</span>
+            </button>
+          ))}
+        </span>
+        <span className="crp-gap" />
+        <span className="crp-dist" role="img" aria-label={t('radar.tile.distribution')}>
+          <span className="high" style={{ width: pct(summary.high) }} />
+          <span className="medium" style={{ width: pct(summary.medium) }} />
+          <span className="safe" style={{ width: pct(summary.safe) }} />
+        </span>
       </section>
 
       <div className="crp-split">
         <aside className="crp-list" style={{ width: conflictRadarWidth }}>
-          <div className="crp-pills" role="group" aria-label={t('radar.filterLabel')}>
-            {FILTERS.map((f) => (
-              <button
-                key={f.id}
-                className={`crp-pill ${filter === f.id ? 'active' : ''}`}
-                aria-pressed={filter === f.id}
-                onClick={() => setFilter(f.id)}
-              >
-                {t(f.labelKey)}
-                <span className="crp-pill-count">{counts[f.id]}</span>
-              </button>
-            ))}
-          </div>
           <div className="crp-list-head">
             <span>{interp(t(shown.length === 1 ? 'radar.filesCountOne' : 'radar.filesCount'), { n: shown.length })}</span>
-            <span>{t('radar.worstFirst')}</span>
+            <ViewToggle />
           </div>
-          <div className="crp-rows" role="listbox" aria-label={t('radar.filesLabel')}>
+          <div className="crp-rows" aria-label={t('radar.filesLabel')}>
             {loading && !rows.length ? (
               <div className="crp-empty">
                 <Loader2 size={18} className="spin" />
@@ -197,80 +185,26 @@ export function RadarPairView({
             ) : shown.length === 0 ? (
               <div className="crp-empty">{t(rows.length ? 'radar.noMatch' : 'radar.noFiles')}</div>
             ) : (
-              shown.map((r) => {
-                const file = r.a.file
-                const sRange = sideRange(file.source?.hunks ?? [])
-                const tRange = sideRange(file.target?.hunks ?? [])
-                const last = r.commits[0]
-                const ago = last ? timeAgo(last.at * 1000, now) : null
-                const isSel = row?.a.file.path === file.path
-                return (
-                  <div
-                    key={file.path}
-                    role="option"
-                    aria-selected={isSel}
-                    tabIndex={0}
-                    className={`crp-row ${r.level} ${isSel ? 'selected' : ''}`}
-                    onClick={() => setSelected(file.path)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault()
-                        setSelected(file.path)
-                      }
-                    }}
-                  >
-                    <div className="crp-row-top">
-                      <FileCode size={14} className={`crp-row-icon ${r.level}`} />
-                      <span className="crp-row-path mono" title={file.path}>
-                        {file.path}
-                      </span>
-                      <span className={`crp-badge ${r.level}`}>
-                        {r.reviewed && <CheckCheck size={12} />}
-                        {t(r.reviewed ? 'radar.reviewedSafe' : levelKey(r.level))}
-                      </span>
-                    </div>
-                    <div className="crp-chips">
-                      <span className="crp-chip side-source mono" title={source}>
-                        {sRange
-                          ? interp(t(sRange.from === sRange.to ? 'radar.rangeOnOne' : 'radar.rangeOn'), { branch: source, from: sRange.from, to: sRange.to })
-                          : interp(t(file.source ? 'radar.removedOn' : 'radar.untouchedOn'), { branch: source })}
-                      </span>
-                      <span className="crp-chip side-target mono" title={target}>
-                        {tRange
-                          ? interp(t(tRange.from === tRange.to ? 'radar.rangeOnOne' : 'radar.rangeOn'), { branch: target, from: tRange.from, to: tRange.to })
-                          : interp(t(file.target ? 'radar.removedOn' : 'radar.untouchedOn'), { branch: target })}
-                      </span>
-                      {r.active && (
-                        <span className="crp-chip active">
-                          <AlertCircle size={11} /> {interp(t(r.markers === 1 ? 'radar.markersOne' : 'radar.markers'), { n: r.markers })}
-                        </span>
-                      )}
-                    </div>
-                    {r.hotspots.length > 0 && (
-                      <div className="crp-chips">
-                        {r.hotspots.map((h) => (
-                          <span key={h.name} className="crp-chip hotspot mono" title={h.context}>
-                            {h.name}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                    {last && (
-                      <div className="crp-row-foot">
-                        <Avatar email={last.email} name={last.author} size={16} repo={repoPath} sha={last.sha} />
-                        <span className="crp-row-author">{last.author}</span>
-                        <span className="mono crp-muted">{last.sha.slice(0, 7)}</span>
-                        <span className="crp-gap" />
-                        {ago && (
-                          <span className="crp-muted" title={new Date(last.at * 1000).toLocaleString()}>
-                            {interp(t(ago.key), { n: ago.n })}
-                          </span>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                )
-              })
+              <FileListView
+                files={entries}
+                current={row?.a.file.path ?? null}
+                onFileClick={(f) => setSelected(f.path)}
+                rowTitle={(f) => {
+                  const r = rowByPath.get(f.path)
+                  return r ? `${f.path} — ${t(r.reviewed ? 'radar.reviewedSafe' : levelKey(r.level))}` : f.path
+                }}
+                action={(f) => {
+                  const r = rowByPath.get(f.path)
+                  if (!r) return null
+                  return (
+                    <span className="crp-row-marks">
+                      {r.reviewed && <CheckCheck size={12} className="crp-reviewed" aria-label={t('radar.reviewedSafe')} />}
+                      {r.active && <span className="crp-marker-count" title={interp(t(r.markers === 1 ? 'radar.markersOne' : 'radar.markers'), { n: r.markers })}>{r.markers}</span>}
+                      <span className={`crp-level-dot ${r.level}`} aria-label={t(levelKey(r.level))} />
+                    </span>
+                  )
+                }}
+              />
             )}
           </div>
         </aside>
@@ -284,6 +218,8 @@ export function RadarPairView({
             target={target}
             row={row}
             summary={summary}
+            tab={tab}
+            onTab={setTab}
             onReviewed={(on) => setReviewed(row.a.file, on)}
           />
         ) : (

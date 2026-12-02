@@ -87,31 +87,39 @@ numbers — the merge base's. Within *medium*, the radar tells three cases apart
 | Nearby | The two edits are at most three unchanged lines apart. |
 | Apart | The edits are in separate places. |
 
-The summary strip counts the levels. **Collision risk** is the worst level among
-the files — there is no score and no formula behind it. **Active conflicts**
+One line above the files sums up the pair: the **collision risk** — the worst
+level among the files, with no score and no formula behind it — the counts, the
+level filters and a bar of how the files split. **Active conflicts**
 counts the listed files that a stopped merge or rebase has left conflicted in
 the working tree, and the `<<<<<<<` markers in them (read from disk, never
 changed).
 
 Filter by level or by *Active conflicts*, and search by path, function name or
-author. Rows sort worst first: level, then live markers, then how close the
-edits sit.
+author. The files are the app's usual list — a **tree** or **paths**, the same
+switch as everywhere — each with a dot for its level and, when a stopped merge
+left markers in it, their count. In the path view they sort worst first: level,
+then live markers, then how close the edits sit.
+
+**⇄** between the two branches swaps them: the same question from the other
+side, what the target would bring into the source.
 
 ### The inspector
 
-Pick a file to see why it has its level.
+Pick a file to see why it has its level. The view you pick stays while you walk
+the files.
 
+- **Side-by-side preview** — the target's version against the source's, in the
+  app's usual diff view, highlighting and secret masking included. The first
+  view, and where the page opens.
 - **Overlap & hunk map** — the reason in one sentence built from git's facts
   ("Both branches changed lines 7–11 of the merge base, and git reports a
   conflict here"), a bar per branch scaled to the file with the collision zone
   in red, and, for each pair of hunks that overlap or sit close, the two
   versions side by side, read from the object database.
-- **Side-by-side preview** — the target's version against the source's, in the
-  app's usual diff view, highlighting and secret masking included.
 - **Commit & author trail** — every commit on either side that touched the file
   since the merge base, with its lines added and removed.
 
-The function names on the rows and cards are the ones git prints in its hunk
+The function names in the hunk map are the ones git prints in its hunk
 headers (`@@ … @@ function addItem`). They are git's guess from the nearest line
 above, not a parse of the code.
 

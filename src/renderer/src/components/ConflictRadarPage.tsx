@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ArrowRight, GitMerge, Layers, Loader2, Radar, RefreshCw, Search } from 'lucide-react'
+import { ArrowLeftRight, ArrowRight, GitMerge, Layers, Loader2, Radar, RefreshCw, Search } from 'lucide-react'
 import type { MergePreviewResult, PageContent, RadarPairResult } from '../../../shared/types'
 import { gitApi } from '../infrastructure/api'
 import { useRepoStore } from '../stores/repo'
@@ -176,6 +176,16 @@ export function ConflictRadarPage({ page }: { page: RadarPage }): React.JSX.Elem
               showKind
             />
           </div>
+          {/* Swap the pair: the same scan from the other side (what target would bring into source). */}
+          <button
+            className="btn small crp-swap"
+            disabled={!source}
+            title={t('radar.swap')}
+            aria-label={t('radar.swap')}
+            onClick={() => source && setPage({ source: target, target: source })}
+          >
+            <ArrowLeftRight size={13} />
+          </button>
           <ArrowRight size={14} className="crp-arrow" aria-label={t('radar.into')} />
           <RefPicker
             className="crp-ref crp-ref-target"

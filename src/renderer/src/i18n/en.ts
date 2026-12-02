@@ -3402,6 +3402,7 @@ export const en = {
   'radar.sim.rebaseConfirmTitle': 'Rebase now?',
   'radar.sim.rebaseConfirm': 'Rebase {source} onto {target}. Every commit of {source} gets a new SHA; undo puts the branch back.',
   'radar.sim.rebaseConfirmSwitch': 'Check out {source} and rebase it onto {target}. Every commit of {source} gets a new SHA; undo puts the branch back.',
+  'radar.swap': 'Swap source and target',
   'localCi.title': 'Local CI',
   'localCi.open': 'Local CI',
   'ciRuns.open': "CI runs…",

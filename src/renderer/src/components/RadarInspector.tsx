@@ -29,11 +29,13 @@ import { DiffViewer } from './DiffViewer'
 import { Avatar } from './Avatar'
 import { RiskIcon } from './RadarPairView'
 
-type Tab = 'overlap' | 'preview' | 'commits'
+/** How the picked file is shown; kept by the page while the files are walked. */
+export type InspectorTab = 'overlap' | 'preview' | 'commits'
 
-const TABS: { id: Tab; labelKey: TranslationKey }[] = [
-  { id: 'overlap', labelKey: 'radar.tab.overlap' },
+// Side by side first: the two versions are what a reader came to compare.
+const TABS: { id: InspectorTab; labelKey: TranslationKey }[] = [
   { id: 'preview', labelKey: 'radar.tab.preview' },
+  { id: 'overlap', labelKey: 'radar.tab.overlap' },
   { id: 'commits', labelKey: 'radar.tab.commits' }
 ]
 
@@ -88,6 +90,8 @@ export function RadarInspector({
   target,
   row,
   summary,
+  tab,
+  onTab,
   onReviewed
 }: {
   repoPath: string
@@ -95,13 +99,14 @@ export function RadarInspector({
   target: string
   row: RadarRow
   summary: RadarSummary
+  tab: InspectorTab
+  onTab: (tab: InspectorTab) => void
   onReviewed: (on: boolean) => void
 }): React.JSX.Element {
   const t = useT()
   const toast = useUIStore((s) => s.toast)
   const setConflictView = useUIStore((s) => s.setConflictView)
   const maskSecrets = useSettingsStore((s) => s.settings.maskSecrets)
-  const [tab, setTab] = useState<Tab>('overlap')
   const [copied, setCopied] = useState(false)
   const { a } = row
   const file = a.file
@@ -184,7 +189,7 @@ export function RadarInspector({
               role="tab"
               aria-selected={tab === x.id}
               className={`prp-tab ${tab === x.id ? 'active' : ''}`}
-              onClick={() => setTab(x.id)}
+              onClick={() => onTab(x.id)}
             >
               {t(x.labelKey)}
             </button>

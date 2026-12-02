@@ -3906,9 +3906,9 @@ export const shots = [
             .openPageTab({ type: 'conflict-radar', repoPath: p, source: 'feature/checkout-flow', target: 'main' }),
         repo
       )
-      await page.waitForSelector('.crp-row', { timeout: 15000 })
-      await page.waitForSelector('.crp-pair-card .crp-snippet', { timeout: 10000 })
-      await page.waitForTimeout(900)
+      // The standard file list, the worst file picked, its side-by-side view (the first tab).
+      await page.waitForSelector('.crp-rows .file-item', { timeout: 15000 })
+      await page.waitForTimeout(1400)
     }
   },
   {
@@ -3941,7 +3941,7 @@ export const shots = [
             .openPageTab({ type: 'conflict-radar', repoPath: p, source: 'feature/checkout-flow', target: 'main' }),
         repo
       )
-      await page.waitForSelector('.crp-row', { timeout: 15000 })
+      await page.waitForSelector('.crp-rows .file-item', { timeout: 15000 })
       await page.waitForTimeout(500)
       await page.locator('.crp-head .btn.primary').click()
       await page.locator('.crp-sim-choice').nth(1).click()

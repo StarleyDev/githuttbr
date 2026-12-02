@@ -3406,6 +3406,7 @@ export const ptBR: Dict = {
   'radar.sim.rebaseConfirmTitle': 'Fazer o rebase agora?',
   'radar.sim.rebaseConfirm': 'Rebase de {source} sobre {target}. Cada commit de {source} ganha um SHA novo; desfazer devolve a branch ao lugar.',
   'radar.sim.rebaseConfirmSwitch': 'Fazer checkout de {source} e o rebase dela sobre {target}. Cada commit de {source} ganha um SHA novo; desfazer devolve a branch ao lugar.',
+  'radar.swap': 'Inverter origem e destino',
   'localCi.title': 'CI local',
   'localCi.open': 'CI local',
   'ciRuns.open': "Execuções de CI…",

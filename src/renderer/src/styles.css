@@ -16660,6 +16660,25 @@ input[type='range']:focus-visible {
 .crp-dist .medium { background: var(--crp-medium); }
 .crp-dist .safe { background: var(--crp-safe); }
 .crp-dist .muted { background: var(--text-2); }
+/* The pair's summary in one line, over the files: risk, counts, the level filters, distribution. */
+.crp-status {
+  flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 16px;
+  border-bottom: 1px solid var(--border-soft); font-size: 12px;
+}
+.crp-status .crp-pills { padding: 0; }
+.crp-status .crp-dist { width: 180px; height: 6px; margin: 0; }
+.crp-status-sep { width: 1px; height: 14px; background: var(--border); }
+.crp-level-dot { display: inline-block; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--crp-safe); }
+.crp-level-dot.high { background: var(--crp-high); }
+.crp-level-dot.medium { background: var(--crp-medium); }
+.crp-row-marks { display: inline-flex; align-items: center; gap: 6px; flex: none; margin-inline-start: auto; }
+.crp-marker-count {
+  padding: 0 6px; border-radius: 5px; font-size: 10.5px; font-weight: 800;
+  background: color-mix(in srgb, var(--crp-high) 16%, transparent); color: var(--crp-high);
+}
+.crp-reviewed { color: var(--crp-safe); }
+.crp-list .crp-list-head { align-items: center; }
+.crp-swap { width: 28px; padding: 0; justify-content: center; }
 .crp-dist-legend { display: flex; justify-content: space-between; font-size: 10.5px; font-family: var(--mono); }
 .crp-dist-legend .high { color: var(--crp-high); }
 .crp-dist-legend .medium { color: var(--crp-medium); }
@@ -24169,16 +24188,16 @@ button.pck-chip:hover { color: var(--text-0); }
    look at the element it styles, hence the frame around .prp-page. */
 .prp-frame { container-type: inline-size; flex: 1; min-height: 0; height: 100%; overflow: hidden; }
 .prp-page {
-  display: flex; gap: 20px; height: 100%; overflow: hidden; box-sizing: border-box;
-  background: var(--bg-1); padding: 20px 24px;
+  display: flex; gap: 14px; height: 100%; overflow: hidden; box-sizing: border-box;
+  background: var(--bg-1); padding: 10px 16px;
 }
 .prp-main { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
 .prp-top { flex: none; display: flex; flex-direction: column; }
 .prp-head { display: flex; align-items: center; gap: 10px; }
-.prp-head h2 { flex: 1; min-width: 0; margin: 0; font-size: 19px; line-height: 1.3; overflow-wrap: anywhere; }
+.prp-head h2 { flex: 1; min-width: 0; margin: 0; font-size: 16px; line-height: 1.3; overflow-wrap: anywhere; }
 .prp-num { color: var(--text-3); font-weight: 400; }
 .prp-head .icon-btn { flex: none; }
-.prp-sub { margin: 6px 0 0; font-size: 12.5px; color: var(--text-2); }
+.prp-sub { margin: 2px 0 0; font-size: 12px; color: var(--text-2); }
 .prp-state {
   display: inline-flex; align-items: center; gap: 5px; flex: none;
   font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 20px; color: #fff;
@@ -24188,9 +24207,9 @@ button.pck-chip:hover { color: var(--text-0); }
 .prp-state.prp-merged { background: #8957e5; }
 .prp-state.prp-closed { background: var(--danger, #d1242f); }
 
-.prp-tabs { display: flex; gap: 2px; margin: 14px 0 0; border-bottom: 1px solid var(--border); }
+.prp-tabs { display: flex; gap: 2px; margin: 6px 0 0; border-bottom: 1px solid var(--border); }
 .prp-tab {
-  display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; margin-bottom: -1px;
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; margin-bottom: -1px;
   background: none; border: none; border-bottom: 2px solid transparent; color: var(--text-2);
   font-size: 13px; cursor: pointer;
 }
@@ -24198,7 +24217,7 @@ button.pck-chip:hover { color: var(--text-0); }
 .prp-tab.active { color: var(--text-0); border-bottom-color: var(--accent); font-weight: 600; }
 .prp-tab-count { font-size: 11px; padding: 0 6px; border-radius: 10px; background: var(--bg-3); color: var(--text-2); }
 
-.prp-body { flex: 1; overflow-y: auto; padding: 14px 6px 24px 0; }
+.prp-body { flex: 1; overflow-y: auto; padding: 10px 6px 16px 0; }
 .prp-card { border: 1px solid var(--border); border-radius: 8px; margin-bottom: 12px; background: var(--bg-2); }
 .prp-card-head {
   display: flex; align-items: center; gap: 8px; padding: 8px 12px; font-size: 12px; color: var(--text-3);
@@ -25230,7 +25249,7 @@ button.pck-chip:hover { color: var(--text-0); }
 .prl-badge { margin-inline-start: 6px; font-size: 10.5px; font-weight: 600; color: var(--text-2); background: var(--bg-3); border-radius: 999px; padding: 1px 7px; vertical-align: 1px; }
 
 /* The strip above a PR's page: back to the list, and ‹ k of n ›. */
-.prn-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--border-soft); }
+.prn-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding-bottom: 6px; margin-bottom: 8px; border-bottom: 1px solid var(--border-soft); }
 .prn-back { display: inline-flex; align-items: center; gap: 5px; background: none; border: none; padding: 0; color: var(--accent); font-size: 12.5px; cursor: pointer; }
 .prn-back:hover { text-decoration: underline; }
 .prn-sep { width: 1px; height: 20px; background: var(--border); }

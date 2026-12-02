@@ -4,7 +4,7 @@ category: Branches e cirurgia
 order: 44
 summary: Veja quais branches vão conflitar e, dentro de uma branch, quais arquivos, linhas e funções colidem, antes de fazer merge ou rebase de qualquer coisa.
 keywords: radar de conflitos conflict radar merge prévia preview colisão risco branches merge-tree sobreposição hunk simular simulação dry run rebase revisado pontos quentes
-source: 04c8d5f32efb056de207c23e91be349483f51eba
+source: cfb135e571a6422cde6d003739c1547ec3edbf42
 ---
 
 # Radar de conflitos
@@ -91,31 +91,40 @@ casos:
 | Próximo | As duas edições estão a no máximo três linhas inalteradas uma da outra. |
 | Separado | As edições estão em lugares diferentes. |
 
-A faixa de resumo conta os níveis. **Risco de colisão** é o pior nível entre os
-arquivos — não há nota nem fórmula por trás. **Conflitos ativos** conta os
+Uma linha acima dos arquivos resume o par: o **risco de colisão** — o pior nível
+entre os arquivos, sem nota nem fórmula por trás —, as contagens, os filtros por
+nível e uma barra de como os arquivos se dividem. **Conflitos ativos** conta os
 arquivos da lista que um merge ou rebase interrompido deixou em conflito na
 árvore de trabalho, e os marcadores `<<<<<<<` neles (lidos do disco, nunca
 alterados).
 
 Filtre por nível ou por *Conflitos ativos*, e busque por caminho, nome de função
-ou autor. As linhas vêm do pior para o melhor: nível, depois marcadores ativos,
-depois a proximidade das edições.
+ou autor. Os arquivos aparecem na lista de sempre do app — em **árvore** ou por
+**caminho**, o mesmo seletor de todo lugar —, cada um com um ponto do seu nível
+e, quando um merge interrompido deixou marcadores, a contagem deles. Na visão
+por caminho vêm do pior para o melhor: nível, depois marcadores ativos, depois a
+proximidade das edições.
+
+**⇄** entre as duas branches inverte o par: a mesma pergunta pelo outro lado, o
+que o destino traria para a origem.
 
 ### O inspetor
 
-Escolha um arquivo para ver por que ele tem esse nível.
+Escolha um arquivo para ver por que ele tem esse nível. A visão escolhida fica
+enquanto você percorre os arquivos.
 
+- **Prévia lado a lado** — a versão do destino contra a da origem, no diff de
+  sempre do app, com realce de sintaxe e mascaramento de segredos. É a primeira
+  visão, e a página abre nela.
 - **Sobreposição e mapa de hunks** — o motivo numa frase montada com os fatos do
   git ("As duas branches mudaram as linhas 7–11 da base de merge, e o git reporta
   conflito aqui"), uma barra por branch na escala do arquivo com a zona de
   colisão em vermelho e, para cada par de hunks que se sobrepõe ou fica perto,
   as duas versões lado a lado, lidas do banco de objetos.
-- **Prévia lado a lado** — a versão do destino contra a da origem, no diff de
-  sempre do app, com realce de sintaxe e mascaramento de segredos.
 - **Trilha de commits e autores** — cada commit dos dois lados que tocou o
   arquivo desde a base de merge, com as linhas adicionadas e removidas.
 
-Os nomes de função nas linhas e nos cartões são os que o git imprime nos
+Os nomes de função no mapa de hunks são os que o git imprime nos
 cabeçalhos dos hunks (`@@ … @@ function addItem`). São o palpite do git a partir
 da linha mais próxima acima, não uma análise do código.
 
