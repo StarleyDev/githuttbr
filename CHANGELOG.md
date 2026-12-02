@@ -1,5 +1,11 @@
 
 
+## [4.77.2](https://github.com/StarleyDev/githuttbr/compare/v4.77.1...v4.77.2) (2026-12-02)
+
+### Bug Fixes
+
+* **mission:** count pull requests from the host, not a list no longer refreshed ([98545c4](https://github.com/StarleyDev/githuttbr/commit/98545c4f18baa591cd6968e96297b079ecd5ecc6))
+
 ## [4.77.1](https://github.com/StarleyDev/githuttbr/compare/v4.77.0...v4.77.1) (2026-12-02)
 
 ### Performance Improvements
