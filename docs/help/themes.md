@@ -3,7 +3,7 @@ title: Themes & appearance
 category: Make it yours
 order: 100
 summary: Built-in themes, light and dark, plus custom and AI-generated ones, and colored icons.
-keywords: theme themes dark light appearance colors colours font size graph palette search settings find preference filter icon icons icon colors tint monochrome menu groups moved general where
+keywords: theme themes dark light appearance colors colours font size graph palette search settings find preference filter icon icons icon colors tint monochrome menu groups moved general where fonts font family typeface jetbrains mono fira code cascadia hack inter roboto geist saira anaheim blinker kode mono share tech ligatures
 ---
 
 # Themes & appearance
@@ -11,14 +11,15 @@ keywords: theme themes dark light appearance colors colours font size graph pale
 Built-in themes — GitHuttBr, Nord, Dracula, Solarized, GitHub, Monokai,
 Midnight, Contrast, Daltonic, Tokyo Night (Night / Day), Catppuccin
 (Mocha / Latte), Gruvbox and Atom One (One Dark / One Light) — each with a
-light and a dark variant. The grid shows the first six and **Show more** the
-rest; the theme in use always shows.
+light and a dark variant. The grid shows your own themes first,
+then the first six built-ins, and **Show more** the rest; the theme in use
+always shows.
 
 ![Switching from light to dark](../screenshots/clip-themes.webp)
 
 - **Light, dark, or follow the OS**, switched live.
 - **Custom themes**, and **AI-generated** ones from a prompt.
-- Adjustable **code font size**.
+- Adjustable **code font size**, and a choice of **fonts** for the interface and for code — see below.
 - **Icon colors** for the toolbar and the sidebar sections — see below.
 - The **graph's look** — lane palette, corner style, row density and line
   thickness, with a live mini-graph preview — has a page of its own,
@@ -121,6 +122,35 @@ menu, the right-click menus of commits, branches and repositories, the Settings 
 and the commit graph are not. A hovered menu row keeps its usual look, icon
 included. Color
 is never the only clue — every icon keeps its label.
+
+## Fonts
+
+A font that only exists on one operating system makes the app look different on
+every machine, and a code font is personal: some people want `=>` drawn as one
+arrow, others want every character exactly as typed. **Settings → Themes →
+Fonts** sets both, live.
+
+![Settings → Themes → Fonts: the interface and code fonts, each drawn in itself](../screenshots/settings-fonts.webp)
+
+| Setting | Options |
+|---------|---------|
+| **Interface** | Default (Nunito), Inter, Roboto, Lato, Noto Sans, Manrope, Figtree, Saira, Anaheim, Blinker, JetBrains Mono, Kode Mono, Share Tech Mono, SF Mono (macOS) |
+| **Code** — diffs, file views, the editors, the conflict resolver | Default (the system's monospace), JetBrains Mono, JetBrains Mono NL, Fira Code, Cascadia Code, Hack, Source Code Pro, Roboto Mono, Inconsolata, Fira Mono, Geist Mono, Victor Mono, Red Hat Mono, Space Mono, Cascadia Mono, Commit Mono, Monaspace Neon, Kode Mono, Share Tech Mono, SF Mono (macOS) |
+
+Each button is drawn in its own font, and the code sample `=> !=` shows at a
+glance whether the font joins them into ligatures. **JetBrains Mono NL** is the
+no-ligatures cut: every character stays as typed, which is what a diff wants.
+
+Every font ships with the app, so it looks the same on Linux, macOS and
+Windows, with no download — except **SF Mono**: Apple's licence allows using
+it, not redistributing it, so it is offered only on macOS, which already has it. They are all free to bundle — SIL Open Font License
+1.1, and MIT for Hack — and their licence texts are on the [open-source licenses](licenses.md) page.
+
+Limits: only Latin, Cyrillic, Greek and Vietnamese are covered by the bundled
+files; other scripts fall back to the system's fonts. Share Tech Mono comes
+in one weight, so its bold is drawn by thickening the regular. The **terminal** keeps its
+own font field, further down the same page — type any of these names there to
+use it in the terminal as well.
 
 ## Release note colors
 

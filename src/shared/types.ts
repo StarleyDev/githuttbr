@@ -4534,6 +4534,14 @@ export interface AppSettings {
   codeThemeId: string
   themeMode: ThemeMode
   codeFontSize: number
+  /** Interface font, an id from lib/appFonts.ts UI_FONTS ('default' = Nunito). */
+  uiFont: string
+  /** Code font for diffs, file views and editors, an id from CODE_FONTS. */
+  codeFont: string
+  /** 'light' draws body text in the interface font's light cut, when it has one. */
+  uiFontWeight: 'regular' | 'light'
+  /** The same for the code font. */
+  codeFontWeight: 'regular' | 'light'
   iconColors: IconColorMode
   iconPalette: IconPalette
   /** The colours of the 'custom' icon palette (Settings → Themes → Icon colours). */
@@ -5218,6 +5226,10 @@ export function defaultSettings(): AppSettings {
     codeThemeId: 'githuttbr',
     themeMode: 'auto',
     codeFontSize: 12,
+    uiFont: 'default',
+    codeFont: 'default',
+    uiFontWeight: 'regular',
+    codeFontWeight: 'regular',
     iconColors: 'soft',
     iconPalette: 'theme',
     customAppThemes: [],

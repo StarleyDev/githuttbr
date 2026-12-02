@@ -142,9 +142,12 @@ export function buildMenuSpec(ctx: MenuContext, t: (key: TranslationKey) => stri
       { id: 'repositories', label: t('cmd.repositories') },
       bound('vault', t('sc.openVault'), b['vault']),
       SEP,
-      { role: 'resetZoom', label: t('menu.actualSize') },
-      { role: 'zoomIn', label: t('menu.zoomIn') },
-      { role: 'zoomOut', label: t('menu.zoomOut') },
+      // Through the app, not Electron's zoom roles: those changed the zoom
+      // behind the status bar and Settings controls, which then showed a stale
+      // level and forgot it on restart. The keys stay with ZoomControl.
+      bound('zoom-reset', t('menu.actualSize'), 'mod+0'),
+      bound('zoom-in', t('menu.zoomIn'), 'mod+='),
+      bound('zoom-out', t('menu.zoomOut'), 'mod+-'),
       SEP,
       { role: 'togglefullscreen', label: t('menu.toggleFullScreen') },
       // Reload throws away every open tab's state, and the inspector is not

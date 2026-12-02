@@ -1143,6 +1143,11 @@ export const testsApi = {
   cancel: (repoPath: string) => window.api.tests.cancel(repoPath)
 }
 
+/** The whole window's zoom (Electron's webFrame): text, icons and spacing alike. */
+export const zoomApi = {
+  set: (factor: number): void => window.api.zoom?.set(factor)
+}
+
 export const shellApi = {
   selectDirectory: (title?: string) => window.api.selectDirectory(title),
   selectDirectories: (title?: string) => window.api.selectDirectories(title),

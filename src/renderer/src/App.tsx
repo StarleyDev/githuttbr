@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { CODE_FONTS, UI_FONTS, getFontOption, getFontStack } from './lib/appFonts'
 import { AnimatePresence, motion } from 'framer-motion'
 import { GitMerge, Loader2, FolderOpen, Download, ArrowDownToLine, Bug, LifeBuoy, MessageSquare, X, CheckSquare, Stethoscope, CircleX, TriangleAlert, Info, ListTodo } from 'lucide-react'
 import { takeAccountsNotice, useSettingsStore } from './stores/settings'
@@ -74,7 +75,7 @@ import { MilestoneDetailPage } from './components/MilestoneDetailPage'
 import { PrDetailPage } from './components/PrDetailPage'
 import { ConflictRadarPage } from './components/ConflictRadarPage'
 import { ResizeHandle } from './components/ResizeHandle'
-import { ZoomControl } from './components/ZoomControl'
+import { ZoomControl, useZoomBinding } from './components/ZoomControl'
 import { RepoChatPanel } from './components/RepoChatPanel'
 import githuttbrLaunch from './assets/githuttbr-launch.png'
 import { matchShortcut, effectiveBindings, tabActionFromEvent, tabIndexFromEvent, TEXT_KEEPS } from './lib/shortcuts'
@@ -904,6 +905,22 @@ export default function App(): React.JSX.Element {
     settings.customAppThemes,
     settings.customCodeThemes
   ])
+
+  // The window zoom and its shortcuts, wherever the user is — not only where
+  // the status bar (and its zoom control) is on screen.
+  useZoomBinding()
+
+  // Interface and code fonts (Settings → Themes → Fonts). They ride on the
+  // same --font / --mono variables the stylesheet declares, so every surface
+  // that already reads them follows without knowing about the setting.
+  useEffect(() => {
+    const root = document.documentElement
+    const ui = getFontOption(UI_FONTS, settings.uiFont)
+    const code = getFontOption(CODE_FONTS, settings.codeFont)
+    root.style.setProperty('--font', getFontStack(ui, settings.uiFontWeight))
+    root.style.setProperty('--mono', getFontStack(code, settings.codeFontWeight))
+    root.classList.toggle('code-no-ligatures', !code.ligatures)
+  }, [settings.uiFont, settings.codeFont, settings.uiFontWeight, settings.codeFontWeight])
 
   // Terminal palette/font — independent of the app mode switch (terminal
   // presets are complete palettes), applied live to every persistent xterm.

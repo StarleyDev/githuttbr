@@ -1,99 +1,63 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { Minus, Plus } from 'lucide-react'
 import { useT } from '../i18n'
+import { useUIStore } from '../stores/ui'
+import { ZOOM_MAX, ZOOM_MIN, getNextZoom } from '../lib/zoom'
+import { zoomApi } from '../infrastructure/api'
 
-/** Discrete zoom steps, mirroring the feel of browser zoom. 1 = 100%. */
-const LEVELS = [0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2]
-const MIN = LEVELS[0]
-const MAX = LEVELS[LEVELS.length - 1]
-const ZOOM_KEY = 'githuttbr-zoom'
-
-function loadZoom(): number {
-  const raw = Number(localStorage.getItem(ZOOM_KEY))
-  if (!Number.isFinite(raw) || raw <= 0) return 1
-  return Math.min(MAX, Math.max(MIN, raw))
-}
-
-/** Floating control in the bottom-right corner that adjusts the app zoom via
- *  Electron's webFrame. The level persists across sessions and also responds
- *  to the standard Cmd/Ctrl +/-/0 shortcuts. When `compact` is set it renders
- *  inline (e.g. inside the status bar) without the floating panel chrome. */
-export function ZoomControl({
-  raised = false,
-  compact = false
-}: {
-  raised?: boolean
-  compact?: boolean
-}): React.JSX.Element {
-  const t = useT()
-  const [factor, setFactor] = useState(loadZoom)
-
-  const apply = useCallback((next: number): void => {
-    const clamped = Math.min(MAX, Math.max(MIN, next))
-    setFactor(clamped)
-    window.api.zoom?.set(clamped)
-    try {
-      localStorage.setItem(ZOOM_KEY, String(clamped))
-    } catch {
-      /* ignore quota errors */
-    }
-  }, [])
-
-  // Restore the saved zoom on mount.
-  useEffect(() => {
-    window.api.zoom?.set(factor)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  const zoomIn = useCallback(
-    () => apply(LEVELS.find((l) => l > factor + 0.001) ?? MAX),
-    [apply, factor]
-  )
-  const zoomOut = useCallback(
-    () => apply([...LEVELS].reverse().find((l) => l < factor - 0.001) ?? MIN),
-    [apply, factor]
-  )
-  const reset = useCallback(() => apply(1), [apply])
-
-  // Keyboard shortcuts: Cmd/Ctrl with +, -, or 0.
+/**
+ * Applies the zoom in the UI store to the window and binds Cmd/Ctrl +/-/0.
+ * Called once, from the app root: the status bar is not always on screen
+ * (Mission Control, the welcome page), and the level must still apply there.
+ */
+export function useZoomBinding(): void {
+  const zoom = useUIStore((s) => s.zoom)
+  useEffect(() => zoomApi.set(zoom), [zoom])
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       if (!(e.metaKey || e.ctrlKey)) return
+      const { zoom: current, setZoom } = useUIStore.getState()
       if (e.key === '=' || e.key === '+') {
         e.preventDefault()
-        zoomIn()
+        setZoom(getNextZoom(current, 1))
       } else if (e.key === '-' || e.key === '_') {
         e.preventDefault()
-        zoomOut()
+        setZoom(getNextZoom(current, -1))
       } else if (e.key === '0') {
         e.preventDefault()
-        reset()
+        setZoom(1)
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [zoomIn, zoomOut, reset])
+  }, [])
+}
 
+/** − 100% +, for the status bar and Settings → Themes; both move together
+ *  through the UI store. When `compact` is set it renders inline without the
+ *  floating panel chrome. */
+export function ZoomControl({ raised = false, compact = false }: { raised?: boolean; compact?: boolean }): React.JSX.Element {
+  const t = useT()
+  const factor = useUIStore((s) => s.zoom)
+  const setZoom = useUIStore((s) => s.setZoom)
   return (
-    <div
-      className={`zoom-control${compact ? ' compact' : ''}${raised ? ' raised' : ''}`}
-    >
+    <div className={`zoom-control${compact ? ' compact' : ''}${raised ? ' raised' : ''}`}>
       <button
         className="zoom-btn"
         title={t('zoom.out')}
-        onClick={zoomOut}
-        disabled={factor <= MIN + 0.001}
+        onClick={() => setZoom(getNextZoom(factor, -1))}
+        disabled={factor <= ZOOM_MIN + 0.001}
       >
         <Minus size={13} />
       </button>
-      <button className="zoom-level" title={t('zoom.reset')} onClick={reset}>
+      <button className="zoom-level" title={t('zoom.reset')} onClick={() => setZoom(1)}>
         {Math.round(factor * 100)}%
       </button>
       <button
         className="zoom-btn"
         title={t('zoom.in')}
-        onClick={zoomIn}
-        disabled={factor >= MAX - 0.001}
+        onClick={() => setZoom(getNextZoom(factor, 1))}
+        disabled={factor >= ZOOM_MAX - 0.001}
       >
         <Plus size={13} />
       </button>

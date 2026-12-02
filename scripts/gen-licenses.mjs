@@ -48,8 +48,15 @@ function licenseText(dir) {
   return null
 }
 
+/** Packages whose manifest only says "SEE LICENSE IN …": the SPDX id their licence file states. */
+const LICENSE_FROM_FILE = {
+  // LICENSE.md: Hack is MIT, built on Bitstream Vera (and public-domain DejaVu).
+  'hack-font': 'MIT AND Bitstream-Vera'
+}
+
 /** npm records `license`, older packages `licenses: [{type}]`. */
 function licenseId(pkg) {
+  if (LICENSE_FROM_FILE[pkg.name]) return LICENSE_FROM_FILE[pkg.name]
   if (typeof pkg.license === 'string') return pkg.license
   if (pkg.license?.type) return pkg.license.type
   if (Array.isArray(pkg.licenses)) return pkg.licenses.map((l) => l.type ?? l).join(' OR ')

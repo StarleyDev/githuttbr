@@ -19,6 +19,7 @@ import {
   ChevronDown,
   ChevronRight,
   Palette,
+  Type,
   Check,
   Settings2,
   ShieldCheck,
@@ -96,6 +97,8 @@ import type { RerereStatus } from '../../../shared/types'
 import { AI_PROVIDERS, emptyAnalytics, defaultGraphStyle, type AIConfig, type AIProvider, type Analytics, type AIUsageStat, type ActivityEvent, type RepoStats, type AppSettings, type Profile, type SigningConfig, type GraphStyle, type GraphPalette, type GraphEdgeStyle, type GraphDensity, type GraphLineWidth, type GraphNodeStyle, type GraphTopology, type GraphFocus, type GraphCommit, type ConnectedAccount, type AccountLink, type RepoHost } from '../../../shared/types'
 import { DEFAULT_CUSTOM_ICON_PALETTE, tabActiveRepoPath } from '../../../shared/types'
 import type { KeychainConsent, TabRepoLabel } from '../../../shared/types'
+import { ZoomControl } from './ZoomControl'
+import { CODE_FONTS, DEFAULT_FONT_ID, FONT_WEIGHTS, UI_FONTS, getFontOption, getFontStack, getFontsForPlatform, type FontOption, type FontWeight } from '../lib/appFonts'
 import { allGraphPalettes, findGraphPalette, colorForPalette, edgePath, spurPath, DENSITY_ROW_H, LINE_WIDTH_PX, GRAPH_PALETTES } from '../graph/style'
 import { GRAPH_FOCUS_MODES, focusedHashes, type FocusInput } from '../lib/graphFocus'
 import { layoutGraph } from '../graph/layout'
@@ -153,7 +156,7 @@ import {
   useSettingsSearch
 } from './SettingsSearch'
 import { IconPaletteEditor } from './IconPaletteEditor'
-import { getThemesShown, THEMES_SHOWN } from '../lib/themeGrid'
+import { getHiddenThemeCount, getThemesShown } from '../lib/themeGrid'
 import { GROUP_VISIBLE_MAX, GROUP_VISIBLE_MIN, getGroupVisibleLimit, type GroupTabStyle } from '../lib/groupTabs'
 
 type SettingsPage = SettingsPageId
@@ -1935,9 +1938,10 @@ function ThemesPage(): React.JSX.Element {
   const [allCode, setAllCode] = useState(false)
   const shownAppThemes = allApp ? appThemes : getThemesShown(appThemes, settings.appThemeId)
   const shownCodeThemes = allCode ? codeThemes : getThemesShown(codeThemes, settings.codeThemeId)
+  const hiddenApp = getHiddenThemeCount(appThemes, settings.appThemeId)
+  const hiddenCode = getHiddenThemeCount(codeThemes, settings.codeThemeId)
   const currentApp = findAppTheme(settings.appThemeId, settings.customAppThemes)
   const currentCode = findCodeTheme(settings.codeThemeId, settings.customCodeThemes)
-  const currentCodeColors = resolveCodeColors(currentCode, mode)
   const aiEnabled = activeAI.enabled
 
   // Custom editor drafts (seeded from the current selection in the active mode).
@@ -2180,6 +2184,8 @@ function ThemesPage(): React.JSX.Element {
 
       {settings.iconPalette === 'custom' && <IconPaletteEditor />}
 
+      <FontSettings />
+
       <ReleaseTierSettings />
 
       <div className="theme-section-header" style={{ marginTop: 22 }}>
@@ -2239,9 +2245,9 @@ function ThemesPage(): React.JSX.Element {
           </div>
         ))}
       </div>
-      {appThemes.length > THEMES_SHOWN && (
+      {(allApp || hiddenApp > 0) && (
         <button type="button" className="btn ghost small theme-grid-more" onClick={() => setAllApp((v) => !v)}>
-          {allApp ? t('settings.themesShowLess') : interp(t('settings.themesShowMore'), { count: String(appThemes.length - THEMES_SHOWN) })}
+          {allApp ? t('settings.themesShowLess') : interp(t('settings.themesShowMore'), { count: String(hiddenApp) })}
         </button>
       )}
       {showAppAIPrompt && (
@@ -2384,13 +2390,12 @@ function ThemesPage(): React.JSX.Element {
           </div>
         ))}
       </div>
-      {codeThemes.length > THEMES_SHOWN && (
+      {(allCode || hiddenCode > 0) && (
         <button type="button" className="btn ghost small theme-grid-more" onClick={() => setAllCode((v) => !v)}>
-          {allCode ? t('settings.themesShowLess') : interp(t('settings.themesShowMore'), { count: String(codeThemes.length - THEMES_SHOWN) })}
+          {allCode ? t('settings.themesShowLess') : interp(t('settings.themesShowMore'), { count: String(hiddenCode) })}
         </button>
       )}
 
-      <CodePreview colors={currentCodeColors} />
       {showCodeAIPrompt && (
         <ThemeDialog
           title={<><Sparkles size={15} /> {t('settings.generateWithAI')}</>}
@@ -2513,6 +2518,118 @@ function ThemesPage(): React.JSX.Element {
         />
       </label>
       {window.api.platform === 'win32' && <PoshThemeField />}
+    </>
+  )
+}
+
+/** Settings → Themes → Fonts: the interface font and the code font, each
+ *  button drawn in its own font so the choice is made by looking. */
+function FontSettings(): React.JSX.Element {
+  const t = useT()
+  const settings = useSettingsStore((s) => s.settings)
+  const update = useSettingsStore((s) => s.update)
+  const label = (f: FontOption): string => (f.id === DEFAULT_FONT_ID ? t('settings.fontDefault') : f.name)
+
+  /** One list: its title with the weight switch beside it, then the fonts. */
+  const section = (
+    title: string,
+    fonts: readonly FontOption[],
+    current: string,
+    weight: FontWeight,
+    sample: string,
+    onPick: (id: string) => void,
+    onWeight: (w: FontWeight) => void,
+    setting: string
+  ): React.JSX.Element => {
+    const font = getFontOption(fonts, current)
+    // The stored choice survives a font without a light cut; the switch shows what is drawn.
+    const drawn: FontWeight = weight === 'light' && font.lightStack ? 'light' : 'regular'
+    return (
+      <>
+        <div className="theme-section-header">
+          <h4>{title}</h4>
+          <div className="theme-section-actions">
+            <span className="cis-seg" role="group" aria-label={t('settings.fontWeight')}>
+              {FONT_WEIGHTS.map((w) => {
+                const unavailable = w === 'light' && !font.lightStack
+                return (
+                  <button
+                    key={w}
+                    type="button"
+                    className={`cis-seg-btn${drawn === w ? ' active' : ''}`}
+                    aria-pressed={drawn === w}
+                    disabled={unavailable}
+                    title={unavailable ? interp(t('settings.fontWeightNoLight'), { font: label(font) }) : undefined}
+                    onClick={() => onWeight(w)}
+                  >
+                    {t(w === 'light' ? 'settings.fontWeightLight' : 'settings.fontWeightRegular')}
+                  </button>
+                )
+              })}
+            </span>
+          </div>
+        </div>
+        <div className="theme-mode-switch font-options" data-setting={setting}>
+          {getFontsForPlatform(fonts, shellApi.platform).map((f) => {
+            const active = font.id === f.id
+            return (
+              <button
+                key={f.id}
+                type="button"
+                className={`theme-mode-btn ${active ? 'active' : ''}`}
+                aria-pressed={active}
+                onClick={() => onPick(f.id)}
+              >
+                <span
+                  className="font-option-sample"
+                  style={{ fontFamily: getFontStack(f, weight), fontVariantLigatures: f.ligatures ? 'normal' : 'none' }}
+                  aria-hidden="true"
+                >
+                  {sample}
+                </span>
+                <span>{label(f)}</span>
+              </button>
+            )
+          })}
+        </div>
+      </>
+    )
+  }
+
+  return (
+    <>
+      <div className="theme-section-header">
+        <h4>
+          <Type size={14} /> {t('settings.fonts')}
+        </h4>
+        {/* The whole window's zoom, the same control as the status bar's. */}
+        <div className="theme-section-actions" data-setting="settings.uiSize">
+          <span className="settings-hint">{t('settings.uiSize')}</span>
+          <ZoomControl compact />
+        </div>
+      </div>
+      <p className="settings-hint">{t('settings.fontsHint')}</p>
+      {section(
+        t('settings.uiFont'),
+        UI_FONTS,
+        settings.uiFont,
+        settings.uiFontWeight,
+        'Ag',
+        (id) => update((s) => ({ ...s, uiFont: id })),
+        (w) => update((s) => ({ ...s, uiFontWeight: w })),
+        'settings.uiFont'
+      )}
+      {section(
+        t('settings.codeFont'),
+        CODE_FONTS,
+        settings.codeFont,
+        settings.codeFontWeight,
+        // i18n-ignore a code sample: shows whether the font joins => and != into ligatures
+        '=> !=',
+        (id) => update((s) => ({ ...s, codeFont: id })),
+        (w) => update((s) => ({ ...s, codeFontWeight: w })),
+        'settings.codeFont'
+      )}
     </>
   )
 }
@@ -5162,6 +5279,9 @@ export function SettingsPanel({
   // wasn't, the fields stay empty and Security offers to turn it on, rather
   // than replacing this dialog with the consent one the moment it opens.
   useEffect(() => {
+    // Once per session: reloading replaces every settings object, which every
+    // screen watching them (Mission Control's scan among them) takes as new.
+    if (useSettingsStore.getState().unlocked) return
     void keychainApi.status().then((st) => {
       if (st.consent === 'granted' && st.explained) {
         void useSettingsStore.getState().load({ unlock: true }).catch(reportLoadFailure)

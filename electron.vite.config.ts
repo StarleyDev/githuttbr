@@ -1,6 +1,7 @@
 import { resolve } from 'path'
 import { defineConfig } from 'electron-vite'
 import react from '@vitejs/plugin-react'
+import { woff2Only } from './scripts/woff2-only.mjs'
 
 // One handbook locale per path segment: docs/help/<code>/<page>.md.
 const HELP_LOCALE = /docs\/help\/([a-z]{2}(?:-[A-Za-z]{2,4})?)\//
@@ -30,7 +31,8 @@ export default defineConfig({
   },
   preload: {},
   renderer: {
-    plugins: [react()],
+    // Bundled fonts ship as woff2 only (scripts/woff2-only.mjs).
+    plugins: [react(), woff2Only()],
     // Transform the renderer's import graph while main builds and Electron boots,
     // instead of one request at a time once the window asks for it.
     server: { warmup: { clientFiles: ['./src/main.tsx'] } },

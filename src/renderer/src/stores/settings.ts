@@ -592,6 +592,10 @@ function normalizeSettings(settings: AppSettings): { settings: AppSettings; noti
   settings.appThemeId = LEGACY_APP_THEME_IDS[settings.appThemeId] ?? settings.appThemeId
   settings.codeThemeId = LEGACY_CODE_THEME_IDS[settings.codeThemeId] ?? settings.codeThemeId
   settings.codeFontSize = settings.codeFontSize ?? sd.codeFontSize
+  settings.uiFont = settings.uiFont ?? sd.uiFont
+  settings.codeFont = settings.codeFont ?? sd.codeFont
+  settings.uiFontWeight = settings.uiFontWeight === 'light' ? 'light' : 'regular'
+  settings.codeFontWeight = settings.codeFontWeight === 'light' ? 'light' : 'regular'
   // An unknown value (a hand-edited file, a newer build's mode) falls back to the default.
   settings.iconColors = ICON_COLOR_MODES.includes(settings.iconColors) ? settings.iconColors : sd.iconColors
   settings.iconPalette = ICON_PALETTES.includes(settings.iconPalette) ? settings.iconPalette : sd.iconPalette

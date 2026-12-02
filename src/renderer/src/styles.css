@@ -52,6 +52,9 @@
 
   --font: 'Nunito', -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif;
   --mono: 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
+  /* Older names a few rules still read; they follow the code font setting too. */
+  --font-mono: var(--mono);
+  --code-font: var(--mono);
 
   /* Names the stylesheet uses that no theme defines. An undefined var() makes the
      whole declaration invalid, so the text silently inherited its parent's colour —
@@ -82,6 +85,11 @@ body,
 #root {
   height: 100%;
   overflow: hidden;
+}
+
+/* JetBrains Mono NL picked as the code font: its "no ligatures" cut (lib/appFonts.ts). */
+html.code-no-ligatures {
+  font-variant-ligatures: none;
 }
 
 body {
@@ -13105,6 +13113,18 @@ input.is-invalid {
   background: var(--bg-2);
   border: 1px solid var(--border-soft);
 }
+/* Settings → Themes → Fonts: a dozen options each, so the switch wraps. */
+.theme-mode-switch.font-options {
+  display: flex;
+  flex-wrap: wrap;
+}
+/* Settings → Themes → Fonts: each option's sample, drawn in that font. */
+.font-option-sample {
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1;
+}
+
 .theme-mode-btn {
   display: inline-flex;
   align-items: center;
@@ -15441,6 +15461,12 @@ input[type='range']:focus-visible {
 }
 .mc-group-chip:hover { color: var(--text-0); background: var(--bg-3); }
 .mc-group-chip.on { color: var(--text-0); background: var(--bg-4); }
+/* A group chip carries its group's colour: a dot at rest, the whole chip when on
+   — the same fill and white text as the tab bar's .tab-group-chip. */
+.mc-group-chip.grouped { display: inline-flex; align-items: center; gap: 6px; }
+.mc-group-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--group-color, #6366f1); flex: none; }
+.mc-group-chip.grouped.on { color: #fff; background: var(--group-color, #6366f1); font-weight: 700; }
+.mc-group-chip.grouped.on .mc-group-dot { display: none; }
 .mc-stat-review {
   border: 0;
   border-radius: 3px;

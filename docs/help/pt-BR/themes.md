@@ -3,7 +3,7 @@ title: Temas e aparência
 category: Deixe do seu jeito
 order: 100
 summary: Temas nativos, claros e escuros, mais os personalizados e os gerados por IA.
-keywords: tema temas theme themes escuro dark claro light aparência cores tamanho da fonte grafo graph paleta buscar pesquisar configurações encontrar search settings ícone ícones cores dos ícones icon colors tom monocromático
+keywords: tema temas theme themes escuro dark claro light aparência cores tamanho da fonte grafo graph paleta buscar pesquisar configurações encontrar search settings ícone ícones cores dos ícones icon colors tom monocromático fontes fonte font família jetbrains mono fira code cascadia hack inter roboto geist saira anaheim blinker kode mono share tech ligaduras
 ---
 
 # Temas e aparência
@@ -11,14 +11,15 @@ keywords: tema temas theme themes escuro dark claro light aparência cores taman
 Temas nativos — GitHuttBr, Nord, Dracula, Solarized, GitHub, Monokai, Midnight,
 Contrast, Daltonic, Tokyo Night (Night / Day), Catppuccin (Mocha / Latte),
 Gruvbox e Atom One (One Dark / One Light) — cada um com uma variante clara e uma
-escura. A grade mostra os seis primeiros e **Ver mais** o resto; o tema em uso
-sempre aparece.
+escura. A grade mostra primeiro os seus temas,
+depois os seis primeiros nativos, e **Ver mais** o resto; o tema em uso sempre
+aparece.
 
 ![Trocando do claro para o escuro](../../screenshots/clip-themes.webp)
 
 - **Claro, escuro, ou seguir o sistema**, trocado ao vivo.
 - **Temas personalizados**, e temas **gerados por IA** a partir de um prompt.
-- **Tamanho da fonte de código** ajustável.
+- **Tamanho da fonte de código** ajustável, e a escolha das **fontes** da interface e do código (veja abaixo).
 - **Cores dos ícones** da barra de ferramentas e das seções da lateral (veja abaixo).
 - A **aparência do grafo** — paleta das faixas, cantos, densidade das linhas e espessura, com uma prévia ao vivo — tem página própria, **Configurações → Grafo**: veja [o grafo de commits](graph.md).
 
@@ -122,6 +123,35 @@ request e de issue e os ícones da barra de status (a pasta, Ajuda, Relatar prob
 linhas dentro das seções e o grafo não. Uma linha de menu sob o mouse mantém o
 visual de sempre, ícone incluído. A cor nunca é a
 única pista: todo ícone mantém o nome.
+
+## Fontes
+
+Uma fonte que só existe num sistema operacional deixa o app diferente em cada
+máquina, e fonte de código é gosto pessoal: tem quem queira `=>` desenhado como
+uma seta só, e tem quem queira cada caractere exatamente como foi digitado.
+**Configurações → Temas → Fontes** define as duas, ao vivo.
+
+![Configurações → Temas → Fontes: as fontes da interface e do código, cada uma desenhada nela mesma](../../screenshots/settings-fonts.webp)
+
+| Configuração | Opções |
+|--------------|--------|
+| **Interface** | Padrão (Nunito), Inter, Roboto, Lato, Noto Sans, Manrope, Figtree, Saira, Anaheim, Blinker, JetBrains Mono, Kode Mono, Share Tech Mono, SF Mono (macOS) |
+| **Código** — diffs, visualização de arquivos, editores, resolvedor de conflitos | Padrão (a monoespaçada do sistema), JetBrains Mono, JetBrains Mono NL, Fira Code, Cascadia Code, Hack, Source Code Pro, Roboto Mono, Inconsolata, Fira Mono, Geist Mono, Victor Mono, Red Hat Mono, Space Mono, Cascadia Mono, Commit Mono, Monaspace Neon, Kode Mono, Share Tech Mono, SF Mono (macOS) |
+
+Cada botão é desenhado na própria fonte, e a amostra de código `=> !=` mostra
+de cara se a fonte junta os dois em ligaduras. **JetBrains Mono NL** é a versão
+sem ligaduras: cada caractere fica como foi digitado, que é o que um diff pede.
+
+Todas as fontes vêm com o app, então ficam iguais no Linux, no macOS e no
+Windows, sem download — menos a **SF Mono**: a licença da Apple permite usá-la,
+não redistribuí-la, então ela só aparece no macOS, que já vem com ela. Todas podem ser distribuídas livremente — SIL Open Font
+License 1.1, e MIT na Hack —, e o texto das licenças está na página de [licenças de código aberto](licenses.md).
+
+Limites: os arquivos embutidos cobrem latim, cirílico, grego e vietnamita;
+outras escritas usam as fontes do sistema. Share Tech Mono tem um peso
+só, então o negrito dela é desenhado engrossando o normal. O **terminal** mantém o próprio
+campo de fonte, mais abaixo na mesma página — digite ali qualquer um destes
+nomes para usá-lo também no terminal.
 
 ## Cores da nota de release
 

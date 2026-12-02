@@ -15,6 +15,7 @@ import { tabActiveRepoPath } from '../../shared/types'
 import { useSettingsStore } from './stores/settings'
 import { useRepoStore, repoActions } from './stores/repo'
 import { useUIStore } from './stores/ui'
+import { getNextZoom } from './lib/zoom'
 import { useUpdatesStore } from './stores/updates'
 import { activePrPage, stepPr } from './stores/prList'
 import { shellApi } from './infrastructure/api'
@@ -151,6 +152,15 @@ export function runAppCommand(id: string): boolean {
     }
     case 'mission-control':
       ui.setMissionOpen(true)
+      return true
+    case 'zoom-in':
+      ui.setZoom(getNextZoom(ui.zoom, 1))
+      return true
+    case 'zoom-out':
+      ui.setZoom(getNextZoom(ui.zoom, -1))
+      return true
+    case 'zoom-reset':
+      ui.setZoom(1)
       return true
     // The PR page's ‹ ›. Nothing to step (no PR page, the end of the list, a
     // dialog over it) leaves the key alone.

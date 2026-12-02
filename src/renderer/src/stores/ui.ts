@@ -17,6 +17,7 @@ import type { WorktreeGroupPlan } from '../lib/worktrees'
 import type { SettingsPageId } from '../lib/settingsSearch'
 import type { WorkspaceCandidate } from '../lib/workspacePlan'
 import { touchMru } from '../lib/repoSwitcher'
+import { ZOOM_KEY, clampZoom, readZoom } from '../lib/zoom'
 import { nextConflictSession, type ConflictSession } from '../lib/conflictWorkspace'
 import type { ConflictChoiceCounts } from '../lib/conflict'
 import type { SidePaneId } from '../lib/sidePanes'
@@ -573,6 +574,8 @@ interface UIState {
   /** File whose "why this conflicts" strip is open. Lives here rather than in
    *  the resolver so a background refresh, which remounts it, does not close it. */
   conflictWhy: string | null
+  /** The window's zoom, shared by the status bar control and Settings → Themes. */
+  zoom: number
   /** Per repository: the files the current conflicted step stopped on and how
    *  each was answered — git forgets a file once it is staged. */
   conflictSessions: Record<string, ConflictSession>
@@ -643,6 +646,8 @@ interface UIState {
   /** Change the open comparison; ignored if it was closed or belongs to another repository. */
   updateCompareView(repoPath: string, patch: Partial<Omit<CompareViewState, 'repoPath'>>): void
   setConflictWhy(file: string | null): void
+  /** Remember a zoom factor (clamped); useZoomBinding, at the app root, applies it to the window. */
+  setZoom(factor: number): void
   setFileSearch(search: FileSearchState | null): void
   /** Scroll the graph to a commit. With `repoPath`, a branch comparison open in
    *  that repository closes first: it covers the graph, so the jump would land
@@ -698,6 +703,8 @@ export const useUIStore = create<UIState>((set, get) => ({
   commitEditView: null,
   compareView: null,
   conflictWhy: null,
+  // Tests run without a DOM: no localStorage there means 100%.
+  zoom: readZoom(typeof localStorage === 'undefined' ? null : localStorage.getItem(ZOOM_KEY)),
   conflictSessions: {},
   fileSearch: null,
   scrollToHash: null,
@@ -834,6 +841,15 @@ export const useUIStore = create<UIState>((set, get) => ({
   updateCompareView: (repoPath, patch) =>
     set((s) => (s.compareView && s.compareView.repoPath === repoPath ? { compareView: { ...s.compareView, ...patch } } : {})),
   setConflictWhy: (conflictWhy) => set({ conflictWhy }),
+  setZoom: (factor) => {
+    const zoom = clampZoom(factor)
+    try {
+      localStorage.setItem(ZOOM_KEY, String(zoom))
+    } catch {
+      /* ignore quota errors */
+    }
+    set({ zoom })
+  },
   setFileSearch: (fileSearch) => set({ fileSearch }),
   // A comparison page steps back to the graph by itself when this is set (BranchComparePage).
   requestScrollTo: (scrollToHash) => set({ scrollToHash }),

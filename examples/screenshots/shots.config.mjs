@@ -1330,6 +1330,24 @@ export const shots = [
     }
   },
   {
+    // Settings → Themes → Fonts: each option drawn in its own font, with a
+    // code font picked so the selected state shows.
+    out: 'settings-fonts',
+    repos: ['octopus-merge'],
+    themes: ['dark'],
+    drive: async (page) => {
+      await page.evaluate(() =>
+        window.__shot.settings.getState().update((s) => ({ ...s, codeFont: 'jetbrains-mono-nl' }))
+      )
+      await page.evaluate(() => window.__shot.ui.getState().openModal({ kind: 'settings', page: 'themes' }))
+      await page.waitForTimeout(600)
+      await page.evaluate(() =>
+        document.querySelector('[data-setting="settings.uiFont"]')?.scrollIntoView({ block: 'center' })
+      )
+      await page.waitForTimeout(400)
+    }
+  },
+  {
     out: 'settings-themes',
     repos: ['octopus-merge'],
     themes: ['light'],
