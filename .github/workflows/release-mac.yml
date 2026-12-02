@@ -165,11 +165,32 @@ jobs:
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        # codesign asks Apple's timestamp server once per file — hundreds per app,
+        # two apps per build — and one unanswered request fails the whole build
+        # ("A timestamp was expected but was not found", on a different file each
+        # time: v4.75.0 and v4.76.1). That error alone gets two more tries, a
+        # minute apart; any other failure stops at once. Three full builds fit
+        # the job's 90 minutes.
         run: |
+          set -o pipefail
           security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$CSC_KEYCHAIN"
           npm run build
           node scripts/check-native.mjs
-          npx electron-builder --mac --publish never --config.forceCodeSigning=true
+          attempt=1
+          while :; do
+            log="$RUNNER_TEMP/electron-builder-$attempt.log"
+            if npx electron-builder --mac --publish never --config.forceCodeSigning=true 2>&1 | tee "$log"; then
+              break
+            fi
+            if [ "$attempt" -ge 3 ] || ! grep -q 'A timestamp was expected but was not found' "$log"; then
+              exit 1
+            fi
+            echo "::warning::Apple's timestamp service did not answer codesign (try $attempt of 3); trying again in 60 s"
+            attempt=$((attempt + 1))
+            sleep 60
+            # The keychain may have locked itself during the wait.
+            security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$CSC_KEYCHAIN"
+          done
 
       # No secrets -> unsigned. CSC_IDENTITY_AUTO_DISCOVERY=false stops
       # electron-builder from failing when no signing identity is present.

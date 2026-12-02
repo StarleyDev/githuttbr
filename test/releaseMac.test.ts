@@ -293,6 +293,18 @@ describe('release workflows', () => {
     expect(mac).toContain('--clobber')
   })
 
+  it('retries the signed build only on the timestamp error, at most three times', () => {
+    const build = (load('release-mac.yml').jobs.build.steps ?? []).find((st) => st.name === 'Build (signed macOS)')?.run ?? ''
+    // Without pipefail, `electron-builder | tee` would report tee's success and never retry.
+    expect(build).toMatch(/^set -o pipefail/)
+    expect(build).toContain("grep -q 'A timestamp was expected but was not found'")
+    expect(build).toContain('[ "$attempt" -ge 3 ]')
+    expect(build.indexOf('--config.forceCodeSigning=true')).toBeGreaterThan(build.indexOf('while :; do'))
+    // The unsigned build never talks to the timestamp server: no loop there.
+    const unsigned = (load('release-mac.yml').jobs.build.steps ?? []).find((st) => st.name === 'Build (unsigned macOS)')?.run ?? ''
+    expect(unsigned).not.toContain('while')
+  })
+
   it('serializes every macOS build of a tag, whichever workflow called it', () => {
     const mac = load('release-mac.yml')
     expect(mac.jobs.build.concurrency).toEqual({ group: 'release-mac-${{ inputs.tag }}', 'cancel-in-progress': false })
