@@ -409,6 +409,8 @@ interface SettingsState {
   /** The repository's own commit signature: in use, kept but off (`active`
    *  false — the profile's signs), or null to delete it. */
   setRepoIdentity(path: string, identity: { name: string; email: string } | null, active?: boolean): void
+  /** The branch the branch cleanup measures against for this repository; null = the default branch. */
+  setRepoCleanupBase(path: string, base: string | null): void
   /** Patch a repo's per-repo layout override (graph columns + sidebar sections),
    *  keyed by repo path. */
   updateRepoLayout(path: string, mut: (layout: RepoLayout) => RepoLayout): void
@@ -977,6 +979,16 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       if (name || email) repoIdentities[key] = active ? { name, email } : { name, email, off: true }
       else delete repoIdentities[key]
       return { ...s, repoIdentities }
+    }),
+
+  setRepoCleanupBase: (path, base) =>
+    get().update((s) => {
+      const key = trimRepoPath(path)
+      const repoCleanupBase = { ...(s.repoCleanupBase ?? {}) }
+      const value = base?.trim() ?? ''
+      if (value) repoCleanupBase[key] = value
+      else delete repoCleanupBase[key]
+      return { ...s, repoCleanupBase }
     }),
 
   updateRepoLayout: (path, mut) =>

@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
+import { getPersonColor } from '../lib/personColor'
 import { useT, interp } from '../i18n'
 import { filterPicker, freeLabelCandidate, pickerKey, typedEntry, type PickerItem } from '../lib/prPicker'
 
@@ -255,7 +256,7 @@ function Swatch({ item, initial }: { item?: PickerItem; initial?: string }): Rea
   if (item?.color) return <span className="prmeta-swatch" style={{ background: item.color }} aria-hidden="true" />
   if (initial) {
     return (
-      <span className="prmeta-avatar prmeta-initial" aria-hidden="true">
+      <span className="prmeta-avatar prmeta-initial" style={{ background: getPersonColor(initial.replace(/^@/, '')) }} aria-hidden="true">
         {[...initial.replace(/^@/, '')][0]?.toUpperCase()}
       </span>
     )

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react'
+import { getPersonColor } from '../lib/personColor'
 import { useT, interp } from '../i18n'
 import { TIMELINE_KINDS, thinTrack, type TimelineEvent } from '../lib/timeline'
 import { timeAgo } from '../lib/timeAgo'
@@ -91,7 +92,7 @@ export function TimeMachineTrack({
               <>
                 <span className="tm-readout-sep">•</span>
                 <span className="tm-readout-author">
-                  <span className="tm-avatar" aria-hidden>
+                  <span className="tm-avatar" style={{ background: getPersonColor(event.author) }} aria-hidden>
                     {event.author.slice(0, 1).toUpperCase()}
                   </span>
                   {event.author}

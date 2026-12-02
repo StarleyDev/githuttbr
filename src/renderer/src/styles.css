@@ -4736,6 +4736,8 @@ body.col-resizing .node-ava {
 .file-path::before {
   content: '\200E';
 }
+.file-path.is-name { direction: ltr; }
+.file-path.is-name::before { content: none; }
 
 .file-status {
   font-family: var(--mono);
@@ -5315,7 +5317,7 @@ body.col-resizing .node-ava {
   background: var(--bg-2);
   color: var(--text-0);
 }
-.tab-page-chip-pr svg { width: 14px; height: 14px; color: var(--accent); }
+.tab-page-chip-pr svg { width: 14px; height: 14px; color: var(--icon-deco-accent); }
 .tab-page-chip-pr .tab-page-num { margin-inline-start: 0; font-size: 12px; font-weight: 700; }
 .tab-page-chip-pr:hover { background: var(--bg-3); color: var(--text-0); }
 .tab-page-chip-pr.active { background: var(--accent); border-color: var(--accent); color: #fff; }
@@ -10189,8 +10191,7 @@ body.col-resizing .node-ava {
 .file-stage-btn.icon-only.act-unstage:hover:not(:disabled) { color: var(--red); }
 
 .file-item.current {
-  background: color-mix(in srgb, var(--accent) 16%, transparent);
-  box-shadow: inset 2px 0 0 var(--accent);
+  background: var(--row-selected-bg);
 }
 .file-item.multi-selected:not(.current) {
   background: color-mix(in srgb, var(--accent) 9%, transparent);
@@ -14692,7 +14693,7 @@ input[type='range']:focus-visible {
   align-items: center;
   gap: 10px;
 }
-.onboarding-ai-found-head > svg { color: var(--accent); flex-shrink: 0; }
+.onboarding-ai-found-head > svg { color: var(--icon-deco-accent); flex-shrink: 0; }
 .onboarding-ai-found-copy {
   display: flex;
   flex-direction: column;
@@ -15134,7 +15135,7 @@ input[type='range']:focus-visible {
   border-radius: 10px; background: color-mix(in srgb, var(--accent) 6%, var(--bg-2)); align-items: flex-start;
 }
 .prvw-guide-head { display: flex; gap: 12px; align-items: flex-start; }
-.prvw-guide-head > svg { flex: none; margin-top: 2px; color: var(--accent); }
+.prvw-guide-head > svg { flex: none; margin-top: 2px; color: var(--icon-deco-accent); }
 .prvw-guide-head h2 { margin: 0 0 4px; font-size: 14px; font-weight: 600; color: var(--text-0); }
 .prvw-guide-head p { margin: 0; font-size: 12.5px; color: var(--text-1); line-height: 1.5; }
 .prvw-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; width: 100%; }
@@ -15197,7 +15198,7 @@ input[type='range']:focus-visible {
 }
 .prvw-mode:hover { border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }
 .prvw-mode.active { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--bg-2)); }
-.prvw-mode > svg { color: var(--accent); }
+.prvw-mode > svg { color: var(--icon-deco-accent); }
 .prvw-mode strong { font-size: 13px; color: var(--text-0); }
 .prvw-mode em { font-style: normal; font-size: 11.5px; color: var(--text-2); line-height: 1.4; }
 .prvw-into { margin-top: 2px; font-family: var(--mono); font-size: 11px; color: var(--text-1); }
@@ -15596,7 +15597,7 @@ input[type='range']:focus-visible {
 /* Release: the newest tag HEAD reaches, and how far HEAD is past it. */
 .mc-release { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .mc-tag { display: inline-flex; align-items: center; gap: 5px; min-width: 0; font-size: 12.5px; color: var(--text-1); }
-.mc-tag svg { flex: none; color: var(--yellow); }
+.mc-tag svg { flex: none; color: var(--icon-deco-yellow); }
 .mc-tag span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mc-release-note { font-size: 11px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Settings → Git & sync → Release note colours picks these by commit count. */
@@ -16556,7 +16557,8 @@ input[type='range']:focus-visible {
    Surfaces are --bg-1 and --bg-2, never --bg-0. */
 /* The simulate dialog lives outside the page, so it takes the hues too. */
 .crp-page,
-.crp-sim {
+.crp-sim,
+.teamradar-page {
   --crp-high: var(--red);
   --crp-medium: var(--yellow);
   --crp-safe: var(--green);
@@ -16564,7 +16566,8 @@ input[type='range']:focus-visible {
   --crp-target: #d47fe0;
 }
 :root[data-mode='light'] .crp-page,
-:root[data-mode='light'] .crp-sim {
+:root[data-mode='light'] .crp-sim,
+:root[data-mode='light'] .teamradar-page {
   --crp-source: #1a64c8;
   --crp-target: #9a2fa8;
 }
@@ -16861,7 +16864,7 @@ input[type='range']:focus-visible {
 /* ── AI PR review (feature 13) ── */
 .ai-pr-header { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
 .ai-pr-header h3 { margin: 0; font-size: 14px; }
-.ai-pr-header svg { color: var(--accent); }
+.ai-pr-header svg { color: var(--icon-deco-accent); }
 .ai-pr-title { font-size: 12.5px; color: var(--text-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ai-pr-branches { font-size: 12px; color: var(--text-2); margin: 0 0 10px 0; }
 .ai-pr-loading { display: flex; align-items: center; gap: 8px; padding: 24px; color: var(--text-1); font-size: 13px; }
@@ -16890,7 +16893,7 @@ input[type='range']:focus-visible {
 .wiki-nav-item svg { flex-shrink: 0; color: var(--text-2); }
 .wiki-nav-item:hover { background: var(--bg-2); }
 .wiki-nav-item.active { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--text-0); }
-.wiki-nav-item.active svg { color: var(--accent); }
+.wiki-nav-item.active svg { color: var(--icon-deco-accent); }
 .wiki-nav-title { font-size: 12.5px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wiki-content { min-width: 0; }
 /* Edit sits above the page, at its end, as on a comment; the edit replaces the page in place. */
@@ -16998,7 +17001,7 @@ input[type='range']:focus-visible {
 .sb-item.pr:hover .sb-pr-preview { opacity: 1; }
 .sb-ai-review { margin-inline-start: auto; opacity: 0.6; }
 .sb-item.pr:hover .sb-ai-review { opacity: 1; }
-.sb-ai-review svg { color: var(--accent); }
+.sb-ai-review svg { color: var(--icon-deco-accent); }
 
 /* Open-in-browser button on PR rows */
 .sb-pr-open { opacity: 0.55; }
@@ -18587,7 +18590,7 @@ mark.find-hit.active {
 .refpick-kind { position: absolute; inset-inline-start: 10px; color: var(--text-2); pointer-events: none; }
 .cpr-goes-in { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 12px; color: var(--text-1); }
 .cpr-stat, .cpr-outlook { display: inline-flex; align-items: center; gap: 5px; }
-.cpr-stat > svg { color: var(--accent); flex: none; }
+.cpr-stat > svg { color: var(--icon-deco-accent); flex: none; }
 .cpr-stat b { color: var(--text-0); font-weight: 700; }
 .cpr-add { color: var(--green); }
 .cpr-del { color: var(--red); }
@@ -21083,7 +21086,6 @@ button.insights-row:hover { background: var(--bg-2); }
 .snapshots-split { display: flex; gap: 12px; flex: 1; min-height: 0; }
 .snapshots-split .snapshots-list { width: 300px; flex-shrink: 0; }
 .snapshot-row { cursor: pointer; }
-.snapshot-row.active { background: var(--bg-3); }
 .snapshot-detail { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 .snapshot-files {
   border: 1px solid var(--border-soft);
@@ -21512,19 +21514,6 @@ button.insights-row:hover { background: var(--bg-2); }
 .stack-pr-chip:hover { background: color-mix(in srgb, var(--accent, #6366f1) 24%, transparent); }
 
 /* ─── Teammate radar ───────────────────────────────────────────────────── */
-.teamradar-meta { display: block; font-size: 11px; color: var(--text-2); margin-top: 1px; }
-.teamradar-overlap {
-  flex-shrink: 0;
-  font-size: 11px;
-  font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--red, #e5484d) 14%, transparent);
-  color: var(--red, #e5484d);
-  white-space: nowrap;
-}
-.teamradar-detail-title { font-size: 11px; font-weight: 600; color: var(--text-2); margin: 6px 0 2px; }
-.teamradar-overlap-file { color: var(--red, #e5484d); }
 
 /* ─── Error boundary fallback ──────────────────────────────────────────── */
 .error-boundary { padding: 4px 2px; }
@@ -21807,7 +21796,7 @@ button.insights-row:hover { background: var(--bg-2); }
   border: 1px solid var(--border-soft);
   border-radius: 8px;
 }
-.onboarding-secret-note svg { color: var(--accent); flex-shrink: 0; margin-top: 1px; }
+.onboarding-secret-note svg { color: var(--icon-deco-accent); flex-shrink: 0; margin-top: 1px; }
 .onboarding-secret-note code { font-size: 11px; }
 .onboarding-app-picker {
   margin-top: 12px;
@@ -21823,7 +21812,7 @@ button.insights-row:hover { background: var(--bg-2); }
   font-size: 12px; line-height: 1.55; color: var(--text-1);
   background: var(--bg-2); border: 1px solid var(--border-soft); border-radius: 8px;
 }
-.vault-explainer svg { color: var(--accent); flex-shrink: 0; margin-top: 1px; }
+.vault-explainer svg { color: var(--icon-deco-accent); flex-shrink: 0; margin-top: 1px; }
 .vault-explainer code { font-size: 11px; }
 .vault-toolbar { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-bottom: 10px; }
 .vault-section { margin-bottom: 26px; }
@@ -22344,7 +22333,7 @@ mark.diff-find-hit.current { background: #ff9632; color: #10121a; }
   font-size: 12.5px;
   color: var(--text-1);
 }
-.repo-settings-banner > svg { flex: none; color: var(--accent); }
+.repo-settings-banner > svg { flex: none; color: var(--icon-deco-accent); }
 .repo-settings-banner > span { flex: 1; min-width: 0; }
 .repo-settings-banner .btn { flex: none; }
 .repo-settings-rows {
@@ -24292,7 +24281,6 @@ button.pck-chip:hover { color: var(--text-0); }
 .prp-files-split { display: flex; gap: 14px; min-height: 0; height: 100%; }
 .prp-file-list { flex: none; max-width: 60%; min-width: 0; overflow-y: auto; }
 .prp-file-row { cursor: pointer; border-radius: 5px; }
-.prp-file-row.selected { background: var(--accent-soft); }
 /* Pinned while the list scrolls under it: the viewed count and the Path/Tree switch stay at hand. */
 .prp-file-list-head {
   position: sticky; top: 0; z-index: 2; background: var(--bg-1);
@@ -24758,13 +24746,6 @@ button.pck-chip:hover { color: var(--text-0); }
   border-bottom: 1px solid var(--border); background: var(--bg-2);
 }
 .cis-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.cis-repo {
-  display: inline-flex; align-items: center; gap: 7px; max-width: 220px; padding: 5px 10px; border: 1px solid var(--border);
-  border-radius: 6px; background: var(--bg-1); color: var(--text-0); font-family: var(--mono); font-size: 12px; font-weight: 500;
-}
-.cis-repo svg { flex: none; color: var(--accent); }
-.cis-repo > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cis-slash { color: var(--text-2); opacity: 0.6; }
 .cis-title h1 { margin: 0; font-size: 14px; font-weight: 600; letter-spacing: -0.01em; color: var(--text-0); white-space: nowrap; }
 .cis-count {
   padding: 1px 6px; border: 1px solid var(--border); border-radius: 4px; background: var(--bg-3); color: var(--text-1); font-size: 11px;
@@ -24889,7 +24870,7 @@ button.pck-chip:hover { color: var(--text-0); }
   border-radius: 4px; background: var(--bg-1); color: var(--text-1); font-family: var(--mono); font-size: 11px;
 }
 .cis-branch.wide { max-width: 280px; padding: 1px 8px; font-size: 12px; }
-.cis-branch svg { flex: none; color: var(--accent); }
+.cis-branch svg { flex: none; color: var(--icon-deco-accent); }
 .cis-branch > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cis-sha {
   display: inline-flex; align-items: center; gap: 4px; flex: none; height: auto; min-height: 0; padding: 1px 6px; border: 1px solid var(--border-soft);
@@ -25114,13 +25095,13 @@ button.pck-chip:hover { color: var(--text-0); }
 }
 .cis-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 20px; border-bottom: 1px solid var(--border); }
 .cis-dialog-head h3 { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; font-weight: 600; color: var(--text-0); }
-.cis-dialog-head h3 svg { color: var(--accent); }
+.cis-dialog-head h3 svg { color: var(--icon-deco-accent); }
 .cis-dialog > .cis-dialog-hint, .cis-dialog > .cis-field { margin: 16px 20px 0; }
 .cis-dialog-hint { margin: 0; font-size: 12px; color: var(--text-2); }
 .cis-field { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 500; color: var(--text-1); }
 .cis-field select, .cis-field input { height: 34px; box-sizing: border-box; }
 .cis-field-ref { display: flex; align-items: center; gap: 8px; }
-.cis-field-ref svg { flex: none; color: var(--accent); }
+.cis-field-ref svg { flex: none; color: var(--icon-deco-accent); }
 .cis-field-ref select { flex: 1; min-width: 0; font-family: var(--mono); }
 .cis-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; padding: 12px 20px; border-top: 1px solid var(--border); }
 
@@ -25618,13 +25599,17 @@ button.pck-chip:hover { color: var(--text-0); }
   display: grid;
   place-items: center;
   border-radius: var(--radius-sm);
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: color-mix(in srgb, var(--icon-deco-accent) 16%, transparent);
+  color: var(--icon-deco-accent);
 }
 .bcp-head-title { display: flex; flex-direction: column; min-width: 0; }
 .bcp-head-title h1 { margin: 0; font-size: 15px; font-weight: 700; color: var(--text-0); }
 .bcp-head-sub, .bcp-head-note { font-size: 11.5px; color: var(--text-2); }
 .bcp-head-sub .bcp-ref { color: var(--text-1); font-size: 11px; }
+.bcp-base { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.bcp-base-label { font-size: 11.5px; color: var(--text-2); }
+.bcp-base-picker { width: 200px; }
+.bcp-base-missing { color: var(--yellow); }
 .bcp-search {
   display: flex;
   align-items: center;
@@ -26326,7 +26311,7 @@ input[type='color']::-webkit-color-swatch { border: 1px solid var(--border); bor
 
 /* Repository tool pages (bisect, todos, objects, code search, snapshots, teammate radar): the shared frame. */
 .tool-page-title { display: inline-flex; align-items: center; gap: 7px; }
-.tool-page-title > svg { color: var(--accent); }
+.tool-page-title > svg { color: var(--icon-deco-accent); }
 .tool-page-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .tool-page-body > .cis-split { flex: 1; min-height: 0; }
 .tool-pad { padding: 20px; }
@@ -26368,7 +26353,7 @@ button.bisect-log-sha:hover { color: var(--accent); text-decoration: underline; 
 .tool-subbar-hint { flex: 1 1 320px; margin: 0; font-size: 12px; line-height: 1.45; color: var(--text-2); }
 
 /* Snapshots page. */
-.snapshots-page .snapshot-row { border-radius: 0; border-bottom: 1px solid var(--border-soft); }
+.snapshots-page .snapshot-row { border-bottom: 1px solid var(--border-soft); }
 .snapshots-page .snapshot-detail { gap: 0; }
 .snapshot-detail-head {
   flex: none; display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--border);
@@ -26377,19 +26362,210 @@ button.bisect-log-sha:hover { color: var(--accent); text-decoration: underline; 
 .snapshot-detail-head code { font-family: var(--mono); }
 .snapshots-page .snapshot-diff { border: none; border-radius: 0; }
 
-/* Teammate radar page: remote branches on the left, the picked one's overlap and conflicts on the right. */
+/* Teammate radar page: origin, the branch to compare with and the destination on top; the branches on
+   the left; the picked one against the origin, file by file (the conflict radar's pair view), on the right. */
+.teamradar-page .mono { font-family: var(--mono); }
+.teamradar-muted { color: var(--text-2); font-weight: 400; }
+.teamradar-help-wrap { position: relative; display: inline-flex; }
+.teamradar-help-btn { width: 28px; padding: 0; justify-content: center; border-radius: 50%; }
+.teamradar-help {
+  position: absolute; top: calc(100% + 6px); inset-inline-end: 0; z-index: 20; width: 360px; display: flex; flex-direction: column;
+  gap: 8px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-2);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45); font-size: 12.5px; line-height: 1.5; color: var(--text-1); text-align: start;
+}
+.teamradar-help strong { color: var(--text-0); }
+.teamradar-help p { margin: 0; }
+.teamradar-help .teamradar-dot { display: inline-block; margin-inline-end: 4px; vertical-align: middle; }
+.teamradar-help .cis-btn { align-self: flex-end; }
+
+/* Origin ⇄ compare with → destination, in the page's bar beside its title. */
+.teamradar-pickers { display: flex; align-items: center; gap: 6px; flex: 1 1 560px; min-width: 0; }
+.teamradar-hfield { position: relative; display: flex; align-items: center; gap: 6px; flex: 1 1 0; min-width: 120px; max-width: 300px; }
+.teamradar-hcap { flex: none; font-size: 10.5px; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; color: var(--text-2); }
+.teamradar-hfield.origin .teamradar-hcap { color: var(--crp-target); }
+.teamradar-hfield.other .teamradar-hcap { color: var(--crp-source); }
+.teamradar-ref { width: 100%; min-width: 0; }
+.teamradar-ref-wrap { position: relative; display: flex; flex: 1; min-width: 0; }
+.teamradar-ref-wrap .teamradar-ref { flex: 1; }
+.teamradar-wt {
+  flex: none; padding: 1px 6px; border-radius: 5px; font-size: 11px; font-weight: 700; cursor: help;
+  background: color-mix(in srgb, var(--crp-target) 16%, transparent); color: var(--crp-target);
+}
+.teamradar-clear {
+  position: absolute; top: 50%; inset-inline-end: 28px; transform: translateY(-50%); display: grid; place-items: center;
+  width: 20px; height: 20px; padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--text-2); cursor: pointer;
+}
+.teamradar-clear:hover { background: var(--bg-3); color: var(--text-0); }
+.teamradar-swap { flex: none; width: 28px; padding: 0; justify-content: center; }
+.teamradar-into { flex: none; color: var(--text-2); }
+
+/* One thin line instead of cards: the counts the filters do not already show, and the hot files. */
+.teamradar-status { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 18px; font-size: 12px; color: var(--text-2); }
+/* Hot files: one button on the status line, a panel with the files, who changes them, and a filter. */
+.teamradar-hot-wrap { position: relative; display: inline-flex; }
+.teamradar-hot-btn svg { color: var(--icon-deco-yellow); }
+.teamradar-hot-panel {
+  position: absolute; top: calc(100% + 6px); inset-inline-start: 0; z-index: 30; width: min(560px, 80vw); max-height: 420px;
+  display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-2);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+}
+.teamradar-hot-head { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px 8px; border-bottom: 1px solid var(--border-soft); font-size: 12px; }
+.teamradar-hot-head strong { font-size: 13px; color: var(--text-0); }
+.teamradar-hot-list { flex: 1; min-height: 0; overflow-y: auto; padding: 4px; }
+.teamradar-hot-row {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 10px; border: 0; border-radius: 7px;
+  background: none; color: var(--text-0); font: inherit; text-align: start; cursor: pointer;
+}
+.teamradar-hot-row:hover { background: var(--bg-3); }
+.teamradar-hot-row.on { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.teamradar-hot-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.teamradar-hot-name { font-size: 12.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.teamradar-hot-folder { font-size: 11px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.teamradar-hot-count { flex: none; min-width: 68px; text-align: end; font-size: 11.5px; font-weight: 600; color: var(--text-1); }
+.teamradar-file-filter { gap: 6px; padding-block: 2px; padding-inline-end: 4px; }
+.teamradar-clear-inline {
+  display: grid; place-items: center; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 50%;
+  background: transparent; color: var(--text-1); cursor: pointer;
+}
+.teamradar-clear-inline:hover { background: var(--bg-3); color: var(--text-0); }
+
+.teamradar-filters {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 18px;
+  border-top: 1px solid var(--border-soft); border-bottom: 1px solid var(--border-soft);
+}
+.teamradar-search {
+  display: inline-flex; align-items: center; gap: 6px; height: 28px; min-width: 220px; padding: 0 10px; border: 1px solid var(--border);
+  border-radius: 7px; background: var(--bg-1); color: var(--text-2);
+}
+.teamradar-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text-0); font: inherit; font-size: 12px; }
+
 .teamradar-row {
-  display: flex; align-items: center; gap: 9px; width: 100%; padding: 9px 14px; border: none; border-bottom: 1px solid var(--border-soft);
-  border-inline-start: 2px solid transparent; background: none; color: var(--text-1); font: inherit; text-align: start; cursor: pointer;
+  display: flex; align-items: flex-start; gap: 9px; width: 100%; padding: 9px 14px; border: none; border-bottom: 1px solid var(--border-soft);
+  background: none; color: var(--text-1); font: inherit; text-align: start; cursor: pointer;
 }
 .teamradar-row:hover { background: var(--bg-3); }
-.teamradar-row.active { background: color-mix(in srgb, var(--accent) 12%, var(--bg-2)); border-inline-start-color: var(--accent); }
-.teamradar-row-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.teamradar-row-ref { font-family: var(--mono); font-size: 12px; color: var(--text-0); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.teamradar-detail-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.teamradar-detail-head h2 { min-width: 0; margin: 0; font-family: var(--mono); font-size: 14px; color: var(--text-0); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.teamradar-detail-meta { margin: 6px 0 16px; font-size: 12px; color: var(--text-2); }
-.teamradar-section { display: flex; flex-direction: column; gap: 4px; margin-bottom: 16px; }
+/* Selected rows look as in every other list of the app (.file-item.current, .crp-row.selected). */
+.teamradar-row-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.teamradar-row-ref { font-size: 12px; color: var(--text-0); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.teamradar-dot { flex: none; width: 9px; height: 9px; margin-top: 4px; border-radius: 50%; background: var(--green); }
+.teamradar-dot.shared { background: var(--yellow); }
+.teamradar-dot.conflict { background: var(--red); }
+.teamradar-meta { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 11.5px; color: var(--text-2); }
+.teamradar-meta-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.teamradar-avas { display: inline-flex; flex: none; }
+.teamradar-ava {
+  display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--bg-2);
+  background: color-mix(in srgb, var(--accent) 55%, var(--bg-3)); color: #fff; font-size: 9px; font-weight: 800;
+}
+.teamradar-ava + .teamradar-ava { margin-inline-start: -7px; }
+.teamradar-ava.big { width: 26px; height: 26px; font-size: 10.5px; }
+.teamradar-badges { display: flex; flex-wrap: wrap; gap: 5px; }
+.teamradar-badge {
+  padding: 1px 7px; border-radius: 5px; background: var(--bg-3); color: var(--text-1); font-size: 11px; font-weight: 700; white-space: nowrap;
+}
+.teamradar-badge.conflict, .teamradar-badge.failure { background: color-mix(in srgb, var(--red) 16%, transparent); color: var(--red); }
+.teamradar-badge.shared { background: color-mix(in srgb, var(--yellow) 16%, transparent); color: var(--yellow); }
+.teamradar-badge.pr { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--text-0); }
+.teamradar-badge.success { background: color-mix(in srgb, var(--green) 14%, transparent); color: var(--green); }
+.teamradar-person { border-bottom: 1px solid var(--border-soft); }
+.teamradar-person-head { display: flex; align-items: flex-start; gap: 9px; padding: 10px 14px 4px; }
+.teamradar-person-head > svg { margin-top: 7px; flex: none; }
+.teamradar-person-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; font-size: 11px; }
+.teamradar-person-text > strong, .teamradar-person-text > .teamradar-muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.teamradar-person-text > strong { font-size: 12.5px; color: var(--text-0); }
+.teamradar-person-text > .teamradar-badges { margin-top: 2px; }
+.teamradar-person .teamradar-row { border-bottom: 0; padding-inline-start: 22px; }
+.teamradar-none { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 18px 14px; color: var(--text-2); font-size: 12.5px; }
+.teamradar-none p { margin: 0; }
+
+.teamradar-detail { display: flex; flex-direction: column; min-height: 0; }
+.teamradar-detail-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; padding: 8px 16px 0; }
+.teamradar-detail-head .teamradar-dot { margin-top: 0; }
+.teamradar-detail-head h2 { min-width: 0; max-width: 46%; margin: 0; font-size: 13.5px; font-weight: 600; color: var(--text-0); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.teamradar-verdict-badge {
+  flex: none; padding: 1px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+  background: color-mix(in srgb, var(--green) 14%, transparent); color: var(--green);
+}
+.teamradar-verdict-badge.conflict { background: color-mix(in srgb, var(--red) 16%, transparent); color: var(--red); }
+.teamradar-detail-meta { min-width: 0; font-size: 11.5px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.teamradar-detail-meta .origin { color: var(--crp-target); }
+.teamradar-detail-actions { display: flex; gap: 6px; flex: none; }
+.teamradar-detail-actions .cis-btn.small { height: 26px; padding: 0 9px; font-size: 12px; }
+.teamradar-tabs { display: flex; gap: 18px; padding: 0 16px; margin-top: 4px; border-bottom: 1px solid var(--border-soft); }
+.teamradar-tabs button {
+  height: 30px; padding: 0 2px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--text-2);
+  font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer;
+}
+.teamradar-tabs button.on { color: var(--text-0); border-bottom-color: var(--accent); }
+/* The header, the fields, the cards and the filters take about a third of a short window: the page
+   scrolls as a whole, and the branches and their detail keep a height they can be used at. */
+.teamradar-page .tool-page-body { overflow-y: auto; }
+.teamradar-page .tool-page-body > .cis-split { flex: 1 0 auto; min-height: 520px; height: calc(100vh - 150px); }
+.teamradar-detail { overflow: hidden; }
+.teamradar-people-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 14px;
+  border-bottom: 1px solid var(--border-soft); font-size: 11.5px;
+}
+.teamradar-link { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.teamradar-link:hover { text-decoration: underline; }
+button.teamradar-person-head {
+  width: 100%; padding: 9px 12px; border: 0; background: none; color: var(--text-1); font: inherit; text-align: start; cursor: pointer;
+}
+button.teamradar-person-head:hover { background: var(--bg-3); }
+.teamradar-dot.small { width: 7px; height: 7px; margin-top: 0; }
+.teamradar-dot.lines { background: var(--yellow); box-shadow: 0 0 0 2px color-mix(in srgb, var(--yellow) 35%, transparent); }
+.teamradar-dot.other { background: var(--text-3); opacity: 0.6; }
+.teamradar-badge.lines { background: color-mix(in srgb, var(--yellow) 22%, transparent); color: var(--yellow); }
+.teamradar-badge.other { background: var(--bg-3); color: var(--text-1); }
+
+/* Files: the branch's files on the left as a tree or a list, the picked file's diff on the right. */
+.teamradar-files { flex: 1; min-height: 0; display: flex; }
+.teamradar-files-nav {
+  flex: none; max-width: 60%; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--bg-2);
+}
+/* At the pane's narrow default the filter drops under Tree / List instead of being squeezed. */
+.teamradar-files-bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--border-soft); }
+.teamradar-search.small { min-width: 0; flex: 1 1 140px; height: 26px; }
+.teamradar-files-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 4px 12px; }
+.teamradar-files-note { margin: 0; padding: 8px 12px; font-size: 11.5px; color: var(--text-2); }
+.teamradar-files-cap {
+  position: sticky; top: 0; z-index: 1; padding: 8px 8px 4px; background: var(--bg-2);
+  font-size: 10.5px; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase; color: var(--text-2);
+}
+.teamradar-files-cap.conflict { color: var(--red); }
+.teamradar-files-cap.lines, .teamradar-files-cap.shared { color: var(--yellow); }
+.teamradar-folder {
+  display: flex; align-items: center; gap: 5px; width: 100%; padding: 4px 8px; border: 0; border-radius: 6px;
+  background: none; color: var(--text-1); font: inherit; font-size: 11.5px; text-align: start; cursor: pointer;
+}
+.teamradar-folder:hover { background: var(--bg-3); }
+.teamradar-folder-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.teamradar-file {
+  display: flex; align-items: center; gap: 8px; width: 100%; padding: 4px 8px; border: 0; border-radius: 6px;
+  background: none; color: var(--text-0); font: inherit; font-size: 12px; text-align: start; cursor: pointer;
+}
+.teamradar-file:hover { background: var(--bg-3); }
+.teamradar-file-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.teamradar-file-name, .teamradar-file-folder { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.teamradar-file-folder { font-size: 10.5px; color: var(--text-2); }
+.teamradar-diff { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.teamradar-diff-head { flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-bottom: 1px solid var(--border-soft); background: var(--bg-2); }
+.teamradar-diff-path { min-width: 0; font-size: 12px; color: var(--text-0); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.teamradar-diff-body { flex: 1; min-height: 0; overflow: auto; padding: 8px 10px; }
+.teamradar-commits { display: flex; flex-direction: column; gap: 6px; padding: 12px 18px; }
+.teamradar-commit { display: flex; flex-direction: column; gap: 5px; padding: 9px 11px; border: 1px solid var(--border-soft); border-radius: 8px; }
+.teamradar-commit-top { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 12.5px; }
+.teamradar-sha { color: var(--accent); }
+.teamradar-commit-subject { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-0); }
+.teamradar-commit-files { display: flex; flex-wrap: wrap; gap: 5px; }
+.teamradar-file-chip { padding: 1px 6px; border-radius: 5px; background: var(--bg-3); color: var(--text-1); font-size: 10.5px; }
+.teamradar-file-chip .add { color: var(--green); }
+.teamradar-file-chip .del { color: var(--red); }
+.teamradar-pr { display: flex; flex-direction: column; gap: 12px; max-width: 760px; margin: 16px 18px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-2); }
+.teamradar-pr.none { border-style: dashed; color: var(--text-1); }
+.teamradar-pr p { margin: 0; }
+.teamradar-pr-title { font-size: 14px; color: var(--text-0); }
+.teamradar-pr-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* Code search page: results on the left, the lines around the picked one on the right. */
 .codesearch-bar { flex-direction: column; align-items: stretch; gap: 6px; }
@@ -26405,7 +26581,7 @@ button.bisect-log-sha:hover { color: var(--accent); text-decoration: underline; 
 .codesearch-preview-row.hit { background: color-mix(in srgb, var(--yellow) 12%, transparent); }
 .codesearch-preview-row .codesearch-lineno { flex: none; min-width: 36px; text-align: end; color: var(--text-2); user-select: none; }
 .codesearch-commit-detail { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 10px; }
-.codesearch-commit-detail > svg { flex: none; margin-top: 3px; color: var(--accent); }
+.codesearch-commit-detail > svg { flex: none; margin-top: 3px; color: var(--icon-deco-accent); }
 .codesearch-commit-detail h2 { margin: 0 0 4px; font-size: 14px; color: var(--text-0); }
 .codesearch-commit-detail p { margin: 0; font-size: 12px; color: var(--text-2); }
 .codesearch-commit-detail code { font-family: var(--mono); }
@@ -26498,3 +26674,107 @@ button.bisect-log-sha:hover { color: var(--accent); text-decoration: underline; 
 
 /* A small count in Settings (repositories shown per group). */
 .settings-number { width: 96px; }
+
+/* File trees: an icon per file type, in its colour, and folders in the usual folder tint. */
+.file-type-icon { flex: none; }
+:root { --folder-icon: #c9a24a; }
+:root[data-mode='light'] { --folder-icon: #b8862b; }
+/* Icons outside the toolbar that still follow Settings → Themes → Icon colours: a role (data-tone,
+   from the chosen palette) or a hue of their own (--tone: a file type, a folder), shown grey in
+   mono, mixed into the grey in soft, whole in full. */
+.tone-icon, .tree-folder svg.tone-icon { flex: none; color: var(--text-2); }
+:root[data-icon-colors='soft'] .tone-icon,
+:root[data-icon-colors='soft'] .tree-folder svg.tone-icon { color: color-mix(in srgb, var(--tone, var(--text-2)) 72%, var(--text-2)); }
+:root[data-icon-colors='full'] .tone-icon,
+:root[data-icon-colors='full'] .tree-folder svg.tone-icon { color: var(--tone, var(--text-2)); }
+.folder-icon { --tone: var(--folder-icon); }
+
+/* ── One look for list rows, in every screen ──────────────────────────────
+   Files (commit, composer, compare, snapshots, pull requests), runs, jobs,
+   todos, branches to clean, search hits, the radars, the time machine…: a row
+   is a rounded card a few pixels in from the edges, and the open one has a
+   light accent tint and a 2px bar. Left out on purpose: the commit graph, the
+   checked-out branch in the sidebar, keyboard cursors in pickers and menus,
+   and cards that are choices (themes, wizards). New lists use these classes'
+   pattern instead of a look of their own — and a page rule (`.x-page .row`) must
+   not set these rows' radius, margins, width or selected look: it would win. */
+:root { --row-selected-bg: color-mix(in srgb, var(--accent) 16%, transparent); }
+:is(
+  .file-item,
+  .prp-file-row,
+  .snapshot-row,
+  .snapshot-file-row,
+  .teamradar-row,
+  .teamradar-file,
+  .crp-row,
+  .rdp-row,
+  .sm-file,
+  .compare-commit,
+  .prvw-row,
+  .lci-job,
+  .lci-range-row,
+  .todo-row,
+  .bcp-row,
+  .bisect-log-row,
+  .codesearch-hit,
+  .codesearch-commit,
+  .tm-row,
+  .tree-row,
+  .repo-row,
+  .terminal-list-row,
+  .cis-card
+) {
+  box-sizing: border-box;
+  width: calc(100% - 8px);
+  margin-inline: 4px;
+  border-radius: 6px;
+  border-inline-start-color: transparent;
+}
+:is(
+  .file-item.current,
+  .prp-file-row.selected,
+  .snapshot-row.active,
+  .snapshot-file-row.active,
+  .teamradar-row.active,
+  .teamradar-file.active,
+  .crp-row.selected,
+  .rdp-row.selected,
+  .sm-file.selected,
+  .compare-commit.active,
+  .prvw-row.active,
+  .lci-job.selected,
+  .lci-range-row.current,
+  .todo-row.active,
+  .bcp-row.active,
+  .bisect-log-row.current,
+  .codesearch-hit.active,
+  .codesearch-commit.active,
+  .tm-row.selected,
+  .tree-row.selected,
+  .repo-row.selected,
+  .terminal-list-row.active,
+  .cis-card.selected
+) {
+  background: var(--row-selected-bg);
+  box-shadow: inset 2px 0 0 var(--accent);
+  border-inline-start-color: transparent;
+}
+
+/* Decorative icons — a page title's, a header's, a branch chip's — follow Settings → Themes →
+   Icon colours like the toolbar does: grey in mono, mixed into the grey in soft, whole in full.
+   Status icons (failed, warning, current) keep their colour: that is information, not decoration. */
+:root {
+  --icon-deco-accent: color-mix(in srgb, var(--accent) 72%, var(--text-2));
+  --icon-deco-yellow: color-mix(in srgb, var(--yellow) 72%, var(--text-2));
+}
+:root[data-icon-colors='mono'] { --icon-deco-accent: var(--text-2); --icon-deco-yellow: var(--text-2); }
+:root[data-icon-colors='full'] { --icon-deco-accent: var(--accent); --icon-deco-yellow: var(--yellow); }
+
+/* Letter avatars carry a colour per person (lib/personColor): the letter is white on it. */
+.prp-avatar-fallback, .prmeta-initial, .tm-avatar { color: #fff; font-weight: 700; }
+
+/* The sidebar's rows take the same shape as every other list: rounded, a few pixels in from the
+   edges, the bar drawn inside. Checked out stays green — it says "this is HEAD", not "selected". */
+.sb-item { border-radius: 6px; margin-inline: 4px; }
+.sb-item.current { border-inline-start-color: transparent; box-shadow: inset 2px 0 0 var(--green); }
+.sb-item.multi-sel { border-inline-start-color: transparent; box-shadow: inset 2px 0 0 var(--accent); }

@@ -45,6 +45,8 @@ import { BranchMultiSelect } from './BranchMultiSelect'
 import { RepoConfigTab } from './RepoConfigTab'
 import type { HostingProvider, LogEntry } from '../../../shared/types'
 import { getBoundProfileId, trimRepoPath } from '../../../shared/repoPathKey'
+import { RefPicker } from './RefPicker'
+import { listCleanupBaseOptions } from '../lib/branchCleanup'
 import { effectiveProfileId, getCommitIdentity } from '../lib/repoProfile'
 
 function relTime(ms: number): string {
@@ -174,6 +176,14 @@ function GeneralTab({ repoPath, onOpenPage }: { repoPath: string; onOpenPage: (p
   const profiles = useSettingsStore((s) => s.settings.profiles)
   const branchOptions = useMemo(() => repo?.branches.locals.map((b) => b.name) ?? [], [repo])
   const [protectedBranches, setProtected] = useState<string[]>([])
+  // The branch "Clean up local branches" measures against; '' = the default branch.
+  const [cleanupBase, setCleanupBase] = useState(
+    () => useSettingsStore.getState().settings.repoCleanupBase?.[trimRepoPath(repoPath)] ?? ''
+  )
+  const cleanupOptions = useMemo(
+    () => listCleanupBaseOptions(repo?.branches.locals.map((b) => b.name) ?? [], repo?.branches.remotes ?? []),
+    [repo]
+  )
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [alias, setAlias] = useState(
@@ -253,6 +263,7 @@ function GeneralTab({ repoPath, onOpenPage }: { repoPath: string; onOpenPage: (p
       }
       // Switching to the profile's keeps what was typed (off); only Clear deletes it.
       store.setRepoIdentity(repoPath, { name: signName, email: signEmail }, ownSignature)
+      store.setRepoCleanupBase(repoPath, cleanupBase.trim() || null)
       await gitApi.setProtectedBranches(repoPath, protectedBranches)
       toast('success', t('repoSettings.saved'))
       closeModal()
@@ -373,6 +384,17 @@ function GeneralTab({ repoPath, onOpenPage }: { repoPath: string; onOpenPage: (p
               incomplete={signatureIncomplete}
             />
           </div>
+        </SettingRow>
+        <SettingRow label={t('repoSettings.cleanupBase')} hint={t('repoSettings.cleanupBaseHint')}>
+          <RefPicker
+            className="modal-input repo-cleanup-base"
+            value={cleanupBase}
+            placeholder={t('repoSettings.cleanupBaseDefault')}
+            options={cleanupOptions}
+            onChange={setCleanupBase}
+            onCommit={setCleanupBase}
+            showKind
+          />
         </SettingRow>
         <SettingRow label={t('repoSettings.protectedBranches')} hint={t('repoSettings.protectedBranchesHint')}>
           {loading ? (

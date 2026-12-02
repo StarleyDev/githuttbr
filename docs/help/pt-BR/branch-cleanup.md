@@ -4,7 +4,7 @@ category: Branches e cirurgia
 order: 47
 summary: Apague as branches locais cujo trabalho já está em outro lugar — upstreams removidos, branches mescladas — num único passo desfazível, com um inspetor que diz por que cada uma está na lista.
 keywords: limpar limpeza clean up cleanup prune apagar excluir remover branches locais gone removida mesclada merged squash parada stale mortas antigas pull request organizar lista de branches inspetor commits únicos publicar
-source: 3afcbf68d14cc7e922a20c9935b65e441ebb1337
+source: e97c240669798f56236e99ae882d400f90a15fd8
 ---
 
 # Limpeza de branches
@@ -52,6 +52,19 @@ A página continua aberta depois de apagar e lê as branches de novo, para que o
 que sobrou fique à sua frente. Ela também relê sozinha sempre que uma branch se
 move — um desfazer, um push, um fetch — e mantém suas marcações em toda branch
 que não se moveu.
+
+## Medir contra outra branch
+
+Nem todo time faz merge na `main`. **Referência**, na barra da página, escolhe a
+branch contra a qual a limpeza mede — `develop`, uma branch de release,
+qualquer branch local ou remota. Mescladas, mescladas por squash e "só aqui"
+passam a ser contadas contra as duas cópias dessa branch, como acontece com a
+padrão, e ela mesma nunca é oferecida para apagar.
+
+A escolha fica salva no repositório (também está nas **Configurações do
+repositório**) e vai junto num export das configurações. **Voltar ao padrão**
+volta para `main` / `master`. Se a branch salva for apagada depois, a página
+volta a medir contra a branch padrão e avisa no cabeçalho.
 
 ## A página
 

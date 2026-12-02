@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { getPersonColor } from '../lib/personColor'
 
 /**
  * A person on the PR host — a face when the host gave one, the initial
@@ -28,7 +29,7 @@ export function HostUserAvatar({
     return <img className="prp-avatar" src={url} alt="" style={style} title={title} onError={() => setFailed(true)} draggable={false} />
   }
   return (
-    <span className="prp-avatar prp-avatar-fallback" style={style} title={title}>
+    <span className="prp-avatar prp-avatar-fallback" style={{ ...style, background: getPersonColor(login) }} title={title}>
       {login.charAt(0).toUpperCase()}
     </span>
   )

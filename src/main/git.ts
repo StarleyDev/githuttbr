@@ -95,6 +95,8 @@ import type {
   SnapshotInfo,
   SnapshotKind,
   TeammateRadarEntry,
+  RadarCommit,
+  TeammateRadarOptions,
   TeammateRadarResult,
   CommitEditAbove,
   CommitEditInfo,
@@ -2670,6 +2672,8 @@ const RADAR_LOG_LIMIT = 400
 /** Commits a rebase simulation replays at most — each is one merge-tree. */
 const RADAR_REBASE_LIMIT = 300
 /** A version larger than this is not read for snippets or the preview. */
+/** Files listed per teammate-radar branch: enough for search and hot files, bounded for the IPC payload. */
+const TEAMMATE_RADAR_FILE_CAP = 500
 const RADAR_BLOB_LIMIT = 1024 * 1024
 
 /** A branch or ref name from the UI, resolved to a commit — or a throw. A
@@ -2963,21 +2967,28 @@ async function cleanupMainRefs(
   repoPath: string,
   localNames: Set<string>,
   remoteRefs: Set<string>,
-  remotes: string[]
-): Promise<{ mainBranch: string | null; mainRef: string | null; refs: string[] }> {
+  remotes: string[],
+  /** The repository's chosen reference (`develop`), over the detected default. */
+  base?: string
+): Promise<{ mainBranch: string | null; mainRef: string | null; refs: string[]; baseMissing: string | null }> {
   const remote = remotes.includes('origin') ? 'origin' : (remotes[0] ?? null)
-  const fromRemote = remote ? await remoteDefaultBranch(repoPath, remote) : null
+  // A chosen branch counts only while some copy of it exists; otherwise the default stands in, and says so.
+  const chosen = base?.trim() || ''
+  const chosenExists = !!chosen && (localNames.has(chosen) || (!!remote && remoteRefs.has(`refs/remotes/${remote}/${chosen}`)))
+  const fromRemote = remote && !chosenExists ? await remoteDefaultBranch(repoPath, remote) : null
   const mainBranch =
+    (chosenExists ? chosen : null) ??
     fromRemote ??
     ['main', 'master'].find((n) => localNames.has(n) || (remote && remoteRefs.has(`refs/remotes/${remote}/${n}`))) ??
     null
-  if (!mainBranch) return { mainBranch: null, mainRef: null, refs: [] }
+  const baseMissing = chosen && !chosenExists ? chosen : null
+  if (!mainBranch) return { mainBranch: null, mainRef: null, refs: [], baseMissing }
   const remoteRef = remote ? `refs/remotes/${remote}/${mainBranch}` : null
   const refs: string[] = []
   if (remoteRef && remoteRefs.has(remoteRef)) refs.push(remoteRef)
   if (localNames.has(mainBranch)) refs.push(`refs/heads/${mainBranch}`)
   const mainRef = refs.length ? shortCleanupRef(refs[0]) : null
-  return { mainBranch, mainRef, refs }
+  return { mainBranch, mainRef, refs, baseMissing }
 }
 
 /** The cleanup inspector lists at most this many changed files. */
@@ -3889,74 +3900,155 @@ export const gitService = {
 
   /**
    * Teammate radar: remote awareness computed entirely from the last fetch.
-   * For every recently-moved remote branch with commits HEAD does not have,
-   * report who moved it, which files those commits touch, which of them are
-   * dirty in the local working tree right now, and whether merging the branch
-   * into HEAD would conflict (batched in-memory merge-tree). No network.
+   * For every recently-moved branch with commits the destination does not
+   * have, report who moved it, which files it touches, which of them the
+   * origin changes too, and whether merging it into the origin would conflict
+   * (batched in-memory merge-tree). No network.
+   *
+   * Without options the origin is the current branch with its working tree
+   * and the destination is the origin itself — the radar as it always was, and
+   * what the post-fetch sweep asks for. Any branch can be the origin (a
+   * teammate's pull request against yours); its working tree then does not
+   * count, since only the current branch has one here.
    */
-  async teammateRadar(
-    repoPath: string,
-    opts?: { maxBranches?: number; maxDays?: number }
-  ): Promise<TeammateRadarResult> {
+  async teammateRadar(repoPath: string, opts?: TeammateRadarOptions): Promise<TeammateRadarResult> {
     const maxBranches = opts?.maxBranches ?? 30
     const maxAgeSec = (opts?.maxDays ?? 45) * 86_400
-    const empty: TeammateRadarResult = { entries: [], dirtyCount: 0, scannedAt: Date.now() }
+    const origin = opts?.origin?.trim() ?? ''
+    const base = opts?.base?.trim() ?? ''
+    if (origin) assertNotOption(origin, 'the origin')
+    if (base) assertNotOption(base, 'the destination')
+    const includesWorktree = !origin
+    const empty: TeammateRadarResult = {
+      entries: [], dirtyCount: 0, scannedAt: Date.now(), origin, base, includesWorktree, originBehind: 0
+    }
 
+    const resolve = (rev: string): Promise<string> =>
+      runGit(repoPath, ['rev-parse', '--verify', '--quiet', `${rev}^{commit}`])
+        .then((o) => o.trim())
+        .catch(() => '')
     // Unborn HEAD → nothing to compare against.
-    const head = (await runGit(repoPath, ['rev-parse', '--verify', 'HEAD']).catch(() => '')).trim()
-    if (!head) return empty
+    const originSha = await resolve(origin || 'HEAD')
+    if (!originSha) {
+      if (origin) throw new Error(`Unknown revision: ${origin}`)
+      return empty
+    }
+    const baseSha = base ? await resolve(base) : originSha
+    if (!baseSha) throw new Error(`Unknown revision: ${base}`)
 
+    // With another branch as the origin, the current one is somebody's work too.
+    const current = origin
+      ? (await runGit(repoPath, ['symbolic-ref', '--quiet', 'HEAD']).catch(() => '')).trim()
+      : ''
     // One call: every remote tip with its last committer and date, newest first.
     const raw = await runGit(repoPath, [
       'for-each-ref',
       '--sort=-committerdate',
-      '--format=%(refname:short)|%(objectname:short)|%(committerdate:unix)|%(committername)',
-      'refs/remotes'
+      '--format=%(refname)|%(objectname)|%(committerdate:unix)|%(committername)',
+      'refs/remotes',
+      ...(current.startsWith('refs/heads/') ? [current] : [])
     ]).catch(() => '')
     const now = Math.floor(Date.now() / 1000)
     const tips: { ref: string; sha: string; time: number; author: string }[] = []
     for (const line of raw.split('\n')) {
       if (!line.trim()) continue
       // committername may itself contain '|' in pathological configs — keep it last and rejoin.
-      const [ref, sha, time, ...rest] = line.split('|')
-      // Symbolic origin/HEAD shortens to just "origin" — a real remote branch
-      // short name always carries a slash.
-      if (ref.endsWith('/HEAD') || !ref.includes('/')) continue
+      const [full, sha, time, ...rest] = line.split('|')
+      // The symbolic <remote>/HEAD is not anybody's branch.
+      if (full.endsWith('/HEAD')) continue
+      const ref = full.startsWith('refs/remotes/') ? full.slice(13) : full.replace(/^refs\/heads\//, '')
+      if (sha === originSha || ref === origin) continue
       if (now - Number(time) > maxAgeSec) continue
-      tips.push({ ref, sha, time: Number(time), author: rest.join('|') })
+      tips.push({ ref, sha: sha.slice(0, 7), time: Number(time), author: rest.join('|') })
       if (tips.length >= maxBranches) break
     }
-    if (!tips.length) return empty
 
-    const status = await gitFor(repoPath).status().catch(() => null)
+    const status = includesWorktree ? await gitFor(repoPath).status().catch(() => null) : null
     const dirty = new Set((status?.files ?? []).map((f) => f.path))
-
-    const entries: TeammateRadarEntry[] = []
-    for (const t of tips) {
-      const ahead = Number(
-        (await runGit(repoPath, ['rev-list', '--count', `${head}..${t.ref}`]).catch(() => '0')).trim()
-      )
-      if (!ahead) continue
-      // Three-dot diff = what the branch would bring in, measured from the merge base.
-      const files = (await runGit(repoPath, ['-c', 'core.quotePath=false', 'diff', '--name-only', `${head}...${t.ref}`]).catch(() => ''))
+    const changedSince = async (range: string): Promise<string[]> =>
+      (await runGit(repoPath, ['-c', 'core.quotePath=false', 'diff', '--name-only', range]).catch(() => ''))
         .split('\n')
         .filter(Boolean)
+    // The origin's own work, measured the same way as each branch's: since the destination.
+    const originWork = new Set([...(baseSha === originSha ? [] : await changedSince(`${baseSha}...${originSha}`)), ...dirty])
+    const originBehind = baseSha === originSha
+      ? 0
+      : Number((await runGit(repoPath, ['rev-list', '--count', `${originSha}..${baseSha}`]).catch(() => '0')).trim())
+    if (!tips.length) return { ...empty, dirtyCount: dirty.size, originBehind }
+
+    const entries: TeammateRadarEntry[] = []
+    // People are told apart by e-mail; each one is shown under the name they used most.
+    const nameCounts = new Map<string, Map<string, number>>()
+    for (const t of tips) {
+      // "behind<TAB>ahead": the left side is what only the destination has.
+      const counts = (await runGit(repoPath, ['rev-list', '--left-right', '--count', `${baseSha}...${t.ref}`]).catch(() => '0\t0'))
+        .trim()
+        .split(/\s+/)
+      const behind = Number(counts[0]) || 0
+      const ahead = Number(counts[1]) || 0
+      if (!ahead) continue
+      // Three-dot diff = what the branch would bring in, measured from the merge base.
+      const files = await changedSince(`${baseSha}...${t.ref}`)
+      // One log for both: who committed, and who changed each file. A file's people are what
+      // the hot-files panel counts — branches that carry each other's commits add nobody new.
+      const log = await runGit(
+        repoPath,
+        // %aE/%aN: as the repository's .mailmap unifies them. The e-mail is who; the name is how they show.
+        ['-c', 'core.quotePath=false', 'log', '--max-count=200', '--no-renames', '--format=%x00%aE%x01%aN', '--name-only', `${baseSha}..${t.ref}`]
+      ).catch(() => '')
+      const commitsBy = new Map<string, number>()
+      const fileAuthors: Record<string, string[]> = {}
+      const listed = new Set(files.slice(0, TEAMMATE_RADAR_FILE_CAP))
+      for (const rec of log.split('\0')) {
+        const [head, ...paths] = rec.split('\n')
+        if (!head) continue
+        const [email = '', name = ''] = head.split('\x01')
+        const who = (email || name).trim().toLowerCase()
+        if (!who) continue
+        commitsBy.set(who, (commitsBy.get(who) ?? 0) + 1)
+        const names = nameCounts.get(who) ?? new Map<string, number>()
+        names.set(name, (names.get(name) ?? 0) + 1)
+        nameCounts.set(who, names)
+        for (const path of paths) {
+          if (!path || !listed.has(path)) continue
+          const people = (fileAuthors[path] ??= [])
+          if (!people.includes(who)) people.push(who)
+        }
+      }
+      // Most commits first: the first author is the branch's owner in "by person".
+      const authors = [...commitsBy.entries()].sort((a, b) => b[1] - a[1]).map(([name]) => name).slice(0, 8)
       entries.push({
         ref: t.ref,
         sha: t.sha,
         author: t.author,
         time: t.time,
         ahead,
+        behind,
+        authors: authors.length ? authors : [t.author],
         filesTouched: files.length,
+        files: files.slice(0, TEAMMATE_RADAR_FILE_CAP),
         overlap: files.filter((f) => dirty.has(f)),
+        shared: files.filter((f) => originWork.has(f)),
+        fileAuthors,
         risk: 'clean',
         conflictFiles: []
       })
     }
 
-    // One batched merge-tree for the conflict forecast.
+    // From e-mails to the names people read: one name per person, the one they used most.
+    const nameOf = (who: string): string => {
+      const counts = nameCounts.get(who)
+      return counts ? [...counts.entries()].sort((a, b) => b[1] - a[1])[0][0] || who : who
+    }
+    const toNames = (people: string[]): string[] => [...new Set(people.map(nameOf))]
+    for (const e of entries) {
+      e.authors = toNames(e.authors)
+      for (const f of Object.keys(e.fileAuthors)) e.fileAuthors[f] = toNames(e.fileAuthors[f])
+    }
+
+    // One batched merge-tree for the conflict forecast: each branch into the origin.
     if (entries.length) {
-      const preview = await gitService.mergePreview(repoPath, 'HEAD', entries.map((e) => e.ref)).catch(() => null)
+      const preview = await gitService.mergePreview(repoPath, originSha, entries.map((e) => e.ref)).catch(() => null)
       for (const p of preview?.entries ?? []) {
         const e = entries.find((x) => x.ref === p.ref)
         if (!e) continue
@@ -3965,14 +4057,39 @@ export const gitService = {
       }
     }
 
-    // Most collision-prone first: overlap, then predicted conflicts, then recency.
+    // Most collision-prone first: dirty overlap, shared work, predicted conflicts, then recency.
     entries.sort(
       (a, b) =>
         b.overlap.length - a.overlap.length ||
+        b.shared.length - a.shared.length ||
         Number(b.risk === 'conflict') - Number(a.risk === 'conflict') ||
         b.time - a.time
     )
-    return { entries, dirtyCount: dirty.size, scannedAt: Date.now() }
+    return { entries, dirtyCount: dirty.size, scannedAt: Date.now(), origin, base, includesWorktree, originBehind }
+  },
+
+  /**
+   * One teammate-radar branch, measured the way its row is: what `ref` brings
+   * into `base`. The merge base (for per-file diffs, `base...ref`) and the
+   * commits with the files each touched, newest first and capped.
+   */
+  async getTeammateRadarBranch(
+    repoPath: string,
+    base: string,
+    ref: string
+  ): Promise<{ mergeBase: string; commits: RadarCommit[]; capped: boolean }> {
+    assertNotOption(base, 'the destination')
+    assertNotOption(ref, 'the branch')
+    const mergeBase = (await runGit(repoPath, ['merge-base', base, ref]).catch(() => '')).trim()
+    const range = mergeBase ? `${mergeBase}..${ref}` : ref
+    const out = await runGit(
+      repoPath,
+      ['-c', 'core.quotePath=false', 'log', '-z', '--no-renames', '--numstat', `--max-count=${RADAR_LOG_LIMIT + 1}`, `--format=${RADAR_LOG_FORMAT}`, range, '--'],
+      undefined,
+      64 * 1024 * 1024
+    ).catch(() => '')
+    const commits = parseRadarLogZ(out, 'source')
+    return { mergeBase, commits: commits.slice(0, RADAR_LOG_LIMIT), capped: commits.length > RADAR_LOG_LIMIT }
   },
 
   /**
@@ -4990,7 +5107,8 @@ export const gitService = {
    * Classification (which reasons apply, what is pre-selected) is the
    * renderer's, in lib/branchCleanup — this only reports facts.
    */
-  async getBranchCleanupCandidates(repoPath: string): Promise<BranchCleanupScan> {
+  async getBranchCleanupCandidates(repoPath: string, base?: string): Promise<BranchCleanupScan> {
+    if (base) assertNotOption(base, 'the reference branch')
     const fmt = [
       '%(refname:lstrip=2)',
       '%(objectname)',
@@ -5030,7 +5148,7 @@ export const gitService = {
     const localNames = new Set(rows.map((r) => r.name))
     const remoteRefs = new Set(remoteRefsOut.split('\n').filter(Boolean))
     const remotes = remotesOut.split('\n').map((s) => s.trim()).filter(Boolean)
-    const main = await cleanupMainRefs(repoPath, localNames, remoteRefs, remotes)
+    const main = await cleanupMainRefs(repoPath, localNames, remoteRefs, remotes, base)
 
     // Merged into either copy of the default branch, one for-each-ref each.
     // The unique-commit walk is one rev-list: every local branch, minus every
@@ -5091,7 +5209,10 @@ export const gitService = {
         uniqueCapped: capped
       })
     }
-    return { mainBranch: main.mainBranch, mainRef: main.mainRef, mainRefs: main.refs, candidates, excluded, lastFetchAt }
+    return {
+      mainBranch: main.mainBranch, mainRef: main.mainRef, mainRefs: main.refs, candidates, excluded, lastFetchAt,
+      baseMissing: main.baseMissing
+    }
   },
 
   /**
@@ -5100,7 +5221,8 @@ export const gitService = {
    * count), how far it is ahead of and behind the default branch, and the
    * files it changes since their merge base. Four git calls, one branch.
    */
-  async getBranchCleanupDetail(repoPath: string, name: string): Promise<BranchCleanupDetail> {
+  async getBranchCleanupDetail(repoPath: string, name: string, base?: string): Promise<BranchCleanupDetail> {
+    if (base) assertNotOption(base, 'the reference branch')
     // Always a full ref: a name can never be read as an option or a range.
     const sha = (await runGit(repoPath, ['rev-parse', '--verify', '-q', `refs/heads/${name}^{commit}`]).catch(() => '')).trim()
     if (!sha) throw new Error(`no local branch ${name}`)
@@ -5114,7 +5236,8 @@ export const gitService = {
       repoPath,
       localNames,
       new Set(remoteRefsOut.split('\n').filter(Boolean)),
-      remotesOut.split('\n').map((r) => r.trim()).filter(Boolean)
+      remotesOut.split('\n').map((r) => r.trim()).filter(Boolean),
+      base
     )
     // The same exclusion as the scan's unique count: every remote-tracking ref
     // and the local default branch.
@@ -11634,6 +11757,7 @@ const READ_METHODS = new Set<string>([
   'getConflictPairFile',
   'simulateRebase',
   'teammateRadar',
+  'getTeammateRadarBranch',
   'commitEditInfo',
   'commitMenuProbe',
   'blobAtCommit',

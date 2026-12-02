@@ -401,9 +401,30 @@ export interface TeammateRadarEntry {
   filesTouched: number // files those commits change
   /** Of those files, the ones currently dirty in the local working tree. */
   overlap: string[]
-  /** Predicted result of merging this branch into HEAD (merge-tree, in-memory). */
+  /** Predicted result of merging this branch into the origin (merge-tree, in-memory). */
   risk: MergeRiskKind
   conflictFiles: string[]
+  /** Commits the destination has that this branch does not. */
+  behind: number
+  /** Everyone who committed on the branch since the destination, most commits first (.mailmap names). */
+  authors: string[]
+  /** Files the branch changes since it forked from the destination (capped). */
+  files: string[]
+  /** Of those, the ones the origin changes too (its commits, plus the working
+   *  tree when the origin is the current branch). */
+  shared: string[]
+  /** Who changed each listed file on this branch, from its last 200 commits. */
+  fileAuthors: Record<string, string[]>
+}
+
+/** What the radar compares: whose work, against what, and where both land. */
+export interface TeammateRadarOptions {
+  /** The work of reference. Absent: the current branch and its working tree. */
+  origin?: string
+  /** Where the branches land. Absent: the origin itself (the radar as it always was). */
+  base?: string
+  maxBranches?: number
+  maxDays?: number
 }
 
 /** Remote awareness computed from the last fetch — no server, no network. */
@@ -412,6 +433,13 @@ export interface TeammateRadarResult {
   /** How many files were dirty locally when the scan ran. */
   dirtyCount: number
   scannedAt: number // unix ms
+  /** The origin and destination as asked ('' when the default was used). */
+  origin: string
+  base: string
+  /** The origin's uncommitted files count as its work (origin = current branch). */
+  includesWorktree: boolean
+  /** Commits the destination gained since the origin forked from it. */
+  originBehind: number
 }
 
 /** How one commit fared between two versions of a branch (`git range-diff`). */
@@ -3487,6 +3515,8 @@ export interface BranchCleanupScan {
   excluded: { name: string; reason: BranchCleanupExclusion }[]
   /** When the repository last fetched (FETCH_HEAD's mtime), or null. */
   lastFetchAt: number | null
+  /** The repository's chosen reference branch when no copy of it exists any more: the default stood in. */
+  baseMissing?: string | null
 }
 
 /** One commit that exists only on a cleanup candidate, for the page's inspector. */
@@ -4300,7 +4330,9 @@ export type PageContent =
   | { type: 'objects'; repoPath: string; rev?: string }
   | { type: 'code-search'; repoPath: string; query?: string }
   | { type: 'snapshots'; repoPath: string }
-  | { type: 'teammate-radar'; repoPath: string }
+  // Teammate radar: `origin` is the work of reference (absent = the current branch), `other` one
+  // branch to compare with (absent = every active branch), `base` where both land (absent = the default branch).
+  | { type: 'teammate-radar'; repoPath: string; origin?: string; other?: string; base?: string }
   | { type: 'range-diff'; repoPath: string; branch: string; initialOld?: string; before?: string; after?: string; base?: string }
   // Scrub a repository's past: commits, reflog, stashes and tags on one track. `view: 'reflog'`
   // opens it on the reflog (what the old Reflog dialog was for).
@@ -4463,6 +4495,9 @@ export interface AppSettings {
    *  e-mail its commits carry. Keyed by the trimmed repository path
    *  (shared/repoPathKey.ts). Absent = the profile's. */
   repoIdentities?: Record<string, RepoIdentity>
+  /** The branch "Clean up local branches" measures against, per repository (`develop`), when it is not
+   *  the default. Keyed by the trimmed repository path. Absent = the default branch (main / master). */
+  repoCleanupBase?: Record<string, string>
   /**
    * Display aliases keyed by canonical repository path. An alias changes only
    * the name GitHuttBr shows — it never renames or moves the directory on disk.

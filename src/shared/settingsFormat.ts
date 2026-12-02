@@ -55,6 +55,7 @@ const KNOWN_SETTINGS: { [K in keyof Required<AppSettings>]: true } = {
   activeProfileId: true,
   repoProfiles: true,
   repoIdentities: true,
+  repoCleanupBase: true,
   repoAliases: true,
   repoImages: true,
   tabRepoLabel: true,

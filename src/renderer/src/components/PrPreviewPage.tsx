@@ -5,7 +5,6 @@ import {
   Check,
   CircleHelp,
   ExternalLink,
-  FolderGit2,
   GitBranch,
   GitMerge,
   GitPullRequestArrow,
@@ -219,14 +218,10 @@ export function PrPreviewPage({ page }: { page: PrPreviewPageContent }): React.J
     <div className="ci-runs-page prvw-page">
       <header className="cis-bar">
         <div className="cis-title">
-          <span className="cis-repo" title={repoPath}>
-            <FolderGit2 size={14} aria-hidden="true" />
-            <span>{repoPath.replace(/[\\/]+$/, '').split(/[\\/]/).pop()}</span>
-          </span>
-          <span className="cis-slash" aria-hidden="true">
-            /
-          </span>
-          <h1>{t('prPreview.title')}</h1>
+          <h1 className="tool-page-title">
+            <GitPullRequestArrow size={15} aria-hidden="true" />
+            {t('prPreview.title')}
+          </h1>
         </div>
         <span className="ci-runs-spacer" />
         {!nothingPicked && (

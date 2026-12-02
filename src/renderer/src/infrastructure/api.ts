@@ -165,6 +165,8 @@ import type {
   SnapshotInfo,
   SavedWork,
   SnapshotKind,
+  RadarCommit,
+  TeammateRadarOptions,
   TeammateRadarResult,
   CommitEditInfo,
   CommitEditPreview,
@@ -279,9 +281,11 @@ export const gitApi = {
     call<void>('createBranch', path, name, at, checkout),
   deleteBranch: (path: string, name: string, force?: boolean) => call<void>('deleteBranch', path, name, force),
   deleteBranchIfAt: (path: string, name: string, sha: string) => call<boolean>('deleteBranchIfAt', path, name, sha),
-  getBranchCleanupCandidates: (path: string) => call<BranchCleanupScan>('getBranchCleanupCandidates', path),
+  getBranchCleanupCandidates: (path: string, base?: string) =>
+    call<BranchCleanupScan>('getBranchCleanupCandidates', path, base),
   /** One cleanup candidate's unique commits, ahead/behind and changed files — read when its row is selected. */
-  getBranchCleanupDetail: (path: string, name: string) => call<BranchCleanupDetail>('getBranchCleanupDetail', path, name),
+  getBranchCleanupDetail: (path: string, name: string, base?: string) =>
+    call<BranchCleanupDetail>('getBranchCleanupDetail', path, name, base),
   getSquashMergedBranches: (path: string, names: string[]) =>
     call<BranchSquashCheck[]>('getSquashMergedBranches', path, names),
   deleteLocalBranches: (path: string, requests: BranchDeleteRequest[]) =>
@@ -772,7 +776,10 @@ export const gitApi = {
     call<RadarFileContent>('getConflictPairFile', path, blobs),
   simulateRebase: (path: string, source: string, target: string) =>
     call<RadarRebaseResult>('simulateRebase', path, source, target),
-  teammateRadar: (path: string) => call<TeammateRadarResult>('teammateRadar', path),
+  teammateRadar: (path: string, opts?: TeammateRadarOptions) =>
+    call<TeammateRadarResult>('teammateRadar', path, opts),
+  getTeammateRadarBranch: (path: string, base: string, ref: string) =>
+    call<{ mergeBase: string; commits: RadarCommit[]; capped: boolean }>('getTeammateRadarBranch', path, base, ref),
   stackPruneMerged: (path: string, alsoMerged?: string[], leaf?: string) =>
     call<string[]>('stackPruneMerged', path, alsoMerged, leaf),
   commitEditInfo: (path: string, sha: string) => call<CommitEditInfo>('commitEditInfo', path, sha),

@@ -51,6 +51,19 @@ left is in front of you. It also reads them again by itself whenever a branch
 moves — an undo, a push, a fetch — and keeps your ticks on every branch that did
 not move.
 
+## Measuring against another branch
+
+Not every team merges into `main`. **Reference**, in the page's bar, picks the
+branch the cleanup measures against — `develop`, a release branch, anything
+local or remote. Merged, squash-merged and "only here" are then counted against
+both copies of that branch, as they are against the default one, and the branch
+itself is never offered for deletion.
+
+The choice is saved for the repository (it is also in **Repository settings**)
+and travels with a settings export. **Back to default** returns to `main` /
+`master`. If the saved branch is deleted later, the page measures against the
+default branch again and says so in its header.
+
 ## The page
 
 | Part | What it shows |

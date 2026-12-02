@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import { ChevronDown, ChevronRight, FolderOpen, Folder, Pencil } from 'lucide-react'
+import { FileTypeIcon } from './FileTypeIcon'
 import type { CodeSearchHit, FileEntry } from '../../../shared/types'
 import { useSettingsStore } from '../stores/settings'
 import { stepPath, visiblePaths } from '../lib/fileNav'
@@ -177,7 +178,9 @@ function FileRowInner({
         <span className={`file-status ${statusClass(file.status)}`} title={statusName(file.status)} aria-label={statusName(file.status)}>
           {file.status === 'R' ? <ChevronRight size={12} strokeWidth={3} aria-hidden="true" /> : statusLabel(file.status)}
         </span>
-        <span className="file-path">{label}</span>
+        <FileTypeIcon path={file.path} />
+        {/* A tree row shows a name, not a path: it keeps its start and is cut at the end. */}
+        <span className={`file-path${label === file.path ? '' : ' is-name'}`}>{label}</span>
         {hits && hits.length > 0 && <span className="sm-count">{hits.length}</span>}
         {props.action?.(file)}
       </div>
@@ -232,7 +235,7 @@ function TreeLevel({
               title={n.path}
             >
               {collapsed.has(n.path) ? <ChevronRight size={12} /> : <ChevronDown size={12} />}
-              {collapsed.has(n.path) ? <Folder size={13} /> : <FolderOpen size={13} />}
+              {collapsed.has(n.path) ? <Folder size={13} className="folder-icon tone-icon" /> : <FolderOpen size={13} className="folder-icon tone-icon" />}
               <span className="tree-folder-name">{n.name}</span>
               {collapsed.has(n.path) && <FolderBadges node={n} />}
               {props.folderAction?.(n.path)}

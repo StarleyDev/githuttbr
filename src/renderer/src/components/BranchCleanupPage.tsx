@@ -43,10 +43,13 @@ import {
   type CleanupMessage,
   type CleanupPill,
   type CleanupReason,
-  type CleanupRow
+  type CleanupRow,
+  listCleanupBaseOptions
 } from '../lib/branchCleanup'
 import { useT, useUiLanguage, interp, type TranslationKey } from '../i18n'
 import { SidePaneHandle, useSidePaneWidth } from './SidePaneHandle'
+import { RefPicker } from './RefPicker'
+import { trimRepoPath } from '../../../shared/repoPathKey'
 
 const REASON_KEY: Record<CleanupReason, TranslationKey> = {
   gone: 'branchCleanup.reasonGone',
@@ -162,9 +165,23 @@ export function BranchCleanupPage({ repoPath }: { repoPath: string }): React.JSX
   const selectedRef = useRef(selected)
   selectedRef.current = selected
 
+  const repo = useRepoStore((st) => st.repos[repoPath])
+  // The repository's chosen reference branch (Repository settings, or the picker in the header).
+  const cleanupBase = useSettingsStore((st) => st.settings.repoCleanupBase?.[trimRepoPath(repoPath)]) ?? ''
+  const [baseDraft, setBaseDraft] = useState(cleanupBase)
+  useEffect(() => setBaseDraft(cleanupBase), [cleanupBase])
+  const baseOptions = useMemo(
+    () => listCleanupBaseOptions((repo?.branches.locals ?? []).map((b) => b.name), repo?.branches.remotes ?? []),
+    [repo?.branches.locals, repo?.branches.remotes]
+  )
+  const pickBase = (v: string): void => {
+    const next = v.trim()
+    if (next !== cleanupBase) useSettingsStore.getState().setRepoCleanupBase(repoPath, next || null)
+  }
+
   const readScan = useCallback((): void => {
     setLoadError(null)
-    gitApi.getBranchCleanupCandidates(repoPath).then(
+    gitApi.getBranchCleanupCandidates(repoPath, cleanupBase || undefined).then(
       (s) => {
         setNow(Date.now())
         // A new scan can move any branch: an old squash verdict is not evidence.
@@ -175,7 +192,7 @@ export function BranchCleanupPage({ repoPath }: { repoPath: string }): React.JSX
       },
       (err: unknown) => setLoadError(err instanceof Error ? err.message : String(err))
     )
-  }, [repoPath])
+  }, [repoPath, cleanupBase])
 
   useEffect(() => readScan(), [readScan, refsKey])
 
@@ -234,7 +251,7 @@ export function BranchCleanupPage({ repoPath }: { repoPath: string }): React.JSX
     const have = details.get(active)
     if (have && have.sha === activeSha) return
     setDetails((m) => new Map(m).set(active, { sha: activeSha, data: null, error: null }))
-    gitApi.getBranchCleanupDetail(repoPath, active).then(
+    gitApi.getBranchCleanupDetail(repoPath, active, cleanupBase || undefined).then(
       (data) => setDetails((m) => new Map(m).set(active, { sha: activeSha, data, error: null })),
       (err: unknown) =>
         setDetails((m) =>
@@ -242,7 +259,7 @@ export function BranchCleanupPage({ repoPath }: { repoPath: string }): React.JSX
         )
     )
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [repoPath, active, activeSha])
+  }, [repoPath, active, activeSha, cleanupBase])
   const detail = active ? details.get(active) : undefined
 
   // Remember where the page was, for when it is shown again.
@@ -490,6 +507,15 @@ export function BranchCleanupPage({ repoPath }: { repoPath: string }): React.JSX
         </>
       )
     }
+    if (scan.baseMissing) {
+      measured = (
+        <>
+          {measured}
+          {' · '}
+          <span className="bcp-base-missing">{interp(t('branchCleanup.baseMissing'), { branch: scan.baseMissing })}</span>
+        </>
+      )
+    }
     if (!hasRemote) return measured
     const fetched = scan.lastFetchAt
       ? interp(t('branchCleanup.headerFetch'), { when: ago(scan.lastFetchAt) })
@@ -561,6 +587,23 @@ export function BranchCleanupPage({ repoPath }: { repoPath: string }): React.JSX
         <span className="bcp-head-title">
           <h1>{t('branchCleanup.title')}</h1>
           <span className="bcp-head-sub">{headerSub()}</span>
+        </span>
+        <span className="bcp-base" title={t('branchCleanup.baseHint')}>
+          <span className="bcp-base-label">{t('branchCleanup.base')}</span>
+          <RefPicker
+            className="bcp-base-picker"
+            value={baseDraft}
+            placeholder={scan?.mainBranch ?? 'main'}
+            options={baseOptions}
+            onChange={setBaseDraft}
+            onCommit={pickBase}
+            showKind
+          />
+          {cleanupBase && (
+            <button className="btn ghost bcp-btn" type="button" onClick={() => useSettingsStore.getState().setRepoCleanupBase(repoPath, null)}>
+              {t('branchCleanup.baseReset')}
+            </button>
+          )}
         </span>
         <span className="bcp-grow" />
         <label className="bcp-search">

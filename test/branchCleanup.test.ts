@@ -432,6 +432,24 @@ describe('branch cleanup against real git (branch-cleanup playground)', () => {
     await expect(gitService.getBranchCleanupDetail(repo, '--all')).rejects.toThrow()
   })
 
+  it('measures against a chosen reference branch, and falls back to the default when it is gone', async () => {
+    const { repo } = isolatedClone()
+    // A team that works off another branch: the cleanup measures against it, and never offers it.
+    const chosen = await gitService.getBranchCleanupCandidates(repo, 'wip/export-csv')
+    expect(chosen.mainBranch).toBe('wip/export-csv')
+    expect(chosen.baseMissing).toBeNull()
+    expect(chosen.excluded).toContainEqual({ name: 'wip/export-csv', reason: 'default' })
+    expect(byName(chosen).has('wip/export-csv')).toBe(false)
+    expect((await gitService.getBranchCleanupDetail(repo, 'pr/1412-login-timeout', 'wip/export-csv')).mainRef).toBe(chosen.mainRef)
+
+    // A saved reference that no longer exists: the default stands in, and the scan says so.
+    const missing = await gitService.getBranchCleanupCandidates(repo, 'release/never-made')
+    expect(missing.mainBranch).toBe('main')
+    expect(missing.baseMissing).toBe('release/never-made')
+
+    await expect(gitService.getBranchCleanupCandidates(repo, '--all')).rejects.toThrow()
+  })
+
   it('reports gone, merged, squash-merged, unpushed and stale branches', async () => {
     const { repo } = isolatedClone()
     const scan = await gitService.getBranchCleanupCandidates(repo)
@@ -706,5 +724,23 @@ describe('branch cleanup against real git (branch-cleanup playground)', () => {
       { name: 'ok-name', sha: 'HEAD~1' }
     ])
     expect(res.map((r) => r.status)).toEqual(['failed', 'failed'])
+  })
+})
+
+describe('listCleanupBaseOptions', () => {
+  it('offers local branches, then remote ones by name, each once and never HEAD', async () => {
+    const { listCleanupBaseOptions } = await import('../src/renderer/src/lib/branchCleanup')
+    expect(
+      listCleanupBaseOptions(['main', 'feature/x'], [
+        { remote: 'origin', name: 'HEAD' },
+        { remote: 'origin', name: 'main' },
+        { remote: 'origin', name: 'develop' },
+        { remote: 'upstream', name: 'develop' }
+      ])
+    ).toEqual([
+      { value: 'main', kind: 'local' },
+      { value: 'feature/x', kind: 'local' },
+      { value: 'develop', kind: 'remote' }
+    ])
   })
 })

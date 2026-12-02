@@ -465,3 +465,28 @@ export function getCleanupGitCommands(
     safeMore: Math.max(0, safe.length - maxNames)
   }
 }
+
+/**
+ * The branches a repository can measure its cleanup against: every local
+ * branch, then every remote one by its branch name (`origin/develop` offers
+ * `develop`), each name once. The scan compares with both copies of the one
+ * picked, as it does with the default branch.
+ */
+export function listCleanupBaseOptions(
+  locals: string[],
+  remotes: { remote: string; name: string }[]
+): { value: string; kind: 'local' | 'remote' }[] {
+  const seen = new Set<string>()
+  const out: { value: string; kind: 'local' | 'remote' }[] = []
+  for (const name of locals) {
+    if (seen.has(name)) continue
+    seen.add(name)
+    out.push({ value: name, kind: 'local' })
+  }
+  for (const r of remotes) {
+    if (r.name === 'HEAD' || seen.has(r.name)) continue
+    seen.add(r.name)
+    out.push({ value: r.name, kind: 'remote' })
+  }
+  return out
+}

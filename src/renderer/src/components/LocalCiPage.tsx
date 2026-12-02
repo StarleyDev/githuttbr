@@ -4,7 +4,6 @@ import {
   ExternalLink,
   FileCode2,
   FlaskConical,
-  FolderGit2,
   GitBranch,
   Layers,
   Play,
@@ -149,14 +148,10 @@ export function LocalCiPage({ page }: { page: LocalCiPageContent }): React.JSX.E
     <div className="ci-runs-page lci-page">
       <header className="cis-bar">
         <div className="cis-title">
-          <span className="cis-repo" title={repoPath}>
-            <FolderGit2 size={14} aria-hidden="true" />
-            <span>{repoPath.replace(/[\\/]+$/, '').split(/[\\/]/).pop()}</span>
-          </span>
-          <span className="cis-slash" aria-hidden="true">
-            /
-          </span>
-          <h1>{t('localCi.title')}</h1>
+          <h1 className="tool-page-title">
+            <FlaskConical size={15} aria-hidden="true" />
+            {t('localCi.title')}
+          </h1>
         </div>
         {branch && (
           <span className="cis-branch wide" title={headSha ?? undefined}>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Filter, FolderGit2, GitBranch, Layers, Loader2, Play, RefreshCw, Search, X } from 'lucide-react'
+import { Filter, GitBranch, Layers, Loader2, Play, RefreshCw, Search, Workflow, X } from 'lucide-react'
 import type { CiRun, CiRunAction, CiRunJob, CiRunList as CiRunListData, PageContent } from '../../../shared/types'
 import { gitApi, hostingApi } from '../infrastructure/api'
 import { repoActions, useRepoStore } from '../stores/repo'
@@ -407,15 +407,10 @@ export function CiRunsPage({ page }: { page: CiRunsPageContent }): React.JSX.Ele
     <div className="ci-runs-page">
       <header className="cis-bar">
         <div className="cis-title">
-          {/* The repository is the tab's; the bar names it, as a path to the page. */}
-          <span className="cis-repo" title={repoPath}>
-            <FolderGit2 size={14} aria-hidden="true" />
-            <span>{repoPath.replace(/[\\/]+$/, '').split(/[\\/]/).pop()}</span>
-          </span>
-          <span className="cis-slash" aria-hidden="true">
-            /
-          </span>
-          <h1>{t('ciRuns.title')}</h1>
+          <h1 className="tool-page-title">
+            <Workflow size={15} aria-hidden="true" />
+            {t('ciRuns.title')}
+          </h1>
           {list && <span className="cis-count">{runs.length}</span>}
         </div>
         <span className="ci-runs-spacer" />

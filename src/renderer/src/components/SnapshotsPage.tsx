@@ -27,9 +27,11 @@ const KIND_LABEL: Record<SnapshotKind, TranslationKey> = {
 }
 
 function KindIcon({ kind }: { kind: SnapshotKind }): React.JSX.Element {
-  if (kind === 'auto') return <Zap size={14} />
-  if (kind === 'guard') return <Shield size={14} />
-  return <Clock size={14} />
+  // Toned like every icon (Settings → Themes → Icon colours): a snapshot is work set aside (shelf), a
+  // guard's is the safety net before a destructive action (guard).
+  if (kind === 'auto') return <Zap size={14} className="tone-icon" data-tone="shelf" />
+  if (kind === 'guard') return <Shield size={14} className="tone-icon" data-tone="guard" />
+  return <Clock size={14} className="tone-icon" data-tone="shelf" />
 }
 
 function timeLabel(sec: number): string {
@@ -286,7 +288,7 @@ export function SnapshotsPage({
                         onFileClick={(f) => void selectFile(f.path)}
                         action={(f) => (
                           <button
-                            className="snapshot-action"
+                            className="file-action"
                             title={t('snapshots.restoreFile')}
                             aria-label={t('snapshots.restoreFile')}
                             onClick={(e) => {

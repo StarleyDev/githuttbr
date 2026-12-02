@@ -556,6 +556,67 @@ describe('teammateRadar (teammate-radar playground)', () => {
 
     // Collision-prone first: the branch touching a dirty file leads.
     expect(r.entries[0].ref).toBe('origin/feature/api-tokens')
+    // Without options: the current branch is the origin, its dirty files are its work.
+    expect(r.includesWorktree).toBe(true)
+    expect(api!.shared).toContain('api.ts')
+    expect(api!.authors).toEqual(['María García'])
+  })
+
+  it('compares a teammate branch, not the current one, against a chosen destination', async () => {
+    const R = cloneFixture('teammate-radar')
+    const r = await gitService.teammateRadar(R, { origin: 'origin/feature/ui-polish', base: 'origin/main' })
+    expect(r.origin).toBe('origin/feature/ui-polish')
+    expect(r.base).toBe('origin/main')
+    // Another branch's work: the local working tree is not part of it.
+    expect(r.includesWorktree).toBe(false)
+    expect(r.dirtyCount).toBe(0)
+    // origin/main moved on (Priya's commit) since ui-polish forked from it.
+    expect(r.originBehind).toBe(1)
+
+    const refs = r.entries.map((e) => e.ref)
+    // The origin is never compared with itself, and the destination brings nothing new.
+    expect(refs).not.toContain('origin/feature/ui-polish')
+    expect(refs).not.toContain('origin/main')
+
+    // The current branch now counts as somebody's work: it fights ui-polish over ui.css.
+    const mine = r.entries.find((e) => e.ref === 'main')
+    expect(mine).toBeDefined()
+    expect(mine!.ahead).toBe(1)
+    expect(mine!.behind).toBe(1)
+    expect(mine!.shared).toEqual(['ui.css'])
+    expect(mine!.risk).toBe('conflict')
+    expect(mine!.overlap).toEqual([])
+
+    const api = r.entries.find((e) => e.ref === 'origin/feature/api-tokens')
+    expect(api!.shared).toEqual([])
+    expect(api!.risk).toBe('clean')
+    expect(api!.files).toEqual(expect.arrayContaining(['api.ts', 'docs/api.md']))
+    // Who changed each file: what the hot-files panel counts.
+    expect(api!.fileAuthors['api.ts']).toEqual(['María García'])
+    expect(mine!.fileAuthors['ui.css']).toHaveLength(1)
+  })
+
+  it('tells people apart by e-mail, under the name they used most', async () => {
+    const R = cloneFixture('teammate-radar')
+    const commitAs = (author: string, file: string): void => {
+      writeFileSync(join(R, file), `${author}\n`)
+      execFileSync('git', ['-C', R, 'add', file])
+      execFileSync('git', ['-C', R, '-c', 'commit.gpgsign=false', 'commit', '-qm', `touch ${file}`, `--author=${author}`])
+    }
+    commitAs('Ana Souza <ana@example.com>', 'a1.txt')
+    commitAs('Ana Souza <ana@example.com>', 'a2.txt')
+    commitAs('Ana S. <ANA@example.com>', 'a3.txt')
+    const r = await gitService.teammateRadar(R, { origin: 'origin/feature/ui-polish', base: 'origin/main' })
+    const mine = r.entries.find((e) => e.ref === 'main')!
+    // Three commits by one person: one author, the most used spelling, first.
+    expect(mine.authors[0]).toBe('Ana Souza')
+    expect(mine.authors.filter((a) => a.startsWith('Ana'))).toEqual(['Ana Souza'])
+    expect(mine.fileAuthors['a3.txt']).toEqual(['Ana Souza'])
+  })
+
+  it('refuses a destination that does not exist', async () => {
+    const R = cloneFixture('teammate-radar')
+    await expect(gitService.teammateRadar(R, { base: 'origin/nope' })).rejects.toThrow(/Unknown revision/)
   })
 
   it('is quiet in a repo with no remote branches', async () => {

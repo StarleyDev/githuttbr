@@ -73,7 +73,7 @@ git actually is.
 | **[Signed commits](docs/help/signing.md)** | GPG, SSH or X.509 signing per repository, with a verification badge on every commit. |
 | **[Time machine](docs/help/time-machine.md)** | Commits, resets, amends, stashes and tags on one track: scrub back, inspect, and restore a file, a branch or HEAD from any of them. |
 | **[Timelapse](docs/help/timelapse.md)** | Replay the repository's whole life as an animation, and export it. |
-| **[Teammate radar](docs/help/teammate-radar.md)** | Who moved what upstream since the last fetch — and whether it lands on files you are editing right now. |
+| **[Teammate radar](docs/help/teammate-radar.md)** | Which branches would land on your work — or on a teammate's pull request — and where: same files, same lines, predicted conflicts, by branch or by person. |
 | **[Insights](docs/help/insights.md)** | Commits/day, contributors, weekly churn, file hotspots. |
 
 ### Changing code

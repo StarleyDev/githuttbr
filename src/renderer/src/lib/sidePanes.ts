@@ -17,6 +17,7 @@ export type SidePaneId =
   | 'snapshots'
   | 'snapshotFiles'
   | 'teammateRadar'
+  | 'teammateRadarFiles'
   | 'codeSearch'
   | 'timeMachine'
   | 'timeMachineFiles'
@@ -49,7 +50,9 @@ export const SIDE_PANES: Record<SidePaneId, SidePaneSize> = {
   todos: { def: 380, min: 260, max: 620 },
   snapshots: { def: 300, min: 220, max: 480 },
   snapshotFiles: { def: 280, min: 200, max: 520 },
-  teammateRadar: { def: 320, min: 240, max: 520 },
+  // The radar's two columns open at their minimum: the detail is what the page is for.
+  teammateRadar: { def: 300, min: 300, max: 560 },
+  teammateRadarFiles: { def: 200, min: 200, max: 560 },
   codeSearch: { def: 420, min: 280, max: 700 },
   timeMachine: { def: 300, min: 240, max: 480 },
   timeMachineFiles: { def: 280, min: 200, max: 520 },

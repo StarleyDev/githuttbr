@@ -3318,8 +3318,8 @@ export const shots = [
     }
   },
   {
-    // Teammate radar — remote activity crossed with local dirty files.
-    // Expand the overlapping row so the shot shows the file-level detail.
+    // Teammate radar — origin, compare with and destination on top, the branches on the left,
+    // and the first one against the origin, file by file, on the right.
     out: 'teammate-radar',
     repos: ['teammate-radar'],
     themes: ['light'],
@@ -3328,7 +3328,7 @@ export const shots = [
       await page.evaluate((p) => window.__shot.settings.getState().openPageTab({ type: 'teammate-radar', repoPath: p }), repo)
       await page.waitForTimeout(1400)
       await page.locator('.teamradar-row').first().click()
-      await page.waitForTimeout(500)
+      await page.waitForTimeout(900)
     }
   },
   {
