@@ -73,6 +73,7 @@ const KNOWN_SETTINGS: { [K in keyof Required<AppSettings>]: true } = {
   codeFontSize: true,
   iconColors: true,
   iconPalette: true,
+  iconPaletteCustom: true,
   customAppThemes: true,
   customCodeThemes: true,
   language: true,

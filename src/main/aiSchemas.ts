@@ -358,6 +358,31 @@ export function validateGraphPalette(value: unknown): string[] {
   return errors
 }
 
+/** The five icon roles a custom icon palette colours (Settings → Themes → Icon colours). */
+export const ICON_PALETTE_ROLES = ['incoming', 'outgoing', 'ref', 'shelf', 'guard'] as const
+
+export const ICON_PALETTE_SCHEMA: Record<string, unknown> = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['name', ...ICON_PALETTE_ROLES],
+  properties: {
+    name: { type: 'string' },
+    ...Object.fromEntries(ICON_PALETTE_ROLES.map((r) => [r, { type: 'string' }]))
+  }
+}
+
+export function validateIconPalette(value: unknown): string[] {
+  const root = asObject(value)
+  if (!root) return ['The response must be a JSON object.']
+  const errors: string[] = []
+  if (!nonEmptyString(root.name)) errors.push('"name" must be the palette name.')
+  const missing = ICON_PALETTE_ROLES.filter((r) => !(r in root))
+  if (missing.length > 0) errors.push(`Missing: ${missing.join(', ')}.`)
+  const bad = ICON_PALETTE_ROLES.filter((r) => r in root && !HEX.test(String(root[r])))
+  if (bad.length > 0) errors.push(`These must be 6-digit hex colours: ${bad.join(', ')}.`)
+  return errors
+}
+
 // ─── Pull request description ───────────────────────────────────────────────
 
 export const PR_DESCRIPTION_SCHEMA: Record<string, unknown> = {

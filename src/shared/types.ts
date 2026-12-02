@@ -4483,6 +4483,8 @@ export interface AppSettings {
   codeFontSize: number
   iconColors: IconColorMode
   iconPalette: IconPalette
+  /** The colours of the 'custom' icon palette (Settings → Themes → Icon colours). */
+  iconPaletteCustom?: IconPaletteColors
   customAppThemes: AppTheme[]
   customCodeThemes: CodeTheme[]
   language: Language
@@ -4792,8 +4794,30 @@ export const ICON_COLOR_MODES: readonly IconColorMode[] = ['mono', 'soft', 'full
  * palette is built from the theme's own five colours and mixes of them, so a
  * palette repaints with the theme and keeps its contrast, light or dark.
  */
-export type IconPalette = 'theme' | 'cool' | 'warm' | 'forest' | 'sunset' | 'accent'
-export const ICON_PALETTES: readonly IconPalette[] = ['theme', 'cool', 'warm', 'forest', 'sunset', 'accent']
+export type IconPalette =
+  | 'theme' | 'cool' | 'warm' | 'forest' | 'sunset' | 'ocean' | 'berry' | 'autumn' | 'pastel' | 'accent' | 'custom'
+export const ICON_PALETTES: readonly IconPalette[] = [
+  'theme', 'cool', 'warm', 'forest', 'sunset', 'ocean', 'berry', 'autumn', 'pastel', 'accent', 'custom'
+]
+
+/** The user's own icon colours, one 6-digit hex per role — the 'custom' palette.
+ *  Fixed colours, unlike the theme-made palettes: they do not change with the theme. */
+export interface IconPaletteColors {
+  incoming: string
+  outgoing: string
+  ref: string
+  shelf: string
+  guard: string
+}
+
+/** Where the custom palette starts before the user (or the AI) picks: mid tones legible on light and dark. */
+export const DEFAULT_CUSTOM_ICON_PALETTE: IconPaletteColors = {
+  incoming: '#8b5cf6',
+  outgoing: '#22c55e',
+  ref: '#3b82f6',
+  shelf: '#eab308',
+  guard: '#ef4444'
+}
 
 export type GraphColumnId =
   | 'branch'

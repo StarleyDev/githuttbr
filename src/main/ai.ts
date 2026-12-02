@@ -20,6 +20,7 @@ import {
   COMMIT_SCHEMA,
   CONFIG_FILES_SCHEMA,
   GRAPH_PALETTE_SCHEMA,
+  ICON_PALETTE_SCHEMA,
   PR_DESCRIPTION_SCHEMA,
   SMART_STAGE_SCHEMA,
   validateArtifactSuggestions,
@@ -27,6 +28,7 @@ import {
   validateCommitMessage,
   validateGeneratedFiles,
   validateGraphPalette,
+  validateIconPalette,
   validatePRDescription,
   validateResolvedFile,
   validateSmartStage,
@@ -848,6 +850,39 @@ Rules:
   )
 }
 
+async function generateIconPalette(
+  prompt: string,
+  cfg: AIConfig
+): Promise<{ name: string; incoming: string; outgoing: string; ref: string; shelf: string; guard: string }> {
+  const system = `You are a UI color expert. Generate the colors of a git client's icons, one per role.
+
+Reply ONLY with valid JSON (no markdown fences):
+{ "name": "Palette Name", "incoming": "#hex", "outgoing": "#hex", "ref": "#hex", "shelf": "#hex", "guard": "#hex" }
+
+Roles:
+- incoming: receiving (fetch, pull)
+- outgoing: sending (push, commit)
+- ref: branches, tags, pull requests
+- shelf: things set aside (stash, bookmarks)
+- guard: security and destructive actions — keep it a clear red or warm warning tone
+
+Rules:
+- All values valid 6-digit hex.
+- Icons are small glyphs over BOTH light and dark app backgrounds: pick mid-to-vivid tones legible on either — no near-white, near-black or very pale pastels unless the prompt asks.
+- The five must be clearly distinguishable from each other, harmonious and on-theme for the prompt.`
+
+  return chatCompleteJson<{ name: string; incoming: string; outgoing: string; ref: string; shelf: string; guard: string }>(
+    cfg,
+    [
+      { role: 'system', content: system },
+      { role: 'user', content: `Palette description: ${prompt}` }
+    ],
+    'generateIconPalette',
+    { name: 'icon_palette', schema: ICON_PALETTE_SCHEMA, validate: validateIconPalette },
+    0.7
+  )
+}
+
 function branchStyleGuidance(style: BranchNamingStyle | undefined, username?: string): string {
   const name = username?.split(' ')[0]?.toLowerCase().replace(/[^a-z0-9]/g, '') || 'dev'
   switch (style) {
@@ -1156,6 +1191,7 @@ export function registerAiHandlers(): void {
   ipcMain.handle('ai:generateAppTheme', (_e, prompt: string, cfg: AIConfig) => generateAppTheme(prompt, cfg))
   ipcMain.handle('ai:generateCodeTheme', (_e, prompt: string, cfg: AIConfig) => generateCodeTheme(prompt, cfg))
   ipcMain.handle('ai:generateGraphPalette', (_e, prompt: string, cfg: AIConfig) => generateGraphPalette(prompt, cfg))
+  ipcMain.handle('ai:generateIconPalette', (_e, prompt: string, cfg: AIConfig) => generateIconPalette(prompt, cfg))
   ipcMain.handle('ai:generateBranchName', (_e, description: string, cfg: AIConfig, ctx: { username?: string }) =>
     generateBranchName(description, cfg, ctx)
   )

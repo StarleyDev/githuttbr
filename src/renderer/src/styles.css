@@ -1844,6 +1844,38 @@ textarea:focus {
   --tone-shelf: var(--yellow);
   --tone-guard: var(--red);
 }
+[data-icon-palette='ocean'] {
+  --tone-incoming: var(--accent);
+  --tone-outgoing: color-mix(in srgb, var(--green) 55%, var(--accent));
+  --tone-ref: color-mix(in srgb, var(--accent) 55%, var(--purple));
+  --tone-shelf: color-mix(in srgb, var(--green) 35%, var(--accent));
+  --tone-guard: var(--red);
+}
+[data-icon-palette='berry'] {
+  --tone-incoming: var(--purple);
+  --tone-outgoing: color-mix(in srgb, var(--red) 45%, var(--purple));
+  --tone-ref: color-mix(in srgb, var(--purple) 55%, var(--accent));
+  --tone-shelf: color-mix(in srgb, var(--red) 50%, var(--yellow));
+  --tone-guard: var(--red);
+}
+[data-icon-palette='autumn'] {
+  --tone-incoming: color-mix(in srgb, var(--red) 35%, var(--yellow));
+  --tone-outgoing: color-mix(in srgb, var(--green) 45%, var(--yellow));
+  --tone-ref: color-mix(in srgb, var(--red) 75%, var(--yellow));
+  --tone-shelf: color-mix(in srgb, var(--yellow) 50%, var(--purple));
+  --tone-guard: var(--red);
+}
+/* Pastel: each theme colour softened toward the text colour — gentle on dark,
+   still readable on light. */
+[data-icon-palette='pastel'] {
+  --tone-incoming: color-mix(in srgb, var(--purple) 60%, var(--text-0));
+  --tone-outgoing: color-mix(in srgb, var(--green) 60%, var(--text-0));
+  --tone-ref: color-mix(in srgb, var(--accent) 60%, var(--text-0));
+  --tone-shelf: color-mix(in srgb, var(--yellow) 60%, var(--text-0));
+  --tone-guard: color-mix(in srgb, var(--red) 75%, var(--text-0));
+}
+/* Custom: the user's own colours, set as --tone-* on the element itself
+   (App for the root, the swatch for its preview) — no rule here. */
 /* One colour: every role in the theme's accent — security stays red, a warning. */
 [data-icon-palette='accent'] {
   --tone-incoming: var(--accent);
@@ -26041,3 +26073,14 @@ button.pck-chip:hover { color: var(--text-0); }
 
 /* Sidebar "Hide empty sections" toggle, beside the sections menu: lit while on. */
 .sb-hide-empty-btn.on { color: var(--accent); background: var(--accent-soft); }
+
+/* Custom icon palette (IconPaletteEditor): a colour per role, then the AI prompt. */
+.icon-palette-editor { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-2); }
+.icon-palette-roles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.icon-palette-role { display: flex; align-items: center; gap: 8px; min-width: 0; cursor: pointer; }
+.icon-palette-role input[type='color'] { flex: none; width: 30px; height: 30px; padding: 0; border: 1px solid var(--border); border-radius: 7px; background: none; cursor: pointer; }
+.icon-palette-role-text { display: flex; flex-direction: column; min-width: 0; font-size: 12px; color: var(--text-1); }
+.icon-palette-role-text code { font-size: 11px; color: var(--text-2); }
+.icon-palette-ai { display: flex; align-items: center; gap: 8px; }
+.icon-palette-ai .modal-input { flex: 1; min-width: 0; }
+.icon-palette-ai .btn { display: inline-flex; align-items: center; gap: 6px; flex: none; }

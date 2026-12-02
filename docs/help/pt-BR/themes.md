@@ -92,10 +92,23 @@ cinco cores (entrada, saída, referências, guardados, segurança):
 | **Quente** | laranja · amarelo · magenta · oliva · vermelho |
 | **Natureza** | verde-azulado · verde · lima · amarelo · vermelho |
 | **Pôr do sol** | roxo · laranja · magenta · amarelo · vermelho |
+| **Oceano** | destaque · verde-azulado · índigo · verde-mar · vermelho |
+| **Frutas vermelhas** | roxo · ameixa · violeta · coral · vermelho |
+| **Outono** | âmbar · oliva · tijolo · malva · vermelho |
+| **Pastel** | cada cor do tema suavizada em direção à cor do texto |
 | **Uma cor** | tudo no destaque; segurança continua vermelha |
+| **Personalizada** | as suas cinco cores |
 
-Toda paleta é feita das cores do próprio tema e de misturas delas, então muda
-junto com o tema e mantém o contraste no claro e no escuro. A fileira de botões
+Toda paleta, menos a **Personalizada**, é feita das cores do próprio tema e de
+misturas delas, então muda junto com o tema e mantém o contraste no claro e no
+escuro.
+
+A **Personalizada** mostra um seletor de cor por função, um botão **Padrão** e um
+campo para descrever as cores que você quer ("tons de oceano", "as cores da
+empresa") com **Gerar com IA**, que preenche os cinco seletores — e você ainda
+pode ajustar qualquer um. As cores dela são fixas: ficam iguais nos temas claro e
+escuro, então escolha tons que se leiam nos dois. A IA usada é a conta definida
+para temas. A fileira de botões
 da página de pull request também segue a paleta, cada botão com a função mais
 próxima dele. Segurança continua vermelha na maioria das paletas porque é um
 aviso; com **Monocromático** a paleta não tem o que colorir.

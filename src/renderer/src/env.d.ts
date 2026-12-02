@@ -163,6 +163,7 @@ interface PreloadApi {
     generateAppTheme(prompt: string, cfg: unknown): Promise<unknown>
     generateCodeTheme(prompt: string, cfg: unknown): Promise<unknown>
     generateGraphPalette(prompt: string, cfg: unknown): Promise<unknown>
+    generateIconPalette(prompt: string, cfg: unknown): Promise<unknown>
     generateBranchName(description: string, cfg: unknown, ctx: unknown): Promise<unknown>
     reviewPR(diff: string, cfg: unknown): Promise<unknown>
     prDescription(commits: string, diff: string, cfg: unknown): Promise<unknown>

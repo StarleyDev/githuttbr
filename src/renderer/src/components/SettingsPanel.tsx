@@ -94,7 +94,7 @@ import type { SshKey, SshStatus, SshTest } from '../../../shared/sshKeys'
 import type { DiffToolConfig, DiffToolInfo } from '../../../shared/diffTools'
 import type { RerereStatus } from '../../../shared/types'
 import { AI_PROVIDERS, emptyAnalytics, defaultGraphStyle, type AIConfig, type AIProvider, type Analytics, type AIUsageStat, type ActivityEvent, type RepoStats, type AppSettings, type Profile, type SigningConfig, type GraphStyle, type GraphPalette, type GraphEdgeStyle, type GraphDensity, type GraphLineWidth, type GraphNodeStyle, type GraphTopology, type GraphFocus, type GraphCommit, type ConnectedAccount, type AccountLink, type RepoHost } from '../../../shared/types'
-import { tabActiveRepoPath } from '../../../shared/types'
+import { DEFAULT_CUSTOM_ICON_PALETTE, tabActiveRepoPath } from '../../../shared/types'
 import type { KeychainConsent, TabRepoLabel } from '../../../shared/types'
 import { allGraphPalettes, findGraphPalette, colorForPalette, edgePath, spurPath, DENSITY_ROW_H, LINE_WIDTH_PX, GRAPH_PALETTES } from '../graph/style'
 import { GRAPH_FOCUS_MODES, focusedHashes, type FocusInput } from '../lib/graphFocus'
@@ -152,6 +152,7 @@ import {
   useSettingReveal,
   useSettingsSearch
 } from './SettingsSearch'
+import { IconPaletteEditor } from './IconPaletteEditor'
 
 type SettingsPage = SettingsPageId
 
@@ -2004,9 +2005,18 @@ function ThemesPage(): React.JSX.Element {
     { id: 'warm', key: 'settings.iconPaletteWarm' },
     { id: 'forest', key: 'settings.iconPaletteForest' },
     { id: 'sunset', key: 'settings.iconPaletteSunset' },
-    { id: 'accent', key: 'settings.iconPaletteAccent' }
+    { id: 'ocean', key: 'settings.iconPaletteOcean' },
+    { id: 'berry', key: 'settings.iconPaletteBerry' },
+    { id: 'autumn', key: 'settings.iconPaletteAutumn' },
+    { id: 'pastel', key: 'settings.iconPalettePastel' },
+    { id: 'accent', key: 'settings.iconPaletteAccent' },
+    { id: 'custom', key: 'settings.iconPaletteCustom' }
   ]
   const ICON_PALETTE_ROLES = ['incoming', 'outgoing', 'ref', 'shelf', 'guard'] as const
+  const customColors = settings.iconPaletteCustom ?? DEFAULT_CUSTOM_ICON_PALETTE
+  const customPaletteVars = Object.fromEntries(
+    ICON_PALETTE_ROLES.map((r) => [`--tone-${r}`, customColors[r]])
+  ) as React.CSSProperties
 
   const saveAppTheme = (): void => {
     const theme: AppTheme = {
@@ -2111,6 +2121,8 @@ function ThemesPage(): React.JSX.Element {
               aria-pressed={active}
               // The swatch carries its own palette, so its dots show that palette's colours.
               data-icon-palette={o.id}
+              // The custom one has no rule to read from: its colours ride on the button.
+              style={o.id === 'custom' ? customPaletteVars : undefined}
               onClick={() => update((s) => ({ ...s, iconPalette: o.id }))}
             >
               <span className="icon-palette-dots" aria-hidden="true">
@@ -2123,6 +2135,8 @@ function ThemesPage(): React.JSX.Element {
           )
         })}
       </div>
+
+      {settings.iconPalette === 'custom' && <IconPaletteEditor />}
 
       <ReleaseTierSettings />
 

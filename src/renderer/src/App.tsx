@@ -4,7 +4,7 @@ import { GitMerge, Loader2, FolderOpen, Download, ArrowDownToLine, Bug, LifeBuoy
 import { takeAccountsNotice, useSettingsStore } from './stores/settings'
 import { useRepoStore, repoActions, type RepoData } from './stores/repo'
 import { useUIStore } from './stores/ui'
-import { tabActiveRepoPath, tabRepos, type ConflictOpKind, type GroupTab, type PageTab, type PageContent, type SettingsErrorKind } from '../../shared/types'
+import { DEFAULT_CUSTOM_ICON_PALETTE, tabActiveRepoPath, tabRepos, type ConflictOpKind, type GroupTab, type PageTab, type PageContent, type SettingsErrorKind } from '../../shared/types'
 import { useT, t as tr, interp } from './i18n'
 import { applyDirection } from './i18n/direction'
 import { todoSummary } from './lib/todos'
@@ -843,7 +843,15 @@ export default function App(): React.JSX.Element {
   useEffect(() => {
     document.documentElement.dataset.iconColors = settings.iconColors ?? 'soft'
     document.documentElement.dataset.iconPalette = settings.iconPalette ?? 'theme'
-  }, [settings.iconColors, settings.iconPalette])
+    // The custom palette is the user's colours, set on the root as the slots the
+    // other palettes fill from the theme; any other palette clears them.
+    const root = document.documentElement.style
+    const custom = settings.iconPalette === 'custom' ? (settings.iconPaletteCustom ?? DEFAULT_CUSTOM_ICON_PALETTE) : null
+    for (const role of ['incoming', 'outgoing', 'ref', 'shelf', 'guard'] as const) {
+      if (custom) root.setProperty(`--tone-${role}`, custom[role])
+      else root.removeProperty(`--tone-${role}`)
+    }
+  }, [settings.iconColors, settings.iconPalette, settings.iconPaletteCustom])
 
   // Apply selected app + code themes whenever they change. When the appearance
   // mode is "auto" we also react to live OS light/dark changes.

@@ -1,6 +1,6 @@
 import type { SettingsDecryptResult } from '../../../shared/settingsEncryption'
 import type { TokenCheckResult } from '../../../shared/tokenCheck'
-import type { UnpushedCommit } from '../../../shared/types'
+import type { IconPaletteColors, UnpushedCommit } from '../../../shared/types'
 import type {
   RollbackState,
   LaunchInput,
@@ -942,6 +942,8 @@ export const aiApi = {
     guarded(cfg, (c) => window.api.ai.generateCodeTheme(prompt, c) as Promise<{ name: string; light: CodeThemeColors; dark: CodeThemeColors }>),
   generateGraphPalette: (prompt: string, cfg: AIConfig) =>
     guarded(cfg, (c) => window.api.ai.generateGraphPalette(prompt, c) as Promise<{ name: string; colors: string[] }>),
+  generateIconPalette: (prompt: string, cfg: AIConfig) =>
+    guarded(cfg, (c) => window.api.ai.generateIconPalette(prompt, c) as Promise<{ name: string } & IconPaletteColors>),
   generateBranchName: (description: string, cfg: AIConfig, ctx: { username?: string }) =>
     guarded(cfg, (c) => window.api.ai.generateBranchName(description, c, ctx) as Promise<string>),
   reviewPR: (diff: string, cfg: AIConfig) =>

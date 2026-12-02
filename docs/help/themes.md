@@ -94,10 +94,21 @@ repaints the icons with it, custom and AI-generated themes included.
 | **Warm** | orange · yellow · magenta · olive · red |
 | **Nature** | teal · green · lime · yellow · red |
 | **Sunset** | purple · orange · magenta · yellow · red |
+| **Ocean** | accent · teal · indigo · sea green · red |
+| **Berry** | purple · plum · violet · coral · red |
+| **Autumn** | amber · olive · brick · mauve · red |
+| **Pastel** | each theme color softened toward the text color |
 | **One color** | everything in the accent; security stays red |
+| **Custom** | your own five colors |
 
-Every palette is made of the theme's own colors and mixes of them, so it changes
-with the theme and keeps its contrast in light and dark. The pull request page's
+Every palette but **Custom** is made of the theme's own colors and mixes of
+them, so it changes with the theme and keeps its contrast in light and dark.
+
+**Custom** shows a color picker per role, a **Default** button, and a field to
+describe the colors you want ("ocean blues", "the company's brand") with
+**Generate with AI**, which fills the five pickers — adjust any of them after.
+Its colors are fixed: they stay the same in light and dark themes, so pick
+tones that read on both. The AI call uses the account set for themes. The pull request page's
 row of buttons follows the palette too, each button taking the role nearest to
 it. Security stays red in most palettes because it is a warning; with
 **Monochrome** the palette has nothing to color.

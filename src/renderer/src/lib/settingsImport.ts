@@ -120,6 +120,7 @@ const PART_OF_KEY: Record<keyof AppSettings, ImportPart> = {
   codeFontSize: 'prefs',
   iconColors: 'prefs',
   iconPalette: 'prefs',
+  iconPaletteCustom: 'prefs',
   customAppThemes: 'prefs',
   customCodeThemes: 'prefs',
   language: 'prefs',
