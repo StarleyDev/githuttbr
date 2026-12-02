@@ -13230,6 +13230,28 @@ input.is-invalid {
 .theme-card-delete:hover {
   background: color-mix(in srgb, var(--red) 30%, var(--bg-0));
 }
+/* Edit, beside delete (or alone in the corner on a built-in): shown on hover or focus. */
+.theme-card-edit {
+  position: absolute;
+  top: 4px;
+  inset-inline-end: 4px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--accent) 15%, var(--bg-0));
+  color: var(--accent);
+  cursor: pointer;
+  z-index: 1;
+}
+.theme-card-edit:has(+ .theme-card-delete) { inset-inline-end: 28px; }
+.theme-card:hover .theme-card-edit,
+.theme-card-edit:focus-visible { display: flex; }
+.theme-card-edit:hover { background: color-mix(in srgb, var(--accent) 30%, var(--bg-0)); }
 
 .theme-grid {
   display: grid;
@@ -13331,6 +13353,9 @@ input.is-invalid {
   padding: 12px;
   background: var(--bg-1);
 }
+/* "Theme name" and its field on one line, with room between them. */
+.theme-name-field { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; font-size: 12px; color: var(--text-1); }
+.theme-name-field input { flex: 1; min-width: 0; max-width: 300px; }
 .theme-color-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
@@ -13348,7 +13373,7 @@ input.is-invalid {
   width: 28px;
   height: 28px;
   padding: 0;
-  border: 1px solid var(--border);
+  border: none;
   border-radius: 6px;
   background: none;
   cursor: pointer;
@@ -26081,7 +26106,7 @@ button.pck-chip:hover { color: var(--text-0); }
 .icon-palette-roles { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; }
 .settings-form .icon-palette-role,
 .icon-palette-role { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; flex: 0 0 auto; min-width: 0; cursor: pointer; }
-.icon-palette-role input[type='color'] { flex: none; width: 22px; height: 22px; padding: 0; border: 1px solid var(--border); border-radius: 5px; background: none; cursor: pointer; }
+.icon-palette-role input[type='color'] { flex: none; width: 22px; height: 22px; padding: 0; border: none; border-radius: 5px; background: none; cursor: pointer; }
 .icon-palette-role-text { display: inline-flex; align-items: baseline; gap: 5px; font-size: 12px; color: var(--text-1); white-space: nowrap; }
 .icon-palette-role-text code { font-size: 10.5px; color: var(--text-2); }
 .icon-palette-ai { display: flex; align-items: center; gap: 6px; }
@@ -26091,3 +26116,9 @@ button.pck-chip:hover { color: var(--text-0); }
 
 /* Theme grids: "Show more" under the first few themes. */
 .theme-grid-more { align-self: flex-start; margin-top: 2px; }
+
+/* Colour pickers: one rounded swatch, not Chromium's swatch inside a padded
+   frame. The frame's padding goes and the swatch itself takes the border and
+   the rounding, so a dark colour still shows its edge on a dark panel. */
+input[type='color']::-webkit-color-swatch-wrapper { padding: 0; }
+input[type='color']::-webkit-color-swatch { border: 1px solid var(--border); border-radius: 6px; }

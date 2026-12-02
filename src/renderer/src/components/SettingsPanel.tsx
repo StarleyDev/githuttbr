@@ -1946,6 +1946,25 @@ function ThemesPage(): React.JSX.Element {
   const [codeDraft, setCodeDraft] = useState<CodeThemeColors>(resolveCodeColors(currentCode, mode))
   const [codeName, setCodeName] = useState(() => t('settings.codeThemeDefaultName'))
   const [codeOther, setCodeOther] = useState<CodeThemeColors | null>(null)
+  // The custom theme the editor is changing in place; null = saving adds a new
+  // one (a fresh theme, or a copy of a built-in, which is never changed itself).
+  const [appEditingId, setAppEditingId] = useState<string | null>(null)
+  const [codeEditingId, setCodeEditingId] = useState<string | null>(null)
+  const otherMode = mode === 'dark' ? 'light' : 'dark'
+  const editAppTheme = (th: AppTheme): void => {
+    setAppDraft(resolveAppColors(th, mode))
+    setAppOther(resolveAppColors(th, otherMode))
+    setAppName(th.builtin ? interp(t('settings.themeCopyName'), { name: th.name }) : th.name)
+    setAppEditingId(th.builtin ? null : th.id)
+    setShowAppEditor(true)
+  }
+  const editCodeTheme = (th: CodeTheme): void => {
+    setCodeDraft(resolveCodeColors(th, mode))
+    setCodeOther(resolveCodeColors(th, otherMode))
+    setCodeName(th.builtin ? interp(t('settings.themeCopyName'), { name: th.name }) : th.name)
+    setCodeEditingId(th.builtin ? null : th.id)
+    setShowCodeEditor(true)
+  }
   const [showAppEditor, setShowAppEditor] = useState(false)
   const [showCodeEditor, setShowCodeEditor] = useState(false)
 
@@ -2027,32 +2046,38 @@ function ThemesPage(): React.JSX.Element {
 
   const saveAppTheme = (): void => {
     const theme: AppTheme = {
-      id: `custom-app-${uid()}`,
+      id: appEditingId ?? `custom-app-${uid()}`,
       name: appName || t('settings.customName'),
       light: mode === 'dark' ? (appOther ?? appDraft) : appDraft,
       dark: mode === 'dark' ? appDraft : (appOther ?? appDraft)
     }
     update((s) => ({
       ...s,
-      customAppThemes: [...s.customAppThemes, theme],
+      customAppThemes: appEditingId
+        ? s.customAppThemes.map((x) => (x.id === appEditingId ? theme : x))
+        : [...s.customAppThemes, theme],
       appThemeId: theme.id
     }))
+    setAppEditingId(null)
     setShowAppEditor(false)
     toast('success', `${t('settings.savedTheme')} “${theme.name}”`)
   }
 
   const saveCodeTheme = (): void => {
     const theme: CodeTheme = {
-      id: `custom-code-${uid()}`,
+      id: codeEditingId ?? `custom-code-${uid()}`,
       name: codeName || t('settings.customName'),
       light: mode === 'dark' ? (codeOther ?? codeDraft) : codeDraft,
       dark: mode === 'dark' ? codeDraft : (codeOther ?? codeDraft)
     }
     update((s) => ({
       ...s,
-      customCodeThemes: [...s.customCodeThemes, theme],
+      customCodeThemes: codeEditingId
+        ? s.customCodeThemes.map((x) => (x.id === codeEditingId ? theme : x))
+        : [...s.customCodeThemes, theme],
       codeThemeId: theme.id
     }))
+    setCodeEditingId(null)
     setShowCodeEditor(false)
     toast('success', `${t('settings.savedCodeTheme')} “${theme.name}”`)
   }
@@ -2153,7 +2178,7 @@ function ThemesPage(): React.JSX.Element {
           <button
             className="theme-icon-btn"
             title={t('settings.createAppTheme')}
-            onClick={() => { setAppDraft(resolveAppColors(currentApp, mode)); setAppOther(null); setShowAppEditor((v) => !v) }}
+            onClick={() => { setAppDraft(resolveAppColors(currentApp, mode)); setAppOther(null); setAppEditingId(null); setShowAppEditor((v) => !v) }}
           >
             <Plus size={14} />
           </button>
@@ -2183,6 +2208,15 @@ function ThemesPage(): React.JSX.Element {
               <span>{th.name}</span>
               {th.id === settings.appThemeId && <Check size={13} className="theme-check" />}
             </div>
+            {/* A built-in theme is edited into a copy of it; a custom one in place. */}
+            <button
+              className="theme-card-edit"
+              title={th.builtin ? interp(t('settings.editThemeCopy'), { name: th.name }) : t('settings.editTheme')}
+              aria-label={th.builtin ? interp(t('settings.editThemeCopy'), { name: th.name }) : t('settings.editTheme')}
+              onClick={(e) => { e.stopPropagation(); editAppTheme(th) }}
+            >
+              <Pencil size={11} />
+            </button>
             {!th.builtin && (
               <button
                 className="theme-card-delete"
@@ -2224,11 +2258,11 @@ function ThemesPage(): React.JSX.Element {
       )}
       {showAppEditor && (
         <ThemeDialog
-          title={<><Palette size={15} /> {t('settings.createAppTheme')}</>}
+          title={<><Palette size={15} /> {appEditingId ? t('settings.editTheme') : t('settings.createAppTheme')}</>}
           onClose={() => setShowAppEditor(false)}
         >
           <div className="theme-custom-editor">
-            <label>
+            <label className="theme-name-field">
               {t('settings.themeName')}
               <input value={appName} onChange={(e) => setAppName(e.target.value)} />
             </label>
@@ -2262,7 +2296,7 @@ function ThemesPage(): React.JSX.Element {
           <button
             className="theme-icon-btn"
             title={t('settings.createCodeTheme')}
-            onClick={() => { setCodeDraft(resolveCodeColors(currentCode, mode)); setCodeOther(null); setShowCodeEditor((v) => !v) }}
+            onClick={() => { setCodeDraft(resolveCodeColors(currentCode, mode)); setCodeOther(null); setCodeEditingId(null); setShowCodeEditor((v) => !v) }}
           >
             <Plus size={14} />
           </button>
@@ -2304,6 +2338,14 @@ function ThemesPage(): React.JSX.Element {
               <span>{th.name}</span>
               {th.id === settings.codeThemeId && <Check size={13} className="theme-check" />}
             </div>
+            <button
+              className="theme-card-edit"
+              title={th.builtin ? interp(t('settings.editThemeCopy'), { name: th.name }) : t('settings.editTheme')}
+              aria-label={th.builtin ? interp(t('settings.editThemeCopy'), { name: th.name }) : t('settings.editTheme')}
+              onClick={(e) => { e.stopPropagation(); editCodeTheme(th) }}
+            >
+              <Pencil size={11} />
+            </button>
             {!th.builtin && (
               <button
                 className="theme-card-delete"
@@ -2347,11 +2389,11 @@ function ThemesPage(): React.JSX.Element {
       )}
       {showCodeEditor && (
         <ThemeDialog
-          title={<><Palette size={15} /> {t('settings.createCodeTheme')}</>}
+          title={<><Palette size={15} /> {codeEditingId ? t('settings.editTheme') : t('settings.createCodeTheme')}</>}
           onClose={() => setShowCodeEditor(false)}
         >
           <div className="theme-custom-editor">
-            <label>
+            <label className="theme-name-field">
               {t('settings.themeName')}
               <input value={codeName} onChange={(e) => setCodeName(e.target.value)} />
             </label>
