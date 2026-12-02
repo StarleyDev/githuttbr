@@ -107,6 +107,7 @@ const KNOWN_SETTINGS: { [K in keyof Required<AppSettings>]: true } = {
   mergeCommit: true,
   sidebarOrder: true,
   sidebarHidden: true,
+  sidebarHideEmpty: true,
   onboardingCompleted: true,
   aiAccountsNoticeSeen: true,
   ai: true,

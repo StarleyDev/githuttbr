@@ -191,6 +191,8 @@ export const ptBR: Dict = {
   'sidebar.useGlobalSections': 'Usar o padrão global',
   'sidebar.applySectionsToAll': 'Aplicar a todos os repositórios',
   'sidebar.resetPanel': 'Redefinir painel',
+  'sidebar.hideEmpty': 'Ocultar seções vazias',
+  'sidebar.hideEmptyOn': 'Seções vazias ocultas — clique para mostrá-las',
   'sidebar.addWorktree': 'Adicionar worktree…',
   'sidebar.removeWorktree': 'Remover worktree',
   'worktree.lock': 'Bloquear worktree',

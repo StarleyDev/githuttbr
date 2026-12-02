@@ -4558,6 +4558,8 @@ export interface AppSettings {
   sidebarOrder: string[]
   /** Sidebar section ids the user has hidden via the visibility toggle. */
   sidebarHidden: string[]
+  /** Leave out the sidebar sections with nothing in them (0 items) while not filtering. */
+  sidebarHideEmpty?: boolean
   onboardingCompleted: boolean
   /**
    * Whether the one-time "AI settings moved to accounts" notice has been shown.

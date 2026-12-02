@@ -26030,3 +26030,10 @@ button.pck-chip:hover { color: var(--text-0); }
 .repo-signature-who { font-weight: 700; color: var(--text-0); }
 .repo-signature-src { font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--bg-3); color: var(--text-1); }
 .repo-signature-src.repo { background: color-mix(in srgb, var(--amber, #d4a72c) 18%, transparent); color: var(--amber, #d4a72c); }
+
+/* A toggle row's check (MenuItem.checked): its own column, green when on, so the
+   labels line up whether ticked or not. */
+.menu-item-check { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 16px; color: var(--green, #46a758); }
+
+/* Sidebar "Hide empty sections" toggle, beside the sections menu: lit while on. */
+.sb-hide-empty-btn.on { color: var(--accent); background: var(--accent-soft); }

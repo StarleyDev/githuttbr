@@ -64,6 +64,8 @@ export interface MenuItem {
   swatches?: MenuSwatches
   /** Marks the row as the one in use — the page on screen, in a list of pages. */
   current?: boolean
+  /** A toggle: a check column before the icon, ticked when on (role menuitemcheckbox). */
+  checked?: boolean
   /** A second, smaller action at the row's end — a page's ✕ in the list of open
    *  pages. Delete or Backspace on the focused row runs it too. */
   trailing?: MenuTrailingAction

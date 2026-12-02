@@ -150,6 +150,7 @@ const PART_OF_KEY: Record<keyof AppSettings, ImportPart> = {
   mergeCommit: 'prefs',
   sidebarOrder: 'prefs',
   sidebarHidden: 'prefs',
+  sidebarHideEmpty: 'prefs',
   onboardingCompleted: 'prefs',
   aiAccountsNoticeSeen: 'prefs',
   autoOpenChangelog: 'prefs',

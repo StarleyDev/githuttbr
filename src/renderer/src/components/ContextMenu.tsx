@@ -92,7 +92,8 @@ function MenuRow({ item, close }: { item: MenuItem; close: () => void }): React.
       <button
         className={`menu-item ${item.danger ? 'danger' : ''} ${item.current ? 'current' : ''}`}
         data-tone={item.tone}
-        role="menuitem"
+        role={item.checked === undefined ? 'menuitem' : 'menuitemcheckbox'}
+        aria-checked={item.checked === undefined ? undefined : item.checked}
         aria-current={item.current ? 'true' : undefined}
         disabled={item.disabled}
         title={item.title}
@@ -111,6 +112,11 @@ function MenuRow({ item, close }: { item: MenuItem; close: () => void }): React.
             : undefined
         }
       >
+        {item.checked !== undefined && (
+          <span className="menu-item-check" aria-hidden="true">
+            {item.checked && <Check size={14} strokeWidth={3} />}
+          </span>
+        )}
         {item.icon && <span className="menu-item-icon">{item.icon}</span>}
         <span className="menu-item-label">{item.label}</span>
         {item.current && <Check size={13} className="menu-item-current" aria-hidden="true" />}

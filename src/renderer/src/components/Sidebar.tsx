@@ -41,6 +41,7 @@ import {
   Globe,
   Power,
   Bookmark as BookmarkIcon,
+  ListFilter,
   Folder,
   FolderOpen,
   Eraser,
@@ -370,6 +371,22 @@ function Section({
   )
 }
 
+/** Each section's icon and tone in the sections menu — the same as its header. */
+const SECTION_MENU_ICONS: Record<string, { icon: React.JSX.Element; tone: IconTone }> = {
+  local: { icon: <GitBranch size={14} />, tone: 'ref' },
+  remotes: { icon: <Cloud size={14} />, tone: 'incoming' },
+  prs: { icon: <GitPullRequest size={14} />, tone: 'ref' },
+  issues: { icon: <CircleDot size={14} />, tone: 'outgoing' },
+  milestones: { icon: <Milestone size={14} />, tone: 'ref' },
+  tags: { icon: <Tag size={14} />, tone: 'ref' },
+  releases: { icon: <Rocket size={14} />, tone: 'outgoing' },
+  todos: { icon: <CheckSquare size={14} />, tone: 'outgoing' },
+  bookmarks: { icon: <BookmarkIcon size={14} />, tone: 'shelf' },
+  stashes: { icon: <Archive size={14} />, tone: 'shelf' },
+  worktrees: { icon: <FolderGit2 size={14} />, tone: 'incoming' },
+  submodules: { icon: <Boxes size={14} />, tone: 'ref' }
+}
+
 export function Sidebar({ repo }: { repo: RepoData }): React.JSX.Element {
   const { openContextMenu, openModal, setFileView, toast } = useUIStore()
   const refreshPRs = useRepoStore((s) => s.refreshPRs)
@@ -383,6 +400,7 @@ export function Sidebar({ repo }: { repo: RepoData }): React.JSX.Element {
   // wins, otherwise the global defaults apply.
   const sidebarOrder = useMemo(() => repoLayout?.sidebarOrder ?? baseSidebarOrder, [repoLayout, baseSidebarOrder])
   const sidebarHidden = useMemo(() => repoLayout?.sidebarHidden ?? baseSidebarHidden, [repoLayout, baseSidebarHidden])
+  const hideEmpty = useSettingsStore((s) => s.settings.sidebarHideEmpty === true)
   const groupBranches = useSettingsStore((s) => s.settings.groupBranches)
   const profiles = useSettingsStore((s) => s.settings.profiles)
   // A remote on a configured server's hostname that no server claims (ssh to a
@@ -3232,7 +3250,11 @@ export function Sidebar({ repo }: { repo: RepoData }): React.JSX.Element {
   }
 
   const order = mergeSectionOrder(sidebarOrder, Object.keys(sections))
-  const visibleOrder = order.filter((id) => !sidebarHidden.includes(id))
+  // "Hide empty" leaves out the sections with nothing in them; while filtering,
+  // the filter's own rule folds the empty ones into a line instead.
+  const visibleOrder = order.filter(
+    (id) => !sidebarHidden.includes(id) && !(hideEmpty && !filtering && tallies[id]?.total === 0)
+  )
   // While filtering, a section with nothing to show folds into one line at the
   // bottom instead of spending a header row on "0 of 41".
   const { shown, empty: emptySections } = splitSectionsByMatches(visibleOrder, tallies, filtering)
@@ -3240,7 +3262,9 @@ export function Sidebar({ repo }: { repo: RepoData }): React.JSX.Element {
 
   const openSectionsMenu = (x: number, y: number): void => {
     const items: MenuItem[] = order.map((id) => ({
-      label: `${sidebarHidden.includes(id) ? '   ' : '✓ '}${sectionLabels[id] ?? id}`,
+      label: sectionLabels[id] ?? id,
+      checked: !sidebarHidden.includes(id),
+      ...SECTION_MENU_ICONS[id],
       onClick: () => toggleSection(id)
     }))
     if (sidebarHidden.length) {
@@ -3343,6 +3367,18 @@ export function Sidebar({ repo }: { repo: RepoData }): React.JSX.Element {
                 }}
               />
             </div>
+            <span
+              className={`icon-btn sb-hide-empty-btn ${hideEmpty ? 'on' : ''}`}
+              role="switch"
+              tabIndex={0}
+              aria-checked={hideEmpty}
+              aria-label={t('sidebar.hideEmpty')}
+              title={hideEmpty ? t('sidebar.hideEmptyOn') : t('sidebar.hideEmpty')}
+              onKeyDown={keyActivate}
+              onClick={() => useSettingsStore.getState().update((st) => ({ ...st, sidebarHideEmpty: !hideEmpty }))}
+            >
+              <ListFilter size={13} />
+            </span>
             <span
               className="icon-btn sb-sections-btn"
               role="button"

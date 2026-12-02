@@ -192,6 +192,8 @@ export const en = {
   'sidebar.applySectionsToAll': 'Apply to all repositories',
   'sidebar.useGlobalSections': 'Use the global default',
   'sidebar.resetPanel': 'Reset panel',
+  'sidebar.hideEmpty': 'Hide empty sections',
+  'sidebar.hideEmptyOn': 'Empty sections hidden — click to show them',
   'sidebar.addWorktree': 'Add worktree…',
   'sidebar.removeWorktree': 'Remove worktree',
   'worktree.lock': 'Lock worktree',
