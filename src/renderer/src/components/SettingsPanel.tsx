@@ -1758,7 +1758,7 @@ function GraphStyleSection(): React.JSX.Element {
             ))}
           </div>
 
-          <h4 style={{ marginTop: 20 }}><Spline size={14} /> {t('settings.graphCorners')}</h4>
+          <h4><Spline size={14} /> {t('settings.graphCorners')}</h4>
           <div className="theme-mode-switch">
             {EDGE_STYLES.map((e) => (
               <button
@@ -1772,7 +1772,7 @@ function GraphStyleSection(): React.JSX.Element {
             ))}
           </div>
 
-          <h4 style={{ marginTop: 18 }}><Rows3 size={14} /> {t('settings.graphDensity')}</h4>
+          <h4><Rows3 size={14} /> {t('settings.graphDensity')}</h4>
           <div className="theme-mode-switch">
             {DENSITIES.map((d) => (
               <button
@@ -1786,7 +1786,7 @@ function GraphStyleSection(): React.JSX.Element {
             ))}
           </div>
 
-          <h4 style={{ marginTop: 18 }}><Circle size={14} /> {t('settings.graphNodeStyle')}</h4>
+          <h4><Circle size={14} /> {t('settings.graphNodeStyle')}</h4>
           <div className="theme-mode-switch">
             {NODE_STYLES.map((nstyle) => (
               <button
@@ -1800,7 +1800,7 @@ function GraphStyleSection(): React.JSX.Element {
             ))}
           </div>
 
-          <h4 style={{ marginTop: 18 }}><Filter size={14} /> {t('settings.graphFocus')}</h4>
+          <h4><Filter size={14} /> {t('settings.graphFocus')}</h4>
           <select
             className="theme-select"
             value={style.focus ?? 'all'}
@@ -1814,7 +1814,7 @@ function GraphStyleSection(): React.JSX.Element {
           </select>
           <p className="settings-hint">{t(`graphFocus.${style.focus ?? 'all'}.desc` as TranslationKey)}</p>
 
-          <h4 style={{ marginTop: 18 }}><GitBranch size={14} /> {t('settings.graphTopology')}</h4>
+          <h4><GitBranch size={14} /> {t('settings.graphTopology')}</h4>
           <div className="theme-mode-switch">
             {TOPOLOGIES.map((topo) => (
               <button
@@ -1829,7 +1829,7 @@ function GraphStyleSection(): React.JSX.Element {
           </div>
           <p className="settings-hint">{t(`graphTopology.${style.topology ?? 'full'}.desc` as TranslationKey)}</p>
 
-          <h4 style={{ marginTop: 18 }}><Ruler size={14} /> {t('settings.graphLineWidth')}</h4>
+          <h4><Ruler size={14} /> {t('settings.graphLineWidth')}</h4>
           <div className="theme-mode-switch">
             {LINE_WIDTHS.map((w) => (
               <button
@@ -2074,7 +2074,7 @@ function ThemesPage(): React.JSX.Element {
         ))}
       </div>
 
-      <h4 style={{ marginTop: 20 }}>
+      <h4>
         <Palette size={14} /> {t('settings.iconColors')}
       </h4>
       <p className="settings-hint">{t('settings.iconColorsHint')}</p>
@@ -2098,7 +2098,7 @@ function ThemesPage(): React.JSX.Element {
         ))}
       </div>
 
-      <h4 style={{ marginTop: 16 }}>{t('settings.iconPalette')}</h4>
+      <h4>{t('settings.iconPalette')}</h4>
       <p className="settings-hint">{t('settings.iconPaletteHint')}</p>
       <div className="icon-palette-grid" data-setting="settings.iconPalette">
         {ICON_PALETTE_OPTIONS.map((o) => {
@@ -3903,7 +3903,7 @@ function KeychainCard({ onStatus }: { onStatus?: (status: KeychainStatus) => voi
 
   return (
     <>
-      <h4 style={{ marginTop: 18 }}>
+      <h4>
         <KeyRound size={14} /> {t('keychain.settingsTitle')}
       </h4>
       <div className="kc-status">
@@ -4073,7 +4073,7 @@ function SecurityPage(): React.JSX.Element {
         </label>
       </div>
 
-      <h4 style={{ marginTop: 18 }}>
+      <h4>
         <KeyRound size={14} /> {t('settings.vault')}
       </h4>
       <div>
@@ -4203,7 +4203,7 @@ function SshKeysCard(): React.JSX.Element {
 
   return (
     <>
-      <h4 style={{ marginTop: 18 }}>
+      <h4>
         <Terminal size={14} /> {t('ssh.title')}
       </h4>
       <p className="settings-hint">{t('ssh.intro')}</p>

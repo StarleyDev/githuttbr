@@ -62,7 +62,7 @@ export function ReleaseTierSettings(): React.JSX.Element {
 
   return (
     <div className="release-tiers-section" data-setting="settings.missionReleaseTiers">
-      <h4 style={{ marginTop: 16 }}>{t('settings.missionReleaseTiers')}</h4>
+      <h4>{t('settings.missionReleaseTiers')}</h4>
       <p className="settings-hint">{t('settings.missionReleaseTiersHint')}</p>
       <div className="release-tiers">
         {rows.map((row, tier) => (

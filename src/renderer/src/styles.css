@@ -9618,7 +9618,9 @@ body.col-resizing .node-ava {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  /* Tight: a page is a long stack of titled sections, and the space between
+     them was adding up to more than the controls themselves. */
+  gap: 6px;
   min-width: 0;
 }
 
@@ -9863,7 +9865,7 @@ body.col-resizing .node-ava {
   letter-spacing: 0.7px;
   text-transform: uppercase;
   color: var(--accent);
-  margin-top: 18px;
+  margin-top: 12px;
 }
 .settings-form h4::after,
 .repo-settings-content .settings-section-title::after {
@@ -11009,8 +11011,10 @@ body.col-resizing .node-ava {
 .settings-form h4 + .settings-hint,
 .repo-settings-content .settings-section-title + .settings-hint {
   display: block;
-  margin: -2px 0 8px;
+  margin: -3px 0 2px;
 }
+/* The form's gap already spaces a control from the hint above it. */
+.settings-form .theme-mode-switch { margin-top: 0; }
 
 /* NumberField: a typed value outside the bounds is flagged, not clamped, until the field is left. */
 .number-field-error {
