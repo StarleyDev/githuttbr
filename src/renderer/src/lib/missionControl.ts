@@ -307,20 +307,30 @@ export function releaseTone(release: RepoPulse['release'], tiers: ReleaseNoteTie
 export interface MissionGroup {
   tabId: string
   name: string
+  /** The group's colour, as its tab chip shows it. */
+  color: string | null
 }
 
 /**
  * The groups behind the rows, in tab order, once each. Offered as filters only
  * when they split the list: one group holding every row filters nothing.
  */
-export function getMissionGroups(rows: { tabId: string; group: string | null }[]): MissionGroup[] {
+export function getMissionGroups(
+  rows: { tabId: string; group: string | null; groupColor?: string | null }[]
+): MissionGroup[] {
   const seen = new Set<string>()
   const groups: MissionGroup[] = []
   for (const r of rows) {
     if (r.group === null || seen.has(r.tabId)) continue
     seen.add(r.tabId)
-    groups.push({ tabId: r.tabId, name: r.group })
+    groups.push({ tabId: r.tabId, name: r.group, color: r.groupColor ?? null })
   }
   const splits = groups.length > 1 || (groups.length === 1 && rows.some((r) => r.group === null))
   return splits ? groups : []
+}
+
+/** What a dashboard row list describes, as one string: equal keys mean the same
+ *  repositories under the same groups, so the list need not be scanned again. */
+export function getMissionRowsKey(rows: { path: string; group: string | null; groupColor?: string | null; tabId: string }[]): string {
+  return rows.map((r) => `${r.path}\u0000${r.tabId}\u0000${r.group ?? ''}\u0000${r.groupColor ?? ''}`).join('\u0001')
 }

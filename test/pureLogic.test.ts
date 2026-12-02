@@ -274,6 +274,7 @@ import {
   bulkTargets,
   orderPulses,
   getMissionGroups,
+  getMissionRowsKey,
   pulseTotals,
   pulseVerdict,
   isFetchStale,
@@ -4539,14 +4540,24 @@ describe('mission control ordering, bulk and sparkline', () => {
     ])
   })
 
+  it('keys a row list by what it describes, not by its identity', () => {
+    const rows = [{ path: '/a', group: 'G', groupColor: '#111', tabId: 't1' }, { path: '/b', group: null, groupColor: null, tabId: 't2' }]
+    // A copy, as a settings reload produces, is the same list.
+    expect(getMissionRowsKey(rows.map((r) => ({ ...r })))).toBe(getMissionRowsKey(rows))
+    expect(getMissionRowsKey([rows[0], { ...rows[1], path: '/c' }])).not.toBe(getMissionRowsKey(rows))
+    expect(getMissionRowsKey([{ ...rows[0], groupColor: '#222' }, rows[1]])).not.toBe(getMissionRowsKey(rows))
+  })
+
   it('offers group filters only when the groups split the list', () => {
     const row = (tabId: string, group: string | null): { tabId: string; group: string | null } => ({ tabId, group })
     expect(getMissionGroups([row('g1', 'Alpha'), row('g1', 'Alpha'), row('g2', 'Beta')])).toEqual([
-      { tabId: 'g1', name: 'Alpha' },
-      { tabId: 'g2', name: 'Beta' }
+      { tabId: 'g1', name: 'Alpha', color: null },
+      { tabId: 'g2', name: 'Beta', color: null }
     ])
     // One group beside standalone repositories still splits the list.
-    expect(getMissionGroups([row('g1', 'Alpha'), row('t1', null)])).toEqual([{ tabId: 'g1', name: 'Alpha' }])
+    expect(getMissionGroups([row('g1', 'Alpha'), row('t1', null)])).toEqual([{ tabId: 'g1', name: 'Alpha', color: null }])
+    // The chip takes the group's colour from its rows.
+    expect(getMissionGroups([{ tabId: 'g1', group: 'Alpha', groupColor: '#f43f5e' }, row('t1', null)])[0].color).toBe('#f43f5e')
     // One group holding everything, or no groups at all, filters nothing.
     expect(getMissionGroups([row('g1', 'Alpha'), row('g1', 'Alpha')])).toEqual([])
     expect(getMissionGroups([row('t1', null)])).toEqual([])

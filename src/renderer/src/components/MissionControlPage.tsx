@@ -44,6 +44,7 @@ import {
   staleFetchTargets,
   orderPulses,
   getMissionGroups,
+  getMissionRowsKey,
   pulseTotals,
   pulseVerdict,
   sparklinePoints,
@@ -277,7 +278,7 @@ export function MissionControlPage(): React.JSX.Element {
 
   // Every repository across standalone tabs and groups, de-duplicated: the same
   // folder opened twice is still one repository.
-  const rows = useMemo<Row[]>(() => {
+  const nextRows = useMemo<Row[]>(() => {
     const seen = new Set<string>()
     const out: Row[] = []
     for (const tab of tabs) {
@@ -297,6 +298,15 @@ export function MissionControlPage(): React.JSX.Element {
     }
     return out
   }, [tabs])
+  // `tabs` is a new array whenever settings are reloaded (opening Settings
+  // decrypts the tokens by reading them again), even when nothing in it
+  // changed. `refresh` depends on the rows, so that used to start a full scan
+  // of every repository — git and the host — right as the dialog opened. The
+  // rows keep their identity until what they describe changes.
+  const rowsRef = useRef<{ key: string; rows: Row[] }>({ key: '', rows: [] })
+  const rowsKey = getMissionRowsKey(nextRows)
+  if (rowsRef.current.key !== rowsKey) rowsRef.current = { key: rowsKey, rows: nextRows }
+  const rows = rowsRef.current.rows
 
   // Only the repositories whose answer is due; one pass at a time, so a slow
   // host never stacks a second round of calls behind the first.
@@ -636,10 +646,13 @@ export function MissionControlPage(): React.JSX.Element {
             {groups.map((g) => (
               <button
                 key={g.tabId}
-                className={`mc-group-chip ${activeGroup === g.tabId ? 'on' : ''}`}
+                className={`mc-group-chip grouped ${activeGroup === g.tabId ? 'on' : ''}`}
+                // The group's own colour, as on its tab chip and on each row's badge.
+                style={{ '--group-color': g.color ?? undefined } as React.CSSProperties}
                 aria-pressed={activeGroup === g.tabId}
                 onClick={() => setGroupId(g.tabId)}
               >
+                <span className="mc-group-dot" aria-hidden="true" />
                 {g.name}
               </button>
             ))}
