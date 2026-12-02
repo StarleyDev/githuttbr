@@ -28,6 +28,7 @@ import { timeAgo } from '../lib/timeAgo'
 import { DiffViewer } from './DiffViewer'
 import { Avatar } from './Avatar'
 import { RiskIcon } from './RadarPairView'
+import { BoundedCache } from '../lib/boundedCache'
 
 /** How the picked file is shown; kept by the page while the files are walked. */
 export type InspectorTab = 'overlap' | 'preview' | 'commits'
@@ -40,7 +41,7 @@ const TABS: { id: InspectorTab; labelKey: TranslationKey }[] = [
 ]
 
 // File versions by blob triple, for the session: they never change for an id.
-const contentCache = new Map<string, RadarFileContent>()
+const contentCache = new BoundedCache<string, RadarFileContent>(40)
 
 function useFileContent(repoPath: string, row: RadarRow): { content: RadarFileContent | null; error: string | null } {
   const { source, target } = row.a.file

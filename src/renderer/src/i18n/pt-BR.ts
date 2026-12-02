@@ -3778,7 +3778,6 @@ export const ptBR: Dict = {
   'teamRadar.open': 'Radar do time…',
   'teamRadar.scan': 'Escanear de novo',
   'teamRadar.fetchScan': 'Fetch e escanear',
-  'teamRadar.overlapToast': 'Commits do upstream tocam {files} dos seus arquivos modificados ({branches} branches) — veja o Radar do time',
   'act.fetchedAll': 'Fetch em todos os remotos',
   'sync.forcedOne': '{ref} recebeu um force push',
   'sync.forcedMany': '{n} branches receberam um force push — clique com o botão direito numa delas para ver o que mudou',

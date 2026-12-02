@@ -94,12 +94,11 @@ Pick a row and the right side shows that branch against the origin:
 the conflict and the shared files — to paste in your team chat. **Compare**
 opens the full [branch comparison](merging.md).
 
-## When it speaks up
+## When it runs
 
-After every fetch — manual or automatic — the radar sweeps silently, with your
-branch as the origin. It shows a toast only when upstream commits touch files
-you have modified **and** that set actually changed since the last sweep. No
-dirty files, no noise.
+Only while its page is open: it scans when the page opens and when you press
+**Rescan** or **Fetch & scan**. Nothing runs in the background — close the page
+and the radar costs nothing.
 
 ## Limits
 

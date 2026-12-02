@@ -33,7 +33,6 @@ import type {
   GitflowKind,
   GitflowSnapshot,
   SnapshotInfo,
-  TeammateRadarResult,
   MaintenanceTask,
   MergeOptions,
   PushBranchesResult,
@@ -141,7 +140,6 @@ export interface RepoData {
    *  range-diff the exact commit the branch used to point at. */
   forcedUpdates: Record<string, ForcedRefUpdate>
   /** Last teammate-radar sweep (remote activity vs local dirty files). */
-  teammateRadar: TeammateRadarResult | null
   /** Local-CI verdicts pinned to commits (git notes, refs/notes/githuttbr-ci). */
   localCiVerdicts: Record<string, LocalCiVerdict>
   /** The repository's own `.githuttbr.json`, or null while it has not been read. */
@@ -185,7 +183,6 @@ const emptyRepo = (path: string): RepoData => ({
   notGit: false,
   mergeRisk: null,
   forcedUpdates: {},
-  teammateRadar: null,
   localCiVerdicts: {},
   config: null,
   doctor: []
@@ -2380,34 +2377,8 @@ export const repoActions = {
             : undefined
         )
       }
-      // Fresh remote state → sweep the teammate radar in the background.
-      void repoActions.radarSweep(path)
     }
     return ok
-  },
-
-  /** Teammate-radar sweep after a fetch. Silent unless upstream commits touch
-   *  files that are dirty locally AND the offending set actually changed —
-   *  awareness, not a notification firehose. */
-  radarSweep: async (path: string) => {
-    const st = useRepoStore.getState().repos[path]
-    const dirtyCount =
-      (st?.status?.staged.length ?? 0) + (st?.status?.unstaged.length ?? 0) + (st?.status?.conflicted.length ?? 0)
-    if (!dirtyCount) return
-    const result = await gitApi.teammateRadar(path).catch(() => null)
-    if (!result) return
-    const prev = useRepoStore.getState().repos[path]?.teammateRadar
-    useRepoStore.getState().patch(path, { teammateRadar: result })
-
-    const sig = (r: TeammateRadarResult | null | undefined): string =>
-      (r?.entries ?? [])
-        .filter((e) => e.overlap.length)
-        .map((e) => `${e.ref}@${e.sha}`)
-        .join(',')
-    const overlapping = result.entries.filter((e) => e.overlap.length)
-    if (!overlapping.length || sig(result) === sig(prev)) return
-    const files = new Set(overlapping.flatMap((e) => e.overlap))
-    toast('info', interp(t('teamRadar.overlapToast'), { files: files.size, branches: overlapping.length }))
   },
 
   // ─── Multi-repo batch (group tabs) ───

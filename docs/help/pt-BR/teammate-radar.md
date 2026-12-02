@@ -4,7 +4,7 @@ category: Branches e cirurgia
 order: 45
 summary: Quais branches cairiam sobre um trabalho — o seu ou a pull request de um colega — e onde.
 keywords: radar de colegas teammate radar atividade remota remote activity upstream sobreposição overlap arquivos sujos dirty colisão quem tocou conflito fetch origem destino comparar pull request par mesmas linhas arquivos quentes pessoa
-source: 02f85d45cddd7458ab3fa6c5aebef66fce3a6c3e
+source: 4831f0308a31bc6b7320a2b58e60dc60a5bd0961
 ---
 
 # Radar de colegas
@@ -94,12 +94,11 @@ Escolha uma linha e o lado direito mostra essa branch contra a origem:
 pessoas, o conflito e os arquivos em comum — para colar no chat do time.
 **Comparar** abre a [comparação de branches](merging.md) completa.
 
-## Quando ele avisa
+## Quando ele roda
 
-Depois de cada fetch — manual ou automático — o radar varre em silêncio, com a
-sua branch como origem. Ele só mostra um aviso quando commits do upstream tocam
-arquivos que você modificou **e** esse conjunto mudou desde a última varredura.
-Sem arquivos sujos, sem barulho.
+Só com a página aberta: ele escaneia ao abrir a página e quando você aperta
+**Escanear de novo** ou **Buscar e escanear**. Nada roda em segundo plano —
+feche a página e o radar não custa nada.
 
 ## Limites
 

@@ -12,6 +12,7 @@ import { assessFile } from '../lib/conflictRadar'
 import { RefPicker, type RefOption } from './RefPicker'
 import { RadarOverview } from './RadarOverview'
 import { RadarPairView } from './RadarPairView'
+import { BoundedCache } from '../lib/boundedCache'
 
 export type RadarPage = Extract<PageContent, { type: 'conflict-radar' }>
 type Scope = NonNullable<RadarPage['scope']>
@@ -24,7 +25,7 @@ const SCOPES: { id: Scope; labelKey: TranslationKey }[] = [
 
 // The last scan of each pair, for the session: coming back to the page shows
 // it at once while the rescan runs, instead of an empty list.
-const pairCache = new Map<string, RadarPairResult>()
+const pairCache = new BoundedCache<string, RadarPairResult>(8)
 const pairKey = (repoPath: string, source: string, target: string): string => `${repoPath}\n${source}\n${target}`
 
 /**

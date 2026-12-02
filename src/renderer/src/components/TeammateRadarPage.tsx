@@ -58,6 +58,7 @@ import { buildFileTree, collectTreeFiles, type FileTreeNode } from '../lib/fileT
 import { FileTypeIcon } from './FileTypeIcon'
 import { guessLanguage } from '../lib/highlight'
 import { assessFile } from '../lib/conflictRadar'
+import { BoundedCache } from '../lib/boundedCache'
 
 type RadarPage = Extract<PageContent, { type: 'teammate-radar' }>
 type DetailTab = 'files' | 'commits' | 'pr'
@@ -78,14 +79,14 @@ const CHIPS: { id: keyof RadarChips; labelKey: TranslationKey }[] = [
 
 // The last answer per question, for the session: coming back to the page shows
 // it at once while the rescan runs.
-const scanCache = new Map<string, TeammateRadarResult>()
-const pairCache = new Map<string, RadarPairResult>()
+const scanCache = new BoundedCache<string, TeammateRadarResult>(4)
+const pairCache = new BoundedCache<string, RadarPairResult>(8)
 interface BranchDetail {
   mergeBase: string
   commits: RadarCommit[]
   capped: boolean
 }
-const branchCache = new Map<string, BranchDetail>()
+const branchCache = new BoundedCache<string, BranchDetail>(8)
 
 const LEVEL_KEYS: Record<FileLevel, TranslationKey> = {
   conflict: 'teamRadar.levelConflict',

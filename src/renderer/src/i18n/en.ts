@@ -3769,7 +3769,6 @@ export const en = {
   'teamRadar.open': 'Teammate radar…',
   'teamRadar.scan': 'Rescan',
   'teamRadar.fetchScan': 'Fetch & scan',
-  'teamRadar.overlapToast': 'Upstream commits touch {files} of your modified files ({branches} branches) — see Teammate radar',
   'act.fetchedAll': 'Fetched all remotes',
   'sync.forcedOne': '{ref} was force-pushed',
   'sync.forcedMany': '{n} branches were force-pushed — right-click one to see what changed',
