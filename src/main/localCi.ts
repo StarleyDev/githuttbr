@@ -11,7 +11,9 @@ import { tmpdir } from 'os'
 import { join } from 'path'
 import { ciNotesRef } from '../shared/identifiers'
 import {
+  getActArgs,
   parseWorkflowName,
+  WORKFLOW_TEXT_LIMIT,
   type LocalCiStatus,
   type LocalCiSweepResult,
   type LocalCiVerdict,
@@ -54,6 +56,18 @@ async function workflows(repoPath: string): Promise<LocalCiWorkflow[]> {
   return out
 }
 
+/**
+ * One workflow file's text, for the page's read-only view. The name must be a
+ * bare filename from our own listing, so the read never leaves
+ * `.github/workflows/`; an oversized file is cut rather than shipped whole.
+ */
+async function workflowText(repoPath: string, workflowFile: string): Promise<{ text: string; truncated: boolean }> {
+  assertWorkflowFilename(workflowFile)
+  const buf = await readFile(join(repoPath, '.github', 'workflows', workflowFile))
+  const truncated = buf.length > WORKFLOW_TEXT_LIMIT
+  return { text: buf.subarray(0, WORKFLOW_TEXT_LIMIT).toString('utf-8'), truncated }
+}
+
 function cancel(repoPath: string): void {
   const s = sweeping.get(repoPath)
   if (s) s.abort = true
@@ -76,7 +90,9 @@ function spawnAct(
   sha?: string
 ): Promise<number | null> {
   return new Promise((resolve, reject) => {
-    const child = spawn(actBin(), ['--workflows', join('.github', 'workflows', workflowFile), '--rm'], {
+    // Forward slashes on every platform: act takes the path as given, and the
+    // page shows this very command line for copying (getActArgs).
+    const child = spawn(actBin(), getActArgs(workflowFile), {
       cwd,
       env: process.env
     })
@@ -271,6 +287,9 @@ async function readVerdicts(repoPath: string, ref: string, out: Record<string, L
 export function registerLocalCiHandlers(): void {
   ipcMain.handle('localci:status', () => status())
   ipcMain.handle('localci:workflows', (_e, repoPath: string) => workflows(repoPath))
+  ipcMain.handle('localci:workflowText', (_e, repoPath: string, workflowFile: string) =>
+    workflowText(repoPath, workflowFile)
+  )
   ipcMain.handle('localci:run', (e, repoPath: string, workflowFile: string) => run(repoPath, workflowFile, e.sender))
   ipcMain.handle('localci:cancel', (_e, repoPath: string) => cancel(repoPath))
   ipcMain.handle('localci:record', (_e, repoPath: string, workflowFile: string, ok: boolean) =>
@@ -289,4 +308,4 @@ export function registerLocalCiHandlers(): void {
 }
 
 // Exported for tests (vitest imports the module directly, no IPC).
-export const localCiService = { status, workflows, run, cancel, record, verdicts, runAt, resolveRange, sweep }
+export const localCiService = { status, workflows, workflowText, run, cancel, record, verdicts, runAt, resolveRange, sweep }

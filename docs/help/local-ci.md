@@ -21,7 +21,7 @@ To follow the runs the host itself started after you pushed, see
 
 GitHuttBr deliberately does **not** ship act or Docker — an app that drags a
 container runtime along is the opposite of a git client. This is an opt-in
-integration: enable it in **Settings → Connected accounts** (or in the dialog
+integration: enable it in **Settings → Connected accounts** (or on the page
 itself), and GitHuttBr detects what is installed and guides you through the rest
 — `brew install act`, a running Docker daemon, done. Nothing runs until all
 three are true: enabled, act installed, Docker reachable.
@@ -32,8 +32,36 @@ three are true: enabled, act installed, Docker reachable.
 - **Run** executes the workflow with act against your **working tree** — your
   uncommitted changes included, which is exactly the point: test before you
   commit, not after you push.
-- Output streams live into the dialog; **Stop** kills the run. Exit 0 shows
-  **Passed**, anything else **Failed** with the code.
+- Output streams live into the page's console; **Stop** kills the run. A
+  failed run names the job and step that broke, with a **Re-run** button.
+
+## The page
+
+Local CI is a page of the repository, opened from the toolbar's tools menu,
+the command palette or a commit's menu in the graph. It sits in the
+repository's page bar beside the graph, so a run keeps going — and keeps its
+output — while you look at something else.
+
+- **The bar** names the branch and HEAD's short sha, and warns with a pill
+  when the working tree has uncommitted changes (a run tests them, so its
+  verdict will not be pinned). Pick the workflow there and press **Run
+  locally**; while it runs the button becomes **Stop**. The refresh button
+  checks again for act, Docker and the workflow files.
+- **The cards** under it say what is true on this machine: the act version
+  (or that it is missing), whether Docker answers, the events the workflow's
+  `on:` lists, and how long the current run has taken.
+- **Current run**, in the side column, is the run as jobs and steps, read
+  from act's output, each with its state and act's own duration. Click a job
+  or a step to narrow the console to it.
+- **History** lists the verdicts recorded in the repository, newest first:
+  workflow, commit, pass or fail, and when. A row's button fills the range tab
+  to run that commit again.
+- **Console** is the live output, grouped by job and step — green steps
+  fold, failed and running ones stay open. Search it, turn auto-scroll off to
+  read back, or copy the whole output.
+- **Workflow YAML** shows the selected workflow file, read-only, and the exact
+  `act` command GitHuttBr runs for it — copy either to run it yourself.
+- **Test a range** is the range run described below.
 
 ## Per-commit verdicts on the graph
 
@@ -46,17 +74,19 @@ have already survived CI locally. The verdict is stored as a git note under
 
 Honesty rule: the verdict is only pinned when your working tree was **clean**.
 A run over uncommitted changes tested something no commit contains, so it shows
-its result in the dialog but marks nothing.
+its result on the page but marks nothing.
 
 ## Test a commit or range — without leaving your branch
 
-The dialog's **Test a commit or range** section runs a workflow against commits
+The page's **Test a range** tab runs a workflow against commits
 you are *not* on. Each commit is checked out **detached into a throwaway
 worktree** under the system temp directory, act runs there, and the worktree is
 removed however the run ends — your working tree and your branch never move.
 Because that checkout is pristine by construction, the verdict always pins to
 the commit it tested. Right-clicking a commit in the graph offers **Run local
-CI on this commit** directly.
+CI on this commit** directly: the page opens on this tab, filled in for that
+commit. Each commit's output stays on its row once its run is over —
+**Show output** puts it back in the console.
 
 The cost is stated before anything runs, not discovered after: type a revision
 or a range (`main..HEAD`, `HEAD~5..`, a sha), press **Preview**, and GitHuttBr
@@ -81,5 +111,10 @@ them.
 - Workflow-level runs only — picking individual jobs, matrices or events is
   act territory; run it in the [terminal](terminal.md) when you need flags.
 - First run downloads runner images — expect it to be slow once.
+- Jobs and steps are read from act's console output. A version of act that
+  prints them differently still runs and still streams; the side column then
+  stays empty and the console shows everything.
+- History keeps one verdict per commit — the last recorded run on it — not
+  every run.
 
 **See also:** [Hosting & pull requests](hosting.md) · [Terminal](terminal.md)

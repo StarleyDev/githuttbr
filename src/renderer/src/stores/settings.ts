@@ -1241,6 +1241,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
             (t.page.type === 'pull-requests' && t.page.repoPath === page.repoPath)) &&
           (page.type !== 'range-diff' || (t.page.type === 'range-diff' && t.page.repoPath === page.repoPath)) &&
           (page.type !== 'compare' || (t.page.type === 'compare' && t.page.repoPath === page.repoPath)) &&
+          (page.type !== 'local-ci' || (t.page.type === 'local-ci' && t.page.repoPath === page.repoPath)) &&
           (page.type !== 'branch-cleanup' ||
             (t.page.type === 'branch-cleanup' && t.page.repoPath === page.repoPath)) &&
           (page.type !== 'conflict-radar' ||
@@ -1255,6 +1256,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       // from, for its "back to Mission control".
       // CI runs takes the new page too when it names a run, a job or a step to show. So does
       // "What changed since" (the branch and the Before) and the radar (the pair to open).
+      // Local CI too, when it names a commit to test.
       if (
         existing &&
         (page.type === 'help'
@@ -1263,6 +1265,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
             (page.type === 'ci-runs' && !!page.runId) ||
             page.type === 'range-diff' ||
             page.type === 'compare' ||
+            page.type === 'local-ci' ||
             page.type === 'conflict-radar')
       ) {
         return { ...s, activeTabId: existing.id, tabs: s.tabs.map((t) => (t.id === existing.id ? { ...t, page } : t)) }

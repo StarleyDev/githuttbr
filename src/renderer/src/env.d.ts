@@ -59,6 +59,7 @@ interface PreloadApi {
   localci: {
     status(): Promise<unknown>
     workflows(repoPath: string): Promise<unknown>
+    workflowText(repoPath: string, workflowFile: string): Promise<unknown>
     run(repoPath: string, workflowFile: string): Promise<unknown>
     cancel(repoPath: string): Promise<unknown>
     record(repoPath: string, workflowFile: string, ok: boolean): Promise<unknown>

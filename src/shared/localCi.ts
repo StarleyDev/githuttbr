@@ -42,6 +42,17 @@ export interface LocalCiWorkflow {
 }
 
 /**
+ * The arguments GitHuttBr hands act for one workflow file. One definition, so
+ * the command line the page shows is the one main actually spawns.
+ */
+export function getActArgs(workflowFile: string): string[] {
+  return ['--workflows', `.github/workflows/${workflowFile}`, '--rm']
+}
+
+/** The largest workflow file the page will show, in bytes; past it the text is cut. */
+export const WORKFLOW_TEXT_LIMIT = 256 * 1024
+
+/**
  * The top-level `name:` of a workflow YAML, without a YAML parser: the first
  * unindented `name:` line wins. Good enough for a picker label — a wrong guess
  * still runs the right file.

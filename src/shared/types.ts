@@ -4282,6 +4282,8 @@ export type PageContent =
   // before/after/base: the refs last compared, so leaving the page and coming back keeps them.
   // Compare any two refs: the two compared are kept, so the page survives leaving it.
   | { type: 'compare'; repoPath: string; branchA: string; branchB: string }
+  // Local CI (act): `rev` is a commit to test, from the graph — a new one fills the range tab.
+  | { type: 'local-ci'; repoPath: string; rev?: string }
   | { type: 'range-diff'; repoPath: string; branch: string; initialOld?: string; before?: string; after?: string; base?: string }
   // Scrub a repository's past: commits, reflog, stashes and tags on one track.
   | { type: 'time-machine'; repoPath: string }

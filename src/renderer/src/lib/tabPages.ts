@@ -15,7 +15,7 @@ import type { PageContent, TabState } from '../../../shared/types'
  *  unless it is explicitly opened in a tab of its own. */
 export const ATTACHED_PAGES = new Set([
   'devtools', 'wiki', 'insights', 'ci-runs', 'pr', 'pull-requests', 'range-diff', 'compare', 'branch-cleanup', 'time-machine',
-  'conflict-radar'
+  'conflict-radar', 'local-ci'
 ])
 
 /** Two attached pages are "the same" when they address the same thing: one wiki

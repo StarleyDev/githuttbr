@@ -1160,6 +1160,9 @@ export const shellApi = {
 export const localCiApi = {
   status: () => window.api.localci.status() as Promise<LocalCiStatus>,
   workflows: (repoPath: string) => window.api.localci.workflows(repoPath) as Promise<LocalCiWorkflow[]>,
+  /** A workflow file's text (cut past a limit), for the page's read-only view. */
+  workflowText: (repoPath: string, workflowFile: string) =>
+    window.api.localci.workflowText(repoPath, workflowFile) as Promise<{ text: string; truncated: boolean }>,
   /** Resolves with act's exit code (0 = green), null when cancelled. */
   run: (repoPath: string, workflowFile: string) =>
     window.api.localci.run(repoPath, workflowFile) as Promise<number | null>,

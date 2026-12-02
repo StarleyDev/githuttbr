@@ -36,7 +36,6 @@ import { TeammateRadarModal } from './TeammateRadarModal'
 import { ResetToCommitModal } from './ResetToCommitModal'
 import { WorkItemBranchModal } from './WorkItemBranchModal'
 import { RemoteAuthModal } from './RemoteAuthModal'
-import { LocalCIModal } from './LocalCIModal'
 import { KeychainConsentModal } from './KeychainConsentModal'
 import { AbsorbModal } from './AbsorbModal'
 import { CliEditModal } from './CliEditModal'
@@ -2560,7 +2559,6 @@ export function ModalHost(): React.JSX.Element {
                       modal.kind === 'snapshots' ||
                       modal.kind === 'todos' ||
                       modal.kind === 'teammate-radar' ||
-                      modal.kind === 'local-ci' ||
                       modal.kind === 'cli-edit' ||
                       modal.kind === 'stack'
                     ? FIXED_HEIGHT_MODALS.has(modal.kind)
@@ -2673,7 +2671,6 @@ export function ModalHost(): React.JSX.Element {
               {modal.kind === 'todos' && <TodosModal repoPath={modal.repoPath} focusId={modal.focusId} />}
               {modal.kind === 'teammate-radar' && <TeammateRadarModal repoPath={modal.repoPath} />}
               {modal.kind === 'reset-to-commit' && <ResetToCommitModal spec={modal} />}
-              {modal.kind === 'local-ci' && <LocalCIModal repoPath={modal.repoPath} rev={modal.rev} />}
               {modal.kind === 'secure-share' && (
                 <SecureShareModal repoPath={modal.repoPath} initialMode={modal.initialMode} />
               )}

@@ -1243,7 +1243,8 @@ export function GraphView({ repo }: { repo: RepoData }): React.JSX.Element {
           {
             ...menuActionIcon('runLocalCi'),
             label: t('localCi.runHere'),
-            onClick: () => openModal({ kind: 'local-ci', repoPath: repo.path, rev: c.hash })
+            onClick: () =>
+              useSettingsStore.getState().openPageTab({ type: 'local-ci', repoPath: repo.path, rev: c.hash })
           } satisfies MenuItem
         ]
       : []),

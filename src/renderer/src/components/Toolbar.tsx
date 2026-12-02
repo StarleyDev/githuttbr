@@ -289,7 +289,7 @@ export function Toolbar({ repo }: { repo: RepoData }): React.JSX.Element {
         {
           label: t('localCi.open'),
           icon: <FlaskConical size={15} />,
-          onClick: () => openModal({ kind: 'local-ci', repoPath: path })
+          onClick: () => useSettingsStore.getState().openPageTab({ type: 'local-ci', repoPath: path })
         },
         {
           label: t('prList.open'),

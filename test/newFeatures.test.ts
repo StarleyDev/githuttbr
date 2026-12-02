@@ -369,6 +369,13 @@ describe('local CI (local-ci playground)', () => {
     const sender = { isDestroyed: () => true, send: () => {} } as unknown as Electron.WebContents
     await expect(localCiService.run(repoPath('local-ci'), '../../evil.yml', sender)).rejects.toThrow(/workflow/i)
   })
+
+  it('reads a workflow file for the page, and nothing outside .github/workflows', async () => {
+    const r = await localCiService.workflowText(repoPath('local-ci'), 'ci.yml')
+    expect(r.truncated).toBe(false)
+    expect(r.text).toMatch(/^name: CI\non: \[push\]/)
+    await expect(localCiService.workflowText(repoPath('local-ci'), '../../app.js')).rejects.toThrow(/workflow/i)
+  })
 })
 
 describe('commit editing (bisect-bug playground)', () => {

@@ -22,6 +22,7 @@ import { GraphView } from './components/GraphView'
 import { FileViewer } from './components/FileViewer'
 import { CommitEditView } from './components/CommitEditView'
 import { BranchComparePage } from './components/BranchCompareView'
+import { LocalCiPage } from './components/LocalCiPage'
 import { ConflictWorkspace } from './components/ConflictWorkspace'
 import { CommitDetails } from './components/CommitDetails'
 import { StashDetails } from './components/StashDetails'
@@ -270,6 +271,8 @@ function PageBody({ page }: { page: PageContent }): React.JSX.Element | null {
       return <RangeDiffPage key={`${page.repoPath}\n${page.branch}\n${page.initialOld ?? ''}`} page={page} />
     case 'compare':
       return <BranchComparePage key={page.repoPath} page={page} />
+    case 'local-ci':
+      return <LocalCiPage key={page.repoPath} page={page} />
     case 'time-machine':
       return <TimeMachinePage key={page.repoPath} repoPath={page.repoPath} />
     case 'pull-requests':
@@ -322,6 +325,8 @@ function PageView({ tab }: { tab: PageTab }): React.JSX.Element {
       )
     case 'compare':
       return <BranchComparePage key={tab.page.repoPath} page={tab.page} />
+    case 'local-ci':
+      return <LocalCiPage key={tab.page.repoPath} page={tab.page} />
     case 'time-machine':
       return <TimeMachinePage key={tab.page.repoPath} repoPath={tab.page.repoPath} />
     case 'pull-requests':

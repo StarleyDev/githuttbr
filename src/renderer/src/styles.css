@@ -6780,11 +6780,11 @@ body.col-resizing .node-ava {
    moves. Settings is one, and so are the radar, range-diff,
    local CI, repository settings and the object explorer. A new dialog of that
    shape adds its root here. */
-.modal-scroll:has(> :is(.settings, .rd-root, .radar-root, .localci, .scanned-root, .repo-settings, .obj-root)) {
+.modal-scroll:has(> :is(.settings, .rd-root, .radar-root, .scanned-root, .repo-settings, .obj-root)) {
   display: flex;
   flex-direction: column;
 }
-.modal-scroll > :is(.settings, .rd-root, .radar-root, .localci, .scanned-root, .repo-settings, .obj-root) {
+.modal-scroll > :is(.settings, .rd-root, .radar-root, .scanned-root, .repo-settings, .obj-root) {
   min-height: 0;
 }
 /* Everything else scrolls as a whole, with its title pinned on top. The gap
@@ -8090,7 +8090,7 @@ body.col-resizing .node-ava {
    its section with the dialog's note still under it. Opaque, and the padding it
    adds below is taken back by the margin, so a short dialog looks exactly as before. */
 .modal-scroll
-  .modal-actions:last-child:not(:is(.settings, .rd-root, .radar-root, .localci, .scanned-root, .replace-section) *) {
+  .modal-actions:last-child:not(:is(.settings, .rd-root, .radar-root, .scanned-root, .replace-section) *) {
   position: sticky;
   /* Chromium pins a sticky box inside the scroller's padding, so the 22px under
      .modal-scroll would leave a strip where rows show through: reach into it. A
@@ -8104,7 +8104,7 @@ body.col-resizing .node-ava {
 /* A fade above the pinned footer, so rows sliding under it do not end in a
    hard cut. It paints over the footer's own top margin, empty when not scrolled. */
 .modal-scroll
-  .modal-actions:last-child:not(:is(.settings, .rd-root, .radar-root, .localci, .scanned-root, .replace-section) *)::before {
+  .modal-actions:last-child:not(:is(.settings, .rd-root, .radar-root, .scanned-root, .replace-section) *)::before {
   content: '';
   position: absolute;
   inset-inline: 0;
@@ -20865,35 +20865,7 @@ button.insights-row:hover { background: var(--bg-2); }
 .snapshot-diff { flex: 1; min-height: 0; overflow: auto; border: 1px solid var(--border-soft); border-radius: 8px; }
 
 /* ─── Local CI (act) ───────────────────────────────────────────────────── */
-.localci { display: flex; flex-direction: column; min-height: 0; flex: 1; gap: 10px; }
-.localci-setup { display: flex; flex-direction: column; gap: 6px; }
-.localci-install {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.localci-install code {
-  font-family: var(--mono, monospace);
-  font-size: 12px;
-  background: var(--bg-0);
-  border: 1px solid var(--border-soft);
-  border-radius: 6px;
-  padding: 4px 10px;
-}
-.localci-workflows { border: 1px solid var(--border-soft); border-radius: 8px; overflow-y: auto; }
-.localci-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
-  border-top: 1px solid var(--border-soft);
-}
-.localci-row:first-child { border-top: none; }
-.localci-name { flex: 1; min-width: 0; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.localci-file { font-size: 11px; color: var(--text-2); margin-left: 8px; font-family: var(--mono, monospace); }
-.localci-verdict { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; }
-.localci-verdict.pass { color: var(--green, #46a758); }
-.localci-verdict.fail { color: var(--red, #e5484d); }
+/* The graph's verdict flask, beside a commit's subject. */
 .localci-badge {
   display: inline-flex;
   align-items: center;
@@ -20902,34 +20874,130 @@ button.insights-row:hover { background: var(--bg-2); }
 }
 .localci-badge.pass { color: var(--green, #46a758); }
 .localci-badge.fail { color: var(--red, #e5484d); }
-.localci-range {
-  margin-top: 14px;
+
+/* The Local CI page: it borrows the CI runs page's bar, split and log toolbar (.cis-*, .cij-*). */
+.lci-page .cis-bar { row-gap: 8px; }
+.lci-sha { font-family: var(--mono); font-size: 11px; color: var(--text-2); }
+.cis-branch .lci-sha { margin-inline-start: 4px; }
+.lci-dirty {
+  display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 500; white-space: nowrap;
+  color: var(--yellow); background: color-mix(in srgb, var(--yellow) 10%, transparent); border: 1px solid color-mix(in srgb, var(--yellow) 30%, transparent);
 }
-.attrs-add .localci-budget {
-  width: 64px;
-  flex: 0 0 auto;
+.lci-setup { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; max-width: 640px; padding: 24px 20px; }
+.lci-setup .settings-hint { margin: 0; }
+.lci-notice {
+  flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 8px 16px; border-bottom: 1px solid var(--border);
+  font-size: 12.5px; color: var(--text-1);
 }
-.localci-sweep-rows {
-  max-height: 180px;
-  overflow-y: auto;
+.lci-notice > svg { flex: none; }
+.lci-notice.warn { background: color-mix(in srgb, var(--yellow) 8%, var(--bg-1)); }
+.lci-notice.warn > svg { color: var(--yellow); }
+.lci-notice.fail { background: color-mix(in srgb, var(--red) 8%, var(--bg-1)); color: var(--text-0); }
+.lci-notice.fail > svg { color: var(--red); }
+.lci-notice code {
+  padding: 2px 8px; border: 1px solid var(--border-soft); border-radius: 5px; background: var(--bg-1);
+  font-family: var(--mono); font-size: 12px;
 }
 
-.localci-log {
-  flex: 1;
-  min-height: 120px;
-  margin: 0;
-  overflow: auto;
-  font-family: var(--mono, monospace);
-  font-size: 11px;
-  line-height: 1.5;
-  background: var(--bg-0);
-  color: var(--text-1);
-  border: 1px solid var(--border-soft);
-  border-radius: 8px;
-  padding: 10px;
-  white-space: pre-wrap;
-  word-break: break-word;
+/* The strip of cards: runner, Docker, triggers, elapsed. */
+.lci-cards {
+  flex: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; padding: 10px 16px;
+  border-bottom: 1px solid var(--border); background: var(--bg-2);
 }
+.lci-card {
+  display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 8px 10px; border: 1px solid var(--border);
+  border-radius: 8px; background: var(--bg-1);
+}
+.lci-card .cis-caption { display: inline-flex; align-items: center; gap: 5px; font-size: 10px; }
+.lci-card-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; font-weight: 500; color: var(--text-0); }
+.lci-card-value.mono { font-family: var(--mono); font-size: 12px; }
+.lci-card-value.good { color: var(--green); }
+.lci-card-value.bad { color: var(--red); }
+.lci-triggers { display: flex; flex-wrap: wrap; gap: 4px; white-space: normal; }
+.lci-event {
+  padding: 0 6px; border: 1px solid var(--border-soft); border-radius: 4px; background: var(--bg-2);
+  font-family: var(--mono); font-size: 11px; font-weight: 400; color: var(--text-1);
+}
+
+/* The side column: segmented tabs, then the jobs → steps tree or the verdicts. */
+.lci-side .cis-list-head .cis-seg { flex: 1; }
+.lci-side .cis-seg-btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+.lci-pad { margin: 0; padding: 14px; }
+.lci-history-hint { padding-bottom: 6px; }
+.lci-tree, .lci-steps { list-style: none; margin: 0; padding: 0; }
+.lci-tree { padding: 6px 0; }
+.lci-job { display: flex; align-items: center; gap: 2px; padding: 0 8px 0 4px; }
+.lci-job.selected { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.lci-fold {
+  display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: none; border-radius: 4px;
+  background: none; color: var(--text-2); cursor: pointer;
+}
+.lci-fold:hover { background: var(--bg-3); color: var(--text-0); }
+.lci-job-name {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 6px 4px; border: none; background: none;
+  color: var(--text-0); font: inherit; font-size: 12.5px; font-weight: 600; text-align: start; cursor: pointer;
+}
+.lci-job-name > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lci-step {
+  display: flex; align-items: center; gap: 8px; width: 100%; padding: 5px 12px 5px 34px; border: none;
+  border-inline-start: 2px solid transparent; background: none; color: var(--text-1); font: inherit; font-size: 12px;
+  text-align: start; cursor: pointer;
+}
+.lci-step:hover { background: color-mix(in srgb, var(--bg-3) 60%, transparent); color: var(--text-0); }
+.lci-step.selected { border-inline-start-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--bg-2)); color: var(--text-0); }
+.lci-step.fail { color: color-mix(in srgb, var(--red) 70%, var(--text-0)); }
+.lci-step-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lci-step-time { flex: none; font-family: var(--mono); font-size: 11px; color: var(--text-2); }
+.lci-verdict { cursor: default; }
+.lci-verdict .cis-card-mid { margin-top: 8px; }
+.lci-verdict-subject { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--text-1); }
+
+/* The right side: tabs, then the console, the workflow file or the range run. */
+.lci-tabs { padding-block: 6px; }
+.lci-tabs .cis-seg-btn { display: inline-flex; align-items: center; gap: 5px; }
+.lci-focus {
+  display: inline-flex; align-items: center; gap: 4px; min-width: 0; max-width: 280px; padding: 1px 4px 1px 8px;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--text-0); font-size: 11.5px;
+}
+.lci-focus > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lci-log { flex: 1; min-height: 0; overflow: auto; padding: 6px 0 12px; font-family: var(--mono); font-size: 12px; line-height: 19px; }
+.lci-log-job {
+  position: sticky; top: -6px; z-index: 1; padding: 6px 12px; border-bottom: 1px solid var(--border-soft); background: var(--bg-2);
+  color: var(--text-0); font-family: var(--font, inherit); font-size: 12px; font-weight: 600;
+}
+.lci-log-step {
+  display: flex; align-items: center; gap: 7px; width: calc(100% - 16px); margin: 4px 8px 0; padding: 4px 10px;
+  border: 1px solid var(--border-soft); border-radius: 6px; background: var(--bg-2); color: var(--text-0);
+  font: inherit; font-family: var(--font, inherit); font-size: 12px; text-align: start; cursor: pointer;
+}
+.lci-log-step:hover { background: var(--bg-3); }
+.lci-log-step.fail { border-color: color-mix(in srgb, var(--red) 40%, transparent); background: color-mix(in srgb, var(--red) 6%, var(--bg-2)); }
+.lci-log-step > svg:first-child { color: var(--text-2); }
+.lci-line { display: flex; gap: 12px; padding: 0 12px; border-inline-start: 2px solid transparent; color: var(--text-1); }
+.lci-line-num { flex: none; min-width: 3ch; text-align: right; color: var(--text-2); opacity: 0.6; user-select: none; }
+.lci-line-text { flex: 1; min-width: 0; white-space: pre-wrap; word-break: break-word; }
+.lci-line.start .lci-line-text { color: color-mix(in srgb, var(--ci-running) 65%, var(--text-0)); font-weight: 600; }
+.lci-line.success .lci-line-text { color: var(--green); }
+.lci-line.failure, .lci-line.error { background: color-mix(in srgb, var(--red) 10%, transparent); border-inline-start-color: var(--red); }
+.lci-line.failure .lci-line-text, .lci-line.error .lci-line-text { color: color-mix(in srgb, var(--red) 70%, var(--text-0)); }
+.lci-line.job-end .lci-line-text { color: var(--text-0); font-weight: 600; }
+.lci-command {
+  flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 3px 8px;
+  border: 1px solid var(--border-soft); border-radius: 5px; background: var(--bg-1); font-family: var(--mono); font-size: 12px; color: var(--text-0);
+}
+.lci-yaml .mono { font-family: var(--mono); font-weight: 500; }
+.lci-yaml-body .lci-line-text { white-space: pre; word-break: normal; }
+.lci-range { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; }
+.lci-range .settings-hint { margin: 0; }
+.lci-range-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.lci-range-form .modal-input:first-child { flex: 1 1 200px; min-width: 0; font-family: var(--mono); }
+.lci-range-form .localci-budget { width: 64px; flex: 0 0 auto; }
+.lci-range-rows { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border-soft); border-radius: 8px; }
+.lci-range-row { display: flex; align-items: center; gap: 10px; padding: 7px 12px; border-top: 1px solid var(--border-soft); }
+.lci-range-row:first-child { border-top: none; }
+.lci-range-row.current { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.lci-pending { flex: none; width: 13px; height: 13px; border: 1.5px dashed var(--text-2); border-radius: 50%; box-sizing: border-box; opacity: 0.7; }
 
 /* ─── Commit editing ───────────────────────────────────────────────────── */
 .commitedit-title { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; font-size: 13px; }

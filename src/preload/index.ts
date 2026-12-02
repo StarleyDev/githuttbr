@@ -37,6 +37,8 @@ const api = {
   localci: {
     status: (): Promise<unknown> => ipcRenderer.invoke('localci:status'),
     workflows: (repoPath: string): Promise<unknown> => ipcRenderer.invoke('localci:workflows', repoPath),
+    workflowText: (repoPath: string, workflowFile: string): Promise<unknown> =>
+      ipcRenderer.invoke('localci:workflowText', repoPath, workflowFile),
     run: (repoPath: string, workflowFile: string): Promise<unknown> =>
       ipcRenderer.invoke('localci:run', repoPath, workflowFile),
     cancel: (repoPath: string): Promise<unknown> => ipcRenderer.invoke('localci:cancel', repoPath),

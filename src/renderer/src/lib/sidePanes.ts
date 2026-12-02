@@ -10,6 +10,7 @@ export type SidePaneId =
   | 'branchCompare'
   | 'branchCleanup'
   | 'conflictRadar'
+  | 'localCi'
   | 'timeMachine'
   | 'prFiles'
   | 'prSide'
@@ -34,6 +35,7 @@ export const SIDE_PANES: Record<SidePaneId, SidePaneSize> = {
   branchCompare: { def: 300, min: 240, max: 480 },
   branchCleanup: { def: 400, min: 280, max: 620 },
   conflictRadar: { def: 340, min: 260, max: 520 },
+  localCi: { def: 320, min: 240, max: 520 },
   timeMachine: { def: 300, min: 240, max: 480 },
   prFiles: { def: 260, min: 200, max: 480 },
   prSide: { def: 240, min: 200, max: 400, end: true },

@@ -276,7 +276,6 @@ export type ModalSpec =
       dirty: boolean
       onReset: (mode: 'soft' | 'mixed' | 'hard') => void
     }
-  | { kind: 'local-ci'; repoPath: string; rev?: string }
   /** Name a new group and pick its colour in one go. */
   | { kind: 'new-group'; onCreate: (name: string, color: string) => void; back?: LauncherBackTarget }
   /** Offer to group an opening worktree with its family: the root's standalone

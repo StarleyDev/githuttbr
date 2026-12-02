@@ -30,7 +30,6 @@ const PLAIN_MODALS = {
   subtree: 'subtree',
   timelapse: 'timelapse',
   todos: 'todos',
-  ci: 'local-ci',
   objects: 'objects'
 } as const
 
@@ -47,7 +46,7 @@ export type CliAction =
   | { kind: 'graph' }
   | { kind: 'terminal' }
   | { kind: 'chat' }
-  | { kind: 'page'; page: 'insights' | 'changelog' | 'time-machine' | 'conflict-radar' }
+  | { kind: 'page'; page: 'insights' | 'changelog' | 'time-machine' | 'conflict-radar' | 'local-ci' }
 
 /**
  * Translate one CLI verb into the action that satisfies it.
@@ -82,6 +81,8 @@ export function cliViewAction(view: CliView, arg?: string, line?: number): CliAc
       return { kind: 'page', page: 'time-machine' }
     case 'conflicts':
       return { kind: 'page', page: 'conflict-radar' }
+    case 'ci':
+      return { kind: 'page', page: 'local-ci' }
     // `search` and `objects` carry their subject into the modal; the rest
     // ignore whatever came after the verb.
     case 'search':

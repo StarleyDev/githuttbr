@@ -3124,8 +3124,8 @@ export const shots = [
   },
   {
     // Local CI — the guided-setup state is the honest shot: enabled, act not
-    // installed, the dialog walking the user through it. Workflows listed, and
-    // the range section previewed (Preview is pure git, so it needs no act).
+    // installed, the page walking the user through it. Workflows listed, and
+    // the range tab previewed (Preview is pure git, so it needs no act).
     out: 'local-ci',
     repos: ['local-ci'],
     themes: ['light'],
@@ -3135,15 +3135,15 @@ export const shots = [
         const s = window.__shot.settings.getState()
         s.update((cur) => ({ ...cur, localCiEnabled: true }))
       })
-      await page.evaluate((p) => window.__shot.ui.getState().openModal({ kind: 'local-ci', repoPath: p }), repo)
+      // A page of the repository now; a `rev` opens it on the range tab.
+      await page.evaluate(
+        (p) => window.__shot.settings.getState().openPageTab({ type: 'local-ci', repoPath: p, rev: 'HEAD~1..' }),
+        repo
+      )
       await page.waitForTimeout(900)
       await page.fill('input[placeholder="main..HEAD"]', 'HEAD~1..')
-      await page.click('button:has-text("Preview")')
+      await page.click('.lci-range button:has-text("Preview")')
       await page.waitForTimeout(600)
-      await page.evaluate(() => {
-        document.querySelector('.localci-range')?.scrollIntoView({ block: 'center' })
-      })
-      await page.waitForTimeout(300)
     }
   },
   {
