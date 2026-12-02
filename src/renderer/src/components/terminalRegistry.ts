@@ -826,8 +826,12 @@ export function getOrCreateTerm(panelId: string, cwd: string, launchId?: number,
       if (cols > 0 && rows > 0) sendPtyResize(cols, rows)
     })
 
-    // Poll the foreground process name (VSCode-style auto title).
+    // Poll the foreground process name (VSCode-style auto title) — only while this
+    // terminal is on screen: a closed panel, another repository's tab or a hidden
+    // window asks nothing. The next tick after it shows again catches the title up.
     const poll = (): void => {
+      const el = term.element
+      if (document.visibilityState !== 'visible' || !el?.isConnected || el.offsetParent === null) return
       void window.api.term.procName(id).then((name) => {
         if (name) useTermTitlesStore.getState().set(panelId, name)
       })
