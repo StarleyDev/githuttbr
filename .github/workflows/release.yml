@@ -98,6 +98,7 @@ jobs:
           # Through a file, not <(…): set -e does not see a process substitution fail.
           node scripts/release-assets.mjs upload dist "$VERSION" "$YML" > "$RUNNER_TEMP/upload.txt"
           mapfile -t files < "$RUNNER_TEMP/upload.txt"
+          [ ${#files[@]} -gt 0 ] || { echo "::error::release-assets.mjs listed nothing to upload"; exit 1; }
           printf 'Uploading %s\n' "${files[@]}"
           node scripts/release-upload.mjs "$GITHUB_REPOSITORY" "$RELEASE_ID" "${files[@]}"
 

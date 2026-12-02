@@ -15,6 +15,7 @@
 
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
+import { pathToFileURL } from 'node:url'
 
 /** How long the scheduled backfill keeps trying after a release is published. */
 export const BACKFILL_WINDOW_HOURS = 48
@@ -158,7 +159,8 @@ function readRelease(repo, tag) {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// pathToFileURL, not `file://${argv[1]}`: on Windows the two spellings never match.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [cmd, ...rest] = process.argv.slice(2)
   if (cmd === 'pick') {
     const [releaseFile, runsFile, explicitTag] = rest

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { readFileSync, readdirSync } from 'node:fs'
+import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { load as loadYaml } from 'js-yaml'
 import { ROOT } from './helpers'
@@ -379,5 +381,24 @@ describe('Linux and Windows uploads', () => {
     expect(checkTarget('StarleyDev/githuttbr', '466657734')).toBeNull()
     expect(checkTarget('StarleyDev/githuttbr', 'v4.76.0')).not.toBeNull()
     expect(checkTarget('../evil', '1')).not.toBeNull()
+  })
+})
+
+describe('release scripts run as commands on every OS', () => {
+  it('decides "run as a command" with pathToFileURL, never by gluing file:// onto argv', () => {
+    // On Windows file://${argv[1]} is file://D:\\a\\… while import.meta.url is file:///D:/a/…:
+    // the command silently did nothing, and v4.76.1 uploaded an empty Windows list.
+    for (const f of readdirSync(join(ROOT, 'scripts')).filter((n) => /^release-.*\.mjs$/.test(n))) {
+      const src = readFileSync(join(ROOT, 'scripts', f), 'utf8')
+      expect(src, f).not.toContain('`file://${process.argv[1]}`')
+    }
+  })
+
+  it('prints the upload list when run as a command', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'release-assets-'))
+    writeFileSync(join(dir, `GitHuttBr-Setup-${V}.exe`), 'x')
+    writeFileSync(join(dir, 'latest.yml'), `version: ${V}\nfiles:\n  - url: GitHuttBr-Setup-${V}.exe\n`)
+    const out = execFileSync('node', [join(ROOT, 'scripts/release-assets.mjs'), 'upload', dir, V, 'latest.yml'], { encoding: 'utf8' })
+    expect(out.trim().split('\n')).toEqual([join(dir, `GitHuttBr-Setup-${V}.exe`), join(dir, 'latest.yml')])
   })
 })

@@ -15,6 +15,7 @@
 
 import { readFileSync, statSync } from 'node:fs'
 import { basename } from 'node:path'
+import { pathToFileURL } from 'node:url'
 
 const API = 'https://api.github.com'
 const UPLOADS = 'https://uploads.github.com'
@@ -83,7 +84,8 @@ async function main() {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith('release-upload.mjs')) {
+// pathToFileURL, not `file://${argv[1]}`: on Windows the two spellings never match.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().catch((err) => {
     console.error(err instanceof Error ? err.message : String(err))
     process.exit(1)

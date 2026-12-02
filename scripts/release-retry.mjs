@@ -17,6 +17,7 @@
 // Prints one line: `rerun-job <id>` or `stop: <reason>`.
 
 import { readFileSync } from 'node:fs'
+import { pathToFileURL } from 'node:url'
 
 const BAD = new Set(['failure', 'cancelled', 'timed_out', 'startup_failure'])
 
@@ -90,7 +91,8 @@ export function formatDecision(d) {
   return `stop: ${d.reason}`
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// pathToFileURL, not `file://${argv[1]}`: on Windows the two spellings never match.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [jobsFile, runFile, attempt, max] = process.argv.slice(2)
   const read = (f) => (f ? JSON.parse(readFileSync(f, 'utf8') || '{}') : {})
   const d = retryDecision(read(jobsFile), {

@@ -22,6 +22,7 @@
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 
 export const PUBLISH_YMLS = ['latest.yml', 'latest-linux.yml']
 export const MAC_YML = 'latest-mac.yml'
@@ -150,7 +151,9 @@ export function desktopUploadPlan(files, yml, ymlText, version) {
   return { ok: true, upload: [...binaries, yml] }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// pathToFileURL, not `file://${argv[1]}`: on Windows the two spellings never match
+// (file:///D:/a/… against file://D:\a\…), and the command would silently do nothing.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [cmd, a, b] = process.argv.slice(2)
   const readJson = (f) => JSON.parse(readFileSync(f, 'utf8'))
   if (cmd === 'gate') {

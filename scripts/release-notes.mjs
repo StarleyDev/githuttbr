@@ -17,6 +17,7 @@
  */
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 
 const NOTICES_DIR = '.github/release-notices'
 
@@ -83,7 +84,8 @@ function readNotices(root) {
   return files.map((f) => parseNotice(readFileSync(join(dir, f), 'utf8'), f))
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// pathToFileURL, not `file://${argv[1]}`: on Windows the two spellings never match.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const version = (process.argv[2] ?? '').replace(/^v/, '')
   parts(version)
   const root = process.cwd()
