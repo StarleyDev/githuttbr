@@ -125,8 +125,9 @@ de submódulo — sendo este último tudo o que um submódulo guarda.
 - **Contagens e destinos de link têm teto.** Uma árvore com mais de 300
   subpastas lista as pastas sem a contagem de itens, e só os 50 primeiros
   links simbólicos mostram o destino.
-- **O caminho acaba com o diálogo.** Feche-o e o próximo recomeça pela branch
-  do HEAD.
+- **O caminho não é guardado inteiro.** A página lembra a última revisão aberta,
+  não cada passo: sair e voltar, ou reiniciar, reabre aquela revisão com um
+  caminho novo.
 
 Veja também: [O grafo](graph.md) · [Manutenção do repositório](maintenance.md) ·
 [Recuperação](recovery.md)

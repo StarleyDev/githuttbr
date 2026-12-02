@@ -89,7 +89,7 @@ O painel da direita lê o ponto sob o marcador:
 | Lado a lado | O arquivo escolhido, a base à esquerda e o ponto à direita |
 | Unificado | O mesmo diff numa coluna |
 | Arquivo bruto neste ponto | O arquivo inteiro como estava, com destaque de sintaxe (primeiras 2.000 linhas) |
-| Arquivos alterados | Cada arquivo que o ponto alterou, com as linhas adicionadas e removidas |
+| Arquivos alterados | Sempre ao lado do diff: cada arquivo que o ponto alterou, com as linhas adicionadas e removidas, em lista de caminhos ou em árvore de pastas |
 
 **Comparar com** escolhe a base: o **HEAD** (onde você está agora), o **commit
 pai** do ponto (o que o próprio ponto mudou) ou qualquer **tag**. O diff é o
@@ -116,6 +116,16 @@ trilha na hora.
 O botão **Restaurar** do cabeçalho é um atalho: no Histórico do arquivo ele
 restaura o arquivo; no Snapshot do repositório ele cria um branch a partir do
 ponto.
+
+## O reflog, e o checkout de um ponto
+
+O filtro **Reflog** é o que o antigo diálogo de Reflog mostrava, e **Reflog** na
+barra de ferramentas ou na paleta de comandos abre a página nele. **Reflog de**
+lê o reflog de uma branch local no lugar do HEAD — onde um reset ou um rebase de
+uma branch em que você não está deixou rastro.
+
+**Checkout aqui**, ao lado de **Criar branch daqui** embaixo do inspetor, vai
+para o ponto com HEAD destacado — nenhuma branch se move, e o desfazer volta.
 
 ## Limites
 

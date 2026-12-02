@@ -21,7 +21,9 @@ what you don't.
 
 ## Code search — <kbd>⌘⇧F</kbd>
 
-Two different questions, one dialog:
+Two different questions, one page of the repository — the results on the left,
+the lines around the one picked on the right, so looking at a hit does not throw
+the search away (a double-click opens it). The query stays on the page:
 
 | Mode | Question it answers |
 |---|---|

@@ -4020,6 +4020,13 @@ export interface BisectStatus {
   firstBadSubject: string
 }
 
+/** One verdict of the bisect in progress, as `git bisect log` records it. */
+export interface BisectLogEntry {
+  term: 'good' | 'bad' | 'skip'
+  sha: string
+  subject: string
+}
+
 export interface Profile {
   id: string
   name: string
@@ -4284,9 +4291,20 @@ export type PageContent =
   | { type: 'compare'; repoPath: string; branchA: string; branchB: string }
   // Local CI (act): `rev` is a commit to test, from the graph — a new one fills the range tab.
   | { type: 'local-ci'; repoPath: string; rev?: string }
+  // Preview a pull request (or a remote branch) locally; what is selected survives leaving the page.
+  | { type: 'pr-preview'; repoPath: string; number?: number; remote?: string; branch?: string }
+  // Tools of a repository that used to be dialogs, one page each per repository. The optional field
+  // is what an opener asks the page to show; the page keeps it, so leaving and coming back finds it.
+  | { type: 'bisect'; repoPath: string }
+  | { type: 'todos'; repoPath: string; focusId?: string }
+  | { type: 'objects'; repoPath: string; rev?: string }
+  | { type: 'code-search'; repoPath: string; query?: string }
+  | { type: 'snapshots'; repoPath: string }
+  | { type: 'teammate-radar'; repoPath: string }
   | { type: 'range-diff'; repoPath: string; branch: string; initialOld?: string; before?: string; after?: string; base?: string }
-  // Scrub a repository's past: commits, reflog, stashes and tags on one track.
-  | { type: 'time-machine'; repoPath: string }
+  // Scrub a repository's past: commits, reflog, stashes and tags on one track. `view: 'reflog'`
+  // opens it on the reflog (what the old Reflog dialog was for).
+  | { type: 'time-machine'; repoPath: string; view?: 'reflog' }
   | { type: 'vault' }
   | { type: 'repositories' }
   | { type: 'help'; page?: string }

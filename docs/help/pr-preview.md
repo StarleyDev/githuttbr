@@ -18,7 +18,7 @@ publish the head of every pull request as an ordinary git ref **on the target
 repository**. The fork does not have to be reachable, you do not need an API
 token, and no second remote is added. One fetch, and the code is on your disk.
 
-![Preview locally: pick the remote, the pull request, and how to apply it](../screenshots/pr-preview.webp)
+![Preview locally: the open pull requests on the left, the chosen one and how to apply it on the right](../screenshots/pr-preview.webp)
 
 | Host | Where the PR head lives |
 |------|-------------------------|
@@ -32,9 +32,16 @@ forge works as long as it follows one of these conventions.
 
 ## Opening it
 
+It opens as a page of the repository, in its page bar beside the graph, so it
+stays there while you go back and forth. Opening it again for another pull
+request moves the page to that one. Until something is picked it shows **How
+it works** — the four steps below in short — and the button of that name brings
+it back later.
+
 - The pull request list in the sidebar — the arrow button on any entry. This
   works for every host, unlike the detail view, which is GitHub-only.
-- The command palette: **Preview pull request locally**.
+- The toolbar's pull request menu, and the command palette: **Preview pull
+  request locally**.
 - Inside a pull request's detail view, next to the "open in browser" button.
 
 ## What you give it
@@ -42,14 +49,23 @@ forge works as long as it follows one of these conventions.
 **Remote** — the repository the pull request was opened *against*, normally
 `origin`. Not the fork.
 
-**Pull request** — the number, or a pasted browser URL. `7`, `#7` and
-`https://github.com/owner/repo/pull/7` all work; so do the GitLab, Bitbucket
-and Azure DevOps URL shapes. Press **Find** and GitHuttBr reports the ref it
-resolved and the commit it points at, before anything is fetched.
+**Pull request** — pick it from the list on the left: the open pull requests
+the host reported, with author, branch, draft and fork badges and the state of
+their checks. The search box filters them by title, author or branch, and also
+takes a number or a pasted browser URL — `7`, `#7` and
+`https://github.com/owner/repo/pull/7` all work, as do the GitLab, Bitbucket and
+Azure DevOps shapes. A number the list does not have (no token, another host)
+gets a **Look up** row of its own. As soon as one is chosen GitHuttBr reports
+the ref it resolved and the commit it points at, before anything is fetched.
 
-**Remote branch** — the second tab, for when there is no PR ref to find: a host
-that does not publish them, or a branch you simply want to try. Give the branch
-name as it exists on the remote.
+**Remote branch** — the second tab at the top, for when there is no PR ref to
+find: a host that does not publish them, or a branch you simply want to try.
+Pick it from the remote's branches in the side column, or type a name the list
+does not have yet and use it as typed.
+
+Below the modes, **What runs** shows the exact git commands the preview will
+run. With uncommitted changes in the way, the page says so and offers to stash
+them first.
 
 ## The two ways to apply it
 
@@ -84,8 +100,11 @@ any commit that lives only there would be lost.
 
 ## Cleaning up
 
-A preview branch is an ordinary branch: delete it from the sidebar when you are
-done, or hit undo straight after the preview. A preview merge left uncommitted
+Earlier previews — the `pr/<n>` and `preview/…` branches on this machine — are
+listed at the top of the page's side column: switch to one, **Update** it to the
+pull request's new head, or delete it (with a confirmation, and undo brings it
+back). They are ordinary branches, so the sidebar works too, and so does undo
+straight after the preview. A preview merge left uncommitted
 can be dropped with undo, or resolved and committed if you decided you want it
 after all — at which point it stops being a preview and becomes
 [a merge](merging.md).

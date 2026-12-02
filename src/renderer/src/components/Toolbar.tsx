@@ -69,6 +69,8 @@ import { useT, useUiLanguage, interp } from '../i18n'
 import { timeAgo, isStale } from '../lib/timeAgo'
 import { BranchStatusPicker } from './BranchStatusPicker'
 import { RepoStatusPicker } from './RepoStatusPicker'
+import { openPrPreview } from '../lib/prPreviewPage'
+import { openToolPage } from '../lib/toolPages'
 
 /**
  * One slot on the action bar. Everything between the repo pill and the search
@@ -263,10 +265,10 @@ export function Toolbar({ repo }: { repo: RepoData }): React.JSX.Element {
     // colours): going back in time, working across branches, then one per group.
     return [
       ...withTone<MenuItem>('shelf', [
-        { label: t('tools.reflog'), icon: <History size={15} />, onClick: () => openModal({ kind: 'reflog', repoPath: path }) },
-        { label: t('tools.snapshots'), icon: <Camera size={15} />, onClick: () => openModal({ kind: 'snapshots', repoPath: path }) },
+        { label: t('tools.reflog'), icon: <History size={15} />, onClick: () => useSettingsStore.getState().openPageTab({ type: 'time-machine', repoPath: path, view: 'reflog' }) },
+        { label: t('tools.snapshots'), icon: <Camera size={15} />, onClick: () => openToolPage({ type: 'snapshots', repoPath: path }) },
         { label: t('timeMachine.open'), icon: <Clock size={15} />, onClick: () => useSettingsStore.getState().openPageTab({ type: 'time-machine', repoPath: path }) },
-        { label: t('tools.bisect'), icon: <Bug size={15} />, onClick: () => openModal({ kind: 'bisect', repoPath: path }) }
+        { label: t('tools.bisect'), icon: <Bug size={15} />, onClick: () => openToolPage({ type: 'bisect', repoPath: path }) }
       ]),
       { separator: true },
       ...withTone<MenuItem>('ref', [
@@ -284,7 +286,7 @@ export function Toolbar({ repo }: { repo: RepoData }): React.JSX.Element {
         {
           label: t('teamRadar.open'),
           icon: <Users size={15} />,
-          onClick: () => openModal({ kind: 'teammate-radar', repoPath: path })
+          onClick: () => openToolPage({ type: 'teammate-radar', repoPath: path })
         },
         {
           label: t('localCi.open'),
@@ -329,11 +331,11 @@ export function Toolbar({ repo }: { repo: RepoData }): React.JSX.Element {
         icon: <Search size={15} />,
         tone: 'incoming',
         submenu: withTone<MenuItem>('incoming', [
-          { label: t('cmd.objects'), icon: <ObjectsIcon size={15} />, onClick: () => openModal({ kind: 'objects', repoPath: path }) },
-          { label: t('cmd.codeSearch'), icon: <Search size={15} />, onClick: () => openModal({ kind: 'code-search', repoPath: path }) },
+          { label: t('cmd.objects'), icon: <ObjectsIcon size={15} />, onClick: () => openToolPage({ type: 'objects', repoPath: path }) },
+          { label: t('cmd.codeSearch'), icon: <Search size={15} />, onClick: () => openToolPage({ type: 'code-search', repoPath: path }) },
           { label: t('cmd.insights'), icon: <BarChart3 size={15} />, onClick: () => openModal({ kind: 'repo-settings', repoPath: path, tab: 'insights' }) },
           { label: t('timelapse.open'), icon: <Film size={15} />, onClick: () => openModal({ kind: 'timelapse', repoPath: path }) },
-          { label: t('prPreview.open'), icon: <GitPullRequestArrow size={15} />, onClick: () => openModal({ kind: 'pr-preview', repoPath: path }) }
+          { label: t('prPreview.open'), icon: <GitPullRequestArrow size={15} />, onClick: () => openPrPreview({ repoPath: path }) }
         ])
       },
       {

@@ -2539,14 +2539,18 @@ export const shots = [
     themes: ['light', 'dark']
   },
   {
-    // Reflog recovery modal — checkout / branch / reset from any past HEAD move.
+    // The reflog, in the Time Machine on its Reflog filter — checkout / branch /
+    // reset from any past HEAD move sit under the inspector.
     out: 'reflog',
     repos: ['reflog-recovery'],
     themes: ['light'],
     drive: async (page, repoPaths) => {
       const repo = repoPaths['reflog-recovery']
-      await page.evaluate((p) => window.__shot.ui.getState().openModal({ kind: 'reflog', repoPath: p }), repo)
-      await page.waitForTimeout(700)
+      await page.evaluate(
+        (p) => window.__shot.settings.getState().openPageTab({ type: 'time-machine', repoPath: p, view: 'reflog' }),
+        repo
+      )
+      await page.waitForTimeout(1200)
     }
   },
   {
@@ -2556,7 +2560,7 @@ export const shots = [
     themes: ['light'],
     drive: async (page, repoPaths) => {
       const repo = repoPaths['bisect-bug']
-      await page.evaluate((p) => window.__shot.ui.getState().openModal({ kind: 'bisect', repoPath: p }), repo)
+      await page.evaluate((p) => window.__shot.settings.getState().openPageTab({ type: 'bisect', repoPath: p }), repo)
       await page.waitForTimeout(500)
     }
   },
@@ -2882,7 +2886,7 @@ export const shots = [
     appTheme: 'dracula',
     drive: async (page, repoPaths) => {
       const repo = repoPaths['code-search']
-      await page.evaluate((p) => window.__shot.ui.getState().openModal({ kind: 'code-search', repoPath: p }), repo)
+      await page.evaluate((p) => window.__shot.settings.getState().openPageTab({ type: 'code-search', repoPath: p }), repo)
       await page.waitForTimeout(300)
       await page.fill('.codesearch-input', 'TODO').catch(() => {})
       await page.waitForTimeout(600)
@@ -3114,11 +3118,11 @@ export const shots = [
     themes: ['light'],
     drive: async (page, repoPaths) => {
       const repo = repoPaths['snapshots']
-      await page.evaluate((p) => window.__shot.ui.getState().openModal({ kind: 'snapshots', repoPath: p }), repo)
+      await page.evaluate((p) => window.__shot.settings.getState().openPageTab({ type: 'snapshots', repoPath: p }), repo)
       await page.waitForTimeout(700)
       await page.locator('.snapshot-row').first().click()
       await page.waitForTimeout(400)
-      await page.locator('.snapshot-file-row').first().click()
+      await page.locator('.snapshot-files-pane [data-file-path]').first().click()
       await page.waitForTimeout(600)
     }
   },
@@ -3273,9 +3277,9 @@ export const shots = [
     themes: ['light'],
     drive: async (page, repoPaths) => {
       const repo = repoPaths['teammate-radar']
-      await page.evaluate((p) => window.__shot.ui.getState().openModal({ kind: 'teammate-radar', repoPath: p }), repo)
+      await page.evaluate((p) => window.__shot.settings.getState().openPageTab({ type: 'teammate-radar', repoPath: p }), repo)
       await page.waitForTimeout(1400)
-      await page.locator('.radar-row').first().click()
+      await page.locator('.teamradar-row').first().click()
       await page.waitForTimeout(500)
     }
   },
@@ -4229,15 +4233,31 @@ export const shots = [
     }
   },
   {
-    // Preview a pull request locally — the modal that resolves a PR ref on any
-    // host, forks included.
+    // Preview a pull request locally, as a page of the repository: the open
+    // pull requests the host reported (seeded here — the playground has no
+    // host), one chosen and resolved against the refs/pull/<n>/head the
+    // scenario's origin publishes, and pr/3 as an earlier preview.
     out: 'pr-preview',
-    repos: ['pr-ready-branch'],
+    repos: ['pr-preview'],
     themes: ['dark'],
     drive: async (page, repoPaths) => {
-      const repo = repoPaths['pr-ready-branch']
-      await page.evaluate((p) => window.__shot.ui.getState().openModal({ kind: 'pr-preview', repoPath: p }), repo)
-      await page.waitForTimeout(900)
+      const repo = repoPaths['pr-preview']
+      await page.evaluate((p) => {
+        const s = window.__shot
+        const pr = (id, title, author, sourceBranch, ci, extra) => ({
+          id, title, author, sourceBranch, targetBranch: 'main', url: `https://example.com/pull/${id}`,
+          isDraft: false, ci, ...extra
+        })
+        s.repo.getState().patch(p, {
+          prs: [
+            pr(12, 'Export notes as Markdown', 'dana', 'export-markdown', 'pending', {}),
+            pr(7, 'Search notes by title', 'bruno', 'search', 'success', { headRepo: 'bruno/notes-app' }),
+            pr(3, 'Sort notes by title', 'ana', 'sort-notes', 'failure', { isDraft: true })
+          ]
+        })
+        s.settings.getState().openPageTab({ type: 'pr-preview', repoPath: p, number: 7, remote: 'origin' })
+      }, repo)
+      await page.waitForTimeout(1500)
     }
   },
   {
@@ -5086,7 +5106,7 @@ export const shots = [
     },
     drive: async (page, repoPaths) => {
       const repo = repoPaths['bisect-bug']
-      await page.evaluate((r) => window.__shot.ui.getState().openModal({ kind: 'bisect', repoPath: r }), repo)
+      await page.evaluate((r) => window.__shot.settings.getState().openPageTab({ type: 'bisect', repoPath: r }), repo)
       await page.waitForTimeout(900)
       await page.locator('.bisect-auto-row .modal-input').fill('npm test')
       await page.waitForTimeout(600)
@@ -5100,7 +5120,7 @@ export const shots = [
     themes: ['light'],
     drive: async (page, repoPaths) => {
       const repo = repoPaths['object-model']
-      await page.evaluate((r) => window.__shot.ui.getState().openModal({ kind: 'objects', repoPath: r }), repo)
+      await page.evaluate((r) => window.__shot.settings.getState().openPageTab({ type: 'objects', repoPath: r }), repo)
       await page.locator('.obj-pointer').first().waitFor()
       await page.waitForTimeout(800)
     }
@@ -5113,7 +5133,7 @@ export const shots = [
     themes: ['light'],
     drive: async (page, repoPaths) => {
       const repo = repoPaths['object-model']
-      await page.evaluate((r) => window.__shot.ui.getState().openModal({ kind: 'objects', repoPath: r }), repo)
+      await page.evaluate((r) => window.__shot.settings.getState().openPageTab({ type: 'objects', repoPath: r }), repo)
       await page.locator('.obj-pointer').first().click()
       await page.locator('.obj-row', { hasText: 'src/' }).click()
       await page.locator('.obj-row', { hasText: 'ui-kit' }).waitFor()
@@ -5129,7 +5149,7 @@ export const shots = [
     themes: ['light'],
     drive: async (page, repoPaths) => {
       const repo = repoPaths['object-model']
-      await page.evaluate((r) => window.__shot.ui.getState().openModal({ kind: 'objects', repoPath: r }), repo)
+      await page.evaluate((r) => window.__shot.settings.getState().openPageTab({ type: 'objects', repoPath: r }), repo)
       await page.locator('.obj-pointer').first().click()
       await page.locator('.obj-row', { hasText: 'src/' }).click()
       await page.locator('.obj-row', { hasText: 'app.ts' }).click()
@@ -5448,7 +5468,7 @@ export const shots = [
       const repo = repoPaths['untracked-mess']
       await seedTodos(page, repo)
       await page.waitForTimeout(300)
-      await page.evaluate((p) => window.__shot.ui.getState().openModal({ kind: 'todos', repoPath: p }), repo)
+      await page.evaluate((p) => window.__shot.settings.getState().openPageTab({ type: 'todos', repoPath: p }), repo)
       await page.waitForSelector('.todo-row', { timeout: 10000 })
       await page.locator('.todo-row').first().click()
       await page.waitForTimeout(500)

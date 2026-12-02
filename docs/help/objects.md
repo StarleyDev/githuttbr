@@ -120,8 +120,9 @@ gitlink — that last one being the whole of what a submodule stores.
 - **Counts and symlink targets have a ceiling.** A tree with more than 300
   subfolders lists them without item counts, and only the first 50 symlinks
   show their target.
-- **The path ends with the dialog.** Close it and the next one starts again
-  from HEAD's branch.
+- **The path is not kept whole.** The page remembers the revision opened last,
+  not every step: leaving and coming back, or a restart, reopens that revision
+  with a fresh path.
 
 See also: [The graph](graph.md) · [Repository maintenance](maintenance.md) ·
 [Recovery](recovery.md)

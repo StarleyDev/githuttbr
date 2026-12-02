@@ -116,6 +116,7 @@ import {
 } from '../lib/commentEdit'
 import { stripOuterNewlines } from '../../../shared/prCommentHandle'
 import { SidePaneHandle, useSidePaneWidth } from './SidePaneHandle'
+import { openPrPreview } from '../lib/prPreviewPage'
 
 type PrPage = Extract<PageContent, { type: 'pr' }>
 type Section = 'conversation' | 'commits' | 'updates' | 'files' | 'checks'
@@ -589,11 +590,11 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
   )
   const renderFileThread = useCallback((th: PrReviewThread) => threadCard(th, false), [threadCard])
 
-  // Hand the preview modal the remote this PR's repository is actually behind —
+  // Hand the preview page the remote this PR's repository is actually behind —
   // matching on URL, since a repo may have several remotes configured.
   const previewLocally = (): void => {
     const remote = remoteForPrUrl(useRepoStore.getState().repos[repoPath]?.remotes ?? [], remoteUrl)
-    useUIStore.getState().openModal({ kind: 'pr-preview', repoPath, number, remote })
+    openPrPreview({ repoPath, number, remote })
   }
   // The same match, live, for the branch links: a remote added while the page
   // is open makes them usable without a reload.

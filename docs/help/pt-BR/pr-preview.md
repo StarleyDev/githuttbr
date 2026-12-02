@@ -19,7 +19,7 @@ aprender: as forjas publicam a cabeça de todo pull request como uma ref git com
 de token de API, e nenhum segundo remote é adicionado. Um fetch, e o código está no
 seu disco.
 
-![Pré-visualizar localmente: escolha o remote, o pull request, e como aplicá-lo](../../screenshots/pr-preview.webp)
+![Pré-visualizar localmente: os pull requests abertos à esquerda, o escolhido e como aplicá-lo à direita](../../screenshots/pr-preview.webp)
 
 | Host | Onde a cabeça do PR mora |
 |------|-------------------------|
@@ -33,10 +33,17 @@ auto-hospedada funciona desde que siga uma dessas convenções.
 
 ## Abrindo
 
+Ela abre como uma página do repositório, na barra de páginas ao lado do grafo,
+então continua ali enquanto você vai e volta. Abrir de novo para outro pull
+request leva a página para ele. Enquanto nada é escolhido ela mostra **Como
+funciona** — os quatro passos abaixo, resumidos — e o botão de mesmo nome o traz
+de volta depois.
+
 - A lista de pull requests na barra lateral — o botão de seta em qualquer entrada.
   Isso funciona para todos os hosts, diferente da visão de detalhe, que é só do
   GitHub.
-- A paleta de comandos: **Pré-visualizar pull request localmente**.
+- O menu de pull request da barra de ferramentas, e a paleta de comandos:
+  **Pré-visualizar pull request localmente**.
 - Dentro da visão de detalhe de um pull request, ao lado do botão de "abrir no
   navegador".
 
@@ -45,15 +52,24 @@ auto-hospedada funciona desde que siga uma dessas convenções.
 **Remote** — o repositório *contra* o qual o pull request foi aberto, normalmente
 `origin`. Não o fork.
 
-**Pull request** — o número, ou uma URL colada do navegador. `7`, `#7` e
-`https://github.com/owner/repo/pull/7` todos funcionam; os formatos de URL do
-GitLab, Bitbucket e Azure DevOps também. Aperte **Encontrar** e o GitHuttBr reporta a
-ref que resolveu e o commit para o qual ela aponta, antes de qualquer coisa ser
-buscada.
+**Pull request** — escolha na lista à esquerda: os pull requests abertos que o
+host informou, com autor, branch, selos de rascunho e de fork e o estado dos
+checks. A busca filtra por título, autor ou branch, e também aceita um número ou
+uma URL colada do navegador — `7`, `#7` e `https://github.com/owner/repo/pull/7`
+funcionam, assim como os formatos do GitLab, Bitbucket e Azure DevOps. Um número
+que a lista não tem (sem token, outro host) ganha uma linha **Buscar** própria.
+Assim que um é escolhido, o GitHuttBr mostra a ref que resolveu e o commit para o
+qual ela aponta, antes de qualquer coisa ser buscada.
 
-**Branch remota** — a segunda aba, para quando não há ref de PR para encontrar: um
+**Branch remota** — a segunda aba no topo, para quando não há ref de PR para encontrar: um
 host que não as publica, ou uma branch que você simplesmente quer experimentar. Dê
-o nome da branch como ele existe no remote.
+o nome da branch como ele existe no remote — escolha na lista de branches do
+remote na coluna lateral, ou digite um nome que a lista ainda não tem e use como
+digitado.
+
+Abaixo dos modos, **O que roda** mostra os comandos git exatos que a
+pré-visualização vai executar. Com alterações não commitadas no caminho, a página
+avisa e oferece guardá-las no stash antes.
 
 ## As duas formas de aplicar
 
@@ -89,8 +105,11 @@ resetá-la, porque qualquer commit que more só ali seria perdido.
 
 ## Limpando
 
-Uma branch de pré-visualização é uma branch comum: apague-a pela barra lateral
-quando terminar, ou aperte desfazer logo depois da pré-visualização. Um merge de
+Pré-visualizações anteriores — as branches `pr/<n>` e `preview/…` desta máquina —
+aparecem no topo da coluna lateral da página: vá para uma, **Atualize** para a
+nova cabeça do pull request, ou apague (com confirmação, e o desfazer a traz de
+volta). São branches comuns, então a barra lateral também serve, e o desfazer logo
+depois da pré-visualização também. Um merge de
 pré-visualização deixado sem commit pode ser descartado com o desfazer, ou resolvido
 e commitado se você decidiu que quer ficar com ele afinal — momento em que ele deixa
 de ser uma pré-visualização e vira [um merge](merging.md).

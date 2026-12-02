@@ -16,6 +16,10 @@ Tudo é calculado a partir do seu **último fetch** — refs remote-tracking, um
 `merge-tree` em memória, nada mais. Sem servidor, sem agente nas máquinas dos
 seus colegas, sem rede além do fetch que você já ia fazer de qualquer jeito.
 
+Ele é uma página do repositório, na barra de páginas: as branches remotas à
+esquerda e, para a escolhida, os arquivos que ela divide com o seu trabalho e os
+que dariam conflito à direita, com **Comparar** para abrir as duas lado a lado.
+
 ![Radar de colegas](../../screenshots/teammate-radar.webp)
 
 ## O que uma linha diz

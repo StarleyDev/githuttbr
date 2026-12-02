@@ -32,7 +32,6 @@ import { planWorktreeGroup, worktreeOpening, worktreeGroupName } from '../lib/wo
 import { AIConfigWizard } from './AIConfigWizard'
 import { InteractiveRebase } from './InteractiveRebase'
 import { RadarSimulateModal } from './RadarSimulateModal'
-import { TeammateRadarModal } from './TeammateRadarModal'
 import { ResetToCommitModal } from './ResetToCommitModal'
 import { WorkItemBranchModal } from './WorkItemBranchModal'
 import { RemoteAuthModal } from './RemoteAuthModal'
@@ -44,15 +43,11 @@ import { ExportSettingsDialog } from './ExportSettingsDialog'
 import { RollbackConfirmDialog } from './RollbackConfirmDialog'
 import { TimelapseModal } from './TimelapseModal'
 import { AIPRReview } from './AIPRReview'
-import { ReflogModal } from './ReflogModal'
-import { BisectModal } from './BisectModal'
 import { HooksModal } from './HooksModal'
 import { LfsModal } from './LfsModal'
 import { SparseCheckoutModal } from './SparseCheckoutModal'
 import { CreatePRModal } from './CreatePRModal'
 import { IgnoreModal } from './IgnoreModal'
-import { PrPreviewModal } from './PrPreviewModal'
-import { CodeSearchModal } from './CodeSearchModal'
 import { StackModal } from './StackModal'
 import { StackSubmitModal } from './StackSubmitModal'
 import { GitflowModal } from './GitflowModal'
@@ -63,13 +58,10 @@ import { ExportModal } from './ExportModal'
 import { MaintenanceModal } from './MaintenanceModal'
 import { MergeOptionsModal } from './MergeOptionsModal'
 import { PushBranchesModal } from './PushBranchesModal'
-import { ObjectExplorer } from './ObjectExplorer'
 import { AttributesModal } from './AttributesModal'
 import { CredentialsModal } from './CredentialsModal'
 import { ReplaceModal } from './ReplaceModal'
 import { ChangelogGenModal } from './ChangelogGenModal'
-import { SnapshotsModal } from './SnapshotsModal'
-import { TodosModal } from './TodosModal'
 import { SecureShareModal } from './SecureShareModal'
 import { SecureWorkspaceModal } from './SecureWorkspaceModal'
 import { StashPartialModal } from './StashPartialModal'
@@ -2439,15 +2431,12 @@ function trapTabIn(e: React.KeyboardEvent, box: HTMLElement | null): void {
  */
 const FIXED_HEIGHT_MODALS: ReadonlySet<string> = new Set([
   'timelapse',
-  'code-search',
-  'todos',
-  'objects',
   'cli-edit',
   'ai-pr-review'
 ])
 
 /** Not full of information, but varying a lot: Settings' width, the height of their content. */
-const SETTINGS_WIDTH_MODALS: ReadonlySet<string> = new Set(['pr-preview', 'export', 'gitflow', 'subtree', 'history-purge'])
+const SETTINGS_WIDTH_MODALS: ReadonlySet<string> = new Set(['export', 'gitflow', 'subtree', 'history-purge'])
 
 export function ModalHost(): React.JSX.Element {
   const t = useT()
@@ -2541,14 +2530,11 @@ export function ModalHost(): React.JSX.Element {
                   : modal.kind === 'interactive-rebase' ||
                       modal.kind === 'timelapse' ||
                       modal.kind === 'ai-pr-review' ||
-                      modal.kind === 'reflog' ||
                       modal.kind === 'hooks' ||
                       modal.kind === 'lfs' ||
                       modal.kind === 'sparse' ||
-                      modal.kind === 'code-search' ||
                       modal.kind === 'clean' ||
                       modal.kind === 'maintenance' ||
-                      modal.kind === 'objects' ||
                       modal.kind === 'attributes' ||
                       modal.kind === 'credentials' ||
                       modal.kind === 'replace' ||
@@ -2556,9 +2542,6 @@ export function ModalHost(): React.JSX.Element {
                       modal.kind === 'repo-settings' ||
                       modal.kind === 'secure-share' ||
                       modal.kind === 'secure-workspace' ||
-                      modal.kind === 'snapshots' ||
-                      modal.kind === 'todos' ||
-                      modal.kind === 'teammate-radar' ||
                       modal.kind === 'cli-edit' ||
                       modal.kind === 'stack'
                     ? FIXED_HEIGHT_MODALS.has(modal.kind)
@@ -2620,14 +2603,6 @@ export function ModalHost(): React.JSX.Element {
                 <CliEditModal file={modal.file} sentinel={modal.sentinel} content={modal.content} />
               )}
               {modal.kind === 'timelapse' && <TimelapseModal repoPath={modal.repoPath} />}
-              {modal.kind === 'pr-preview' && (
-                <PrPreviewModal
-                  repoPath={modal.repoPath}
-                  initialNumber={modal.number}
-                  initialRemote={modal.remote}
-                  initialBranch={modal.branch}
-                />
-              )}
               {modal.kind === 'radar-simulate' && (
                 <RadarSimulateModal
                   repoPath={modal.repoPath}
@@ -2644,8 +2619,6 @@ export function ModalHost(): React.JSX.Element {
               {modal.kind === 'new-group' && <NewGroupModal spec={modal} />}
               {modal.kind === 'worktree-group' && <WorktreeGroupModal spec={modal} />}
               {modal.kind === 'scan-workspaces' && <ScanWorkspacesModal spec={modal} />}
-              {modal.kind === 'reflog' && <ReflogModal repoPath={modal.repoPath} />}
-              {modal.kind === 'code-search' && <CodeSearchModal repoPath={modal.repoPath} query={modal.query} />}
               {modal.kind === 'stack' && <StackModal repoPath={modal.repoPath} />}
               {modal.kind === 'stack-submit' && <StackSubmitModal spec={modal} />}
               {modal.kind === 'gitflow' && <GitflowModal repoPath={modal.repoPath} />}
@@ -2659,7 +2632,6 @@ export function ModalHost(): React.JSX.Element {
               {modal.kind === 'merge-options' && (
                 <MergeOptionsModal repoPath={modal.repoPath} source={modal.source} />
               )}
-              {modal.kind === 'objects' && <ObjectExplorer repoPath={modal.repoPath} rev={modal.rev} />}
               {modal.kind === 'attributes' && <AttributesModal repoPath={modal.repoPath} />}
               {modal.kind === 'credentials' && <CredentialsModal repoPath={modal.repoPath} />}
               {modal.kind === 'replace' && <ReplaceModal repoPath={modal.repoPath} commit={modal.commit} />}
@@ -2667,9 +2639,6 @@ export function ModalHost(): React.JSX.Element {
                 <HistoryPurgeModal repoPath={modal.repoPath} initialPath={modal.initialPath} />
               )}
               {modal.kind === 'changelog-gen' && <ChangelogGenModal repoPath={modal.repoPath} />}
-              {modal.kind === 'snapshots' && <SnapshotsModal repoPath={modal.repoPath} />}
-              {modal.kind === 'todos' && <TodosModal repoPath={modal.repoPath} focusId={modal.focusId} />}
-              {modal.kind === 'teammate-radar' && <TeammateRadarModal repoPath={modal.repoPath} />}
               {modal.kind === 'reset-to-commit' && <ResetToCommitModal spec={modal} />}
               {modal.kind === 'secure-share' && (
                 <SecureShareModal repoPath={modal.repoPath} initialMode={modal.initialMode} />
@@ -2681,7 +2650,6 @@ export function ModalHost(): React.JSX.Element {
               {modal.kind === 'ai-accounts-notice' && <AIAccountsNotice />}
               {modal.kind === 'create-issue' && <CreateIssueModal repoPath={modal.repoPath} remoteUrl={modal.remoteUrl} />}
               {modal.kind === 'repo-settings' && <RepoSettingsModal repoPath={modal.repoPath} initialTab={modal.tab} />}
-              {modal.kind === 'bisect' && <BisectModal repoPath={modal.repoPath} />}
               {modal.kind === 'hooks' && <HooksModal repoPath={modal.repoPath} />}
               {modal.kind === 'lfs' && <LfsModal repoPath={modal.repoPath} />}
               {modal.kind === 'sparse' && <SparseCheckoutModal repoPath={modal.repoPath} />}

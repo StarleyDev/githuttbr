@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
+  LocateFixed,
   Calendar,
   Check,
   Copy,
@@ -53,7 +54,7 @@ type Mode = 'snapshot' | 'file'
  * the index and the working tree only change through the footer's actions,
  * each confirmed and each undoable where git can undo it.
  */
-export function TimeMachinePage({ repoPath }: { repoPath: string }): React.JSX.Element {
+export function TimeMachinePage({ repoPath, view: openOn }: { repoPath: string; view?: 'reflog' }): React.JSX.Element {
   const timeMachineWidth = useSidePaneWidth('timeMachine')
   const t = useT()
   const repo = useRepoStore((s) => s.repos[repoPath])
@@ -66,7 +67,18 @@ export function TimeMachinePage({ repoPath }: { repoPath: string }): React.JSX.E
   const [limit, setLimit] = useState(PAGE_SIZE)
   const [sources, setSources] = useState<TimelineSources | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
-  const [filter, setFilter] = useState<TimelineFilter>('all')
+  const [filter, setFilter] = useState<TimelineFilter>(openOn === 'reflog' ? 'reflog' : 'all')
+  // Whose reflog the track reads: HEAD's ('') or a local branch's.
+  const [reflogBranch, setReflogBranch] = useState('')
+  // Opened again on the reflog (the toolbar, the palette): show it.
+  useEffect(() => {
+    if (openOn === 'reflog') setFilter('reflog')
+  }, [openOn])
+  // The branch picked is only visible on the Reflog filter: leaving it goes back
+  // to HEAD's, so "All events" never reads a branch's reflog unseen.
+  useEffect(() => {
+    if (filter !== 'reflog') setReflogBranch('')
+  }, [filter])
   const [query, setQuery] = useState('')
   const [jump, setJump] = useState('')
   const [cursorId, setCursorId] = useState<string | null>(null)
@@ -90,13 +102,13 @@ export function TimeMachinePage({ repoPath }: { repoPath: string }): React.JSX.E
     let live = true
     setLoadError(null)
     gitApi
-      .timelineSources(repoPath, limit, fileMode ? (trackedFile ?? undefined) : undefined)
+      .timelineSources(repoPath, limit, fileMode ? (trackedFile ?? undefined) : undefined, reflogBranch || undefined)
       .then((s) => live && setSources(s))
       .catch((err) => live && setLoadError(err instanceof Error ? err.message : String(err)))
     return () => {
       live = false
     }
-  }, [repoPath, limit, fileMode, trackedFile, repoKey])
+  }, [repoPath, limit, fileMode, trackedFile, repoKey, reflogBranch])
 
   // The file picker's list, read once File history is first asked for.
   useEffect(() => {
@@ -242,6 +254,13 @@ export function TimeMachinePage({ repoPath }: { repoPath: string }): React.JSX.E
         if (clean) void repoActions.createBranch(repoPath, clean, sha)
       }
     })
+  }
+
+  // Stand on the point itself, detached — what the old Reflog dialog's "check out" did.
+  const checkoutHere = (): void => {
+    if (!settled) return
+    setPlaying(false)
+    void repoActions.checkout(repoPath, settled.sha)
   }
 
   const restoreFile = (): void => {
@@ -435,6 +454,19 @@ export function TimeMachinePage({ repoPath }: { repoPath: string }): React.JSX.E
               </button>
             ))}
           </div>
+          {filter === 'reflog' && (
+            <label className="tm-tracking tm-reflog-ref">
+              <span>{t('timeMachine.reflogOf')}</span>
+              <select value={reflogBranch} onChange={(e) => setReflogBranch(e.target.value)}>
+                <option value="">HEAD</option>
+                {(repo?.branches.locals ?? []).map((b) => (
+                  <option key={b.name} value={b.name}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           {fileMode && (
             <label className="tm-tracking">
               <span>{t('timeMachine.trackingFile')}</span>
@@ -481,6 +513,16 @@ export function TimeMachinePage({ repoPath }: { repoPath: string }): React.JSX.E
                 <span className="tm-risk-dot" />
                 <GitBranch size={13} />
                 {t('timeMachine.createBranch')}
+              </button>
+              <button
+                className="tm-risk medium"
+                title={t('timeMachine.checkoutHereTitle')}
+                disabled={!settled}
+                onClick={checkoutHere}
+              >
+                <span className="tm-risk-dot" />
+                <LocateFixed size={13} />
+                {t('timeMachine.checkoutHere')}
               </button>
               <button
                 className="tm-risk medium"

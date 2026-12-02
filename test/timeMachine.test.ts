@@ -68,6 +68,18 @@ describe('timelineSources (time-machine-events playground)', () => {
     expect(events[events.length - 1].kind).toBe('tag')
   })
 
+  it("reads a branch's reflog in place of HEAD's, and refuses a name that is not a branch", async () => {
+    const s = await gitService.timelineSources(R, 300, undefined, 'main')
+    const reflog = s.entries.filter((e) => e.kind === 'reflog')
+    expect(reflog.length).toBeGreaterThan(0)
+    expect(reflog[0].ref).toBe('main@{0}')
+    expect(reflog[0].sha).toBe(git(R, 'rev-parse', 'main@{0}'))
+    // No checkout: a branch's reflog has no HEAD moves in it.
+    expect(reflog.some((e) => e.action === 'checkout')).toBe(false)
+    await expect(gitService.timelineSources(R, 300, undefined, '--all')).rejects.toThrow(/plain branch name/)
+    await expect(gitService.timelineSources(R, 300, undefined, 'main@{1}')).rejects.toThrow(/plain branch name/)
+  })
+
   it('caps each source and says there is more', async () => {
     const s = await gitService.timelineSources(R, 3)
     expect(s.more).toBe(true)

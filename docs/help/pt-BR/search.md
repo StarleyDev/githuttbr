@@ -22,7 +22,9 @@ frequência passa na frente do que você não usa.
 
 ## Busca em código — <kbd>⌘⇧F</kbd>
 
-Duas perguntas diferentes, um diálogo só:
+Duas perguntas diferentes, uma página do repositório — os resultados à
+esquerda, as linhas em volta do escolhido à direita, então olhar um resultado
+não joga a busca fora (clique duplo abre). A busca fica guardada na página:
 
 | Modo | Pergunta que ele responde |
 |---|---|

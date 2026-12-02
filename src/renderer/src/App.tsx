@@ -23,6 +23,8 @@ import { FileViewer } from './components/FileViewer'
 import { CommitEditView } from './components/CommitEditView'
 import { BranchComparePage } from './components/BranchCompareView'
 import { LocalCiPage } from './components/LocalCiPage'
+import { PrPreviewPage } from './components/PrPreviewPage'
+import { ToolPageView } from './components/ToolPageView'
 import { ConflictWorkspace } from './components/ConflictWorkspace'
 import { CommitDetails } from './components/CommitDetails'
 import { StashDetails } from './components/StashDetails'
@@ -91,6 +93,7 @@ import { trackRepoSwitch } from './lib/repoSwitch'
 import { APP_ISSUES_NEW_URL } from '../../shared/appRepo'
 import { effectiveProfileId } from './lib/repoProfile'
 import { RepoPagesBar } from './components/RepoPagesBar'
+import { openToolPage } from './lib/toolPages'
 
 /**
  * Carry out what a `githuttbr <verb>` invocation asked for, once its repository
@@ -105,12 +108,15 @@ async function runCliAction(path: string, action: CliAction): Promise<void> {
   const ui = useUIStore.getState()
   switch (action.kind) {
     case 'modal':
-      ui.openModal(
-        action.modal === 'code-search'
-          ? { kind: 'code-search', repoPath: path, query: action.arg }
-          : action.modal === 'objects'
-            ? { kind: 'objects', repoPath: path, rev: action.arg }
-            : ({ kind: action.modal, repoPath: path } as Parameters<typeof ui.openModal>[0])
+      ui.openModal({ kind: action.modal, repoPath: path } as Parameters<typeof ui.openModal>[0])
+      return
+    case 'tool':
+      openToolPage(
+        action.tool === 'code-search'
+          ? { type: 'code-search', repoPath: path, ...(action.arg ? { query: action.arg } : {}) }
+          : action.tool === 'objects'
+            ? { type: 'objects', repoPath: path, ...(action.arg ? { rev: action.arg } : {}) }
+            : { type: action.tool, repoPath: path }
       )
       return
     case 'file':
@@ -149,7 +155,11 @@ async function runCliAction(path: string, action: CliAction): Promise<void> {
       useSettingsStore
         .getState()
         .openPageTab(
-          action.page === 'changelog' ? { type: 'changelog' } : { type: action.page, repoPath: path }
+          action.page === 'changelog'
+            ? { type: 'changelog' }
+            : action.page === 'time-machine'
+              ? { type: 'time-machine', repoPath: path, ...(action.view ? { view: action.view } : {}) }
+              : { type: action.page, repoPath: path }
         )
       return
   }
@@ -273,8 +283,17 @@ function PageBody({ page }: { page: PageContent }): React.JSX.Element | null {
       return <BranchComparePage key={page.repoPath} page={page} />
     case 'local-ci':
       return <LocalCiPage key={page.repoPath} page={page} />
+    case 'pr-preview':
+      return <PrPreviewPage key={page.repoPath} page={page} />
+    case 'bisect':
+    case 'todos':
+    case 'objects':
+    case 'code-search':
+    case 'snapshots':
+    case 'teammate-radar':
+      return <ToolPageView page={page} />
     case 'time-machine':
-      return <TimeMachinePage key={page.repoPath} repoPath={page.repoPath} />
+      return <TimeMachinePage key={page.repoPath} repoPath={page.repoPath} view={page.view} />
     case 'pull-requests':
       return <PullRequestsPage repoPath={page.repoPath} fromMission={page.from === 'mission'} />
     case 'branch-cleanup':
@@ -327,8 +346,17 @@ function PageView({ tab }: { tab: PageTab }): React.JSX.Element {
       return <BranchComparePage key={tab.page.repoPath} page={tab.page} />
     case 'local-ci':
       return <LocalCiPage key={tab.page.repoPath} page={tab.page} />
+    case 'pr-preview':
+      return <PrPreviewPage key={tab.page.repoPath} page={tab.page} />
+    case 'bisect':
+    case 'todos':
+    case 'objects':
+    case 'code-search':
+    case 'snapshots':
+    case 'teammate-radar':
+      return <ToolPageView page={tab.page} />
     case 'time-machine':
-      return <TimeMachinePage key={tab.page.repoPath} repoPath={tab.page.repoPath} />
+      return <TimeMachinePage key={tab.page.repoPath} repoPath={tab.page.repoPath} view={tab.page.view} />
     case 'pull-requests':
       return <PullRequestsPage repoPath={tab.page.repoPath} fromMission={tab.page.from === 'mission'} />
     case 'branch-cleanup':
@@ -439,14 +467,13 @@ function ConflictBanner({ repo }: { repo: RepoData }): React.JSX.Element | null 
 function TodoStatusChip({ path }: { path: string }): React.JSX.Element | null {
   const t = useT()
   const byRepo = useSettingsStore((s) => s.settings.repoTodos)
-  const openModal = useUIStore((s) => s.openModal)
   const { open, high } = todoSummary(byRepo?.[canonicalRepoPath(path)])
   if (open === 0) return null
   return (
     <button
       className={`status-issue-btn status-todo-btn ${high > 0 ? 'has-high' : ''}`}
       title={interp(t('todos.openBadge'), { n: open })}
-      onClick={() => openModal({ kind: 'todos', repoPath: path })}
+      onClick={() => openToolPage({ type: 'todos', repoPath: path })}
     >
       <CheckSquare size={12} />
       <span>{open}</span>

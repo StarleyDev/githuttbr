@@ -12,7 +12,6 @@ import type { CliView } from '../../../shared/cli'
 /** Modals that need nothing but the repository path. */
 const PLAIN_MODALS = {
   absorb: 'absorb',
-  bisect: 'bisect',
   clean: 'clean',
   export: 'export',
   gitflow: 'gitflow',
@@ -20,17 +19,12 @@ const PLAIN_MODALS = {
   lfs: 'lfs',
   maintenance: 'maintenance',
   purge: 'history-purge',
-  reflog: 'reflog',
-  search: 'code-search',
   settings: 'repo-settings',
-  snapshots: 'snapshots',
   sparse: 'sparse',
   stack: 'stack',
   stash: 'stash-partial',
   subtree: 'subtree',
   timelapse: 'timelapse',
-  todos: 'todos',
-  objects: 'objects'
 } as const
 
 export type CliModalKind = (typeof PLAIN_MODALS)[keyof typeof PLAIN_MODALS]
@@ -46,7 +40,9 @@ export type CliAction =
   | { kind: 'graph' }
   | { kind: 'terminal' }
   | { kind: 'chat' }
-  | { kind: 'page'; page: 'insights' | 'changelog' | 'time-machine' | 'conflict-radar' | 'local-ci' }
+  | { kind: 'page'; page: 'insights' | 'changelog' | 'time-machine' | 'conflict-radar' | 'local-ci'; view?: 'reflog' }
+  /** A repository tool page; `arg` is what it opens on (a query, a revision). */
+  | { kind: 'tool'; tool: 'bisect' | 'todos' | 'snapshots' | 'code-search' | 'objects'; arg?: string }
 
 /**
  * Translate one CLI verb into the action that satisfies it.
@@ -79,16 +75,23 @@ export function cliViewAction(view: CliView, arg?: string, line?: number): CliAc
       return { kind: 'page', page: 'changelog' }
     case 'time-machine':
       return { kind: 'page', page: 'time-machine' }
+    // The reflog lives in the Time Machine now, on its Reflog filter.
+    case 'reflog':
+      return { kind: 'page', page: 'time-machine', view: 'reflog' }
     case 'conflicts':
       return { kind: 'page', page: 'conflict-radar' }
     case 'ci':
       return { kind: 'page', page: 'local-ci' }
-    // `search` and `objects` carry their subject into the modal; the rest
+    // `search` and `objects` carry their subject into the page; the rest
     // ignore whatever came after the verb.
     case 'search':
-      return { kind: 'modal', modal: 'code-search', ...(arg ? { arg } : {}) }
+      return { kind: 'tool', tool: 'code-search', ...(arg ? { arg } : {}) }
     case 'objects':
-      return { kind: 'modal', modal: 'objects', ...(arg ? { arg } : {}) }
+      return { kind: 'tool', tool: 'objects', ...(arg ? { arg } : {}) }
+    case 'bisect':
+    case 'todos':
+    case 'snapshots':
+      return { kind: 'tool', tool: view }
     default: {
       const modal = PLAIN_MODALS[view as keyof typeof PLAIN_MODALS]
       return modal ? { kind: 'modal', modal } : null

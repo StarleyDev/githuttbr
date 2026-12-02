@@ -86,6 +86,7 @@ import {
 } from '../lib/settingsImport'
 import { trimRepoPath, trimRepoProfileKeys } from '../../../shared/repoPathKey'
 import { applyCoAuthorOffDefault } from '../lib/aiBehaviour'
+import { isToolPage, hasToolTarget } from '../lib/toolPageTypes'
 
 const uid = (): string => Math.random().toString(36).slice(2, 10)
 
@@ -1242,6 +1243,9 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
           (page.type !== 'range-diff' || (t.page.type === 'range-diff' && t.page.repoPath === page.repoPath)) &&
           (page.type !== 'compare' || (t.page.type === 'compare' && t.page.repoPath === page.repoPath)) &&
           (page.type !== 'local-ci' || (t.page.type === 'local-ci' && t.page.repoPath === page.repoPath)) &&
+          (page.type !== 'pr-preview' || (t.page.type === 'pr-preview' && t.page.repoPath === page.repoPath)) &&
+          // The repository tools that used to be dialogs: one page each per repository.
+          (!isToolPage(page) || (isToolPage(t.page) && t.page.repoPath === page.repoPath)) &&
           (page.type !== 'branch-cleanup' ||
             (t.page.type === 'branch-cleanup' && t.page.repoPath === page.repoPath)) &&
           (page.type !== 'conflict-radar' ||
@@ -1256,7 +1260,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       // from, for its "back to Mission control".
       // CI runs takes the new page too when it names a run, a job or a step to show. So does
       // "What changed since" (the branch and the Before) and the radar (the pair to open).
-      // Local CI too, when it names a commit to test.
+      // Local CI too, when it names a commit to test, and "Preview locally" when it names what to preview.
       if (
         existing &&
         (page.type === 'help'
@@ -1266,6 +1270,9 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
             page.type === 'range-diff' ||
             page.type === 'compare' ||
             page.type === 'local-ci' ||
+            page.type === 'pr-preview' ||
+            (page.type === 'time-machine' && !!page.view) ||
+            (isToolPage(page) && hasToolTarget(page)) ||
             page.type === 'conflict-radar')
       ) {
         return { ...s, activeTabId: existing.id, tabs: s.tabs.map((t) => (t.id === existing.id ? { ...t, page } : t)) }

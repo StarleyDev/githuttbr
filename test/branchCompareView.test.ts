@@ -166,7 +166,7 @@ describe('the comparison page', () => {
   })
 
   it('opens as a page of the repository, on all changes, and closes the dialog it came from', () => {
-    useUIStore.setState({ modal: { kind: 'teammate-radar', repoPath: '/repo' } })
+    useUIStore.setState({ modal: { kind: 'hooks', repoPath: '/repo' } })
     openBranchCompare(target)
     const s = useUIStore.getState()
     expect(s.modal).toBeNull()

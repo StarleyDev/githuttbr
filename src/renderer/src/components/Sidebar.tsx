@@ -118,9 +118,11 @@ import { gitlabServerBases } from '../../../shared/gitlabInstance'
 import { defaultSettings } from '../../../shared/types'
 import type { IconTone } from '../lib/iconTone'
 import type { BranchInfo, MergeRiskKind, ReleaseInfo, RemoteBranchInfo, StashInfo, TagInfo, WorktreeInfo, SubmoduleInfo, LaunchGroup, LaunchConfig, PullRequest, IssueInfo, MilestoneInfo, RemoteInfo, RepoTodo, RepoBookmark } from '../../../shared/types'
+import { openToolPage } from '../lib/toolPages'
 
 import { RemoteIcon } from './RemoteIcon'
 import { NO_ITEMS } from '../lib/stableEmpty'
+import { openPrPreview } from '../lib/prPreviewPage'
 
 /** The Forgejo servers the profiles point at, read when a menu is built. */
 const forgejoInstances = (): string[] =>
@@ -1654,7 +1656,7 @@ export function Sidebar({ repo }: { repo: RepoData }): React.JSX.Element {
       {
         label: t('prPreview.open'),
         onClick: () =>
-          openModal({ kind: 'pr-preview', repoPath: path, number: pr.id, remote: origin?.name, branch: pr.sourceBranch })
+          openPrPreview({ repoPath: path, number: pr.id, remote: origin?.name, branch: pr.sourceBranch })
       },
       ...(aiEnabled && pr.sourceBranch && pr.targetBranch
         ? [
@@ -2207,13 +2209,7 @@ export function Sidebar({ repo }: { repo: RepoData }): React.JSX.Element {
             onClick={(e) => {
               e.stopPropagation()
               const origin = remote ?? repo.remotes.find((r) => r.name === 'origin') ?? repo.remotes[0]
-              openModal({
-                kind: 'pr-preview',
-                repoPath: path,
-                number: pr.id,
-                remote: origin?.name,
-                branch: pr.sourceBranch
-              })
+              openPrPreview({ repoPath: path, number: pr.id, remote: origin?.name, branch: pr.sourceBranch })
             }}
           >
             <GitPullRequestArrow size={11} />
@@ -2327,7 +2323,7 @@ export function Sidebar({ repo }: { repo: RepoData }): React.JSX.Element {
   const todoMenu = (td: RepoTodo): MenuItem[] => {
     const settings = useSettingsStore.getState()
     return [
-      { label: t('todos.openDetail'), onClick: () => openModal({ kind: 'todos', repoPath: path, focusId: td.id }) },
+      { label: t('todos.openDetail'), onClick: () => openToolPage({ type: 'todos', repoPath: path, focusId: td.id }) },
       { label: td.done ? t('todos.markOpen') : t('todos.markDone'), onClick: () => settings.toggleTodo(path, td.id) },
       { separator: true },
       {
@@ -2363,7 +2359,7 @@ export function Sidebar({ repo }: { repo: RepoData }): React.JSX.Element {
       role="button"
       tabIndex={0}
       onKeyDown={keyActivate}
-      onClick={() => openModal({ kind: 'todos', repoPath: path, focusId: td.id })}
+      onClick={() => openToolPage({ type: 'todos', repoPath: path, focusId: td.id })}
       onContextMenu={(e) => {
         e.preventDefault()
         openContextMenu(e.clientX, e.clientY, todoMenu(td))
@@ -2994,7 +2990,7 @@ export function Sidebar({ repo }: { repo: RepoData }): React.JSX.Element {
             title={t('todos.openList')}
             onClick={(e) => {
               e.stopPropagation()
-              openModal({ kind: 'todos', repoPath: path })
+              openToolPage({ type: 'todos', repoPath: path })
             }}
           >
             <ExternalLink size={11} />

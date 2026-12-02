@@ -64,6 +64,7 @@ import type {
   RepoStats,
   ReflogEntry,
   BisectStatus,
+  BisectLogEntry,
   CommitSignature,
   SigningConfig,
   HooksInfo,
@@ -293,6 +294,7 @@ import { cloneFolderProblem } from '../shared/cloneFolder'
 import { isEphemeralTextconv, persistBlocker } from './appImagePaths'
 import { isStaleTextconv, planTextconvRepoints } from './legacyShims'
 import { parseDescribeLong, primaryRemoteUrl } from '../shared/gitDescribe'
+import { parseBisectLog } from '../shared/bisectLog'
 
 const SEP = '\x1f'
 
@@ -9215,9 +9217,18 @@ export const gitService = {
    * `path` narrows it to one file: the history is that file's (`log -- path`),
    * and `stats` only names the commits that changed it.
    *
+   * `reflogBranch` reads that local branch's reflog in place of HEAD's — where
+   * a reset or a rebase of a branch you are not on left its trace.
+   *
    * Read-only: refs, index and working tree are never touched.
    */
-  async timelineSources(repoPath: string, limit = 300, path?: string): Promise<TimelineSources> {
+  async timelineSources(repoPath: string, limit = 300, path?: string, reflogBranch?: string): Promise<TimelineSources> {
+    // A name from the renderer goes into a ref: a plain branch name or nothing.
+    if (reflogBranch && !isPlainBranchName(reflogBranch)) {
+      throw new Error(`Refusing the branch name "${reflogBranch}": it is not a plain branch name.`)
+    }
+    const reflogRef = reflogBranch ? `refs/heads/${reflogBranch}` : 'HEAD'
+    const reflogLabel = reflogBranch ?? 'HEAD'
     const max = Math.min(5000, Math.max(1, Math.floor(Number(limit) || 300)))
     const spec = path ? ['--', literalPath(path)] : []
     // One past the cap: if it comes back, there is older history to offer.
@@ -9226,7 +9237,7 @@ export const gitService = {
       runGit(repoPath, ['log', n, `--format=%H${SEP}%P${SEP}%an${SEP}%ct${SEP}%s`, 'HEAD', ...spec]).catch(() => ''),
       // --date=unix turns %gd into HEAD@{<when>}: the entry's own time. Its
       // position in the list is its HEAD@{n}.
-      runGit(repoPath, ['reflog', 'show', '--date=unix', n, `--format=%H${SEP}%gd${SEP}%gs${SEP}%gn${SEP}%s`, 'HEAD']).catch(() => ''),
+      runGit(repoPath, ['reflog', 'show', '--date=unix', n, `--format=%H${SEP}%gd${SEP}%gs${SEP}%gn${SEP}%s`, reflogRef]).catch(() => ''),
       runGit(repoPath, ['log', '-g', '--date=unix', n, `--format=%H${SEP}%gd${SEP}%gs${SEP}%gn`, 'refs/stash']).catch(() => ''),
       runGit(repoPath, [
         'for-each-ref',
@@ -9255,7 +9266,7 @@ export const gitService = {
     rows(reflogOut).forEach(([sha, selector, gs, who, subject], i) => {
       if (!sha) return
       const { action, note } = splitReflogSubject(gs ?? '')
-      entries.push({ kind: 'reflog', sha, ref: `HEAD@{${i}}`, action, note, subject: subject ?? '', author: who ?? '', date: whenOf(selector) })
+      entries.push({ kind: 'reflog', sha, ref: `${reflogLabel}@{${i}}`, action, note, subject: subject ?? '', author: who ?? '', date: whenOf(selector) })
     })
     rows(stashOut).forEach(([sha, selector, gs, who], i) => {
       if (!sha) return
@@ -10591,6 +10602,12 @@ export const gitService = {
     return buildBisectStatus(repoPath)
   },
 
+  /** The verdicts given so far in the bisect in progress, oldest first; none when no bisect runs. */
+  async bisectLog(repoPath: string): Promise<BisectLogEntry[]> {
+    const out = await runGit(repoPath, ['bisect', 'log']).catch(() => '')
+    return parseBisectLog(out)
+  },
+
   /** Begin a bisect session. Caller then marks HEAD good/bad to seed the range. */
   async bisectStart(repoPath: string): Promise<BisectStatus> {
     const out = await gitFor(repoPath).raw(['bisect', 'start']).catch(() => '')
@@ -11538,6 +11555,7 @@ const READ_METHODS = new Set<string>([
   'commitTemplate',
   'reflog',
   'bisectStatus',
+  'bisectLog',
   'getRemoteTags',
   'remoteBranches',
   'gitflowStatus',

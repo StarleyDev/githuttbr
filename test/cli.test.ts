@@ -77,8 +77,10 @@ describe('cliViewAction', () => {
     expect(cliViewAction('file', 'src/a.ts')).toEqual({ kind: 'file', mode: 'file', file: 'src/a.ts' })
   })
 
-  it('carries a search query into the modal but drops arguments a modal cannot use', () => {
-    expect(cliViewAction('search', 'TODO')).toEqual({ kind: 'modal', modal: 'code-search', arg: 'TODO' })
+  it('carries a search query into the page but drops arguments a modal cannot use', () => {
+    expect(cliViewAction('search', 'TODO')).toEqual({ kind: 'tool', tool: 'code-search', arg: 'TODO' })
+    expect(cliViewAction('objects', 'HEAD~1')).toEqual({ kind: 'tool', tool: 'objects', arg: 'HEAD~1' })
+    expect(cliViewAction('bisect', 'ignored')).toEqual({ kind: 'tool', tool: 'bisect' })
     expect(cliViewAction('stash', 'ignored')).toEqual({ kind: 'modal', modal: 'stash-partial' })
   })
 

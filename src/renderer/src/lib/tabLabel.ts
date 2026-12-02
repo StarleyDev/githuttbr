@@ -1,6 +1,17 @@
 import type { PageContent, PageTab } from '../../../shared/types'
 import { interp } from '../i18n/interp'
 import type { TranslationKey } from '../i18n'
+import type { ToolPageType } from './toolPageTypes'
+
+/** What each repository tool page is called, in the page bar and on its tab. */
+const TOOL_TITLES: Record<ToolPageType, TranslationKey> = {
+  bisect: 'bisect.title',
+  todos: 'todos.title',
+  objects: 'objects.title',
+  'code-search': 'search.title',
+  snapshots: 'snapshots.title',
+  'teammate-radar': 'teamRadar.title'
+}
 
 /**
  * The label a page tab shows.
@@ -43,6 +54,15 @@ export function pageTabLabel(page: PageContent, t: (key: TranslationKey) => stri
       return interp(t('tab.compare'), { a: page.branchA, b: page.branchB })
     case 'local-ci':
       return interp(t('tab.localCi'), { repo: basename(page.repoPath) })
+    case 'pr-preview':
+      return interp(t('tab.prPreview'), { repo: basename(page.repoPath) })
+    case 'bisect':
+    case 'todos':
+    case 'objects':
+    case 'code-search':
+    case 'snapshots':
+    case 'teammate-radar':
+      return interp(t('tab.repoTool'), { tool: t(TOOL_TITLES[page.type]), repo: basename(page.repoPath) })
     case 'time-machine':
       return interp(t('tab.timeMachine'), { repo: basename(page.repoPath) })
     case 'pull-requests':
@@ -79,6 +99,16 @@ export function pageChipLabel(page: PageContent, t: (key: TranslationKey) => str
       return t('chip.compare')
     case 'local-ci':
       return t('chip.localCi')
+    case 'bisect':
+    case 'todos':
+    case 'objects':
+    case 'snapshots':
+    case 'teammate-radar':
+      return t(TOOL_TITLES[page.type])
+    case 'code-search':
+      return page.query ? interp(t('chip.codeSearchQuery'), { query: page.query }) : t(TOOL_TITLES[page.type])
+    case 'pr-preview':
+      return page.number != null ? interp(t('chip.prPreviewNumber'), { n: String(page.number) }) : t('chip.prPreview')
     case 'range-diff':
       return t('chip.rangeDiff')
     case 'time-machine':

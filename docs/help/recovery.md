@@ -13,10 +13,14 @@ Git rarely loses anything. The hard part is finding it again.
 ## Reflog
 
 Every move of `HEAD` — and of each branch — with what caused it: checkout,
-reset, rebase, amend, a forced fetch. From any past entry you can **check it
-out**, **branch from it**, or **hard-reset to it**.
+reset, rebase, amend, a forced fetch. It lives in the
+[Time Machine](time-machine.md), on its **Reflog** filter: **Reflog** in the
+toolbar or the command palette opens it there. **Reflog of** picks HEAD or one
+of your branches. From any past entry, the buttons under it **check it out**,
+**branch from it**, or **hard-reset** the current branch to it (with a
+confirmation); the copy button beside its sha copies it.
 
-![The reflog viewer](../screenshots/reflog.webp)
+![The reflog in the Time Machine](../screenshots/reflog.webp)
 
 This is the "I just reset the wrong branch" button.
 
@@ -33,7 +37,7 @@ Three things take one:
 
 | Trigger | When |
 |---------|------|
-| **Guard** | Automatically, right before a destructive action — discard, clean, hard reset, restore from a commit. On by default; toggle it in the snapshots dialog. |
+| **Guard** | Automatically, right before a destructive action — discard, clean, hard reset, restore from a commit. On by default; toggle it on the snapshots page. |
 | **Timer** | Every 5 / 15 / 30 minutes while the repo is open. |
 | **By hand** | The **Snapshot now** button. |
 
@@ -56,6 +60,11 @@ local hidden refs: never pushed, safe from `git gc`, newest 50 kept.
 Mark commits good and bad, watch the range narrow, land on the first bad commit.
 GitHuttBr tracks how many steps are left, so you know whether you are two
 questions from the answer or ten.
+
+Bisect opens as a page of the repository, in its page bar beside the graph, and
+stays there for as long as the search lasts: look at the graph, run the app,
+come back and give the next verdict. The verdicts so far are listed on the
+left — click a sha to see that commit in the graph.
 
 ![Guided bisect](../screenshots/bisect.webp)
 

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { AlignLeft, Check, Columns2, Copy, FileCode, FileText, FolderTree, Loader2 } from 'lucide-react'
+import { AlignLeft, Check, Columns2, Copy, FileText, Loader2 } from 'lucide-react'
 import type { TagInfo, TimelineBlob, TimelineFile } from '../../../shared/types'
 import { gitApi } from '../infrastructure/api'
 import { useT, interp, type TranslationKey } from '../i18n'
@@ -10,8 +10,11 @@ import { useUIStore } from '../stores/ui'
 import { DiffViewer } from './DiffViewer'
 import { countDiffLines, splitTemplate, type TimelineEvent } from '../lib/timeline'
 import { emojifyGitmoji } from '../../../shared/gitmoji'
+import { FileListView } from './FileListView'
+import { ViewToggle } from './CommitComposer'
+import { SidePaneHandle, useSidePaneWidth } from './SidePaneHandle'
 
-export type InspectorView = 'split' | 'unified' | 'raw' | 'tree'
+export type InspectorView = 'split' | 'unified' | 'raw'
 /** `head`, `parent`, or `tag:<name>`. */
 export type CompareBase = string
 
@@ -21,8 +24,7 @@ const MAX_RAW_LINES = 2000
 const VIEWS: { id: InspectorView; labelKey: TranslationKey; icon: typeof Columns2 }[] = [
   { id: 'split', labelKey: 'timeMachine.viewSplit', icon: Columns2 },
   { id: 'unified', labelKey: 'timeMachine.viewUnified', icon: AlignLeft },
-  { id: 'raw', labelKey: 'timeMachine.viewRaw', icon: FileText },
-  { id: 'tree', labelKey: 'timeMachine.viewTree', icon: FolderTree }
+  { id: 'raw', labelKey: 'timeMachine.viewRaw', icon: FileText }
 ]
 
 /** The revision a compare choice names, for `git diff <base> <point>`. */
@@ -36,7 +38,7 @@ export function compareRev(base: CompareBase, event: TimelineEvent, head: string
  * The right-hand stage: what the point under the handle holds. Its changed
  * files, one of them as a diff against HEAD, the parent or a tag (the app's
  * own DiffViewer, with its highlighting and secret masking), the file as it
- * stood, or the list of what changed. Everything is read from the object
+ * stood — with the list of what changed beside it. Everything is read from the object
  * database: nothing is checked out.
  */
 export function TimeMachineInspector({
@@ -70,6 +72,7 @@ export function TimeMachineInspector({
 }): React.JSX.Element {
   const t = useT()
   const maskSecrets = useSettingsStore((s) => s.settings.maskSecrets)
+  const filesWidth = useSidePaneWidth('timeMachineFiles')
   const [copied, setCopied] = useState(false)
 
   const base = compareRev(compare, event, head)
@@ -111,7 +114,6 @@ export function TimeMachineInspector({
     })
   }
 
-  const current = files?.find((f) => f.path === file)
   const compareLabel =
     compare === 'parent'
       ? t('timeMachine.compareParentShort')
@@ -124,40 +126,6 @@ export function TimeMachineInspector({
     body = (
       <div className="tm-stage-empty">
         <Loader2 size={16} className="spin" />
-      </div>
-    )
-  } else if (view === 'tree') {
-    body = (
-      <div className="tm-tree">
-        <div className="tm-tree-head">
-          <span>{interp(t('timeMachine.treeHeader'), { sha: event.shortSha })}</span>
-          <span>{interp(t('timeMachine.changedCount'), { n: files.length })}</span>
-        </div>
-        {files.length === 0 ? (
-          <p className="tm-stage-empty">{t('timeMachine.noFiles')}</p>
-        ) : (
-          <div className="tm-tree-list">
-            {files.map((f) => (
-              <button
-                key={f.path}
-                className="tm-tree-row"
-                onClick={() => {
-                  onFile(f.path)
-                  onView('split')
-                }}
-              >
-                <FileCode size={14} className="tm-tree-icon" />
-                <span className="tm-tree-path">{f.path}</span>
-                <span className={`tm-status status-${f.status}`}>{f.status}</span>
-                <span className="tm-stat">
-                  <span className="tm-add">+{f.additions}</span>
-                  <span className="tm-del">-{f.deletions}</span>
-                </span>
-                <span className="tm-tree-go">{t('timeMachine.inspect')}</span>
-              </button>
-            ))}
-          </div>
-        )}
       </div>
     )
   } else if (!file) {
@@ -291,28 +259,44 @@ export function TimeMachineInspector({
               )
             })}
           </div>
-          <label className="tm-file-pick">
-            <span className="tm-muted">{interp(t('timeMachine.snapshotFiles'), { n: files?.length ?? 0 })}</span>
-            <span className="tm-select-wrap">
-              <FileCode size={13} />
-              <select
-                className="tm-select bare"
-                value={file ?? ''}
-                disabled={!files?.length}
-                onChange={(e) => onFile(e.target.value)}
-              >
-                {file && !current && <option value={file}>{file}</option>}
-                {files?.map((f) => (
-                  <option key={f.path} value={f.path}>
-                    {`${f.path} (+${f.additions} -${f.deletions})`}
-                  </option>
-                ))}
-              </select>
-            </span>
-          </label>
         </div>
       </div>
-      <div className="tm-stage-body">{body}</div>
+      {/* The point's changed files beside what is shown of one: picking another
+          file never hides the list. */}
+      <div className="tm-stage-split">
+        <aside className="tm-files" style={{ width: filesWidth }} aria-label={t('timeMachine.changedFiles')}>
+          <div className="tm-files-head">
+            <span className="tm-muted">{interp(t('timeMachine.changedCount'), { n: files?.length ?? 0 })}</span>
+            <ViewToggle />
+          </div>
+          <div className="tm-files-list">
+            {files === null ? (
+              <div className="tm-stage-empty">
+                <Loader2 size={16} className="spin" />
+              </div>
+            ) : files.length === 0 ? (
+              <p className="tm-stage-empty">{t('timeMachine.noFiles')}</p>
+            ) : (
+              <FileListView
+                files={files}
+                current={file}
+                onFileClick={(f) => onFile(f.path)}
+                action={(f) => {
+                  const stat = files.find((x) => x.path === f.path)
+                  return stat ? (
+                    <span className="tm-stat">
+                      <span className="tm-add">+{stat.additions}</span>
+                      <span className="tm-del">-{stat.deletions}</span>
+                    </span>
+                  ) : null
+                }}
+              />
+            )}
+          </div>
+        </aside>
+        <SidePaneHandle pane="timeMachineFiles" />
+        <div className="tm-stage-body">{body}</div>
+      </div>
     </main>
   )
 }

@@ -16,6 +16,10 @@ Everything is computed from your **last fetch** — remote-tracking refs, an
 in-memory `merge-tree`, nothing else. No server, no agent on your teammates'
 machines, no network beyond the fetch you were doing anyway.
 
+It is a page of the repository, in its page bar: the remote branches on the
+left, and for the one picked, the files it shares with your work and those that
+would conflict on the right, with **Compare** to open both side by side.
+
 ![Teammate radar](../screenshots/teammate-radar.webp)
 
 ## What a row tells you

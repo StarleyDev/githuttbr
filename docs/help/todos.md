@@ -82,7 +82,9 @@ is what people stop seeing.
 ## The detail view
 
 Click a todo — in the sidebar, or the chip in the status bar, or **Todos** in
-the command palette — to open the full list with a detail pane.
+the command palette — to open the todos page of the repository, in its page bar.
+In the list view the todo picked opens in a column beside the list; on the
+board, which needs the whole width, it opens as a sheet over the columns.
 
 | Field | What it is for |
 |---|---|

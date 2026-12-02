@@ -148,6 +148,7 @@ import type {
   RepoStats,
   ReflogEntry,
   BisectStatus,
+  BisectLogEntry,
   SigningConfig,
   HooksInfo,
   LfsInfo,
@@ -407,8 +408,8 @@ export const gitApi = {
   listDirAt: (path: string, ref: string, relDir?: string) => call<TreeEntry[]>('listDirAt', path, ref, relDir),
   timelapseData: (path: string, max?: number) => call<TimelapseCommit[]>('timelapseData', path, max),
   // The Time Machine page: its track, a point's files, a file at a point, a diff between two points.
-  timelineSources: (path: string, limit?: number, file?: string) =>
-    call<import('../../../shared/types').TimelineSources>('timelineSources', path, limit, file),
+  timelineSources: (path: string, limit?: number, file?: string, reflogBranch?: string) =>
+    call<import('../../../shared/types').TimelineSources>('timelineSources', path, limit, file, reflogBranch),
   timelineFiles: (path: string, sha: string) => call<import('../../../shared/types').TimelineFile[]>('timelineFiles', path, sha),
   timelineBlob: (path: string, rev: string, file: string) =>
     call<import('../../../shared/types').TimelineBlob>('timelineBlob', path, rev, file),
@@ -573,13 +574,16 @@ export const gitApi = {
     call<void>('restoreUndoneCommit', path, previousSha),
   reflog: (path: string, ref?: string, max?: number) => call<ReflogEntry[]>('reflog', path, ref, max),
   bisectStatus: (path: string) => call<BisectStatus>('bisectStatus', path),
+  bisectLog: (path: string) => call<BisectLogEntry[]>('bisectLog', path),
   bisectStart: (path: string) => call<BisectStatus>('bisectStart', path),
   bisectMark: (path: string, term: 'good' | 'bad' | 'skip', rev?: string) =>
     call<BisectStatus>('bisectMark', path, term, rev),
   bisectReset: (path: string) => call<void>('bisectReset', path),
-  /** Hand the search to a command — output streams via `window.api.onBisectOutput`. */
+  /** Hand the search to a command — output streams through `onBisectOutput`. */
   bisectRunScript: (path: string, command: string) =>
     call<BisectStatus>('bisectRunScript', path, command),
+  /** Subscribe to a running `bisect run`'s output; returns the unsubscribe. */
+  onBisectOutput: (cb: (chunk: string) => void): (() => void) => window.api.onBisectOutput(cb),
   bisectCancel: (path: string) => call<boolean>('bisectCancel', path),
   createTag: (path: string, name: string, hash?: string, opts?: { message?: string; sign?: boolean }) =>
     call<void>('createTag', path, name, hash, opts),

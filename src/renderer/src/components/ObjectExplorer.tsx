@@ -14,7 +14,7 @@ import {
   Tag
 } from 'lucide-react'
 import { gitApi } from '../infrastructure/api'
-import type { GitObject, GitObjectKind, RefObject } from '../../../shared/types'
+import type { GitObject, GitObjectKind, PageContent, RefObject } from '../../../shared/types'
 import { useT, interp, type TranslationKey } from '../i18n'
 import { interpNodes } from './ConflictWorkspace'
 import {
@@ -39,6 +39,8 @@ import {
 } from '../lib/objectTrail'
 import { ObjectView } from './ObjectExplorerViews'
 import { SidePaneHandle, useSidePaneWidth } from './SidePaneHandle'
+import { ToolPageShell } from './ToolPageShell'
+import { saveToolPage } from '../lib/toolPages'
 
 /** How many refs a group lists before asking for the filter. */
 const GROUP_LIMIT = 100
@@ -104,8 +106,12 @@ function getRefRev(ref: string, refNames: readonly string[]): string {
  * types and some pointers, and it stops being folklore the moment you can click
  * a commit, land on its tree, and find the blob your file actually is. The trail
  * above the pane is that walk, kept: every chip is a step you can return to.
+ *
+ * A page of the repository (formerly the `objects` dialog): the revision opened
+ * last is kept in the page, so leaving it and coming back, or a restart, reopens it.
  */
-export function ObjectExplorer({ repoPath, rev }: { repoPath: string; rev?: string }): React.JSX.Element {
+export function ObjectExplorerPage({ page }: { page: Extract<PageContent, { type: 'objects' }> }): React.JSX.Element {
+  const { repoPath, rev } = page
   const objectsWidth = useSidePaneWidth('objects')
   const t = useT()
   const [refs, setRefs] = useState<RefObject[] | null>(null)
@@ -126,6 +132,8 @@ export function ObjectExplorer({ repoPath, rev }: { repoPath: string; rev?: stri
   const [hasParent, setHasParent] = useState(false)
   // Objects never change under a sha, so Back and a chip click never ask twice.
   const cache = useRef(new Map<string, GitObject>())
+  // The revision this page last saved: a different one arriving means an opener asked for it.
+  const savedRev = useRef<string | undefined>(rev)
 
   const refNames = useMemo(() => (refs ?? []).map((r) => r.name), [refs])
 
@@ -159,8 +167,10 @@ export function ObjectExplorer({ repoPath, rev }: { repoPath: string; rev?: stri
         const found = await fetchObject(wanted)
         setHistory((h) => startTrail(h, wanted, found, refNames))
         setQuery(wanted)
+        savedRev.current = wanted
+        saveToolPage({ type: 'objects', repoPath, rev: wanted })
       }),
-    [runRead, fetchObject, refNames]
+    [runRead, fetchObject, refNames, repoPath]
   )
 
   const followLink = (sha: string, link: StepLink): void => {
@@ -219,6 +229,12 @@ export function ObjectExplorer({ repoPath, rev }: { repoPath: string; rev?: stri
       .catch(() => undefined)
   }, [refs, rev, openRev, fetchObject])
 
+  // Opened again (the CLI, a menu) naming another revision: go there.
+  useEffect(() => {
+    if (!opened.current || !rev || rev === savedRev.current) return
+    void openRev(rev)
+  }, [rev, openRev])
+
   const trail = getCurrentTrail(history)
   const step = getCurrentStep(history)
   const object = step ? (cache.current.get(step.sha) ?? null) : null
@@ -254,164 +270,165 @@ export function ObjectExplorer({ repoPath, rev }: { repoPath: string; rev?: stri
   const chipCount = trail ? trail.steps.length + (trail.origin ? 1 : 0) : 0
 
   return (
-    <div className="obj-root">
-      <header className="obj-header">
-        <Boxes size={18} className="obj-header-icon" aria-hidden="true" />
-        <h3>{t('objects.title')}</h3>
-        <span className="obj-pill">{t('objects.readOnly')}</span>
-      </header>
-
-      <div className="obj-toolbar">
-        <button
-          className="obj-nav"
-          disabled={!canGoBack(history)}
-          onClick={() => moveTo(goBack(history))}
-          aria-label={t('objects.back')}
-          title={t('objects.back')}
-        >
-          <ChevronLeft size={15} className="obj-flip" />
-        </button>
-        <button
-          className="obj-nav"
-          disabled={!canGoForward(history)}
-          onClick={() => moveTo(goForward(history))}
-          aria-label={t('objects.forward')}
-          title={t('objects.forward')}
-        >
-          <ChevronRight size={15} className="obj-flip" />
-        </button>
-        <label className="obj-rev">
-          <span>{t('objects.revision')}</span>
-          <input
-            value={query}
-            spellCheck={false}
-            aria-label={t('objects.revision')}
-            placeholder="HEAD~2^{tree}" // i18n-ignore a git revision expression, not prose
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') void openRev(query)
-            }}
-          />
-        </label>
-        <button className="btn primary small obj-open" onClick={() => void openRev(query)}>
-          {loading ? <Loader2 size={13} className="spin" /> : t('objects.open')}
-        </button>
-        <span className="obj-examples">
-          {t('objects.examples')}
-          {examples.map((example) => (
-            <button key={example} className="obj-example" onClick={() => void openRev(example)}>
-              {example}
-            </button>
-          ))}
-        </span>
-      </div>
-
-      <nav className="obj-trail" aria-label={t('objects.trailLabel')}>
-        <span className="obj-section-label">{t('objects.trail')}</span>
-        {trail?.origin && (
-          <>
-            <button className="obj-chip kind-ref" onClick={() => moveTo(goToStep(history, 0))} title={trail.origin.ref}>
-              <KindIcon kind={trail.origin.role === 'tag' ? 'tag' : 'ref'} />
-              <span>{originLabel(trail.origin, t)}</span>
-            </button>
-            <ChevronRight size={14} className="obj-trail-sep obj-flip" aria-hidden="true" />
-          </>
-        )}
-        {trail?.steps.map((s, i) => {
-          const current = i === trail.steps.length - 1
-          const body = (
-            <>
-              <KindIcon kind={s.kind} />
-              <span>{stepLabel(s, t)}</span>
-            </>
-          )
-          return current ? (
-            <span key={`${i}:${s.sha}`} className={`obj-chip kind-${s.kind} current`} aria-current="page" title={s.sha}>
-              {body}
-            </span>
-          ) : (
-            <span key={`${i}:${s.sha}`} className="obj-trail-item">
-              <button className={`obj-chip kind-${s.kind}`} onClick={() => moveTo(goToStep(history, i))} title={s.sha}>
-                {body}
-              </button>
-              <ChevronRight size={14} className="obj-trail-sep obj-flip" aria-hidden="true" />
-            </span>
-          )
-        })}
-        {chipCount > 1 && <span className="obj-trail-hint">{t('objects.trailHint')}</span>}
-      </nav>
-
-      <div className="obj-body">
-        <aside className="obj-rail" style={{ width: objectsWidth }} aria-label={t('objects.refsLabel')}>
-          <label className="obj-filter">
-            <Search size={13} aria-hidden="true" />
+    <ToolPageShell
+      repoPath={repoPath}
+      icon={<Boxes size={15} aria-hidden="true" />}
+      title={t('objects.title')}
+      meta={<span className="obj-pill">{t('objects.readOnly')}</span>}
+    >
+      <div className="obj-root">
+        <div className="obj-toolbar">
+          <button
+            className="obj-nav"
+            disabled={!canGoBack(history)}
+            onClick={() => moveTo(goBack(history))}
+            aria-label={t('objects.back')}
+            title={t('objects.back')}
+          >
+            <ChevronLeft size={15} className="obj-flip" />
+          </button>
+          <button
+            className="obj-nav"
+            disabled={!canGoForward(history)}
+            onClick={() => moveTo(goForward(history))}
+            aria-label={t('objects.forward')}
+            title={t('objects.forward')}
+          >
+            <ChevronRight size={15} className="obj-flip" />
+          </button>
+          <label className="obj-rev">
+            <span>{t('objects.revision')}</span>
             <input
-              value={filter}
-              onChange={(e) => setFilter(e.target.value)}
-              placeholder={t('objects.filterRefs')}
-              aria-label={t('objects.filterRefs')}
+              value={query}
               spellCheck={false}
+              aria-label={t('objects.revision')}
+              placeholder="HEAD~2^{tree}" // i18n-ignore a git revision expression, not prose
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') void openRev(query)
+              }}
             />
           </label>
-          {refs && !Object.values(grouped).some((list) => list.length) && (
-            <p className="obj-rail-empty">{t('objects.noRefs')}</p>
+          <button className="btn primary small obj-open" onClick={() => void openRev(query)}>
+            {loading ? <Loader2 size={13} className="spin" /> : t('objects.open')}
+          </button>
+          <span className="obj-examples">
+            {t('objects.examples')}
+            {examples.map((example) => (
+              <button key={example} className="obj-example" onClick={() => void openRev(example)}>
+                {example}
+              </button>
+            ))}
+          </span>
+        </div>
+
+        <nav className="obj-trail" aria-label={t('objects.trailLabel')}>
+          <span className="obj-section-label">{t('objects.trail')}</span>
+          {trail?.origin && (
+            <>
+              <button className="obj-chip kind-ref" onClick={() => moveTo(goToStep(history, 0))} title={trail.origin.ref}>
+                <KindIcon kind={trail.origin.role === 'tag' ? 'tag' : 'ref'} />
+                <span>{originLabel(trail.origin, t)}</span>
+              </button>
+              <ChevronRight size={14} className="obj-trail-sep obj-flip" aria-hidden="true" />
+            </>
           )}
-          {GROUPS.map(({ id, labelKey }) => {
-            const list = grouped[id]
-            if (!list.length) return null
-            // While filtering every group opens: a match hidden in a folded group is no match.
-            const open = id === 'head' || !!needle || !collapsed[id]
-            return (
-              <div key={id} className="obj-group">
-                {labelKey ? (
-                  <button
-                    className="obj-group-head"
-                    aria-expanded={open}
-                    onClick={() => setCollapsed((c) => ({ ...c, [id]: !c[id] }))}
-                  >
-                    {open ? <ChevronDown size={11} /> : <ChevronRight size={11} className="obj-flip" />}
-                    {t(labelKey)}
-                    <span className="obj-count">{list.length}</span>
-                  </button>
-                ) : (
-                  // i18n-ignore git's own name for the ref
-                  <div className="obj-group-head static">HEAD</div>
-                )}
-                {open &&
-                  list.slice(0, GROUP_LIMIT).map((ref) => (
-                    <button
-                      key={ref.name}
-                      className={`obj-ref ${getRowState(ref)}`}
-                      onClick={() => void openRev(getRefRev(ref.name, refNames))}
-                      title={ref.name}
-                    >
-                      <span className={`obj-ref-mark ${ref.kind === 'tag' ? 'annotated' : ''}`} aria-hidden="true" />
-                      <span className="obj-ref-name">
-                        {ref.name === 'HEAD' ? 'HEAD' : getShortRefName(ref.name)}
-                        {ref.symbolic && <span className="obj-ref-aside"> → {ref.symbolic}</span>}
-                        {ref.kind === 'tag' && <span className="obj-ref-annotated">{t('objects.annotated')}</span>}
-                      </span>
-                      <code>{ref.sha.slice(0, 7)}</code>
-                    </button>
-                  ))}
-                {open && list.length > GROUP_LIMIT && (
-                  <p className="obj-rail-more">{interp(t('objects.moreRefs'), { n: list.length - GROUP_LIMIT })}</p>
-                )}
-              </div>
+          {trail?.steps.map((s, i) => {
+            const current = i === trail.steps.length - 1
+            const body = (
+              <>
+                <KindIcon kind={s.kind} />
+                <span>{stepLabel(s, t)}</span>
+              </>
+            )
+            return current ? (
+              <span key={`${i}:${s.sha}`} className={`obj-chip kind-${s.kind} current`} aria-current="page" title={s.sha}>
+                {body}
+              </span>
+            ) : (
+              <span key={`${i}:${s.sha}`} className="obj-trail-item">
+                <button className={`obj-chip kind-${s.kind}`} onClick={() => moveTo(goToStep(history, i))} title={s.sha}>
+                  {body}
+                </button>
+                <ChevronRight size={14} className="obj-trail-sep obj-flip" aria-hidden="true" />
+              </span>
             )
           })}
-        </aside>
-        <SidePaneHandle pane="objects" />
+          {chipCount > 1 && <span className="obj-trail-hint">{t('objects.trailHint')}</span>}
+        </nav>
 
-        <main className="obj-pane">
-          {error && <p className="obj-error">{error}</p>}
-          {object && step ? (
-            <ObjectView repoPath={repoPath} object={object} step={step} onFollow={followLink} />
-          ) : (
-            !error && <p className="settings-hint">{t('common.loading')}</p>
-          )}
-        </main>
+        <div className="obj-body">
+          <aside className="obj-rail" style={{ width: objectsWidth }} aria-label={t('objects.refsLabel')}>
+            <label className="obj-filter">
+              <Search size={13} aria-hidden="true" />
+              <input
+                value={filter}
+                onChange={(e) => setFilter(e.target.value)}
+                placeholder={t('objects.filterRefs')}
+                aria-label={t('objects.filterRefs')}
+                spellCheck={false}
+              />
+            </label>
+            {refs && !Object.values(grouped).some((list) => list.length) && (
+              <p className="obj-rail-empty">{t('objects.noRefs')}</p>
+            )}
+            {GROUPS.map(({ id, labelKey }) => {
+              const list = grouped[id]
+              if (!list.length) return null
+              // While filtering every group opens: a match hidden in a folded group is no match.
+              const open = id === 'head' || !!needle || !collapsed[id]
+              return (
+                <div key={id} className="obj-group">
+                  {labelKey ? (
+                    <button
+                      className="obj-group-head"
+                      aria-expanded={open}
+                      onClick={() => setCollapsed((c) => ({ ...c, [id]: !c[id] }))}
+                    >
+                      {open ? <ChevronDown size={11} /> : <ChevronRight size={11} className="obj-flip" />}
+                      {t(labelKey)}
+                      <span className="obj-count">{list.length}</span>
+                    </button>
+                  ) : (
+                    // i18n-ignore git's own name for the ref
+                    <div className="obj-group-head static">HEAD</div>
+                  )}
+                  {open &&
+                    list.slice(0, GROUP_LIMIT).map((ref) => (
+                      <button
+                        key={ref.name}
+                        className={`obj-ref ${getRowState(ref)}`}
+                        onClick={() => void openRev(getRefRev(ref.name, refNames))}
+                        title={ref.name}
+                      >
+                        <span className={`obj-ref-mark ${ref.kind === 'tag' ? 'annotated' : ''}`} aria-hidden="true" />
+                        <span className="obj-ref-name">
+                          {ref.name === 'HEAD' ? 'HEAD' : getShortRefName(ref.name)}
+                          {ref.symbolic && <span className="obj-ref-aside"> → {ref.symbolic}</span>}
+                          {ref.kind === 'tag' && <span className="obj-ref-annotated">{t('objects.annotated')}</span>}
+                        </span>
+                        <code>{ref.sha.slice(0, 7)}</code>
+                      </button>
+                    ))}
+                  {open && list.length > GROUP_LIMIT && (
+                    <p className="obj-rail-more">{interp(t('objects.moreRefs'), { n: list.length - GROUP_LIMIT })}</p>
+                  )}
+                </div>
+              )
+            })}
+          </aside>
+          <SidePaneHandle pane="objects" />
+
+          <main className="obj-pane">
+            {error && <p className="obj-error">{error}</p>}
+            {object && step ? (
+              <ObjectView repoPath={repoPath} object={object} step={step} onFollow={followLink} />
+            ) : (
+              !error && <p className="settings-hint">{t('common.loading')}</p>
+            )}
+          </main>
+        </div>
       </div>
-    </div>
+    </ToolPageShell>
   )
 }

@@ -13,10 +13,14 @@ O git raramente perde alguma coisa. A parte difícil é achar de novo.
 ## Reflog
 
 Todo movimento do `HEAD` — e de cada branch — com o que o causou: checkout, reset,
-rebase, amend, um fetch forçado. De qualquer entrada passada você pode **fazer
-checkout dela**, **criar uma branch a partir dela**, ou **dar hard reset para ela**.
+rebase, amend, um fetch forçado. Ele fica na [Time Machine](time-machine.md), no
+filtro **Reflog**: **Reflog** na barra de ferramentas ou na paleta de comandos
+abre ali. **Reflog de** escolhe o HEAD ou uma das suas branches. De qualquer
+entrada passada, os botões embaixo dela **fazem checkout dela**, **criam uma
+branch a partir dela** ou **dão hard reset** da branch atual para ela (com
+confirmação); o botão de copiar ao lado do sha copia o sha.
 
-![O visualizador de reflog](../../screenshots/reflog.webp)
+![O reflog na Time Machine](../../screenshots/reflog.webp)
 
 Este é o botão de "acabei de resetar a branch errada".
 
@@ -34,7 +38,7 @@ Três coisas tiram um:
 
 | Gatilho | Quando |
 |---------|------|
-| **Guarda** | Automaticamente, logo antes de uma ação destrutiva — descartar, clean, hard reset, restaurar de um commit. Ligada por padrão; ligue ou desligue no diálogo de snapshots. |
+| **Guarda** | Automaticamente, logo antes de uma ação destrutiva — descartar, clean, hard reset, restaurar de um commit. Ligada por padrão; ligue ou desligue na página de snapshots. |
 | **Timer** | A cada 5 / 15 / 30 minutos enquanto o repositório estiver aberto. |
 | **Na mão** | O botão **Tirar snapshot agora**. |
 
@@ -60,6 +64,11 @@ nunca enviadas por push, a salvo do `git gc`, os 50 mais recentes são mantidos.
 Marque commits como bons e ruins, veja o intervalo estreitar, e caia no primeiro
 commit ruim. O GitHuttBr acompanha quantos passos faltam, então você sabe se está a
 duas perguntas da resposta ou a dez.
+
+O bisect abre como uma página do repositório, na barra de páginas ao lado do
+grafo, e fica ali enquanto a busca durar: olhe o grafo, rode o app, volte e dê o
+próximo veredito. Os vereditos até agora ficam listados à esquerda — clique num
+sha para ver aquele commit no grafo.
 
 ![Bisect guiado](../../screenshots/bisect.webp)
 

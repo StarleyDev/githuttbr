@@ -85,8 +85,10 @@ exatamente o que as pessoas param de enxergar.
 ## O detalhe
 
 Clique numa tarefa — na barra lateral, no chip da barra de status ou em
-**Tarefas** na paleta de comandos — para abrir a lista completa com o painel de
-detalhe.
+**Tarefas** na paleta de comandos — para abrir a página de tarefas do
+repositório, na barra de páginas. Na lista, a tarefa escolhida abre numa coluna
+ao lado; no quadro, que precisa da largura toda, ela abre como uma folha sobre
+as colunas.
 
 | Campo | Para que serve |
 |---|---|

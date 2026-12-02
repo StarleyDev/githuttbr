@@ -5,6 +5,8 @@ import { join } from 'node:path'
 import { gitService } from '../src/main/git'
 import { prRefCandidates, parsePrNumber, defaultPreviewBranch, flavorForRemoteUrl } from '../src/shared/prRefs'
 import { cloneFixture, cleanupFixtures } from './fixtures'
+import { filterPreviewablePrs, getActivePreviews, getPreviewCommands } from '../src/renderer/src/lib/prPreview'
+import type { BranchInfo, PullRequest } from '../src/shared/types'
 
 afterAll(cleanupFixtures)
 
@@ -146,5 +148,71 @@ describe('previewRef', () => {
   it('refuses a checkout preview with no branch name to put it on', async () => {
     const { local } = upstreamWithPrRefs()
     await expect(gitService.previewRef(local, 'up', 'refs/pull/7/head', 'checkout')).rejects.toThrow()
+  })
+})
+
+const pr = (id: number, over: Partial<PullRequest> = {}): PullRequest => ({
+  id,
+  title: `Change ${id}`,
+  author: 'ana',
+  sourceBranch: `feature/${id}`,
+  targetBranch: 'main',
+  url: `https://example.com/pull/${id}`,
+  isDraft: false,
+  ...over
+})
+
+const local = (name: string, isCurrent = false): BranchInfo => ({
+  name,
+  sha: `${name}-sha`,
+  upstream: null,
+  ahead: 0,
+  behind: 0,
+  isCurrent,
+  mergedIntoCurrent: false
+})
+
+describe('the preview page helpers', () => {
+  const prs = [pr(3, { title: 'Sort notes' }), pr(7, { author: 'bruno' }), pr(9, { state: 'merged' })]
+
+  it('lists only open pull requests, filtered by number, link or words', () => {
+    expect(filterPreviewablePrs(prs, '').map((p) => p.id)).toEqual([3, 7])
+    expect(filterPreviewablePrs(prs, '#7').map((p) => p.id)).toEqual([7])
+    expect(filterPreviewablePrs(prs, 'https://example.com/o/r/pull/3').map((p) => p.id)).toEqual([3])
+    expect(filterPreviewablePrs(prs, 'SORT').map((p) => p.id)).toEqual([3])
+    expect(filterPreviewablePrs(prs, 'bruno').map((p) => p.id)).toEqual([7])
+    expect(filterPreviewablePrs(prs, 'feature/3').map((p) => p.id)).toEqual([3])
+    // A merged one is not something to preview, even by number.
+    expect(filterPreviewablePrs(prs, '9')).toEqual([])
+  })
+
+  it('shows the commands the main process runs, per mode', () => {
+    expect(getPreviewCommands({ remote: 'origin', ref: 'refs/pull/7/head', mode: 'checkout', localBranch: 'pr/7' })).toEqual([
+      'git fetch --no-tags origin refs/pull/7/head',
+      'git checkout -B pr/7 FETCH_HEAD'
+    ])
+    expect(getPreviewCommands({ remote: 'origin', ref: 'refs/heads/x', mode: 'merge' })[1]).toBe(
+      'git merge --no-commit --no-ff FETCH_HEAD'
+    )
+  })
+
+  it('finds the previews left on disk and links them to their pull request', () => {
+    const found = getActivePreviews([local('main'), local('pr/3', true), local('pr/x'), local('preview/feat')], prs)
+    expect(found.map((a) => a.name)).toEqual(['pr/3', 'preview/feat'])
+    expect(found[0]).toMatchObject({ number: 3, isCurrent: true, pr: { title: 'Sort notes' } })
+    expect(found[1].number).toBeUndefined()
+  })
+})
+
+describe('the pr-preview playground', () => {
+  it('publishes pull request heads that resolve and preview', async () => {
+    const repo = cloneFixture('pr-preview')
+    const found = await gitService.resolvePrRef(repo, 'origin', 7)
+    expect(found?.ref).toBe('refs/pull/7/head')
+    const res = await gitService.previewRef(repo, 'origin', 'refs/pull/7/head', 'checkout', 'pr/7')
+    expect(res.sha).toBe(found?.sha)
+    expect(git(repo, 'rev-parse', '--abbrev-ref', 'HEAD')).toBe('pr/7')
+    // The earlier preview is there for the page's "previews on this machine".
+    expect(git(repo, 'branch', '--list', 'pr/3')).toContain('pr/3')
   })
 })

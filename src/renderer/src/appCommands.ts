@@ -23,6 +23,7 @@ import { openInEditor } from './lib/editorOpen'
 import { requestCloseTab } from './lib/repositoryMenuItems'
 import { repoChatAvailable, rightPanelToggleAction } from './lib/repoChatUI'
 import { APP_ISSUES_NEW_URL } from '../../shared/appRepo'
+import { openToolPage } from './lib/toolPages'
 
 const ISSUES_URL = APP_ISSUES_NEW_URL
 
@@ -131,7 +132,7 @@ export function runAppCommand(id: string): boolean {
     case 'code-search': {
       const repo = activeGitRepo()
       if (!repo) return false
-      ui.openModal({ kind: 'code-search', repoPath: repo.path })
+      openToolPage({ type: 'code-search', repoPath: repo.path })
       return true
     }
     case 'toggle-left-sidebar':

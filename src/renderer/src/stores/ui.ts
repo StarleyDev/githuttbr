@@ -268,7 +268,6 @@ export type ModalSpec =
   | { kind: 'interactive-rebase'; repoPath: string; base: string; baseSubject: string }
   // The Conflict radar page's merge / rebase simulation.
   | { kind: 'radar-simulate'; repoPath: string; source: string; target: string; high: number; medium: number }
-  | { kind: 'teammate-radar'; repoPath: string }
   | {
       kind: 'reset-to-commit'
       repoPath: string
@@ -306,8 +305,6 @@ export type ModalSpec =
       candidates: WorkspaceCandidate[]
       onConfirm: (chosen: WorkspaceCandidate[]) => void
     }
-  | { kind: 'reflog'; repoPath: string }
-  | { kind: 'code-search'; repoPath: string; query?: string }
   | { kind: 'stack'; repoPath: string }
   | { kind: 'gitflow'; repoPath: string }
   | { kind: 'history-purge'; repoPath: string; initialPath?: string }
@@ -318,13 +315,10 @@ export type ModalSpec =
   | { kind: 'merge-options'; repoPath: string; source?: string }
   /** Push several local branches in one go; `preselect` is a sidebar selection. */
   | { kind: 'push-branches'; repoPath: string; preselect?: string[] }
-  | { kind: 'objects'; repoPath: string; rev?: string }
   | { kind: 'attributes'; repoPath: string }
   | { kind: 'credentials'; repoPath: string }
   | { kind: 'replace'; repoPath: string; commit?: string }
   | { kind: 'changelog-gen'; repoPath: string }
-  | { kind: 'snapshots'; repoPath: string }
-  | { kind: 'todos'; repoPath: string; focusId?: string }
   | { kind: 'stash-partial'; repoPath: string }
   | { kind: 'create-tag'; repoPath: string; hash?: string; at?: string }
   | { kind: 'cheatsheet' }
@@ -336,12 +330,10 @@ export type ModalSpec =
   | { kind: 'repo-settings'; repoPath: string; tab?: 'general' | 'config' | 'info' | 'vault' | 'analytics' | 'insights' | 'history' | 'logs' }
   | { kind: 'secure-share'; repoPath: string; initialMode?: 'export' | 'import' }
   | { kind: 'secure-workspace'; initialMode?: 'export' | 'import' }
-  | { kind: 'bisect'; repoPath: string }
   | { kind: 'hooks'; repoPath: string }
   | { kind: 'lfs'; repoPath: string }
   | { kind: 'sparse'; repoPath: string }
   | { kind: 'ignore'; repoPath: string; targetPath: string; isFolder: boolean }
-  | { kind: 'pr-preview'; repoPath: string; number?: number; remote?: string; branch?: string }
   | {
       kind: 'create-pr'
       repoPath: string

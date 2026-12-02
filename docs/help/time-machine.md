@@ -88,7 +88,7 @@ The stage on the right reads the point under the handle:
 | Side-by-side | The selected file, baseline on the left, the point on the right |
 | Unified | The same diff in one column |
 | Raw file at this point | The whole file as it stood, highlighted (first 2,000 lines) |
-| Changed files | Every file the point changed, with its added and removed lines |
+| Changed files | Always beside the diff: every file the point changed, with its added and removed lines, as a path list or a folder tree |
 
 **Compare vs** picks the baseline: **HEAD** (where you are now), the point's
 **parent commit** (what this point itself changed), or any **tag**. The diff is
@@ -114,6 +114,16 @@ right away.
 
 The header's **Restore** button is a shortcut: in File history it restores the
 file, in Repo snapshot it creates a branch from the point.
+
+## The reflog, and checking a point out
+
+The **Reflog** filter is what the old Reflog dialog showed, and **Reflog** in the
+toolbar or the command palette opens the page on it. **Reflog of** reads a local
+branch's reflog in place of HEAD's — where a reset or a rebase of a branch you
+are not on left its trace.
+
+**Check out here**, beside **Create branch from here** under the inspector,
+stands on the point with a detached HEAD — no branch moves, and undo goes back.
 
 ## Limits
 
