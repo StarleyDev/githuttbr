@@ -1,5 +1,11 @@
 
 
+## [4.73.1](https://github.com/StarleyDev/githuttbr/compare/v4.73.0...v4.73.1) (2026-12-02)
+
+### Features
+
+* **copy:** select and copy text on any screen, and pick CI log lines ([2650b5e](https://github.com/StarleyDev/githuttbr/commit/2650b5ee7c0e512df23c8250d42cccbc79e0fa00))
+
 ## [4.73.0](https://github.com/StarleyDev/githuttbr/compare/v4.72.0...v4.73.0) (2026-12-02)
 
 ### Features
