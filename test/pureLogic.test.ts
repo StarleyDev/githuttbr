@@ -42,7 +42,7 @@ import {
   thinTrack,
   type TimelineEvent
 } from '../src/renderer/src/lib/timeline'
-import type { TimelineSourceEntry, TimelineSources } from '../src/shared/types'
+import type { CiState, TimelineSourceEntry, TimelineSources } from '../src/shared/types'
 import { isLockErrorMessage, lockRepairPlan } from '../src/renderer/src/lib/gitLocks'
 import { GROUP_COLORS, colorNameKey, pickGroupColor } from '../src/renderer/src/lib/groupColors'
 import { stackOrder, moveLevel, adoptableBranches, targetFor } from '../src/renderer/src/lib/stackOrder'
@@ -273,6 +273,7 @@ import {
   activityTotal,
   bulkTargets,
   orderPulses,
+  getMissionGroups,
   pulseTotals,
   pulseVerdict,
   isFetchStale,
@@ -4518,6 +4519,37 @@ describe('mission control ordering, bulk and sparkline', () => {
     expect(orderPulses(list, 'activity').map((p) => p.name)).toEqual(['alpha', 'zeta', 'mid'])
     // Urgency still puts the blocked repo first, whatever its activity.
     expect(orderPulses(list, 'urgency')[0].name).toBe('mid')
+  })
+
+  it('orders by CI: failing first, then running, then the rest, keeping urgency within each', () => {
+    const list = [
+      mk({ name: 'green', path: '/green' }),
+      mk({ name: 'none', path: '/none' }),
+      mk({ name: 'red', path: '/red' }),
+      mk({ name: 'running', path: '/running' }),
+      mk({ name: 'red-blocked', path: '/red-blocked', conflicted: 1 })
+    ]
+    const ci: Record<string, CiState> = { '/green': 'success', '/red': 'failure', '/running': 'pending', '/red-blocked': 'failure' }
+    expect(orderPulses(list, 'ci', (path) => ci[path]).map((p) => p.name)).toEqual([
+      'red-blocked',
+      'red',
+      'running',
+      'green',
+      'none'
+    ])
+  })
+
+  it('offers group filters only when the groups split the list', () => {
+    const row = (tabId: string, group: string | null): { tabId: string; group: string | null } => ({ tabId, group })
+    expect(getMissionGroups([row('g1', 'Alpha'), row('g1', 'Alpha'), row('g2', 'Beta')])).toEqual([
+      { tabId: 'g1', name: 'Alpha' },
+      { tabId: 'g2', name: 'Beta' }
+    ])
+    // One group beside standalone repositories still splits the list.
+    expect(getMissionGroups([row('g1', 'Alpha'), row('t1', null)])).toEqual([{ tabId: 'g1', name: 'Alpha' }])
+    // One group holding everything, or no groups at all, filters nothing.
+    expect(getMissionGroups([row('g1', 'Alpha'), row('g1', 'Alpha')])).toEqual([])
+    expect(getMissionGroups([row('t1', null)])).toEqual([])
   })
 
   it('sums recent activity for the sparkline and the ordering', () => {

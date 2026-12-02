@@ -18,6 +18,8 @@ import {
   Gauge,
   GitPullRequest,
   Loader2,
+  CloudDownload,
+  RefreshCw,
   Tag
 } from 'lucide-react'
 import type { CiState, PullRequest, RepoDetail, RepoPulse } from '../../../shared/types'
@@ -41,6 +43,7 @@ import {
   OP_LABEL,
   staleFetchTargets,
   orderPulses,
+  getMissionGroups,
   pulseTotals,
   pulseVerdict,
   sparklinePoints,
@@ -156,7 +159,7 @@ const LEVEL_ICON: Record<PulseLevel, typeof CircleCheck> = {
   clean: CircleCheck
 }
 
-const SORTS: PulseSort[] = ['urgency', 'name', 'activity']
+const SORTS: PulseSort[] = ['urgency', 'name', 'activity', 'ci']
 
 /** Which bulk button a running fetch or pull belongs to (see `run`). */
 type BulkBusy = '*all' | '*stale' | '*selFetch' | '*selPull'
@@ -264,6 +267,8 @@ export function MissionControlPage(): React.JSX.Element {
   // A Refresh clicked while a pass is running: run once more when it ends.
   const hostingAgain = useRef<RepoPulse[] | null>(null)
   const [sort, setSort] = useState<PulseSort>('urgency')
+  // The group tab the list is narrowed to; null shows every repository.
+  const [groupId, setGroupId] = useState<string | null>(null)
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [expanded, setExpanded] = useState<string | null>(null)
   const [cursor, setCursor] = useState(0)
@@ -384,8 +389,19 @@ export function MissionControlPage(): React.JSX.Element {
     return () => clearInterval(id)
   }, [refresh, refreshMs])
 
+  const groups = useMemo(() => getMissionGroups(rows), [rows])
+  // A group that was closed (or no longer splits the list) stops filtering.
+  const activeGroup = groups.some((g) => g.tabId === groupId) ? groupId : null
+  // Everything below — the list, the header counts, the totals — reads the
+  // chosen group only, so the numbers describe what is on screen.
+  const scopedRows = useMemo(
+    () => (activeGroup ? rows.filter((r) => r.tabId === activeGroup) : rows),
+    [rows, activeGroup]
+  )
+  const scopedPulses = useMemo(() => scopedRows.map((r) => pulses[r.path]).filter(Boolean), [scopedRows, pulses])
+
   const ordered = useMemo(() => {
-    const list = rows.map((r) => pulses[r.path]).filter(Boolean)
+    const list = scopedPulses
     const q = filter.trim().toLowerCase()
     const matched = list.filter((p) => {
       if (level && pulseVerdict(p).level !== level) return false
@@ -396,26 +412,26 @@ export function MissionControlPage(): React.JSX.Element {
       if (!q) return true
       return p.name.toLowerCase().includes(q) || p.path.toLowerCase().includes(q) || p.branch.toLowerCase().includes(q)
     })
-    return orderPulses(matched, sort)
-  }, [rows, pulses, filter, level, hostFilter, hosting, sort])
+    return orderPulses(matched, sort, (path) => hosting[path]?.ci)
+  }, [scopedPulses, filter, level, hostFilter, hosting, sort])
 
-  const totals = useMemo(() => pulseTotals(Object.values(pulses)), [pulses])
+  const totals = useMemo(() => pulseTotals(scopedPulses), [scopedPulses])
   const hostTotals = useMemo(
-    () => hostingTotals(rows.map((r) => hosting[r.path]).filter((h): h is HostingSummary => !!h)),
-    [rows, hosting]
+    () => hostingTotals(scopedRows.map((r) => hosting[r.path]).filter((h): h is HostingSummary => !!h)),
+    [scopedRows, hosting]
   )
   const toggleHostFilter = (kind: 'prs' | 'ci' | 'review'): void => setHostFilter((cur) => (cur === kind ? null : kind))
   const openRepoPage = (repoPath: string, type: 'pull-requests' | 'ci-runs'): void =>
     useSettingsStore.getState().openPageTab({ type, repoPath })
   const grand = useMemo(() => {
-    const all = Object.values(pulses)
+    const all = scopedPulses
     return {
       ahead: all.reduce((n, p) => n + p.ahead, 0),
       behind: all.reduce((n, p) => n + p.behind, 0),
       dirty: all.filter((p) => p.staged + p.unstaged + p.untracked > 0).length,
       commits: all.reduce((n, p) => n + activityTotal(p), 0)
     }
-  }, [pulses])
+  }, [scopedPulses])
 
   // The repository itself — its graph — not a page parked on its tab: the PR
   // chip may have left the pull request list open there.
@@ -507,7 +523,8 @@ export function MissionControlPage(): React.JSX.Element {
   const stale = useMemo(() => staleFetchTargets(ordered, Date.now()), [ordered])
 
   const levelChip = (kind: PulseLevel, label: string | CountKey): React.JSX.Element | null =>
-    totals[kind] === 0 && kind !== 'clean' ? null : (
+    // An active chip stays even at zero, or a group switch could hide the only way to turn it off.
+    totals[kind] === 0 && kind !== 'clean' && level !== kind ? null : (
       <button
         className={`mc-pill ${kind} ${level === kind ? 'on' : ''}`}
         onClick={() => setLevel((cur) => (cur === kind ? null : kind))}
@@ -524,19 +541,19 @@ export function MissionControlPage(): React.JSX.Element {
         <Gauge size={18} className="mc-title-icon" />
         <h2>{t('mission.title')}</h2>
         {workspace && <span className="mc-workspace">{workspace}</span>}
-        <span className="mc-repos">{countLabel(t, 'mission.repos', rows.length)}</span>
+        <span className="mc-repos">{countLabel(t, 'mission.repos', scopedRows.length)}</span>
         <span className="mc-summary">
           {levelChip('blocked', 'mission.blocked')}
           {levelChip('action', t('mission.action'))}
           {levelChip('pending', t('mission.pending'))}
           {levelChip('clean', 'mission.clean')}
-          {(hostTotals.prs > 0 || hostTotals.ciFailing > 0) && <span className="mc-summary-sep" aria-hidden="true" />}
-          {hostTotals.prs > 0 && (
+          {(hostTotals.prs > 0 || hostTotals.ciFailing > 0 || hostFilter !== null) && <span className="mc-summary-sep" aria-hidden="true" />}
+          {(hostTotals.prs > 0 || hostFilter === 'prs') && (
             <button className={`mc-pill prs ${hostFilter === 'prs' ? 'on' : ''}`} onClick={() => toggleHostFilter('prs')}>
               <GitPullRequest size={11} /> {interp(t('mission.prsOpen'), { n: String(hostTotals.prs) })}
             </button>
           )}
-          {hostTotals.ciFailing > 0 && (
+          {(hostTotals.ciFailing > 0 || hostFilter === 'ci') && (
             <button className={`mc-pill blocked ${hostFilter === 'ci' ? 'on' : ''}`} onClick={() => toggleHostFilter('ci')}>
               <CircleX size={11} /> {interp(t('mission.ciFailing'), { n: String(hostTotals.ciFailing) })}
             </button>
@@ -568,7 +585,7 @@ export function MissionControlPage(): React.JSX.Element {
           disabled={busy !== null}
           onClick={() => void run(bulkTargets(ordered).fetchable, 'fetch', '*all')}
         >
-          {busy === '*all' && <Loader2 size={13} className="spin" />} {t('mission.fetchAll')}
+          {busy === '*all' ? <Loader2 size={13} className="spin" /> : <CloudDownload size={13} />} {t('mission.fetchAll')}
         </button>
         {stale.length > 0 && (
           <button
@@ -582,7 +599,7 @@ export function MissionControlPage(): React.JSX.Element {
           </button>
         )}
         <button className="btn ghost small" disabled={loading} onClick={() => void refresh({ force: true })}>
-          {loading && <Loader2 size={13} className="spin" />} {t('mission.refresh')}
+          {loading ? <Loader2 size={13} className="spin" /> : <RefreshCw size={13} />} {t('mission.refresh')}
         </button>
       </div>
 
@@ -599,7 +616,7 @@ export function MissionControlPage(): React.JSX.Element {
         <span className="mc-stat">
           {interp(t('mission.totalCommits'), { n: String(grand.commits) })}
         </span>
-        {hostTotals.awaiting > 0 && (
+        {(hostTotals.awaiting > 0 || hostFilter === 'review') && (
           <button
             className={`mc-stat mc-stat-review ${hostFilter === 'review' ? 'on' : ''}`}
             onClick={() => toggleHostFilter('review')}
@@ -607,7 +624,28 @@ export function MissionControlPage(): React.JSX.Element {
             <GitPullRequest size={11} /> {interp(t('mission.awaitingReview'), { n: String(hostTotals.awaiting) })}
           </button>
         )}
-        <span className="mc-stat mc-stat-right">
+        {groups.length > 0 && (
+          <div className="mc-groups mc-stat-right" role="group" aria-label={t('mission.groupFilter')}>
+            <button
+              className={`mc-group-chip ${activeGroup === null ? 'on' : ''}`}
+              aria-pressed={activeGroup === null}
+              onClick={() => setGroupId(null)}
+            >
+              {t('mission.groupAll')}
+            </button>
+            {groups.map((g) => (
+              <button
+                key={g.tabId}
+                className={`mc-group-chip ${activeGroup === g.tabId ? 'on' : ''}`}
+                aria-pressed={activeGroup === g.tabId}
+                onClick={() => setGroupId(g.tabId)}
+              >
+                {g.name}
+              </button>
+            ))}
+          </div>
+        )}
+        <span className={`mc-stat ${groups.length > 0 ? '' : 'mc-stat-right'}`}>
           {refreshedAt ? interp(t('mission.updated'), { t: agoLabel(t, refreshedAt) ?? '' }) : ''}
         </span>
       </div>

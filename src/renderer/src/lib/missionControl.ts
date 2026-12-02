@@ -107,15 +107,32 @@ export function sortPulses(pulses: RepoPulse[]): RepoPulse[] {
 }
 
 /** Sort orders the dashboard offers. */
-export type PulseSort = 'urgency' | 'name' | 'activity'
+export type PulseSort = 'urgency' | 'name' | 'activity' | 'ci'
+
+/** CI order: what needs a look first, then what is still running, then the rest. */
+const CI_RANK: Record<CiState, number> = { failure: 0, pending: 1, neutral: 2, success: 3 }
+
+/** A repo's place in the CI ordering; no CI reported sorts last. */
+export function getCiRank(ci: CiState | null | undefined): number {
+  return ci ? CI_RANK[ci] : 4
+}
 
 /** Sum of a repo's recent commits — the "activity" ordering and sparkline total. */
 export function activityTotal(p: RepoPulse): number {
   return (p.activity ?? []).reduce((a, b) => a + b, 0)
 }
 
-/** Apply the chosen ordering. Urgency is the default and the point of the page. */
-export function orderPulses(pulses: RepoPulse[], sort: PulseSort): RepoPulse[] {
+/**
+ * Apply the chosen ordering. Urgency is the default and the point of the page.
+ * `ciOf` answers the CI sort from the hosting summaries; within one CI state
+ * the repos keep their urgency order.
+ */
+export function orderPulses(
+  pulses: RepoPulse[],
+  sort: PulseSort,
+  ciOf: (path: string) => CiState | null | undefined = () => null
+): RepoPulse[] {
+  if (sort === 'ci') return sortPulses(pulses).sort((a, b) => getCiRank(ciOf(a.path)) - getCiRank(ciOf(b.path)))
   if (sort === 'name') return [...pulses].sort((a, b) => a.name.localeCompare(b.name))
   if (sort === 'activity') {
     return [...pulses].sort(
@@ -284,4 +301,26 @@ export function releaseTone(release: RepoPulse['release'], tiers: ReleaseNoteTie
   if (!release) return 'muted'
   const i = tiers.limits.findIndex((limit) => release.since <= limit)
   return tiers.tones[i === -1 ? tiers.tones.length - 1 : i]
+}
+
+/** A group the dashboard can be narrowed to: one per group tab. */
+export interface MissionGroup {
+  tabId: string
+  name: string
+}
+
+/**
+ * The groups behind the rows, in tab order, once each. Offered as filters only
+ * when they split the list: one group holding every row filters nothing.
+ */
+export function getMissionGroups(rows: { tabId: string; group: string | null }[]): MissionGroup[] {
+  const seen = new Set<string>()
+  const groups: MissionGroup[] = []
+  for (const r of rows) {
+    if (r.group === null || seen.has(r.tabId)) continue
+    seen.add(r.tabId)
+    groups.push({ tabId: r.tabId, name: r.group })
+  }
+  const splits = groups.length > 1 || (groups.length === 1 && rows.some((r) => r.group === null))
+  return splits ? groups : []
 }

@@ -3,7 +3,7 @@ title: Mission control
 category: Sync & many repos
 order: 51
 summary: Every repository of the workspace on one screen, worst first.
-keywords: mission control dashboard all repos overview status dirty unpushed behind workspace last commit last fetch stale pull requests ci release tag refresh interval
+keywords: mission control dashboard all repos overview status dirty unpushed behind workspace last commit last fetch stale pull requests ci release tag refresh interval sort ci status group filter
 ---
 
 # Mission control
@@ -59,7 +59,11 @@ waiting to be pushed and which files are dirty.
 - The status pills at the top are **filters** — click "3 blocked" to see only
   those. **N open PRs** and **N CI failing** filter the same way, and so does
   **N waiting for your review** in the line below.
-- Sort by **urgency**, **name** or **activity**.
+- Sort by **urgency**, **name**, **activity** or **CI status** — failing runs
+  first, then the ones still running.
+- With repositories in more than one group, **All** and one chip per group sit
+  on the line below the header. Picking a group narrows the list *and* the
+  counts above it, so "2 to sync" means two in that group.
 - **Tick several repos** to fetch them, or pull just the ones that are behind
   (the button counts them for you).
 - **Fetch N stale** shows up when some tracking branches have not fetched for a

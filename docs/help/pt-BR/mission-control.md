@@ -3,7 +3,7 @@ title: Mission control
 category: Sincronização e vários repositórios
 order: 51
 summary: Todo repositório do workspace numa tela só, o pior primeiro.
-keywords: central de controle mission control painel dashboard todos os repos visão geral status sujo não enviado atrasado workspace
+keywords: central de controle mission control painel dashboard todos os repos visão geral status sujo não enviado atrasado workspace ordenar status do ci filtro por grupo
 ---
 
 # Mission control
@@ -59,7 +59,11 @@ commits estão esperando para ser enviados e quais arquivos estão sujos.
 - As pílulas de status no topo são **filtros** — clique em "3 travados" para ver só
   esses. **N PRs abertos** e **N CI falhando** filtram do mesmo jeito, e também
   **N aguardando sua revisão**, na linha de baixo.
-- Ordene por **urgência**, **nome** ou **atividade**.
+- Ordene por **urgência**, **nome**, **atividade** ou **status do CI** — as
+  execuções com falha primeiro, depois as que ainda estão rodando.
+- Com repositórios em mais de um grupo, **Todos** e um chip por grupo aparecem
+  na linha abaixo do cabeçalho. Escolher um grupo restringe a lista *e* as
+  contagens acima dela, então "2 para sincronizar" quer dizer dois naquele grupo.
 - **Marque vários repos** para buscar neles, ou dê pull só nos que estão atrasados
   (o botão conta para você).
 - **Fetch em N desatualizados** aparece quando há branches com upstream sem fetch
