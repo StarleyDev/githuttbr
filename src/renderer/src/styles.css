@@ -26426,3 +26426,54 @@ button.bisect-log-sha:hover { color: var(--accent); text-decoration: underline; 
 .tm-files-list { flex: 1; min-height: 0; overflow: auto; }
 .tm-files .tm-stat { margin-inline-start: auto; padding-inline-end: 8px; display: inline-flex; gap: 4px; font-family: var(--mono); font-size: 11px; }
 .tm-stage-split > .tm-stage-body { flex: 1; min-width: 0; }
+
+/* Tab groups — "+N" for the tabs out of sight (Short names) and the picker on hover. */
+.tab-overflow {
+  -webkit-app-region: no-drag;
+  flex: none; align-self: center; height: 26px; display: inline-flex; align-items: center; gap: 4px; margin-inline: 4px;
+  padding: 0 9px; border: 1px solid var(--border); border-radius: 7px; background: var(--bg-3); color: var(--text-0);
+  font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.tab-overflow:hover, .tab-overflow.open { border-color: color-mix(in srgb, var(--accent) 60%, var(--border)); }
+.tab-pop {
+  position: fixed; z-index: 1000; width: 340px; max-height: min(480px, 70vh); display: flex; flex-direction: column;
+  background: var(--bg-2); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45); overflow: hidden;
+}
+.tab-pop-search {
+  flex: none; display: flex; align-items: center; gap: 8px; margin: 10px; height: 30px; padding: 0 10px;
+  border: 1px solid var(--border); border-radius: 7px; background: var(--bg-1); color: var(--text-2);
+}
+.tab-pop-search:focus-within { border-color: color-mix(in srgb, var(--accent) 60%, var(--border)); }
+.tab-pop-search input { flex: 1; min-width: 0; height: auto; padding: 0; border: none; outline: none; background: none; color: var(--text-0); font: inherit; font-size: 12.5px; }
+.tab-pop-head {
+  flex: none; display: flex; justify-content: space-between; padding: 6px 14px; border-top: 1px solid var(--border-soft);
+  font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-2);
+}
+.tab-pop-list { flex: 1; min-height: 0; overflow: auto; padding-bottom: 6px; }
+.tab-pop-row {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 14px; border: none; background: none;
+  color: var(--text-0); font: inherit; text-align: start; cursor: pointer;
+}
+.tab-pop-row:hover { background: var(--bg-3); }
+.tab-pop-name { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 12.5px; overflow: hidden; }
+.tab-pop-name small { font-size: 11px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tab-pop-empty { margin: 0; padding: 12px 14px; font-size: 12px; color: var(--text-2); }
+.group-picker { width: 480px; }
+.group-picker-summary { flex: none; margin: -2px 14px 8px; font-size: 11.5px; color: var(--text-2); }
+.group-picker-grid { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 0 10px 10px; }
+.group-picker-card {
+  display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--bg-1); color: var(--text-0); font: inherit; text-align: start; cursor: pointer;
+}
+.group-picker-card:hover { border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); }
+.group-picker-card.current { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--bg-1)); }
+.group-picker-name { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 12.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.group-picker-full { font-size: 11px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.group-picker-sub { display: flex; align-items: center; gap: 6px; min-width: 0; font-family: var(--mono); font-size: 11px; color: var(--text-2); }
+.group-picker-branch { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* "Picker on hover": the repositories past the ones shown, counted in the group's chip. */
+.tab-group-hidden { font-weight: 500; opacity: 0.85; margin-inline-start: 2px; }
+
+/* A small count in Settings (repositories shown per group). */
+.settings-number { width: 96px; }

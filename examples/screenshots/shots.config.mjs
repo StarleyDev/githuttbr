@@ -2539,6 +2539,54 @@ export const shots = [
     themes: ['light', 'dark']
   },
   {
+    // Short names: the group's shared words left out of its tabs, and the
+    // +N listing the tabs scrolled out of sight (fixed tab sizing overflows).
+    out: 'group-tabs-short',
+    kind: 'group',
+    repos: ['force-push', 'force-push-teammate', 'octopus-merge', 'merge-conflict', 'tags-and-releases', 'deep-history-monorepo', 'multi-remote', 'collaborators', 'reflog-recovery', 'stash-picking', 'cherry-pick', 'signed-commits'],
+    themes: ['dark'],
+    drive: async (page) => {
+      await page.evaluate((style) => {
+        const st = window.__shot.settings.getState()
+        st.update((s) => {
+          const g = s.tabs.find((t) => t.kind === 'group')
+          const force = g.repos.slice(0, 2)
+          const rest = g.repos.slice(2)
+          const forceGroup = { id: 'shot-force', kind: 'group', name: 'Force', repos: force, activeRepoPath: force[0].path, color: '#e0663a' }
+          return { ...s, groupTabStyle: style, tabSizing: 'fixed', tabs: [forceGroup, { ...g, name: 'Platform', repos: rest, activeRepoPath: rest[0].path }], activeTabId: 'shot-force' }
+        })
+      }, 'short')
+      await page.waitForTimeout(1200)
+      await page.locator('.tab-overflow').click()
+      await page.waitForTimeout(500)
+    }
+  },
+  {
+    // A group showing three repositories and counting the rest in its chip, with
+    // the picker it opens when the pointer rests on it.
+    out: 'group-tabs-picker',
+    kind: 'group',
+    repos: ['force-push', 'force-push-teammate', 'octopus-merge', 'merge-conflict', 'tags-and-releases', 'deep-history-monorepo', 'multi-remote', 'collaborators', 'reflog-recovery', 'stash-picking', 'cherry-pick', 'signed-commits'],
+    themes: ['dark'],
+    drive: async (page) => {
+      await page.evaluate((style) => {
+        const st = window.__shot.settings.getState()
+        st.update((s) => {
+          const g = s.tabs.find((t) => t.kind === 'group')
+          const force = g.repos.slice(0, 2)
+          const rest = g.repos.slice(2)
+          const forceGroup = { id: 'shot-force', kind: 'group', name: 'Force', repos: force, activeRepoPath: force[0].path, color: '#e0663a' }
+          return { ...s, groupTabStyle: style, tabs: [forceGroup, { ...g, name: 'Platform', repos: rest, activeRepoPath: rest[0].path }], activeTabId: 'shot-force' }
+        })
+      }, 'hover')
+      await page.waitForTimeout(1200)
+      // The tabs finish their entry animation first, so the chip stays under the pointer.
+      await page.waitForTimeout(600)
+      await page.locator('.tab-group-chip', { hasText: 'Platform' }).hover()
+      await page.waitForTimeout(1400)
+    }
+  },
+  {
     // The reflog, in the Time Machine on its Reflog filter — checkout / branch /
     // reset from any past HEAD move sit under the inspector.
     out: 'reflog',

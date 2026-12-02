@@ -105,6 +105,31 @@ and can fetch or pull its whole subtree.
 
 To add a repository the group does not hold yet, click the **+** beside the group's name. It shows the group's own page — open a folder, clone, create, or pick a recent repository — even while one of its repositories is open; clicking a chip takes you back to it.
 
+### When a group holds many repositories
+
+Open enough repositories in one group and their names stop fitting: the tabs
+shrink until the names are cut (**Tab sizing: Fit**) or run past the edge of the
+strip (**Fixed**). **Settings → Layout → Repositories in a group** picks how a
+group copes:
+
+| Option | What it does |
+|---|---|
+| **Default** | Every repository is a tab with its full name — as it always was. |
+| **Short names** | The words the group's repositories share are left out of each tab: `shop-api` and `shop-web` read `api` and `web`. The full name shows on hover. When tabs run past the edge, a **+N** at the end of the strip lists them, with a search, and the tab you switch to is scrolled into view. |
+| **Picker on hover** | A group shows a few repositories — three by default, **Repositories shown per group** changes it — the one in use always among them — and counts the rest beside its name: **Platform (+7)**. Rest the pointer on the group's chip for a moment (under a second), or click it, and a picker opens with every repository of the group: its branch, how far it is ahead or behind, whether it has changes, and a search. A group with no more than that many repositories shows them all, with no picker. |
+
+![Short names: the group Force reads push and push-teammate, and +N lists the tabs out of sight](../screenshots/group-tabs-short.webp)
+
+![The picker a group opens with the pointer resting on it: three repositories shown, the rest counted beside the name](../screenshots/group-tabs-picker.webp)
+
+Short names only drop whole words every repository of the group shares — up to a
+`-`, `_`, `.` or space, or where a capital starts the next word (`ShopApi` → `Api`)
+— and at least two letters of them: a group whose names have nothing in common keeps them
+whole, and then only the **+N** helps. A name you gave a repository yourself
+(*Rename…* on its tab) is always shown as you typed it. The **+N** appears only
+when tabs are actually out of sight — with **Fit** sizing they shrink instead,
+and short names are what makes them readable.
+
 ## Pages that belong to a repository
 
 Some pages are not their own thing: a repository's [wiki](repo-wiki.md), its

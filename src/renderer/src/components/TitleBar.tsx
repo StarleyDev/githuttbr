@@ -27,6 +27,8 @@ import { repoCloseStatus, tabCloseStatus, type TabStatus } from '../lib/tabClose
 import { canonicalRepoName, lookupRepoAlias, repoDisplayName } from '../lib/repoAlias'
 import { knownWorktreeRoot } from './worktreeRoot'
 import { worktreeLeafLabel } from '../lib/worktrees'
+import { GROUP_PICKER_DELAY_MS, getGroupPrefix, getShortLabel, getVisibleGroupRepos, getGroupVisibleLimit, type GroupTabStyle } from '../lib/groupTabs'
+import { GroupRepoPicker, StripOverflowButton, type GroupPickerEntry, type StripEntry } from './TabStripExtras'
 import {
   confirmRemoveRepoFromGroup,
   repositoryMenuItems,
@@ -639,6 +641,19 @@ export function TitleBar(): React.JSX.Element {
     return { ahead, behind, dirty }
   }
 
+  /** A group's sync state in words: how many repositories, and how many to push, to pull, with changes. */
+  const groupSummary = (tab: GroupTab): string => {
+    const agg = groupAgg(tab)
+    return [
+      interp(t(tab.repos.length === 1 ? 'tab.repoCountOne' : 'tab.repoCountMany'), { n: tab.repos.length }),
+      agg.ahead ? interp(t('tab.groupToPush'), { n: agg.ahead }) : '',
+      agg.behind ? interp(t('tab.groupToPull'), { n: agg.behind }) : '',
+      agg.dirty ? interp(t('tab.groupWithChanges'), { n: agg.dirty }) : ''
+    ]
+      .filter(Boolean)
+      .join(' · ')
+  }
+
   // ── menus ───────────────────────────────────────────────────────────────
   const plusMenu = (): void => openModal({ kind: 'launcher' })
 
@@ -970,10 +985,15 @@ export function TitleBar(): React.JSX.Element {
     // Inside a group holding the worktree's family, `root · branch` collapses
     // to the leaf — the group already says which repo it belongs to. An
     // explicit alias always wins; standalone tabs keep the full name.
-    const chipLabel =
-      lookupRepoAlias(repo.path, settings.repoAliases) ??
+    const alias = lookupRepoAlias(repo.path, settings.repoAliases)
+    const fullLabel =
+      alias ??
       (settings.worktreeShortLabels === false ? null : worktreeLeafLabel(repo, tab.repos)) ??
       repoDisplayName(repo.path, settings.repoAliases, repo.name)
+    // "Short names": the start the group's repositories share is left out — an
+    // alias the user chose is kept as typed.
+    const chipLabel = alias ? fullLabel : getShortLabel(fullLabel, groupPrefix(tab))
+    const shortened = chipLabel !== fullLabel
     const repoDc =
       dropClass(dropTarget, 'before-repo', tab.id, repo.path) ||
       dropClass(dropTarget, 'after-repo', tab.id, repo.path)
@@ -982,6 +1002,10 @@ export function TitleBar(): React.JSX.Element {
         key={repo.path}
         layout
         className={`tab in-group ${isActiveRepo ? 'active' : ''} ${repoDc}`}
+        data-strip-tab={tab.id}
+        data-strip-repo={repo.path}
+        data-strip-label={chipLabel}
+        data-strip-name={fullLabel}
         draggable
         onDragStart={onDragStart({ kind: 'repo', tabId: tab.id, repoPath: repo.path }) as any}
         onDragEnd={onDragEnd as any}
@@ -1010,7 +1034,7 @@ export function TitleBar(): React.JSX.Element {
           name={chipLabel}
           worktreeRoot={repo.worktreeRoot}
           className={`tab-name ${isActiveRepo && tab.activePage != null ? 'tab-name-back' : ''}`}
-          title={isActiveRepo && tab.activePage != null ? t('titlebar.backToRepo') : undefined}
+          title={isActiveRepo && tab.activePage != null ? t('titlebar.backToRepo') : shortened ? fullLabel : undefined}
           status={rs}
           statusTitle={rs === 'conflict' ? t('titlebar.conflictsInProgress') : t('titlebar.uncommittedChangesShort')}
         />
@@ -1107,6 +1131,107 @@ export function TitleBar(): React.JSX.Element {
     )
   }
 
+  // ── how a group's repositories are shown (Settings → Layout) ──────────────
+  const groupStyle: GroupTabStyle = settings.groupTabStyle ?? 'default'
+
+  /** The start every repository of `tab` shares, in "short names"; '' otherwise. */
+  function groupPrefix(tab: GroupTab): string {
+    if (groupStyle !== 'short') return ''
+    const labels = tab.repos
+      .filter((r) => !lookupRepoAlias(r.path, settings.repoAliases))
+      .map(
+        (r) =>
+          (settings.worktreeShortLabels === false ? null : worktreeLeafLabel(r, tab.repos)) ??
+          repoDisplayName(r.path, settings.repoAliases, r.name)
+      )
+    return getGroupPrefix(labels)
+  }
+
+  const stripStatus = (repoPath: string | undefined, tabId: string): TabStatus => {
+    if (repoPath) return repoStatus(repoPath)
+    const tab = settings.tabs.find((x) => x.id === tabId)
+    return tab ? tabStatus(tab) : null
+  }
+
+  const pickStripEntry = (entry: StripEntry): void => {
+    setActiveTab(entry.tabId)
+    if (entry.repoPath) {
+      setGroupActiveRepo(entry.tabId, entry.repoPath)
+      setRepoPage(entry.tabId, null)
+    }
+  }
+
+  // "Short names" keeps the tab in view wherever it was switched from — the
+  // palette, Mission Control, a link — so it never sits past the strip's edge.
+  const activeGroupRepo = settings.tabs.find((x) => x.id === settings.activeTabId)
+  const activeKey = `${settings.activeTabId}\n${activeGroupRepo?.kind === 'group' ? (activeGroupRepo.activeRepoPath ?? '') : ''}`
+  useEffect(() => {
+    if (groupStyle !== 'short') return
+    const id = requestAnimationFrame(() => {
+      tabsRef.current?.querySelector('.tab.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    })
+    return () => cancelAnimationFrame(id)
+  }, [groupStyle, activeKey])
+
+  // "Picker on hover": resting on a group's chip for two seconds opens its picker.
+  const [pickerGroup, setPickerGroup] = useState<{ tabId: string; anchor: DOMRect } | null>(null)
+  const openTimer = useRef<number | undefined>(undefined)
+  const closeTimer = useRef<number | undefined>(undefined)
+  const cancelPickerClose = (): void => window.clearTimeout(closeTimer.current)
+  const closeGroupPicker = (): void => {
+    window.clearTimeout(openTimer.current)
+    window.clearTimeout(closeTimer.current)
+    setPickerGroup(null)
+  }
+  const armGroupPicker = (tabId: string, el: HTMLElement): void => {
+    cancelPickerClose()
+    window.clearTimeout(openTimer.current)
+    openTimer.current = window.setTimeout(
+      () => setPickerGroup({ tabId, anchor: el.getBoundingClientRect() }),
+      GROUP_PICKER_DELAY_MS
+    )
+  }
+  const openGroupPickerNow = (tabId: string, el: HTMLElement): void => {
+    window.clearTimeout(openTimer.current)
+    cancelPickerClose()
+    setPickerGroup({ tabId, anchor: el.getBoundingClientRect() })
+  }
+  // Leaving the chip or the picker gives the pointer a moment to cross the gap between them.
+  const leaveGroupPicker = (): void => {
+    window.clearTimeout(openTimer.current)
+    window.clearTimeout(closeTimer.current)
+    closeTimer.current = window.setTimeout(() => setPickerGroup(null), 300)
+  }
+  useEffect(
+    () => () => {
+      window.clearTimeout(openTimer.current)
+      window.clearTimeout(closeTimer.current)
+    },
+    []
+  )
+  const pickerTab = pickerGroup
+    ? (settings.tabs.find((x) => x.id === pickerGroup.tabId && x.kind === 'group') as GroupTab | undefined)
+    : undefined
+  const pickerEntries = (tab: GroupTab): GroupPickerEntry[] => {
+    const prefix = getGroupPrefix(
+      tab.repos.filter((r) => !lookupRepoAlias(r.path, settings.repoAliases)).map((r) => repoDisplayName(r.path, settings.repoAliases, r.name))
+    )
+    return tab.repos.map((r) => {
+      const alias = lookupRepoAlias(r.path, settings.repoAliases)
+      const name = repoDisplayName(r.path, settings.repoAliases, r.name)
+      const st = repos[r.path]?.status
+      return {
+        path: r.path,
+        label: alias ?? getShortLabel(name, prefix),
+        name,
+        branch: st?.current ?? '',
+        ahead: st?.ahead ?? 0,
+        behind: st?.behind ?? 0,
+        status: repoStatus(r.path)
+      }
+    })
+  }
+
   // ── render ───────────────────────────────────────────────────────────────
   return (
     <div className={`titlebar ${isMac ? 'mac' : ''}`}>
@@ -1143,6 +1268,8 @@ export function TitleBar(): React.JSX.Element {
                 key={tab.id}
                 layout
                 className={`tab ${tab.id === settings.activeTabId ? 'active' : ''} ${dc}`}
+                data-strip-tab={tab.id}
+                data-strip-label={tab.name}
                 role="tab"
                 aria-selected={tab.id === settings.activeTabId}
                 tabIndex={0}
@@ -1209,6 +1336,7 @@ export function TitleBar(): React.JSX.Element {
                 key={tab.id}
                 layout
                 className={`tab tab-page ${tab.id === settings.activeTabId ? 'active' : tab.page.type === 'changelog' ? 'tab-shimmer' : ''} ${dc}`}
+                data-strip-tab={tab.id}
                 role="tab"
                 aria-selected={tab.id === settings.activeTabId}
                 tabIndex={0}
@@ -1255,12 +1383,7 @@ export function TitleBar(): React.JSX.Element {
           const isActiveGroup = tab.id === settings.activeTabId
           const groupStatus = tabStatus(tab)
           const agg = groupAgg(tab)
-          const aggTip = [
-            interp(t(tab.repos.length === 1 ? 'tab.repoCountOne' : 'tab.repoCountMany'), { n: tab.repos.length }),
-            agg.ahead ? interp(t('tab.groupToPush'), { n: agg.ahead }) : '',
-            agg.behind ? interp(t('tab.groupToPull'), { n: agg.behind }) : '',
-            agg.dirty ? interp(t('tab.groupWithChanges'), { n: agg.dirty }) : ''
-          ].filter(Boolean).join(' · ')
+          const aggTip = groupSummary(tab)
 
           const handleGroupContext = (e: React.MouseEvent): void => {
             e.preventDefault()
@@ -1269,11 +1392,25 @@ export function TitleBar(): React.JSX.Element {
           }
 
           // Collapsed: only the repo in view survives, wherever it is filed.
-          // Expanded: unfiled repos first, then the folder trees.
-          const looseRepos = tab.collapsed
+          // Expanded: unfiled repos first, then the folder trees. "Picker on
+          // hover" shows as many as Settings say (three by default), the one in
+          // use among them, and the picker holds the rest (folders included).
+          const showCollapsed = tab.collapsed
+          const capped =
+            groupStyle === 'hover' && !showCollapsed
+              ? getVisibleGroupRepos(
+                  tab.repos.map((r) => r.path),
+                  tab.activeRepoPath,
+                  getGroupVisibleLimit(settings.groupVisibleRepos)
+                )
+              : null
+          const pickerOn = !!capped && capped.hidden > 0
+          const looseRepos = showCollapsed
             ? tab.repos.filter((r) => isActiveGroup && r.path === tab.activeRepoPath)
-            : rootRepos(tab.repos, tab.folders)
-          const visibleFolders = tab.collapsed ? [] : (tab.folders ?? [])
+            : pickerOn && capped
+              ? tab.repos.filter((r) => capped.visible.includes(r.path))
+              : rootRepos(tab.repos, tab.folders)
+          const visibleFolders = showCollapsed || pickerOn ? [] : (tab.folders ?? [])
 
           const chipDc = dropClass(dropTarget, 'into-group', tab.id)
           const wrapDc = dropClass(dropTarget, 'before-tab', tab.id) || dropClass(dropTarget, 'after-tab', tab.id)
@@ -1282,7 +1419,7 @@ export function TitleBar(): React.JSX.Element {
             zone,
             <div
               key={tab.id}
-              className={`tab-group-wrap ${tab.collapsed ? 'collapsed' : ''} ${isActiveGroup ? 'active-group' : ''} ${wrapDc}`}
+              className={`tab-group-wrap ${showCollapsed ? 'collapsed' : ''} ${isActiveGroup ? 'active-group' : ''} ${wrapDc}`}
               style={{ '--group-color': groupColor } as React.CSSProperties}
               onContextMenu={handleGroupContext}
               onDragOver={onDragOverTab(tab.id)}
@@ -1290,15 +1427,41 @@ export function TitleBar(): React.JSX.Element {
             >
               <button
                 className={`tab-group-chip ${chipDc}`}
-                title={`${tab.collapsed ? t('common.expand') : t('common.collapse')} — ${aggTip}`}
+                aria-label={pickerOn && capped ? interp(t('titlebar.groupMore'), { n: capped.hidden, group: tab.name }) : undefined}
+                aria-expanded={pickerOn ? pickerGroup?.tabId === tab.id : undefined}
+                title={
+                  pickerOn
+                    ? undefined
+                    : `${tab.collapsed ? t('common.expand') : t('common.collapse')} — ${aggTip}`
+                }
+                onMouseEnter={(e) => pickerOn && armGroupPicker(tab.id, e.currentTarget)}
+                onMouseLeave={() => pickerOn && leaveGroupPicker()}
                 draggable
                 onDragStart={onDragStart({ kind: 'tab', tabId: tab.id })}
                 onDragEnd={onDragEnd}
                 {...middleClose(() => requestCloseTab(tab.id))}
-                onClick={() => toggleTabCollapsed(tab.id)}
+                onClick={(e) => {
+                  // With the picker, a click opens it at once; collapsing has nothing to hide.
+                  if (pickerOn) {
+                    if (pickerGroup?.tabId === tab.id) closeGroupPicker()
+                    else openGroupPickerNow(tab.id, e.currentTarget)
+                    return
+                  }
+                  closeGroupPicker()
+                  toggleTabCollapsed(tab.id)
+                }}
                 onContextMenu={handleGroupContext}
               >
                 {tab.name}
+                {/* The repositories past the ones shown, counted in the chip itself: it opens the picker. */}
+                {pickerOn && capped && (
+                  <span
+                    className="tab-group-hidden"
+                    title={interp(t('titlebar.groupMore'), { n: capped.hidden, group: tab.name })}
+                  >
+                    (+{capped.hidden})
+                  </span>
+                )}
                 {(agg.ahead > 0 || agg.behind > 0) && (
                   <span className="tab-group-badge">
                     {agg.ahead > 0 && <span>↑{agg.ahead}</span>}
@@ -1362,6 +1525,27 @@ export function TitleBar(): React.JSX.Element {
           <Plus size={15} />
         </button>
       </div>
+      {groupStyle === 'short' && (
+        <StripOverflowButton stripRef={tabsRef} statusOf={stripStatus} onPick={pickStripEntry} />
+      )}
+      {pickerGroup && pickerTab && (
+        <GroupRepoPicker
+          anchor={pickerGroup.anchor}
+          groupName={pickerTab.name}
+          summary={groupSummary(pickerTab)}
+          entries={pickerEntries(pickerTab)}
+          activePath={pickerTab.id === settings.activeTabId ? pickerTab.activeRepoPath : null}
+          onPick={(path) => {
+            setActiveTab(pickerTab.id)
+            setGroupActiveRepo(pickerTab.id, path)
+            setRepoPage(pickerTab.id, null)
+            closeGroupPicker()
+          }}
+          onClose={closeGroupPicker}
+          onPointerEnter={cancelPickerClose}
+          onPointerLeave={leaveGroupPicker}
+        />
+      )}
       <ProfileSwitcher />
       {/* A typed token or a live inbox: the credential-helper fallback can
           feed the badge without any token in Settings. */}

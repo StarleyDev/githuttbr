@@ -154,6 +154,7 @@ import {
 } from './SettingsSearch'
 import { IconPaletteEditor } from './IconPaletteEditor'
 import { getThemesShown, THEMES_SHOWN } from '../lib/themeGrid'
+import { GROUP_VISIBLE_MAX, GROUP_VISIBLE_MIN, getGroupVisibleLimit, type GroupTabStyle } from '../lib/groupTabs'
 
 type SettingsPage = SettingsPageId
 
@@ -2953,6 +2954,13 @@ const SIDEBAR_SECTIONS: { id: string; labelKey: TranslationKey }[] = [
   { id: 'submodules', labelKey: 'sidebar.submodules' }
 ]
 
+/** How a tab group's repositories show in the strip. Keys, so a language switch repaints them. */
+const GROUP_TAB_STYLE_OPTIONS: { id: GroupTabStyle; label: TranslationKey; hint: TranslationKey }[] = [
+  { id: 'default', label: 'settings.groupTabDefault', hint: 'settings.groupTabDefaultHint' },
+  { id: 'short', label: 'settings.groupTabShort', hint: 'settings.groupTabShortHint' },
+  { id: 'hover', label: 'settings.groupTabHover', hint: 'settings.groupTabHoverHint' }
+]
+
 function LayoutPage(): React.JSX.Element {
   const settings = useSettingsStore((s) => s.settings)
   const update = useSettingsStore((s) => s.update)
@@ -3069,6 +3077,43 @@ function LayoutPage(): React.JSX.Element {
           ))}
         </div>
       </label>
+
+      <label className="settings-field">
+        <span className="settings-field-label">{t('settings.groupTabStyle')}</span>
+        <span className="settings-hint">{t('settings.groupTabStyleHint')}</span>
+        <div className="layout-segmented three">
+          {GROUP_TAB_STYLE_OPTIONS.map((o) => (
+            <button
+              key={o.id}
+              type="button"
+              className={`layout-seg-btn ${(settings.groupTabStyle ?? 'default') === o.id ? 'active' : ''}`}
+              onClick={() => update((s) => ({ ...s, groupTabStyle: o.id }))}
+            >
+              <strong>{t(o.label)}</strong>
+              <span>{t(o.hint)}</span>
+            </button>
+          ))}
+        </div>
+      </label>
+      {(settings.groupTabStyle ?? 'default') === 'hover' && (
+        <label className="settings-field">
+          <span className="settings-field-label">{t('settings.groupVisibleRepos')}</span>
+          <span className="settings-hint">{t('settings.groupVisibleReposHint')}</span>
+          <input
+            type="number"
+            className="settings-number"
+            min={GROUP_VISIBLE_MIN}
+            max={GROUP_VISIBLE_MAX}
+            value={getGroupVisibleLimit(settings.groupVisibleRepos)}
+            onChange={(e) => {
+              const n = Number(e.target.value)
+              if (e.target.value !== '' && Number.isFinite(n)) {
+                update((s) => ({ ...s, groupVisibleRepos: getGroupVisibleLimit(n) }))
+              }
+            }}
+          />
+        </label>
+      )}
 
       <label className="settings-field">
         <span className="settings-field-label">{t('settings.sidebarSide')}</span>

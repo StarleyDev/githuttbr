@@ -172,6 +172,8 @@ export const SETTINGS_INDEX: readonly SettingsEntry[] = [
   e('layout', 'settings.terminalShell', 'settings.terminalShellHint'),
   e('layout', 'settings.openTerminalOnRepoOpen', 'settings.openTerminalOnRepoOpenHint'),
   e('layout', 'settings.tabSizing', 'settings.tabSizingHint'),
+  e('layout', 'settings.groupTabStyle', 'settings.groupTabStyleHint'),
+  e('layout', 'settings.groupVisibleRepos', 'settings.groupVisibleReposHint'),
   e('layout', 'settings.worktreeShortLabels', 'settings.worktreeShortLabelsHint'),
   e('layout', 'settings.resetPanelSizes', 'settings.resetPanelSizesHint'),
   e('layout', 'settings.layoutChrome', undefined, 'general'),

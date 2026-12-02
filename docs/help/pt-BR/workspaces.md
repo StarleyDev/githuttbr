@@ -112,6 +112,31 @@ do nome do grupo. Ele mostra a página do próprio grupo — abrir uma pasta, cl
 criar, ou escolher um repositório recente — mesmo com um dos repositórios dele
 aberto; clicar num chip leva você de volta.
 
+### Quando um grupo tem muitos repositórios
+
+Com muitos repositórios num grupo, os nomes param de caber: as abas encolhem até
+os nomes ficarem cortados (**Tamanho das abas: Ajustar**) ou passam da borda da
+faixa (**Fixo**). **Configurações → Layout → Repositórios no grupo** escolhe como
+o grupo lida com isso:
+
+| Opção | O que faz |
+|---|---|
+| **Padrão** | Cada repositório é uma aba com o nome completo — como sempre foi. |
+| **Nomes curtos** | As palavras que os repositórios do grupo têm em comum saem de cada aba: `loja-api` e `loja-web` viram `api` e `web`. O nome completo aparece ao passar o mouse. Quando há abas além da borda, um **+N** no fim da faixa lista quais são, com busca, e a aba para a qual você muda é rolada para a vista. |
+| **Seletor ao passar o mouse** | O grupo mostra alguns repositórios — três por padrão, **Repositórios visíveis por grupo** muda isso — sempre com o que está em uso entre eles — e conta o resto ao lado do nome: **Platform (+7)**. Pare o mouse sobre o chip do grupo por um instante (menos de um segundo), ou clique nele, e abre um seletor com todos os repositórios do grupo: a branch, quanto está à frente ou atrás, se tem alterações, e uma busca. Um grupo com até essa quantidade mostra todos, sem seletor. |
+
+![Nomes curtos: o grupo Force mostra push e push-teammate, e o +N lista as abas fora da tela](../../screenshots/group-tabs-short.webp)
+
+![O seletor que um grupo abre com o mouse parado em cima: três repositórios à vista, o resto contado ao lado do nome](../../screenshots/group-tabs-picker.webp)
+
+Os nomes curtos só tiram palavras inteiras que todos os repositórios do grupo
+compartilham — até um `-`, `_`, `.` ou espaço, ou onde uma maiúscula começa a
+próxima palavra (`LojaApi` → `Api`) — com pelo menos duas letras: um grupo cujos nomes não têm nada em
+comum continua com eles inteiros, e aí só o **+N** ajuda. Um nome que você mesmo
+deu a um repositório (*Renomear…* na aba dele) sempre aparece como você digitou.
+O **+N** só aparece quando há abas de fato fora da tela — com **Ajustar** elas
+encolhem em vez disso, e são os nomes curtos que as deixam legíveis.
+
 ## Páginas que pertencem a um repositório
 
 Algumas páginas não são coisa à parte: a [wiki](repo-wiki.md) de um

@@ -152,6 +152,8 @@ const PART_OF_KEY: Record<keyof AppSettings, ImportPart> = {
   sidebarOrder: 'prefs',
   sidebarHidden: 'prefs',
   sidebarHideEmpty: 'prefs',
+  groupTabStyle: 'prefs',
+  groupVisibleRepos: 'prefs',
   onboardingCompleted: 'prefs',
   aiAccountsNoticeSeen: 'prefs',
   autoOpenChangelog: 'prefs',

@@ -4685,6 +4685,12 @@ export interface AppSettings {
    *  scrolls on overflow (classic); 'fit' = tabs shrink equally toward a floor
    *  width like a browser, scrolling only past the floor. */
   tabSizing: 'fixed' | 'fit'
+  /** How a tab group's repositories show in the strip: as they always were, with the name they
+   *  share left out plus a "+N" for the tabs out of sight, or with a picker on resting over the
+   *  group's chip. Absent means 'default'. */
+  groupTabStyle?: 'default' | 'short' | 'hover'
+  /** Under 'hover': how many repositories a group shows before the rest go to its picker. Absent means 3. */
+  groupVisibleRepos?: number
   /** Which side the branches/files sidebar docks on. */
   sidebarSide: 'left' | 'right'
   /** Let the right details panel span the full window height instead of
