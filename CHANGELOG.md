@@ -1,5 +1,17 @@
 
 
+## [4.78.0](https://github.com/StarleyDev/githuttbr/compare/v4.77.4...v4.78.0) (2026-12-02)
+
+### Features
+
+* **appearance:** bundled fonts with light weight and interface size ([5531403](https://github.com/StarleyDev/githuttbr/commit/5531403097cf7f2804cbf7983ac8efa9d2c5e2b5))
+* **mission:** filter by group and sort by CI status ([c65469c](https://github.com/StarleyDev/githuttbr/commit/c65469c26f499e76284c043735aa45e1eaabfe59))
+
+### Bug Fixes
+
+* **mission:** stop a full rescan when Settings opens; colour group filters ([bb2037f](https://github.com/StarleyDev/githuttbr/commit/bb2037f961ca7a07af1919f00c8a1eeabcd43712))
+* **themes:** keep custom themes visible after switching away from them ([2075cfc](https://github.com/StarleyDev/githuttbr/commit/2075cfc1ffa352f96196cf2f53222289a86ed2d2))
+
 ## [4.77.4](https://github.com/StarleyDev/githuttbr/compare/v4.77.3...v4.77.4) (2026-12-02)
 
 ### Features
