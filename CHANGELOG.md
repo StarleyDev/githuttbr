@@ -1,5 +1,11 @@
 
 
+## [4.76.1](https://github.com/StarleyDev/githuttbr/compare/v4.76.0...v4.76.1) (2026-12-02)
+
+### Bug Fixes
+
+* **release:** upload Linux and Windows to the one draft, by its id ([51463c6](https://github.com/StarleyDev/githuttbr/commit/51463c6e342dd7654481b64f6acc1211cd98c49e))
+
 ## [4.76.0](https://github.com/StarleyDev/githuttbr/compare/v4.75.0...v4.76.0) (2026-12-02)
 
 ### Features
