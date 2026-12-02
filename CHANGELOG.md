@@ -1,5 +1,19 @@
 
 
+## [4.76.0](https://github.com/StarleyDev/githuttbr/compare/v4.75.0...v4.76.0) (2026-12-02)
+
+### Features
+
+* **radar:** compare any two branches, by person, with hot files and a file tree ([c9e2a71](https://github.com/StarleyDev/githuttbr/commit/c9e2a715c50c43b89070d3f0f13bc8f6c0a3aae3))
+  - Origin, compare with and destination are picked in the page bar: any branch can be the origin, a teammate's pull request included, against yours or every active branch, landing in any destination. Shortcuts for "mine against all" and "a teammate's PR against mine"; a help button says how to read the page.
+  - By branch or by person: people are told apart by e-mail and shown under the name they used most; each branch shows once, under its main author; groups fold when there are many.
+  - Period, search and filter chips; hot files counts the people changing a file, not the branches carrying it, and filters the list by file.
+  - The detail is one line plus Files (tree or list, the diff beside it, a resizable column), Commits (the same range the row counts) and Pull request.
+  - The reference branch can be picked (develop, a release branch); it is saved per repository, also in Repository settings and in a settings export, and falls back to the default branch if it disappears.
+  - One selected-row look in every list and the sidebar: rounded, a light accent tint and a 2px bar.
+  - Icons follow Settings > Themes > Icon colours; file trees show an icon per file type; letter avatars get a colour per person.
+  - Tool pages drop the repository name from their header; CI runs, local CI and Preview locally get a title icon; tree rows cut long names at the end.
+
 ## [4.75.0](https://github.com/StarleyDev/githuttbr/compare/v4.74.0...v4.75.0) (2026-12-02)
 
 ### Features
