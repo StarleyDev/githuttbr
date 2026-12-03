@@ -1,5 +1,11 @@
 
 
+## [4.82.0](https://github.com/StarleyDev/githuttbr/compare/v4.81.0...v4.82.0) (2026-12-03)
+
+### Features
+
+* **radar:** branch list beside the pair, contested files that filter, no layout jump ([db65dc6](https://github.com/StarleyDev/githuttbr/commit/db65dc6e2206527ce23d44ab7b9eea6cb817b4b3))
+
 ## [4.81.0](https://github.com/StarleyDev/githuttbr/compare/v4.80.0...v4.81.0) (2026-12-03)
 
 ### Features
