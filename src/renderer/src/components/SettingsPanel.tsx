@@ -74,7 +74,7 @@ import { WINDOWS_TERMINAL_SHELLS } from '../lib/terminalShells'
 import { MISSION_REFRESH_MIN_S } from '../lib/missionControl'
 import { AzureLogo, BitbucketLogo, ForgejoLogo, GithubLogo, GitlabLogo } from './HostLogos'
 import { highlightCode } from '../lib/highlight'
-import { reportLoadFailure, useSettingsStore } from '../stores/settings'
+import { reportLoadFailure, unlockSecretsIfAllowed, useSettingsStore } from '../stores/settings'
 import { useUIStore } from '../stores/ui'
 import { parseSettingsImport } from '../lib/settingsImport'
 import { unlockSettingsImport } from '../lib/settingsPassword'
@@ -5275,16 +5275,9 @@ export function SettingsPanel({
   // decrypted — but only when access was already granted and explained. If it
   // wasn't, the fields stay empty and Security offers to turn it on, rather
   // than replacing this dialog with the consent one the moment it opens.
-  useEffect(() => {
-    // Once per session: reloading replaces every settings object, which every
-    // screen watching them (Mission Control's scan among them) takes as new.
-    if (useSettingsStore.getState().unlocked) return
-    void keychainApi.status().then((st) => {
-      if (st.consent === 'granted' && st.explained) {
-        void useSettingsStore.getState().load({ unlock: true }).catch(reportLoadFailure)
-      }
-    })
-  }, [])
+  // Once per session: reloading replaces every settings object, which every
+  // screen watching them (Mission Control's scan among them) takes as new.
+  useEffect(() => unlockSecretsIfAllowed(), [])
 
   useEffect(() => {
     void window.api.appVersion().then(setVersion)

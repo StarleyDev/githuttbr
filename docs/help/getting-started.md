@@ -17,8 +17,9 @@ repository until you ask for it.
 
 ![Open repository: open, clone or create, then the scanned and recent repositories](../screenshots/open-repository.webp)
 
-- **Drag a folder** onto the window, or use **Open repository** on the welcome
-  screen. The picker takes several folders at once: ⌘-click or Shift-click to
+- **Drag a folder** onto the window, or use **Open repository** — the welcome
+  screen, the **+** at the end of the tab strip or ⌘T, all the same screen; a
+  group's **+** shows the group's own page, the same card with its repositories. The picker takes several folders at once: ⌘-click or Shift-click to
   select them, and each opens in its own tab (or joins the group you opened it
   from). In a selection of several, a repository that is already open, or a
   folder that is not a Git repository, is skipped and named in a message, so

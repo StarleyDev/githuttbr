@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { openLauncher } from '../launcherNav'
 import { createPortal } from 'react-dom'
 import { Check, ChevronDown, FolderGit2 } from 'lucide-react'
 import type { RepoData } from '../stores/repo'
@@ -156,7 +157,7 @@ export function RepoStatusPicker({ repo }: { repo: RepoData }): React.JSX.Elemen
               role="option"
               onClick={() => {
                 close()
-                openModal({ kind: 'launcher' })
+                openLauncher()
               }}
             >
               <span className="branch-picker-check">

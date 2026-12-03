@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { openLauncher } from '../launcherNav'
 import { Plus, FolderGit2, X, Minus, Square, Settings, Sparkles, FileText, Bell, BarChart3, BookOpen, ScrollText, CircleDot, Flag, GitPullRequest, Tag, Download, ArrowDownToLine, KeyRound, Folder, FolderOpen, FolderPlus, FolderTree, Trash2, Scale, Wrench, Ungroup, Workflow, History, BrushCleaning, Radar, GitCompare, FlaskConical, GitPullRequestArrow, Bug, CheckSquare, Boxes, Search, Camera, Users } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { colorMenuItems } from './colorMenu'
@@ -653,7 +654,7 @@ export function TitleBar(): React.JSX.Element {
   }
 
   // ── menus ───────────────────────────────────────────────────────────────
-  const plusMenu = (): void => openModal({ kind: 'launcher' })
+  const plusMenu = (): void => openLauncher()
 
   const confirmRemoveRepo = (groupTabId: string, repoPath: string): void =>
     confirmRemoveRepoFromGroup(groupTabId, repoPath)
@@ -764,7 +765,7 @@ export function TitleBar(): React.JSX.Element {
       }
       items.push({
         label: t('titlebar.manageRepos'),
-        onClick: () => openModal({ kind: 'launcher', groupId: tab.id })
+        onClick: () => openLauncher(tab.id)
       })
       items.push({
         label: t('titlebar.newFolderMenu'),

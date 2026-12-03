@@ -1,4 +1,4 @@
-import githuttbrLaunch from '../assets/githuttbr-launch.png'
+import { getRemoteKey } from '../lib/remoteKey'
 import { isIntegrationLinked } from '../lib/integrationLinked'
 import { getAzureOrgChoices } from '../lib/azureOrgs'
 import { resolveWorktreeDir } from '../lib/branchMenu'
@@ -11,25 +11,21 @@ import { LauncherBack } from './LauncherBack'
 import { useClonesStore } from '../stores/clones'
 import { cloneFolderName, cloneFolderNames } from '../lib/cloneBatch'
 import { bindBeforeOpen, bindingAfterAddRemote, effectiveProfileId } from '../lib/repoProfile'
-import { useSettingsStore, GROUP_COLORS } from '../stores/settings'
+import { useSettingsStore, GROUP_COLORS, unlockSecretsIfAllowed } from '../stores/settings'
 import { pickGroupColor } from '../lib/groupColors'
 import { colorName } from './colorMenu'
-import { hostingApi, gitApi, shellApi, aiApi } from '../infrastructure/api'
-import { chooseRepositories } from '../openRepositories'
+import { hostingApi, gitApi, shellApi, aiApi, reposApi } from '../infrastructure/api'
 import { repoActions } from '../stores/repo'
 import {
   defaultProfile,
   type CreateRepoOpts,
   type DivergedStrategy,
-  type GroupTab,
   type RemoteOwner,
   type RemoteRepo,
   type RepoHost,
   type ResetStrategy
 } from '../../../shared/types'
 import { SettingsPanel } from './SettingsPanel'
-import { LauncherPanel, type LauncherItem } from './Welcome'
-import { confirmRemoveRecentRepo, confirmRemoveRepoFromGroup } from '../lib/repositoryMenuItems'
 import { planWorktreeGroup, worktreeOpening, worktreeGroupName } from '../lib/worktrees'
 import { AIConfigWizard } from './AIConfigWizard'
 import { InteractiveRebase } from './InteractiveRebase'
@@ -652,7 +648,8 @@ function RepoPicker({
   onToggleAll,
   profileId,
   onProfile,
-  matchName
+  matchName,
+  clonedPathOf
 }: {
   host: RepoHost
   /** A row click: this repository alone. */
@@ -665,6 +662,8 @@ function RepoPicker({
   profileId: string
   onProfile: (id: string) => void
   matchName?: string
+  /** Where a repository is already cloned on this machine, when it is (clone dialog). */
+  clonedPathOf?: (url: string) => string | undefined
 }): React.JSX.Element {
   const t = useT()
   const openModal = useUIStore((s) => s.openModal)
@@ -901,6 +900,11 @@ function RepoPicker({
                 </span>
               )}
               <span className="repo-row-name">{repo.name}</span>
+              {clonedPathOf?.(repo.url) && (
+                <span className="badge cloned" title={clonedPathOf(repo.url)}>
+                  {t('clone.alreadyCloned')}
+                </span>
+              )}
               {repo.private && <Lock size={11} className="repo-row-lock" />}
             </button>
           ))}
@@ -1468,6 +1472,8 @@ function AddRemoteModal({ spec }: { spec: Extract<ModalSpec, { kind: 'addRemote'
   const [provider, setProvider] = useState<RemoteProviderId>('url')
   const [profileId, setProfileId] = useState(startProfileId)
   const tabProfiles = useSettingsStore((s) => s.settings.profiles)
+  // The linked dots need the tokens: encrypted until something unlocks them.
+  useEffect(() => unlockSecretsIfAllowed(), [])
   const tabProfile = tabProfiles.find((p) => p.id === profileId) ?? defaultProfile()
   // URL-tab state
   const [name, setName] = useState(spec.defaultName || 'origin')
@@ -1630,6 +1636,28 @@ function CloneModal({ spec }: { spec: Extract<ModalSpec, { kind: 'clone' }> }): 
   const [provider, setProvider] = useState<RemoteProviderId>('url')
   const [profileId, setProfileId] = useState(activeProfileId)
   const tabProfiles = useSettingsStore((s) => s.settings.profiles)
+  // The linked dots need the tokens: encrypted until something unlocks them.
+  useEffect(() => unlockSecretsIfAllowed(), [])
+  // Repositories already on this machine, by their origin, so the list can say
+  // so. A clone stays allowed — a second copy is sometimes the point.
+  const [cloned, setCloned] = useState<Map<string, string>>(new Map())
+  useEffect(() => {
+    void reposApi
+      .originUrls()
+      .then((list) => {
+        const byKey = new Map<string, string>()
+        for (const r of list) {
+          const key = getRemoteKey(r.url)
+          if (key && !byKey.has(key)) byKey.set(key, r.path)
+        }
+        setCloned(byKey)
+      })
+      .catch(() => {})
+  }, [])
+  const clonedPathOf = (repoUrl: string): string | undefined => {
+    const key = getRemoteKey(repoUrl)
+    return key ? cloned.get(key) : undefined
+  }
   const tabProfile = tabProfiles.find((p) => p.id === profileId) ?? defaultProfile()
   const [url, setUrl] = useState('')
   // Provider tabs can pick several repositories; more than one makes this a batch.
@@ -1830,6 +1858,11 @@ function CloneModal({ spec }: { spec: Extract<ModalSpec, { kind: 'clone' }> }): 
     setTaskId(id)
   }
 
+  // What is about to be cloned and is already here: said, not refused.
+  const alreadyHere = (provider === 'url' ? [url] : selected.map((r) => r.url))
+    .map(clonedPathOf)
+    .filter((p): p is string => !!p)
+
   return (
     <>
       <h3 className="modal-title-row">
@@ -1900,6 +1933,7 @@ function CloneModal({ spec }: { spec: Extract<ModalSpec, { kind: 'clone' }> }): 
           profileId={profileId}
           onProfile={setProfileId}
           matchName={spec.initialName}
+          clonedPathOf={clonedPathOf}
         />
       )}
 
@@ -2055,6 +2089,13 @@ function CloneModal({ spec }: { spec: Extract<ModalSpec, { kind: 'clone' }> }): 
             />
           </div>
         </div>
+      )}
+
+      {!task && alreadyHere.length === 1 && (
+        <p className="pr-warn">{interp(t('clone.alreadyClonedWarn'), { path: alreadyHere[0] })}</p>
+      )}
+      {!task && alreadyHere.length > 1 && (
+        <p className="pr-warn">{interp(t('clone.alreadyClonedWarnMany'), { n: String(alreadyHere.length) })}</p>
       )}
 
       <div className="modal-actions">
@@ -2366,115 +2407,6 @@ function CreateRepoModal({ spec }: { spec: Extract<ModalSpec, { kind: 'create-re
   )
 }
 
-function LauncherModal({ spec }: { spec: Extract<ModalSpec, { kind: 'launcher' }> }): React.JSX.Element {
-  const t = useT()
-  const { closeModal, openModal } = useUIStore()
-  const { settings, openRepoTab, createGroupTab, addRepoToGroup, renameRepoInGroup, reorderReposInGroup } = useSettingsStore()
-
-  const groupTab = spec.groupId
-    ? settings.tabs.find((t): t is GroupTab => t.id === spec.groupId && t.kind === 'group')
-    : undefined
-
-  const openRepo = async (): Promise<void> => {
-    const inGroup = (path: string): boolean => !!groupTab?.repos.some((r) => r.path === path)
-    const repos = await chooseRepositories(spec.groupId ? inGroup : undefined)
-    if (!repos.length) return
-    if (spec.groupId) {
-      for (const repo of repos) addRepoToGroup(spec.groupId, repo)
-    } else {
-      closeModal()
-      for (const repo of repos) openRepoTab(repo)
-    }
-  }
-
-  const cloneRepo = (): void => {
-    closeModal()
-    openModal({
-      kind: 'clone',
-      back: { groupId: spec.groupId },
-      onClone: (repo) => {
-        if (spec.groupId) addRepoToGroup(spec.groupId, repo)
-        else openRepoTab(repo)
-      }
-    })
-  }
-
-  const createRepo = (): void => {
-    closeModal()
-    openModal({
-      kind: 'create-repo',
-      back: { groupId: spec.groupId },
-      onCreate: (repo) => {
-        if (spec.groupId) addRepoToGroup(spec.groupId, repo)
-        else openRepoTab(repo)
-      }
-    })
-  }
-
-  const createGroup = (): void => {
-    closeModal()
-    openModal({ kind: 'new-group', back: {}, onCreate: (name, color) => createGroupTab(name, color) })
-  }
-
-  const items: LauncherItem[] = spec.groupId && groupTab
-    ? groupTab.repos.map((r) => ({
-        name: r.name,
-        path: r.path,
-        onRemove: () => confirmRemoveRepoFromGroup(spec.groupId!, r.path),
-        onRename: (newName) => renameRepoInGroup(spec.groupId!, r.path, newName)
-      }))
-    : settings.recentRepos.map((r) => ({
-        name: r.name,
-        path: r.path,
-        onSelect: () => {
-          closeModal()
-          openRepoTab(r)
-        },
-        onRemove: () => confirmRemoveRecentRepo(r.path)
-      }))
-
-  const recentItems: LauncherItem[] | undefined = spec.groupId && groupTab
-    ? settings.recentRepos
-        .filter((r) => !groupTab.repos.some((gr) => gr.path === r.path))
-        .map((r) => ({
-          name: r.name,
-          path: r.path,
-          onSelect: () => addRepoToGroup(spec.groupId!, r),
-          onRemove: () => confirmRemoveRecentRepo(r.path)
-        }))
-    : undefined
-
-  const listTitle = spec.groupId
-    ? groupTab?.repos.length ? t('launcher.listRepositories') : undefined
-    : settings.recentRepos.length ? t('launcher.listRecent') : undefined
-
-  const emptyMessage = spec.groupId ? t('launcher.emptyGroup') : undefined
-
-  return (
-    <>
-      {/* The same welcome art as a new workspace: opening a repository is the
-          other way into the app, and it should greet you the same way. */}
-      <img className="launcher-art" src={githuttbrLaunch} alt="" draggable={false} />
-      <h3>
-        {spec.groupId
-          ? interp(t('launcher.manageGroup'), { name: groupTab?.name ?? t('launcher.groupFallback') })
-          : t('welcome.openRepo')}
-      </h3>
-      <LauncherPanel
-        onOpen={() => void openRepo()}
-        onClone={cloneRepo}
-        onCreate={createRepo}
-        onCreateGroup={spec.groupId ? undefined : createGroup}
-        onScanned={() => openModal({ kind: 'scanned-repos', groupId: spec.groupId, from: 'launcher' })}
-        onReorder={spec.groupId ? (from, to) => reorderReposInGroup(spec.groupId!, from, to) : undefined}
-        items={items}
-        listTitle={listTitle}
-        emptyMessage={emptyMessage}
-        recentItems={recentItems}
-      />
-    </>
-  )
-}
 
 /** Keep Tab cycling inside `box`; the background is visually inert but still in the tab order. */
 function trapTabIn(e: React.KeyboardEvent, box: HTMLElement | null): void {
@@ -2597,7 +2529,7 @@ export function ModalHost(): React.JSX.Element {
                   ? 'modal-settings-import'
                   : modal.kind === 'ai-config-wizard' || modal.kind === 'radar-simulate'
                   ? 'modal-wide'
-                  : modal.kind === 'launcher' || modal.kind === 'scanned-repos'
+                  : modal.kind === 'scanned-repos'
                   ? 'modal-launcher'
                   : modal.kind === 'interactive-rebase' ||
                       modal.kind === 'timelapse' ||
@@ -2660,7 +2592,6 @@ export function ModalHost(): React.JSX.Element {
               {modal.kind === 'clone' && <CloneModal spec={modal} />}
               {modal.kind === 'work-item-branch' && <WorkItemBranchModal spec={modal} />}
               {modal.kind === 'settings' && <SettingsPanel initialPage={modal.page} initialThemeTab={modal.themeTab} />}
-              {modal.kind === 'launcher' && <LauncherModal spec={modal} />}
               {modal.kind === 'scanned-repos' && <ScannedReposModal spec={modal} />}
               {modal.kind === 'create-repo' && <CreateRepoModal spec={modal} />}
               {modal.kind === 'ai-config-wizard' && <AIConfigWizard spec={modal} />}

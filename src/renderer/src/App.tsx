@@ -51,6 +51,8 @@ import { useRollbackStore } from './stores/rollback'
 import { RepoCosmos } from './components/cosmos/RepoCosmos'
 import { useUpdatesStore, hasPendingUpdate } from './stores/updates'
 import { Welcome, LauncherPanel, type LauncherItem } from './components/Welcome'
+import { LauncherPage } from './components/LauncherPage'
+import { openLauncher } from './launcherNav'
 import { confirmRemoveRecentRepo, confirmRemoveRepoFromGroup } from './lib/repositoryMenuItems'
 import { OnboardingWizard } from './components/OnboardingWizard'
 import { BootError, bootErrorKind } from './components/BootError'
@@ -780,7 +782,7 @@ export default function App(): React.JSX.Element {
       const tabAction = tabActionFromEvent(e)
       if (tabAction && !typing && !ui.modal) {
         e.preventDefault()
-        if (tabAction === 'new') ui.openModal({ kind: 'launcher' })
+        if (tabAction === 'new') openLauncher()
         else if (st.settings.activeTabId) requestCloseTab(st.settings.activeTabId)
         // Nothing left to close: fall through to closing the window, which is what
         // the native accelerator the main process suppresses would have done.
@@ -931,6 +933,10 @@ export default function App(): React.JSX.Element {
 
   const missionOpen = useUIStore((s) => s.missionOpen)
   const setMissionOpen = useUIStore((s) => s.setMissionOpen)
+  const launcherOpen = useUIStore((s) => s.launcherOpen)
+  // A detour takes the main area without a tab: Mission Control, or the Open
+  // repository screen. Everything below that renders a tab's content waits.
+  const detour = missionOpen || launcherOpen
   const activeTab = settings.tabs.find((t) => t.id === settings.activeTabId) ?? null
   const activeRepoPath = activeTab ? tabActiveRepoPath(activeTab) : null
 
@@ -938,6 +944,7 @@ export default function App(): React.JSX.Element {
   // dashboard is a detour, not somewhere the tab strip can point at.
   useEffect(() => {
     if (missionOpen) setMissionOpen(false)
+    if (useUIStore.getState().launcherOpen) useUIStore.getState().setLauncherOpen(false)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settings.activeTabId, settings.activeWorkspaceId])
 
@@ -1439,7 +1446,7 @@ export default function App(): React.JSX.Element {
     <div className="app">
       <TitleBar />
       {/* The active repository's open pages, as sub-tabs: hidden with none open. */}
-      {!missionOpen && <RepoPagesBar />}
+      {!detour && <RepoPagesBar />}
 
       {!settings.onboardingCompleted && <OnboardingWizard />}
 
@@ -1447,23 +1454,24 @@ export default function App(): React.JSX.Element {
           title-bar button is its "tab", so the strip stays untouched. */}
       {/* display:contents keeps the flex layout while giving non-repo views a
           main landmark; skipped for the repo workspace, which has its own <main>. */}
-      {!(!missionOpen && activeTab && repo && !repo.notGit && !repo.missingFolder && !repoPage) && (
+      {!(!detour && activeTab && repo && !repo.notGit && !repo.missingFolder && !repoPage) && (
         <main style={{ display: 'contents' }}>
           {missionOpen && <MissionControlPage />}
+          {launcherOpen && <LauncherPage />}
 
-          {!missionOpen && !activeTab && <Welcome />}
-          {!missionOpen && activeTab && activeTab.kind === 'group' && !repo && <GroupView tab={activeTab} />}
-          {!missionOpen && activeTab && activeTab.kind === 'page' && <PageView tab={activeTab} />}
+          {!detour && !activeTab && <Welcome />}
+          {!detour && activeTab && activeTab.kind === 'group' && !repo && <GroupView tab={activeTab} />}
+          {!detour && activeTab && activeTab.kind === 'page' && <PageView tab={activeTab} />}
           {/* A page riding on a repo tab: the repository's own view steps aside
               for it, and the tab's icon is how you get back. */}
-          {!missionOpen && repoPage && !repo?.missingFolder && <PageBody page={repoPage} />}
+          {!detour && repoPage && !repo?.missingFolder && <PageBody page={repoPage} />}
 
-          {!missionOpen && activeTab && repo?.missingFolder && <MissingRepository key={repo.path} path={repo.path} />}
-          {!missionOpen && activeTab && repo && !repo.missingFolder && repo.notGit && <InitRepo path={repo.path} />}
+          {!detour && activeTab && repo?.missingFolder && <MissingRepository key={repo.path} path={repo.path} />}
+          {!detour && activeTab && repo && !repo.missingFolder && repo.notGit && <InitRepo path={repo.path} />}
         </main>
       )}
 
-      {!missionOpen && activeTab && repo && !repo.notGit && !repo.missingFolder && !repoPage && (
+      {!detour && activeTab && repo && !repo.notGit && !repo.missingFolder && !repoPage && (
         <>
           <Toolbar repo={repo} />
           {workspaceBody}

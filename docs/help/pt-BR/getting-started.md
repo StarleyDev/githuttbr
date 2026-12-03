@@ -17,8 +17,9 @@ repositório até você pedir.
 
 ![Abrir repositório: abrir, clonar ou criar, e depois os repositórios escaneados e recentes](../../screenshots/open-repository.webp)
 
-- **Arraste uma pasta** para a janela, ou use **Abrir repositório** na tela de
-  boas-vindas.
+- **Arraste uma pasta** para a janela, ou use **Abrir repositório** — a tela de
+  boas-vindas, o **+** no fim da barra de abas ou ⌘T levam à mesma tela; o **+**
+  de um grupo mostra a página do grupo, o mesmo cartão com os repositórios dele.
 - **Clicou no botão errado?** Clonar, Criar, Criar grupo e Repositórios
   escaneados, abertos a partir de Abrir repositório, têm uma seta **Voltar** ao lado do título que volta
   para ele.

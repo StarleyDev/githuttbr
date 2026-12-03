@@ -42,7 +42,7 @@ import {
   pruneFolders,
   updateFolder
 } from '../lib/repoFolders'
-import { gitApi, reposApi, settingsApi, SettingsSaveRefused, shellApi } from '../infrastructure/api'
+import { gitApi, keychainApi, reposApi, settingsApi, SettingsSaveRefused, shellApi } from '../infrastructure/api'
 import { getHelpUrl } from '../lib/helpUrl'
 import { t } from '../i18n'
 import { repathRepoSettings, repathRepoTabs } from '../lib/repoRepath'
@@ -91,10 +91,15 @@ import { isToolPage, hasToolTarget } from '../lib/toolPageTypes'
 
 const uid = (): string => Math.random().toString(36).slice(2, 10)
 
-// Mission control is a full-body overlay, not a tab: anything that focuses a
-// tab has to dismiss it, including re-focusing the tab that is already active
-// (an unchanged `activeTabId` renders no effect, so the click looks dead).
-const leaveMission = (): void => useUIStore.getState().setMissionOpen(false)
+// Mission control and the Open repository screen are full-body overlays, not
+// tabs: anything that focuses a tab has to dismiss them, including re-focusing
+// the tab that is already active (an unchanged `activeTabId` renders no
+// effect, so the click looks dead).
+const leaveDetours = (): void => {
+  const ui = useUIStore.getState()
+  if (ui.missionOpen) ui.setMissionOpen(false)
+  if (ui.launcherOpen) ui.setLauncherOpen(false)
+}
 
 /** Canonical paths proven not to be linked worktrees — see openRepoTab. */
 const resolvedNonWorktrees = new Set<string>()
@@ -304,6 +309,25 @@ async function flushPending(): Promise<void> {
  * IPC message leaves before the page is torn down, and main waits for the
  * write before it quits (`waitForSettingsWrites`).
  */
+/**
+ * Decrypt the tokens, once per session, when the user already granted and was
+ * told about keychain access. Tokens stay encrypted at start-up, so until then
+ * a profile reads as having none — the screens that show which hosts a profile
+ * is linked to (Settings, the clone and add-remote dialogs) call this when they
+ * open. Without that consent nothing happens: the consent dialog is Security's.
+ */
+export function unlockSecretsIfAllowed(): void {
+  if (useSettingsStore.getState().unlocked) return
+  void keychainApi
+    .status()
+    .then((st) => {
+      if (st.consent === 'granted' && st.explained) {
+        void useSettingsStore.getState().load({ unlock: true }).catch(reportLoadFailure)
+      }
+    })
+    .catch(() => {})
+}
+
 export function sendPendingSettingsSave(): void {
   if (!saveTimer) return
   void flushPending()
@@ -1085,7 +1109,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       )
       return
     }
-    leaveMission()
+    leaveDetours()
     get().update((s) => {
       const open = focusOpenRepo(s.tabs, repo.path)
       if (open) return { ...s, ...open }
@@ -1141,7 +1165,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   openFromCli: (input) => {
     // Keyed without a trailing slash (shared/repoPathKey.ts): `app/` and `app` are one repository.
     const payload = { ...input, path: trimRepoPath(input.path) }
-    leaveMission()
+    leaveDetours()
     return get().update((s) => {
       const path = payload.path
       const displayName =
@@ -1197,7 +1221,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   showRepoView: (path) => {
     const open = focusOpenRepo(get().settings.tabs, path)
     if (!open) return get().openRepoTab({ path, name: path.split(/[\\/]/).filter(Boolean).pop() ?? path })
-    leaveMission()
+    leaveDetours()
     get().update((s) => ({
       ...s,
       activeTabId: open.activeTabId,
@@ -1223,7 +1247,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
 
   openPageTab: (page, opts) => {
     if (page.type === 'pr') page = { ...page, remoteUrl: prRemoteIdentity(page.remoteUrl) }
-    leaveMission()
+    leaveDetours()
     // A repo-scoped page rides on its repository's tab rather than taking one of
     // its own. When there is no such tab — the repo lives in a group, or is not
     // open — it falls back to a tab, because opening something must open
@@ -1326,7 +1350,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     })),
 
   createGroupTab: (name, color) => {
-    leaveMission()
+    leaveDetours()
     return get().update((s) => {
       color ??= pickGroupColor(groupColors(s.tabs))
       const tab: TabState = { id: uid(), kind: 'group', name, repos: [], activeRepoPath: null, color }
@@ -1497,7 +1521,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   },
 
   setActiveTab: (tabId) => {
-    leaveMission()
+    leaveDetours()
     get().update((s) => ({ ...s, activeTabId: tabId }))
   },
 

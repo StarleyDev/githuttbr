@@ -256,7 +256,6 @@ export type ModalSpec =
   | { kind: 'work-item-branch'; path: string; remoteUrl: string }
   /** `themeTab: 'graph'` with `page: 'themes'` still opens the Graph page, as it did the Graph tab. */
   | { kind: 'settings'; page?: SettingsPageId; themeTab?: 'theme' | 'graph' }
-  | { kind: 'launcher'; groupId?: string }
   /** A picked, unlocked settings export: choose its parts before applying. */
   | { kind: 'settings-import'; settings: Partial<AppSettings>; bundle: SettingsBundle | null }
   /** Choose the parts of this machine's settings an export file carries. */
@@ -527,6 +526,10 @@ interface UIState {
    * extra tab is ever created for it.
    */
   missionOpen: boolean
+  /** Open repository as a screen — the "+" at the end of the tab strip and ⌘T.
+   *  A detour like Mission Control: it takes the main area without a tab of its
+   *  own, and choosing a tab leaves it. A group's "+" shows the group's page. */
+  launcherOpen: boolean
   /** Unread GitHub notification count for the toolbar bell badge. */
   githubUnread: number
   /** Terminal-pane visibility, per repo path. App opens it the first time a
@@ -608,6 +611,7 @@ interface UIState {
   setCloseLocked(locked: boolean): void
   setCommandPalette(open: boolean): void
   setMissionOpen(open: boolean): void
+  setLauncherOpen(open: boolean): void
   toggleCommandPalette(): void
   setRepoSwitcher(open: boolean): void
   touchRepoMru(path: string): void
@@ -683,6 +687,7 @@ export const useUIStore = create<UIState>((set, get) => ({
   repoMru: [],
   repositoriesQuery: null,
   missionOpen: false,
+  launcherOpen: false,
   githubUnread: 0,
   terminalOpenByRepo: {},
   problemsOpenByRepo: {},
@@ -738,7 +743,9 @@ export const useUIStore = create<UIState>((set, get) => ({
   closeDialog: () => set({ dialog: null }),
   setCloseLocked: (closeLocked) => set({ closeLocked }),
   setCommandPalette: (commandPaletteOpen) => set({ commandPaletteOpen }),
-  setMissionOpen: (missionOpen) => set({ missionOpen }),
+  // Two detours never stack: opening one leaves the other.
+  setMissionOpen: (missionOpen) => set(missionOpen ? { missionOpen, launcherOpen: false } : { missionOpen }),
+  setLauncherOpen: (launcherOpen) => set(launcherOpen ? { launcherOpen, missionOpen: false } : { launcherOpen }),
   toggleCommandPalette: () => set({ commandPaletteOpen: !get().commandPaletteOpen }),
   setRepoSwitcher: (repoSwitcherOpen) => set({ repoSwitcherOpen }),
   setRepositoriesQuery: (repositoriesQuery) => set({ repositoriesQuery }),

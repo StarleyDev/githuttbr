@@ -15,6 +15,7 @@ import { tabActiveRepoPath } from '../../shared/types'
 import { useSettingsStore } from './stores/settings'
 import { useRepoStore, repoActions } from './stores/repo'
 import { useUIStore } from './stores/ui'
+import { openLauncher } from './launcherNav'
 import { getNextZoom } from './lib/zoom'
 import { useUpdatesStore } from './stores/updates'
 import { activePrPage, stepPr } from './stores/prList'
@@ -105,7 +106,7 @@ export function runAppCommand(id: string): boolean {
 
     // ── Tabs and repositories ──
     case 'new-tab':
-      ui.openModal({ kind: 'launcher' })
+      openLauncher()
       return true
     case 'open-repository':
       openRepositoryDialog()

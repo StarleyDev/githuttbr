@@ -4380,15 +4380,15 @@ export const shots = [
     }
   },
   {
-    // Open repository, greeted by the same art as a new workspace.
+    // Open repository: the screen the tab strip's "+" and ⌘T lead to.
     out: 'open-repository',
     repos: ['octopus-merge'],
     recents: ['stacked-branches', 'absorb', 'conflict-radar'],
     themes: ['light'],
     drive: async (page) => {
-      await page.evaluate(() => window.__shot.ui.getState().openModal({ kind: 'launcher' }))
-      await page.locator('.launcher-art').waitFor()
-      await page.waitForTimeout(600)
+      await page.evaluate(() => window.__shot.ui.getState().setLauncherOpen(true))
+      await page.locator('.welcome-card-group').waitFor()
+      await page.waitForTimeout(800)
     }
   },
   {
