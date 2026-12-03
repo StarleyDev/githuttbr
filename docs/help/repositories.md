@@ -126,7 +126,8 @@ ticked and the Open button counting them](../screenshots/scanned-repos.webp)
 
 - The repositories are **grouped by scanned folder**, sorted by name, with a
   filter for name or path.
-- **Tick several** and press **Open**, or **double-click** one. From a group —
+- **Tick several** — or **Select all shown**, which follows the filter and skips
+  what is already open — and press **Open**, or **double-click** one. From a group —
   its launcher, or the page a new group opens on — the button reads **Add to
   group**, and you return to where you came from.
 - Opened from **Open repository**, the dialog has a **Back** arrow beside its

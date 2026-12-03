@@ -94,6 +94,20 @@ export function ScannedReposModal({
 
   const pickedCount = [...picked].filter((p) => !isAlreadyOpen(p)).length
 
+  // What "select all" acts on: the rows on screen (the filter applies), minus
+  // the ones already open or in the group, which cannot be picked anyway.
+  const selectable = groups.flatMap((g) => g.repos.map((r) => r.path)).filter((p) => !isAlreadyOpen(p))
+  const allSelected = selectable.length > 0 && selectable.every((p) => picked.has(p))
+  const toggleAll = (): void =>
+    setPicked((prev) => {
+      const next = new Set(prev)
+      for (const p of selectable) {
+        if (allSelected) next.delete(p)
+        else next.add(p)
+      }
+      return next
+    })
+
   return (
     <div className="scanned-root">
       <h3 className="modal-title-row scanned-title">
@@ -128,6 +142,13 @@ export function ScannedReposModal({
             placeholder={t('scanned.filter')}
             onChange={(e) => setQuery(e.target.value)}
           />
+          {selectable.length > 1 && (
+            <div className="repo-select-bar">
+              <button className="link-btn" type="button" onClick={toggleAll}>
+                {allSelected ? t('clone.selectNone') : t('clone.selectAll')}
+              </button>
+            </div>
+          )}
           <div className="scanned-list">
             {query.trim() && total === 0 ? (
               <p className="scanned-empty">{interp(t('scanned.noMatches'), { query: query.trim() })}</p>

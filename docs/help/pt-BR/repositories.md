@@ -112,7 +112,8 @@ cada um, dois marcados e o botão Abrir contando os dois](../../screenshots/scan
 
 - Os repositórios ficam **agrupados por pasta varrida**, em ordem de nome, com
   um filtro por nome ou caminho.
-- **Marque vários** e aperte **Abrir**, ou dê um **duplo clique** em um. A
+- **Marque vários** — ou **Selecionar todos os exibidos**, que segue o filtro e
+  pula os que já estão abertos — e aperte **Abrir**, ou dê um **duplo clique** em um. A
   partir de um grupo — o lançador dele, ou a página com que um grupo novo abre —
   o botão vira **Adicionar ao grupo**, e você volta para onde estava.
 - Aberta a partir de **Abrir repositório**, a janela tem uma seta **Voltar** ao
