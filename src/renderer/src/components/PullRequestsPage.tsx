@@ -204,7 +204,7 @@ export function PullRequestsPage({
     () => (triage ? [...triage.awaiting, ...triage.mine, ...triage.others] : rows),
     [triage, rows]
   )
-  const [othersOpen, setOthersOpen] = useState(false)
+  const [othersOpen, setOthersOpen] = useState(true)
   const [moreOpen, setMoreOpen] = useState(false)
 
   const [now, setNow] = useState(() => Date.now())
@@ -246,6 +246,21 @@ export function PullRequestsPage({
   // Tabs and filters need a remote to list from: same gate as the list below.
   const ready = repoLoaded && !!origin
 
+  // What each column holds, once above the lists — the same grid as a row.
+  const legend = (
+    <div className="prl-card prl-card-head" aria-hidden="true">
+      <div className="prl-row prl-head">
+        <span className="prl-dot-cell" />
+        <span className="prl-num">{t('prList.col.number')}</span>
+        <span className="prl-title">{t('prList.col.title')}</span>
+        <span className="prl-size">{t('prList.col.size')}</span>
+        <span className="prl-review">{t('prList.col.review')}</span>
+        <span className="prl-ci">{t('prList.col.ci')}</span>
+        <span className="prl-updated">{t('prList.col.updated')}</span>
+      </div>
+    </div>
+  )
+
   const renderCard = (list: PrListItem[]): React.JSX.Element => (
     <ul className="prl-card" aria-label={t('prList.title')}>
       {list.map((it) => (
@@ -256,8 +271,8 @@ export function PullRequestsPage({
     </ul>
   )
 
-  // "Others" folds away while there is something more pressing above it; a
-  // search or a filter shows everything it kept.
+  // Every pull request shows; "Others" can be folded away by hand (it opens
+  // again each visit), and a search or a filter always shows what it kept.
   const triaged = !!triage && (triage.awaiting.length > 0 || triage.mine.length > 0)
   const othersShown = !triaged || active || othersOpen
 
@@ -450,6 +465,7 @@ export function PullRequestsPage({
               </p>
             ) : triage && triaged ? (
               <div className="prl-sections">
+                {legend}
                 {triage.awaiting.length > 0 && (
                   <section>
                     <h2 className="prl-section prl-section-awaiting">
@@ -479,7 +495,10 @@ export function PullRequestsPage({
                 )}
               </div>
             ) : (
-              <div className="prl-sections">{renderCard(ordered)}</div>
+              <div className="prl-sections">
+                {legend}
+                {renderCard(ordered)}
+              </div>
             )}
           </>
         )}

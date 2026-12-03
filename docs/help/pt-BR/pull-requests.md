@@ -16,7 +16,7 @@ significava abrir cada um, ler, voltar, abrir o próximo. A **página de pull
 requests** responde a essas perguntas numa tela só e, depois que você abre um
 pull request, **‹ ›** levam ao próximo da mesma lista sem precisar voltar.
 
-![A página de pull requests aberta pelo Mission control: dois aguardando a sua revisão, três seus, os outros recolhidos; cada linha com o tamanho, a situação de cada revisor, os checks e um ponto onde mudou desde a sua última visita](../../screenshots/pull-requests.webp)
+![A página de pull requests aberta pelo Mission control: dois aguardando a sua revisão, três seus, depois os outros; cada linha com o tamanho, a situação de cada revisor, os checks e um ponto onde mudou desde a sua última visita](../../screenshots/pull-requests.webp)
 
 ## Como abrir
 
@@ -88,7 +88,7 @@ Abertos e Rascunhos se dividem em três seções, na ordem em que você trabalha
 |---|---|
 | **Aguardando sua revisão** | Pull requests em que pediram a sua revisão — o título em amarelo |
 | **Seus pull requests** | Os que você escreveu |
-| **Outros** | Todo o resto, recolhido atrás de **mostrar** enquanto as duas de cima têm algo; uma busca ou um filtro abre a seção |
+| **Outros** | Todo o resto, mostrado junto; **ocultar** recolhe a seção até você abrir a página de novo, e uma busca ou um filtro sempre mostra o que ela guarda |
 
 Quando o host não sabe dizer quem é você, não há o que separar e a lista é um
 cartão só. Mesclados e Fechados são histórico: um cartão, sem seções.
@@ -99,7 +99,7 @@ Cada linha se lê da esquerda para a direita:
 |---|---|
 | **Ponto** | O pull request mudou desde a última vez que você saiu da página dele. Um que você nunca abriu não tem ponto — não há com o que comparar |
 | **#** | O número — verde enquanto aberto, cinza num rascunho |
-| **Título** | O título, o tipo [Conventional Commits](committing.md) num chip colorido (`feat`, `fix`, `docs`…) e um selo *rascunho*. Embaixo: o autor (omitido nos seus), origem → destino e **N comentários** — ou **N comentários novos** quando outras pessoas escreveram desde a sua última visita |
+| **Título** | O título, o tipo [Conventional Commits](committing.md) num chip colorido (`feat`, `fix`, `docs`…) e um selo *rascunho*. Embaixo: quem abriu, origem → destino e **N comentários** — ou **N comentários novos** quando outras pessoas escreveram desde a sua última visita |
 | **Tamanho** | `+48 −12 · 4 arq.` — linhas adicionadas e removidas, arquivos tocados; só `4 arq.` onde o host não conta linhas |
 | **Revisão** | O veredito de cada revisor — **✓ bruno aprovou**, **✕ ana pediu alterações** — e depois quem ainda tem revisão pedida, **● esperando você** em amarelo. **✓ pronto para mesclar** quando o host diz que as revisões estão feitas e os checks não falharam; **sem revisores** quando ninguém foi chamado nem respondeu |
 | **Checks** | Os checks do head — `✓ 6/6`, `✕ 1 falhando`, `● 2 rodando`; passe o mouse para ver as contagens |

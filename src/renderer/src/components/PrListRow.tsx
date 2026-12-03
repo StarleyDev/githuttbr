@@ -1,6 +1,6 @@
 import type { PullRequest } from '../../../shared/types'
 import { interp, useT } from '../i18n'
-import { highlightParts, isMine, type PrListItem } from '../lib/prList'
+import { highlightParts, type PrListItem } from '../lib/prList'
 import { getCommitSubjectParts, getCommitTypeTone } from '../lib/prCommitSummary'
 import { getPrCommentLabel, getPrReviewLines, getPrSize, hasPrNewActivity, type PrReviewTone } from '../lib/prListRow'
 import { getPrVisitKey, getVisitFrom } from '../lib/prVisits'
@@ -62,8 +62,13 @@ export function PrListRow({
           {item.upstream && <span className="prl-badge">{interp(t('prList.onUpstream'), { repo: item.upstream })}</span>}
         </span>
         <span className="prl-sub">
-          {/* Your own PRs do not repeat your name. */}
-          {!isMine(pr, me) && <>{pr.author} · </>}
+          {/* Who opened it, always — your own included: on a shared account or a
+              host that names you differently, it is how you tell them apart. */}
+          {pr.author && (
+            <>
+              <span className="prl-author">{pr.author}</span> ·{' '}
+            </>
+          )}
           <span className="prl-branches">
             {/* i18n-ignore branch names around an arrow */}
             {`${pr.sourceBranch} → ${pr.targetBranch}`}
@@ -86,15 +91,15 @@ export function PrListRow({
               : undefined
         }
       >
+        {/* Two lines: a large pull request's counts no longer run into the reviewer column. */}
         {size && (
           <>
             {size.lines && (
-              <>
+              <span className="prl-size-lines">
                 <span className="prl-add">+{size.lines.additions}</span> <span className="prl-del">−{size.lines.deletions}</span>
-                {' · '}
-              </>
+              </span>
             )}
-            {interp(t(size.files === 1 ? 'prList.filesOne' : 'prList.files'), { n: size.files })}
+            <span className="prl-size-files">{interp(t(size.files === 1 ? 'prList.filesOne' : 'prList.files'), { n: size.files })}</span>
           </>
         )}
       </span>

@@ -15,7 +15,7 @@ the next. The **pull requests page** answers those questions on one screen, and
 once you open a pull request, **‹ ›** take you to the next one of the same list
 without going back.
 
-![The pull requests page opened from Mission Control: two awaiting your review, three of your own, the others folded; each row with its size, where every reviewer stands, its checks, and a dot where it changed since your last visit](../screenshots/pull-requests.webp)
+![The pull requests page opened from Mission Control: two awaiting your review, three of your own, then the others; each row with its size, where every reviewer stands, its checks, and a dot where it changed since your last visit](../screenshots/pull-requests.webp)
 
 ## Opening it
 
@@ -84,7 +84,7 @@ Open and Drafts are split into three sections, in the order you work through the
 |---|---|
 | **Awaiting your review** | Pull requests someone asked you to review — the heading in yellow |
 | **Your pull requests** | The ones you wrote |
-| **Others** | Everything else, folded behind **show** while the two above have something; a search or a filter unfolds it |
+| **Others** | Everything else, shown with the rest; **hide** folds it away until you next open the page, and a search or a filter always shows what it kept |
 
 When the host cannot say who you are, there is nothing to triage and the list is
 one card. Merged and Closed are history: one card, no sections.
@@ -95,7 +95,7 @@ Each row reads left to right:
 |---|---|
 | **Dot** | The pull request changed since you last left its page. One you never opened has no dot — there is nothing to compare with |
 | **#** | The number — green while open, grey for a draft |
-| **Title** | The title, its [Conventional Commits](committing.md) type as a coloured chip (`feat`, `fix`, `docs`…), a *draft* badge. Under it: the author (left out on your own), source → target, and **N comments** — or **N new comments** when some were written by others since your last visit |
+| **Title** | The title, its [Conventional Commits](committing.md) type as a coloured chip (`feat`, `fix`, `docs`…), a *draft* badge. Under it: who opened it, source → target, and **N comments** — or **N new comments** when some were written by others since your last visit |
 | **Size** | `+48 −12 · 4 files` — lines added and removed, files touched; `4 files` alone where the host counts no lines |
 | **Review** | Each reviewer's standing verdict — **✓ bruno approved**, **✕ ana requested changes** — then who is still asked, **● waiting for you** in yellow. **✓ ready to merge** when the host says the reviews are done and the checks did not fail; **no reviewers** when nobody was asked or answered |
 | **Checks** | The head's checks — `✓ 6/6`, `✕ 1 failing`, `● 2 running`; hover for the counts |
