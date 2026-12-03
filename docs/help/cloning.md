@@ -29,7 +29,8 @@ all of them — one scoped to a single organization gets just the profile's.
 A repository already on this machine — one GitHuttBr has opened or found in a
 scanned folder — carries an **Already cloned** badge, its path on hover, and
 picking it says so above **Clone**. It is a warning, not a refusal: a second
-copy is sometimes the point. Matching is by the origin's address, whatever its
+copy is sometimes the point — which is also why **Select all shown** leaves those
+unticked; tick one yourself to clone it again. Matching is by the origin's address, whatever its
 spelling (https or ssh, any of Azure's three); a clone made outside the app in a
 folder it has never seen goes unnoticed.
 

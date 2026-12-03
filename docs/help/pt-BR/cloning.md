@@ -25,7 +25,8 @@ válido para todas — um token restrito a uma organização recebe só a do per
 Um repositório que já está nesta máquina — um que o GitHuttBr abriu ou achou
 numa pasta varrida — ganha o selo **Já clonado**, com o caminho ao passar o
 mouse, e escolhê-lo mostra um aviso acima de **Clonar**. É um aviso, não uma
-recusa: às vezes uma segunda cópia é o objetivo. A comparação é pelo endereço do
+recusa: às vezes uma segunda cópia é o objetivo — por isso **Selecionar todos os
+exibidos** os deixa desmarcados; marque um você mesmo para cloná-lo de novo. A comparação é pelo endereço do
 origin, em qualquer grafia (https ou ssh, qualquer uma das três do Azure); um
 clone feito fora do app, numa pasta que ele nunca viu, passa despercebido.
 

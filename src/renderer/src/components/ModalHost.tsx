@@ -773,7 +773,10 @@ function RepoPicker({
 
   const isSelected = (repo: RemoteRepo): boolean =>
     selectedUrls ? selectedUrls.includes(repo.url) : selectedUrl === repo.url
-  const allShownSelected = filtered.length > 0 && filtered.every(isSelected)
+  // "Select all" leaves out what is already on this machine: those carry their
+  // badge and a warning, and a second copy is picked one at a time, on purpose.
+  const bulk = clonedPathOf ? filtered.filter((r) => !clonedPathOf(r.url)) : filtered
+  const allShownSelected = bulk.length > 0 && bulk.every(isSelected)
 
   const profileSelector = profiles.length > 1 && (
     <label className="repo-profile">
@@ -832,9 +835,9 @@ function RepoPicker({
         </div>
       )}
 
-      {onToggleAll && repos && filtered.length > 0 && (
+      {onToggleAll && repos && bulk.length > 0 && (
         <div className="repo-select-bar">
-          <button className="link-btn" type="button" onClick={() => onToggleAll(filtered, !allShownSelected)}>
+          <button className="link-btn" type="button" onClick={() => onToggleAll(bulk, !allShownSelected)}>
             {allShownSelected ? t('clone.selectNone') : t('clone.selectAll')}
           </button>
           {!!selectedUrls?.length && (

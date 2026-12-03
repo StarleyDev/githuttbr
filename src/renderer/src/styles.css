@@ -7855,6 +7855,8 @@ body.col-resizing .node-ava {
 .repo-picker {
   margin: 4px 0 2px;
 }
+/* Under the URL field (Clone → URL), the account needs its own room. */
+.modal-input + .repo-profile { margin-top: 12px; }
 .repo-profile {
   display: flex;
   align-items: center;
