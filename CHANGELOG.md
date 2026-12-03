@@ -1,5 +1,11 @@
 
 
+## [4.84.0](https://github.com/StarleyDev/githuttbr/compare/v4.83.0...v4.84.0) (2026-12-03)
+
+### Features
+
+* **onboarding:** pick the language first, on the welcome step ([6c5e460](https://github.com/StarleyDev/githuttbr/commit/6c5e46028634ff623c39e96fe67d35ad3b2e5f4d))
+
 ## [4.83.0](https://github.com/StarleyDev/githuttbr/compare/v4.82.0...v4.83.0) (2026-12-03)
 
 ### Features
