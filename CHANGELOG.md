@@ -1,5 +1,12 @@
 
 
+## [4.80.0](https://github.com/StarleyDev/githuttbr/compare/v4.79.0...v4.80.0) (2026-12-03)
+
+### Features
+
+* **clone:** list the account's Azure organizations and mark linked hosts ([7da749f](https://github.com/StarleyDev/githuttbr/commit/7da749fd7c8962b392b48022a01fdf36862fb8a4))
+* **repos:** clone a missing repository back into its place ([8823794](https://github.com/StarleyDev/githuttbr/commit/8823794d759b014cd4aa7a3fc41d2c54043eaeef))
+
 ## [4.79.0](https://github.com/StarleyDev/githuttbr/compare/v4.78.0...v4.79.0) (2026-12-02)
 
 ### Features
