@@ -28,7 +28,7 @@ import { repoCloseStatus, tabCloseStatus, type TabStatus } from '../lib/tabClose
 import { canonicalRepoName, lookupRepoAlias, repoDisplayName } from '../lib/repoAlias'
 import { knownWorktreeRoot } from './worktreeRoot'
 import { worktreeLeafLabel } from '../lib/worktrees'
-import { GROUP_PICKER_DELAY_MS, getGroupPrefix, getShortLabel, getVisibleGroupRepos, getGroupVisibleLimit, type GroupTabStyle } from '../lib/groupTabs'
+import { GROUP_PICKER_DELAY_MS, getGroupPrefix, getShortLabel, getVisibleGroupRepos, getGroupVisibleLimit, type GroupTabStyle, getGroupTabStyle } from '../lib/groupTabs'
 import { GroupRepoPicker, StripOverflowButton, type GroupPickerEntry, type StripEntry } from './TabStripExtras'
 import {
   confirmRemoveRepoFromGroup,
@@ -1131,7 +1131,7 @@ export function TitleBar(): React.JSX.Element {
   }
 
   // ── how a group's repositories are shown (Settings → Layout) ──────────────
-  const groupStyle: GroupTabStyle = settings.groupTabStyle ?? 'default'
+  const groupStyle: GroupTabStyle = getGroupTabStyle(settings.groupTabStyle)
 
   /** The start every repository of `tab` shares, in "short names"; '' otherwise. */
   function groupPrefix(tab: GroupTab): string {

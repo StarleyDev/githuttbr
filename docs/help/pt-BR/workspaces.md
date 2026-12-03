@@ -117,11 +117,11 @@ aberto; clicar num chip leva você de volta.
 Com muitos repositórios num grupo, os nomes param de caber: as abas encolhem até
 os nomes ficarem cortados (**Tamanho das abas: Ajustar**) ou passam da borda da
 faixa (**Fixo**). **Configurações → Layout → Repositórios no grupo** escolhe como
-o grupo lida com isso:
+o grupo lida com isso — **Seletor ao passar o mouse** até você escolher outra:
 
 | Opção | O que faz |
 |---|---|
-| **Padrão** | Cada repositório é uma aba com o nome completo — como sempre foi. |
+| **Todos os repositórios** | Cada repositório é uma aba com o nome completo. |
 | **Nomes curtos** | As palavras que os repositórios do grupo têm em comum saem de cada aba: `loja-api` e `loja-web` viram `api` e `web`. O nome completo aparece ao passar o mouse. Quando há abas além da borda, um **+N** no fim da faixa lista quais são, com busca, e a aba para a qual você muda é rolada para a vista. |
 | **Seletor ao passar o mouse** | O grupo mostra alguns repositórios — três por padrão, **Repositórios visíveis por grupo** muda isso — sempre com o que está em uso entre eles — e conta o resto ao lado do nome: **Platform (+7)**. Pare o mouse sobre o chip do grupo por um instante (menos de um segundo), ou clique nele, e abre um seletor com todos os repositórios do grupo: a branch, quanto está à frente ou atrás, se tem alterações, e uma busca. Um grupo com até essa quantidade mostra todos, sem seletor. |
 

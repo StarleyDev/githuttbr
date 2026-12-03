@@ -14,6 +14,18 @@ export type GroupTabStyle = 'default' | 'short' | 'hover'
 
 export const GROUP_TAB_STYLES: GroupTabStyle[] = ['default', 'short', 'hover']
 
+/**
+ * The style until someone picks one: a few repositories per group and the rest
+ * in its picker. Every repository at once made a new group hard to use, and a
+ * large one pushed the other tabs out of sight.
+ */
+export const DEFAULT_GROUP_TAB_STYLE: GroupTabStyle = 'hover'
+
+/** The stored choice, or the default when none was made. */
+export function getGroupTabStyle(stored: unknown): GroupTabStyle {
+  return GROUP_TAB_STYLES.includes(stored as GroupTabStyle) ? (stored as GroupTabStyle) : DEFAULT_GROUP_TAB_STYLE
+}
+
 /** How long the pointer rests on a group's chip before its picker opens: long enough that crossing it does not. */
 export const GROUP_PICKER_DELAY_MS = 800
 

@@ -2360,7 +2360,7 @@ export const ptBR: Dict = {
     'settings.tabSizing': 'Tamanho das abas',
   'settings.groupTabStyle': 'Repositórios no grupo',
   'settings.groupTabStyleHint': 'Para grupos com mais repositórios do que cabem na barra de abas.',
-  'settings.groupTabDefault': 'Padrão',
+  'settings.groupTabDefault': 'Todos os repositórios',
   'settings.groupTabDefaultHint': 'Cada repositório é uma aba com o nome completo.',
   'settings.groupTabShort': 'Nomes curtos',
   'settings.groupTabShortHint': 'O nome que o grupo compartilha sai de cada aba; "+N" lista as abas fora da tela.',

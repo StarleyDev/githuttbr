@@ -158,7 +158,7 @@ import {
 } from './SettingsSearch'
 import { IconPaletteEditor } from './IconPaletteEditor'
 import { getHiddenThemeCount, getThemesShown } from '../lib/themeGrid'
-import { GROUP_VISIBLE_MAX, GROUP_VISIBLE_MIN, getGroupVisibleLimit, type GroupTabStyle } from '../lib/groupTabs'
+import { GROUP_VISIBLE_MAX, GROUP_VISIBLE_MIN, getGroupVisibleLimit, type GroupTabStyle, getGroupTabStyle } from '../lib/groupTabs'
 
 type SettingsPage = SettingsPageId
 
@@ -3200,7 +3200,7 @@ function LayoutPage(): React.JSX.Element {
             <button
               key={o.id}
               type="button"
-              className={`layout-seg-btn ${(settings.groupTabStyle ?? 'default') === o.id ? 'active' : ''}`}
+              className={`layout-seg-btn ${getGroupTabStyle(settings.groupTabStyle) === o.id ? 'active' : ''}`}
               onClick={() => update((s) => ({ ...s, groupTabStyle: o.id }))}
             >
               <strong>{t(o.label)}</strong>
@@ -3209,7 +3209,7 @@ function LayoutPage(): React.JSX.Element {
           ))}
         </div>
       </label>
-      {(settings.groupTabStyle ?? 'default') === 'hover' && (
+      {getGroupTabStyle(settings.groupTabStyle) === 'hover' && (
         <label className="settings-field">
           <span className="settings-field-label">{t('settings.groupVisibleRepos')}</span>
           <span className="settings-hint">{t('settings.groupVisibleReposHint')}</span>

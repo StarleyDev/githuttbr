@@ -110,11 +110,11 @@ To add a repository the group does not hold yet, click the **+** beside the grou
 Open enough repositories in one group and their names stop fitting: the tabs
 shrink until the names are cut (**Tab sizing: Fit**) or run past the edge of the
 strip (**Fixed**). **Settings → Layout → Repositories in a group** picks how a
-group copes:
+group copes — **Picker on hover** until you pick another:
 
 | Option | What it does |
 |---|---|
-| **Default** | Every repository is a tab with its full name — as it always was. |
+| **Every repository** | Every repository is a tab with its full name. |
 | **Short names** | The words the group's repositories share are left out of each tab: `shop-api` and `shop-web` read `api` and `web`. The full name shows on hover. When tabs run past the edge, a **+N** at the end of the strip lists them, with a search, and the tab you switch to is scrolled into view. |
 | **Picker on hover** | A group shows a few repositories — three by default, **Repositories shown per group** changes it — the one in use always among them — and counts the rest beside its name: **Platform (+7)**. Rest the pointer on the group's chip for a moment (under a second), or click it, and a picker opens with every repository of the group: its branch, how far it is ahead or behind, whether it has changes, and a search. A group with no more than that many repositories shows them all, with no picker. |
 

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { filterGroupEntries, getGroupPrefix, getHiddenStripItems, getShortLabel, getVisibleGroupRepos, getGroupVisibleLimit } from '../src/renderer/src/lib/groupTabs'
+import { filterGroupEntries, getGroupPrefix, getHiddenStripItems, getShortLabel, getVisibleGroupRepos, getGroupVisibleLimit, getGroupTabStyle } from '../src/renderer/src/lib/groupTabs'
 
 describe('short names inside a tab group', () => {
   it('drops the whole words every repository shares', () => {
@@ -85,5 +85,15 @@ describe('the visible-repositories setting', () => {
   })
   it('caps a group at the number chosen', () => {
     expect(getVisibleGroupRepos(['a', 'b', 'c', 'd', 'e'], 'e', 2)).toEqual({ visible: ['a', 'e'], hidden: 3 })
+  })
+})
+
+describe('group tab style', () => {
+  it('starts on Picker on hover, and keeps any style the user picked', () => {
+    // A new group showing every repository at once was hard to use: a few, the rest in the picker.
+    expect(getGroupTabStyle(undefined)).toBe('hover')
+    expect(getGroupTabStyle('nonsense')).toBe('hover')
+    expect(getGroupTabStyle('default')).toBe('default')
+    expect(getGroupTabStyle('short')).toBe('short')
   })
 })

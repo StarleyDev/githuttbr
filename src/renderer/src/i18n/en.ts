@@ -2355,7 +2355,7 @@ export const en = {
     'settings.tabSizing': 'Tab sizing',
   'settings.groupTabStyle': 'Repositories in a group',
   'settings.groupTabStyleHint': 'For groups with more repositories than the tab strip holds.',
-  'settings.groupTabDefault': 'Default',
+  'settings.groupTabDefault': 'Every repository',
   'settings.groupTabDefaultHint': 'Every repository a tab with its full name.',
   'settings.groupTabShort': 'Short names',
   'settings.groupTabShortHint': 'The name the group shares is left out of each tab; "+N" lists the tabs out of sight.',
