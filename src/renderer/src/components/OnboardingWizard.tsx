@@ -6,7 +6,8 @@ import {
 } from 'lucide-react'
 import { useSettingsStore } from '../stores/settings'
 import { useUIStore } from '../stores/ui'
-import { interp, useT } from '../i18n'
+import { interp, loadLocale, useT } from '../i18n'
+import { LanguagePicker } from './LanguagePicker'
 import {
   defaultProfile,
   type AIAccount,
@@ -195,12 +196,29 @@ function WelcomeStep({
   importing: boolean
 }): React.JSX.Element {
   const t = useT()
+  const language = useSettingsStore((s) => s.settings.language)
   return (
     <div className="onboarding-welcome">
       <div className="onboarding-logo">
         <img src={githuttbrLaunch} alt="" draggable={false} className="onboarding-art" />
       </div>
       <div className="onboarding-subtitle">{t('onboarding.welcomeSubtitle')}</div>
+
+      {/* First, before anything to read: every step after this is in that language. */}
+      {/* A div, not a label: a label forwards any click inside it to the picker's button. */}
+      <div className="settings-field onboarding-language" role="group" aria-labelledby="onboarding-language-label">
+        <span id="onboarding-language-label" className="settings-field-label">
+          {t('settings.language')}
+        </span>
+        <LanguagePicker
+          value={language}
+          // Switch once the dictionary is in, as Settings does, so the wizard
+          // flips straight to the new language instead of passing through English.
+          onChange={(next) =>
+            void loadLocale(next).then(() => useSettingsStore.getState().update((s) => ({ ...s, language: next })))
+          }
+        />
+      </div>
 
       <div className="onboarding-import-box">
         {data.importData ? (

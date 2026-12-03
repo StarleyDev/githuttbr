@@ -14349,6 +14349,8 @@ input[type='range']:focus-visible {
   font-weight: 500;
 }
 
+/* Language, first on the welcome step: the picker at its natural width, centred. */
+.onboarding-language { align-self: center; width: min(320px, 100%); margin: 4px 0 14px; }
 .onboarding-import-box {
   width: 100%;
   margin-top: 18px;

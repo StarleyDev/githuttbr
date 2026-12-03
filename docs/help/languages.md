@@ -12,7 +12,8 @@ GitHuttBr speaks **English** and **Português (Brasil)**. The language is a
 GitHuttBr setting, not an OS one: a developer on a Portuguese system who prefers
 the app in English is not overruled.
 
-**Settings → General → Language.** Switching is immediate and needs no restart,
+**Settings → General → Language** — or the first field of the [first-run](first-run.md)
+wizard. Switching is immediate and needs no restart,
 and the handbook switches with it, in the app and on the website alike.
 
 ![The language picker](../screenshots/languages.webp)

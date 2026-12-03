@@ -15,7 +15,11 @@ Na primeira vez que o GitHuttBr abre, um assistente curto pergunta o pouco que m
 
 ## A tela de boas-vindas
 
-Antes dos passos, a tela de boas-vindas oferece **importar um arquivo de configurações** de outro computador. Um arquivo com chaves e tokens tem esses dados removidos, a menos que você marque a caixa para mantê-los, e uma exportação protegida por senha pede a senha ali mesmo. Importar aplica o arquivo e fecha o assistente — veja [Segurança e segredos](security.md) para saber o que uma exportação contém.
+O primeiro campo é o **idioma**: escolha um e o assistente, e o app inteiro,
+mudam para ele na hora — todos os passos seguintes já aparecem nesse idioma. É a
+mesma escolha de **Configurações → Geral → Idioma**; veja [Idiomas](languages.md).
+
+Antes dos passos, a tela de boas-vindas também oferece **importar um arquivo de configurações** de outro computador. Um arquivo com chaves e tokens tem esses dados removidos, a menos que você marque a caixa para mantê-los, e uma exportação protegida por senha pede a senha ali mesmo. Importar aplica o arquivo e fecha o assistente — veja [Segurança e segredos](security.md) para saber o que uma exportação contém.
 
 ## Os passos
 

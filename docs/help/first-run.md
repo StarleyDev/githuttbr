@@ -17,7 +17,11 @@ can be left empty, and everything it sets can be changed later in **Settings**.
 
 ## The welcome screen
 
-Before the steps, the welcome screen offers to **import a settings file** from
+Its first field is the **language**: pick one and the wizard, and the whole app,
+switch to it at once — every step after it reads in that language. It is the
+same choice as **Settings → General → Language**; see [Languages](languages.md).
+
+Before the steps, the welcome screen also offers to **import a settings file** from
 another computer. A file that carries keys and tokens has them stripped unless
 you tick the box to keep them, and a password-protected export asks for its
 password right there. Importing applies the file and closes the wizard — see

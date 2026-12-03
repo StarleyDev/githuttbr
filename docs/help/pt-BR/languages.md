@@ -13,7 +13,8 @@ O GitHuttBr fala **English** e **Português (Brasil)**. O idioma é uma
 configuração do GitHuttBr, não do sistema: quem usa o sistema em português e
 prefere o app em inglês não é contrariado.
 
-**Configurações → Geral → Idioma.** A troca é imediata, sem reiniciar, e o
+**Configurações → Geral → Idioma** — ou o primeiro campo do assistente de
+[primeira execução](first-run.md). A troca é imediata, sem reiniciar, e o
 handbook muda junto, no app e no site.
 
 ![O seletor de idioma](../../screenshots/languages.webp)
