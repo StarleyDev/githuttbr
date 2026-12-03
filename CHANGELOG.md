@@ -1,5 +1,16 @@
 
 
+## [4.83.0](https://github.com/StarleyDev/githuttbr/compare/v4.82.0...v4.83.0) (2026-12-03)
+
+### Features
+
+* **repos:** select every shown repository in Scanned repositories ([1451c51](https://github.com/StarleyDev/githuttbr/commit/1451c51a3821277a7650fef1297e48bf9e9540a6))
+* **tabs:** groups start on Picker on hover, three repositories shown ([9118c6c](https://github.com/StarleyDev/githuttbr/commit/9118c6c2011933434215a2f34429183aeb4ab325))
+
+### Bug Fixes
+
+* **clone:** leave already-cloned repositories out of select all; space the URL account row ([4715ed8](https://github.com/StarleyDev/githuttbr/commit/4715ed86e2a750efabd021a918b8e4435724adbb))
+
 ## [4.82.0](https://github.com/StarleyDev/githuttbr/compare/v4.81.0...v4.82.0) (2026-12-03)
 
 ### Features
