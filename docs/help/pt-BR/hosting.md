@@ -18,6 +18,13 @@ apertar **Criar**, o diálogo também mostra o que o pull request vai levar e se
 entra sem conflito, para que um destino errado ou um rebase esquecido apareça aqui,
 e não no host.
 
+O corpo pré-preenchido lista só o que o destino ainda não tem. Um commit que ele
+já carrega com outro hash fica de fora — copiado um a um (cherry-pick), ou fundido
+num squash merge que o listou (`* fix: …`), mesmo um merge antigo, como quando uma
+branch de longa duração vai para a `main` várias vezes. O diálogo diz quantos
+ficaram de fora. Um squash que não listou seus commits não tem como ser
+reconhecido, e esses continuam aparecendo.
+
 ![Criando um pull request: o cartão das branches com 4 commits, 4 arquivos e sem conflitos, um título feat, um revisor, um responsável e duas labels](../../screenshots/create-pr.webp)
 
 ### O que o diálogo mostra

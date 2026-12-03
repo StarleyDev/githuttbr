@@ -1,4 +1,5 @@
 import { ipcMain, shell } from 'electron'
+import { getLandedSubjects, withoutLanded } from '../shared/prCommits'
 import { simpleGit, SimpleGit, type StatusResult } from 'simple-git'
 import { isGuardedEnvKey } from '@simple-git/argv-parser'
 import { basename, dirname, isAbsolute, join, relative, resolve as resolvePath, sep } from 'path'
@@ -10930,11 +10931,21 @@ export const gitService = {
     const base = hasRemote ? remoteRef : target
     const format = `--pretty=format:%H${SEP}%P${SEP}%an${SEP}%ae${SEP}%at${SEP}%D${SEP}%s${REC}`
     // execFile's default 1 MB buffer is small for a long-lived branch's diff.
-    const [log, diff] = await Promise.all([
-      runGit(repoPath, ['log', '--no-merges', format, `${base}..${source}`, '--'], undefined, 16 << 20).catch(() => ''),
-      runGit(repoPath, ['diff', ...DIFF_PREFIXES, `${base}...${source}`, '--'], undefined, 64 << 20).catch(() => '')
+    // `--cherry-pick --right-only` drops commits the base already has under
+    // another hash; the bullet lists in the base's history catch the ones a
+    // squash merge folded into one commit — even a squash older than the fork
+    // point, as when a long-lived branch is merged into main again and again.
+    const [log, diff, baseMessages] = await Promise.all([
+      runGit(
+        repoPath,
+        ['log', '--no-merges', '--cherry-pick', '--right-only', format, `${base}...${source}`, '--'],
+        undefined,
+        16 << 20
+      ).catch(() => ''),
+      runGit(repoPath, ['diff', ...DIFF_PREFIXES, `${base}...${source}`, '--'], undefined, 64 << 20).catch(() => ''),
+      runGit(repoPath, ['log', '--max-count=5000', '--format=%b', base, '--'], undefined, 32 << 20).catch(() => '')
     ])
-    const commits = log
+    const listed = log
       .split(REC)
       .map((r) => r.trim())
       .filter(Boolean)
@@ -10950,7 +10961,11 @@ export const gitService = {
           subject: subject ?? ''
         }
       })
-    return { base, baseIsRemote: hasRemote, commits, diff }
+    const commits = withoutLanded(listed, getLandedSubjects(baseMessages))
+    const reachable = await runGit(repoPath, ['rev-list', '--count', '--no-merges', `${base}..${source}`, '--'])
+      .then((n) => Number(n.trim()) || 0)
+      .catch(() => commits.length)
+    return { base, baseIsRemote: hasRemote, commits, diff, alreadyInBase: Math.max(0, reachable - commits.length) }
   },
 
   /** Per-day commit counts and author tallies from the repo's history. `sinceDays` 0 = whole history. */

@@ -74,6 +74,39 @@ describe('prComparison — what a new pull request contains', () => {
     expect(cmp.diff).not.toContain('upstream.txt')
   })
 
+  it('leaves out commits main already has under another hash: a squash merge and a cherry-pick', async () => {
+    // What a host's squash merge writes: one commit, the squashed subjects in its body.
+    run(other, 'fetch', '-q', 'origin')
+    run(other, 'checkout', '-q', '-B', 'main', 'origin/main')
+    writeFileSync(join(other, 'squash.txt'), 'squashed\n')
+    run(other, 'add', '.')
+    run(other, 'commit', '-qm', 'Release docs (#12)\n\n* docs: readme\n* docs: document awesome feature')
+    // And the oldest feature commit copied over one by one.
+    const oldest = run(other, 'rev-list', '--reverse', `origin/main..origin/${FEATURE}`).split('\n')[0]
+    run(other, 'cherry-pick', oldest)
+    run(other, 'push', '-q', 'origin', 'main')
+    git('fetch', '-q', 'origin')
+
+    const cmp = await gitService.prComparison(work, FEATURE, 'main', 'origin')
+    expect(subjects(cmp.commits)).toEqual(['feat: wire awesome() into app'])
+    expect(cmp.alreadyInBase).toBe(3)
+  })
+
+  it('still leaves them out when the squash is older than the fork point (a long-lived branch merged again)', async () => {
+    run(other, 'fetch', '-q', 'origin')
+    run(other, 'checkout', '-q', '-B', 'main', 'origin/main')
+    writeFileSync(join(other, 'squash.txt'), 'squashed\n')
+    run(other, 'add', '.')
+    run(other, 'commit', '-qm', 'Pr store to main (#61)\n\n* docs: readme\n* feat: add awesome() helper')
+    run(other, 'push', '-q', 'origin', 'main')
+    // The branch takes main in afterwards: the squash is now behind its merge base.
+    git('pull', '-q', '--no-rebase', '--no-edit', 'origin', 'main')
+
+    const cmp = await gitService.prComparison(work, FEATURE, 'main', 'origin')
+    expect(subjects(cmp.commits)).toEqual(['docs: document awesome feature', 'feat: wire awesome() into app'])
+    expect(cmp.alreadyInBase).toBe(2)
+  })
+
   it('leaves compareBranches as it was: the local branch, merges included', async () => {
     upstreamCommit('main', 'upstream.txt', 'upstream: someone else’s change')
     git('pull', '-q', '--no-rebase', '--no-edit', 'origin', 'main')

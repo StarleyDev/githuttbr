@@ -1,3 +1,4 @@
+import { getLandedSubjects, withoutLanded } from '../src/shared/prCommits'
 import { describe, it, expect, vi, beforeAll, afterAll, afterEach } from 'vitest'
 import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -407,5 +408,27 @@ describe('a pull request’s commits — main', () => {
       expect(c.authorAvatar).toBeUndefined()
       expect(c.authoredAt).toBe('1970-01-01T00:00:00.000Z')
     })
+  })
+})
+
+describe('commits the target already carries', () => {
+  it("matches a squash merge's bullet list, whatever the bullet or case", () => {
+    const landed = getLandedSubjects('* feat: add login page\n- Fix: Token Refresh\n1. chore: bump deps')
+    const commits = [
+      { subject: 'feat: add login page' },
+      { subject: 'fix: token refresh' },
+      { subject: 'chore: bump  deps' },
+      { subject: 'feat: something new' }
+    ]
+    expect(withoutLanded(commits, landed).map((c) => c.subject)).toEqual(['feat: something new'])
+  })
+
+  it('ignores lines too short to tell commits apart', () => {
+    expect(withoutLanded([{ subject: 'wip' }], getLandedSubjects('* wip'))).toHaveLength(1)
+  })
+
+  it('reads bullets only: a sentence in some other message is not a landed commit', () => {
+    const landed = getLandedSubjects('feat: add login page\nSome text mentioning fix: token refresh')
+    expect(withoutLanded([{ subject: 'feat: add login page' }], landed)).toHaveLength(1)
   })
 })

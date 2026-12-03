@@ -99,3 +99,37 @@ export function finishPrCommits(raws: RawPrCommit[], newestFirst: boolean, hostH
     kept: reverse ? 'newest' : 'oldest'
   }
 }
+
+const BULLET = /^\s*(?:[-*+]|\d+[.)])\s+/
+
+/** A subject as compared across messages: no bullet, no case, single spaces. */
+function normalizeSubject(line: string): string {
+  return line
+    .replace(BULLET, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase()
+}
+
+/**
+ * The subjects a squash merge listed, from the target's message bodies. A host's
+ * squash merge writes each squashed commit as a bullet ("* fix: …"), so a source
+ * commit whose subject is one of them already landed — folded into another
+ * commit, which is why `base..source` still lists it. Bullets only: a sentence
+ * in some other message is not a claim that a commit landed.
+ */
+export function getLandedSubjects(targetBodies: string): Set<string> {
+  const out = new Set<string>()
+  for (const line of targetBodies.split('\n')) {
+    if (!BULLET.test(line)) continue
+    const s = normalizeSubject(line)
+    // Too short to tell one commit from another ("wip", "fix").
+    if (s.length >= 8) out.add(s)
+  }
+  return out
+}
+
+/** The source commits whose subject the target does not already carry. */
+export function withoutLanded<T extends { subject: string }>(commits: T[], landed: Set<string>): T[] {
+  return commits.filter((c) => !landed.has(normalizeSubject(c.subject)))
+}

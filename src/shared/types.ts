@@ -954,6 +954,13 @@ export interface PullRequest {
   requestedReviewers?: string[]
   /** You are one of those reviewers — the sidebar marks the row. */
   awaitingYou?: boolean
+  /** Stable ids of the author where the host names authors by display name
+   *  (Azure DevOps: identity id and account name; bitbucket.org: uuid). */
+  authorIds?: string[]
+  /** The same for the reviewers still asked, so "awaiting you" does not hang on a display name. */
+  requestedReviewerIds?: string[]
+  /** You opened it — set in main, which knows the account, matched by login or by id. */
+  byYou?: boolean
   /** ISO time of the last activity, when the host's list says (Azure DevOps
    *  lists none — there it is when the PR was opened). */
   updatedAt?: string
@@ -1932,8 +1939,12 @@ export interface PrComparison {
   base: string
   /** False when the remote has no tracking ref for the target and the local branch stood in. */
   baseIsRemote: boolean
-  /** The source's own commits on top of the base — merge commits left out. */
+  /** The source's own commits on top of the base — merge commits, and commits the
+   *  base already carries under another hash (cherry-picked, or named in a squash
+   *  merge's message), left out. */
   commits: GraphCommit[]
+  /** How many commits that rule left out, so the dialog can say so. */
+  alreadyInBase: number
   /** `git diff <base>...<source>`: the source's changes since it forked from the base. */
   diff: string
 }

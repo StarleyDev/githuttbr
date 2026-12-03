@@ -510,6 +510,16 @@ export function CreatePRModal({ spec }: { spec: Extract<ModalSpec, { kind: 'crea
               </button>
             )}
           </div>
+          {/* Commits the target already carries under another hash (a squash, a
+              cherry-pick) are not listed: say how many, so none goes missing silently. */}
+          {!!cmp?.alreadyInBase && (
+            <p className="settings-hint">
+              {interp(t(cmp.alreadyInBase === 1 ? 'createPR.alreadyInBaseOne' : 'createPR.alreadyInBase'), {
+                n: cmp.alreadyInBase,
+                target
+              })}
+            </p>
+          )}
           <MarkdownEditor
             inputClassName="pr-body"
             value={body}

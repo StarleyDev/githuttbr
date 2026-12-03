@@ -16,6 +16,13 @@ people and labels it should land with. Before you press **Create**, the dialog
 also tells you what the pull request will carry and whether it merges cleanly,
 so a wrong target or a forgotten rebase shows up here rather than on the host.
 
+The prefilled body lists only what the target does not have yet. A commit it
+already carries under another hash is left out — copied over one by one
+(cherry-pick), or folded into a squash merge that listed it (`* fix: …`), even
+one merged long ago, as when a long-lived branch goes to `main` again and again.
+The dialog says how many were left out. A squash that did not list its commits
+cannot be matched, and those still show.
+
 ![Creating a pull request: the branches card with 4 commits, 4 files and no conflicts, a feat title, a reviewer, an assignee and two labels](../screenshots/create-pr.webp)
 
 ### What the dialog shows
