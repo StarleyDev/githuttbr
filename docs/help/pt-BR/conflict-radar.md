@@ -43,8 +43,8 @@ lá. Cada mudança do par escaneia de novo; *Escanear* escaneia na mão.
 
 ## Todas as branches
 
-Escolha **Todas as branches** no campo de origem e o escopo — locais, remotas ou
-as duas. Cada branch é mesclada no destino e recebe um veredito:
+Escolha **Todas as branches** e o escopo — locais, remotas ou as duas. Cada
+branch é mesclada no destino e recebe um veredito:
 
 | Veredito | Significado |
 |---|---|
@@ -53,13 +53,31 @@ as duas. Cada branch é mesclada no destino e recebe um veredito:
 | **Já incluída** | O destino já contém a branch — não há o que mesclar. |
 | **Falhou** | O git recusou: históricos sem relação, uma ref que não existe. O motivo aparece. |
 
-As branches vêm da pior para a melhor, e a que toca mais arquivos fica no topo.
+Os vereditos acima da lista também são filtros: escolha **Vai conflitar** para
+ficar só com elas. A linha sobre os arquivos diz quantas vão conflitar e quantas
+já estão no destino, com o botão **Limpar mescladas…**, que abre a [limpeza de
+branches](branch-cleanup.md) — as branches que o destino já contém são as que ela
+apaga. Todas as branches aparecem, por mais antigas que sejam: a idade é mostrada,
+nunca usada para escondê-las.
+
+Cada linha ocupa uma linha só: local ou remota, o nome, o veredito, quem fez o
+último commit e quando. Os arquivos em conflito não se repetem em cada linha —
+ficam à direita. Ordene por **Mais conflitos**, **Atividade recente** ou **Nome**.
+
 Ao lado da lista, **Arquivos disputados** ordena os caminhos por quantas branches
 conflitariam neles. Duas branches brigando por um arquivo é uma conversa a ter
-agora; cinco é um problema de design.
+agora; cinco é um problema de design. Cada linha mostra duas dessas branches e um
+**+N branches** que abre as demais; um chip de branch abre aquele par já no
+arquivo. Clique na linha do arquivo e a lista fica só com as branches que
+conflitam nele.
 
-Clique numa branch para abri-la arquivo por arquivo. *Comparar* abre a
-[comparação de branches](merging.md).
+Num monorepo (`apps/…`, `libs/…`, `packages/…`), essa mesma linha lista os
+projetos onde os conflitos caem. Escolha um e as contagens, a lista e os arquivos
+disputados ficam só com aquele projeto.
+
+Clique numa branch para abri-la arquivo por arquivo — a lista **continua à
+esquerda**, então a próxima branch está a um clique, sem varrer todas de novo.
+*Comparar* abre a [comparação de branches](merging.md).
 
 ![Todas as branches contra a main, com os arquivos que disputam](../../screenshots/conflict-radar-overview.webp)
 
@@ -164,6 +182,7 @@ antes e depois roda o rebase de sempre do app, com desfazer.
 ![De todas as branches para uma branch, e depois os hunks que colidem](../../screenshots/clip-conflict-radar.webp)
 
 ## Limites
+
 
 - **Por linhas, não por significado.** Duas edições distantes ainda podem
   quebrar uma à outra — uma função renomeada e uma nova chamada ao nome antigo

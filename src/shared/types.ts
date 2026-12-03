@@ -193,6 +193,10 @@ export interface MergePreviewEntry {
   files: string[]
   /** Error text from git, when `status` is `error`. */
   message?: string
+  /** Unix ms of the ref's newest commit — the radar's period filter. Absent when git could not say. */
+  lastCommitAt?: number
+  /** Who made that commit, shown beside the age. */
+  lastAuthor?: string
 }
 
 export interface MergePreviewResult {

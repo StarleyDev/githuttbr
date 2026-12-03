@@ -78,7 +78,8 @@ export function RadarPairView({
   target,
   result,
   loading,
-  query
+  query,
+  initialFile
 }: {
   repoPath: string
   source: string
@@ -86,11 +87,13 @@ export function RadarPairView({
   result: RadarPairResult | null
   loading: boolean
   query: string
+  /** Opened from a contested file: that file starts selected. */
+  initialFile?: string
 }): React.JSX.Element {
   const t = useT()
   const conflictRadarWidth = useSidePaneWidth('conflictRadar')
   const [filter, setFilter] = useState<RadarFilter>('all')
-  const [selected, setSelected] = useState<string | null>(null)
+  const [selected, setSelected] = useState<string | null>(initialFile ?? null)
   // The view (side by side, hunk map, commits) belongs to the page, not to one file:
   // walking the files keeps it.
   const [tab, setTab] = useState<InspectorTab>('preview')

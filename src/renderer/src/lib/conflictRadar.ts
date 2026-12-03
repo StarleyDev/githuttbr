@@ -353,31 +353,8 @@ export function sortEntries(entries: MergePreviewEntry[]): MergePreviewEntry[] {
   })
 }
 
-/** Files ranked by how many branches would fight over them. */
-export function conflictHotspots(entries: MergePreviewEntry[]): { path: string; refs: string[] }[] {
-  const byFile = new Map<string, string[]>()
-  for (const e of entries) {
-    for (const f of e.files) {
-      const refs = byFile.get(f)
-      if (refs) refs.push(e.ref)
-      else byFile.set(f, [e.ref])
-    }
-  }
-  return [...byFile.entries()]
-    .map(([path, refs]) => ({ path, refs }))
-    .sort((a, b) => b.refs.length - a.refs.length || a.path.localeCompare(b.path))
-}
 
 export type VerdictFilter = 'all' | MergeRiskKind
-
-export function filterEntries(entries: MergePreviewEntry[], filter: VerdictFilter, query: string): MergePreviewEntry[] {
-  const q = query.trim().toLowerCase()
-  return entries.filter(
-    (e) =>
-      (filter === 'all' || e.status === filter) &&
-      (!q || e.ref.toLowerCase().includes(q) || e.files.some((f) => f.toLowerCase().includes(q)))
-  )
-}
 
 // ── Copy summary ────────────────────────────────────────────────────────────
 
@@ -420,4 +397,121 @@ export function copySummary(
     if (r.reviewed) out.push(`  ${tr({ key: 'radar.copy.reviewed', vars: {} })}`)
   }
   return out.join('\n')
+}
+
+// ── All-branches view: monorepo scope, sort, cross-filter ──────────────────
+
+export type RadarSort = 'conflicts' | 'recent' | 'name'
+export const RADAR_SORTS: readonly RadarSort[] = ['conflicts', 'recent', 'name']
+
+export function sortRadarEntries(entries: MergePreviewEntry[], sort: RadarSort): MergePreviewEntry[] {
+  if (sort === 'name') return [...entries].sort((a, b) => a.ref.localeCompare(b.ref))
+  if (sort === 'recent') {
+    return [...entries].sort((a, b) => (b.lastCommitAt ?? 0) - (a.lastCommitAt ?? 0) || a.ref.localeCompare(b.ref))
+  }
+  return sortEntries(entries)
+}
+
+/** Folders a monorepo keeps its projects in: `apps/web`, `libs/shared`. */
+const MONOREPO_CONTAINERS = new Set(['apps', 'libs', 'packages', 'services', 'modules', 'projects', 'plugins'])
+
+/** The monorepo project a path belongs to (`apps/web`), or null outside one. */
+export function getPathScope(path: string): string | null {
+  const segs = path.split('/')
+  return segs.length >= 3 && MONOREPO_CONTAINERS.has(segs[0]) ? `${segs[0]}/${segs[1]}` : null
+}
+
+/**
+ * The projects conflicts land in, most contested first. Empty unless there
+ * are at least two — one project is not a monorepo worth narrowing.
+ */
+export function getMonorepoScopes(entries: MergePreviewEntry[]): string[] {
+  const branches = new Map<string, number>()
+  for (const e of entries) {
+    const seen = new Set<string>()
+    for (const f of e.files) {
+      const scope = getPathScope(f)
+      if (scope && !seen.has(scope)) {
+        seen.add(scope)
+        branches.set(scope, (branches.get(scope) ?? 0) + 1)
+      }
+    }
+  }
+  const scopes = [...branches.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([s]) => s)
+  return scopes.length >= 2 ? scopes : []
+}
+
+/** What the all-branches view narrows the scan to. */
+export interface RadarView {
+  /** A monorepo project, or null for the whole repository. */
+  scope: string | null
+  verdict: VerdictFilter
+  /** A contested file picked on the right, narrowing the list to the branches that fight over it. */
+  file: string | null
+  query: string
+  sort: RadarSort
+}
+
+/** A branch's conflicting files, as the view shows them: all, or the picked project's. */
+export function getEntryFiles(entry: MergePreviewEntry, view: Pick<RadarView, 'scope'>): string[] {
+  return view.scope ? entry.files.filter((f) => f.startsWith(`${view.scope}/`)) : entry.files
+}
+
+/**
+ * The branches the counts are about: all of them or, with a project picked,
+ * the ones conflicting inside it. The verdict, file and text filters narrow
+ * the list below them, not the counts.
+ */
+export function getScopedEntries(entries: MergePreviewEntry[], view: RadarView): MergePreviewEntry[] {
+  return view.scope ? entries.filter((e) => e.files.some((f) => f.startsWith(`${view.scope}/`))) : entries
+}
+
+/** The list on the left: the scoped branches, filtered and sorted. */
+export function getListedEntries(scoped: MergePreviewEntry[], view: RadarView): MergePreviewEntry[] {
+  const q = view.query.trim().toLowerCase()
+  const listed = scoped.filter(
+    (e) =>
+      (view.verdict === 'all' || e.status === view.verdict) &&
+      (!view.file || e.files.includes(view.file)) &&
+      (!q ||
+        e.ref.toLowerCase().includes(q) ||
+        (e.lastAuthor ?? '').toLowerCase().includes(q) ||
+        e.files.some((f) => f.toLowerCase().includes(q)))
+  )
+  return sortRadarEntries(listed, view.sort)
+}
+
+export interface ContestedFile {
+  path: string
+  /** The branches that would conflict on it, most recently active first. */
+  refs: string[]
+}
+
+/** Files ranked by how many of the scoped branches would conflict on them. */
+export function getContestedFiles(scoped: MergePreviewEntry[], view: RadarView): ContestedFile[] {
+  const q = view.query.trim().toLowerCase()
+  const byFile = new Map<string, MergePreviewEntry[]>()
+  for (const e of scoped) {
+    if (e.status !== 'conflict') continue
+    for (const f of getEntryFiles(e, view)) {
+      const list = byFile.get(f)
+      if (list) list.push(e)
+      else byFile.set(f, [e])
+    }
+  }
+  return [...byFile.entries()]
+    .filter(([path, list]) => !q || path.toLowerCase().includes(q) || list.some((e) => e.ref.toLowerCase().includes(q)))
+    .map(([path, list]) => ({
+      path,
+      refs: [...list].sort((a, b) => (b.lastCommitAt ?? 0) - (a.lastCommitAt ?? 0)).map((e) => e.ref)
+    }))
+    .sort((a, b) => b.refs.length - a.refs.length || a.path.localeCompare(b.path))
+}
+
+/** A long ref shortened in the middle, keeping both its start and its distinctive end. */
+export function truncateMiddle(text: string, max: number): string {
+  if (text.length <= max) return text
+  const head = Math.ceil((max - 1) * 0.58)
+  const tail = max - 1 - head
+  return `${text.slice(0, head)}…${text.slice(text.length - tail)}`
 }

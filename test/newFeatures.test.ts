@@ -839,6 +839,14 @@ describe('mergePreview — conflict radar (conflict-radar playground)', () => {
     expect(res.baseSha).toMatch(/^[0-9a-f]{40}$/)
   })
 
+  it("dates each branch's newest commit and names its author, for the period filter", async () => {
+    const { entries } = await gitService.mergePreview(R, 'main', refs)
+    for (const e of entries) {
+      expect(e.lastCommitAt).toBeGreaterThan(0)
+      expect(e.lastAuthor).toBeTruthy()
+    }
+  })
+
   it('flags the branches that would conflict, with their files', async () => {
     const { entries } = await gitService.mergePreview(R, 'main', refs)
     const byRef = new Map(entries.map((e) => [e.ref, e]))

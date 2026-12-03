@@ -12,9 +12,7 @@ import {
   barSegments,
   baseSpan,
   buildRows,
-  conflictHotspots,
   copySummary,
-  filterEntries,
   filterRows,
   getSymbolName,
   hotspots,
@@ -294,14 +292,8 @@ describe('conflict radar — all-branches overview', () => {
     { ref: 'm', status: 'merged' as const, files: [] },
     { ref: 'e', status: 'error' as const, files: [], message: 'refused' }
   ]
-  it('ranks verdicts and contested files', () => {
+  it('ranks verdicts worst first, the one touching the most files on top', () => {
     expect(sortEntries(entries).map((e) => e.ref)).toEqual(['a', 'b', 'e', 'z', 'm'])
-    expect(conflictHotspots(entries)).toEqual([
-      { path: 'x', refs: ['b', 'a'] },
-      { path: 'y', refs: ['a'] }
-    ])
-    expect(filterEntries(entries, 'conflict', 'y').map((e) => e.ref)).toEqual(['a'])
-    expect(filterEntries(entries, 'all', 'M').map((e) => e.ref)).toEqual(['m'])
   })
 })
 

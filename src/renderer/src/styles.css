@@ -16512,37 +16512,6 @@ input[type='range']:focus-visible {
 }
 .crp-search input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--text-0); font: inherit; font-size: 12.5px; padding: 6px 0; outline: none; }
 .crp-search:focus-within { border-color: var(--accent); }
-
-/* Summary strip */
-.crp-strip {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(0, 1.4fr);
-  gap: 10px;
-  padding: 12px 18px;
-  border-bottom: 1px solid var(--border-soft);
-}
-/* The overview has four count tiles before its distribution. */
-.crp-strip.crp-strip-overview { grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.4fr); }
-.crp-tile {
-  display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 9px 12px; border-radius: 10px;
-  background: var(--bg-2); border: 1px solid var(--border-soft);
-}
-.crp-tile-label {
-  display: flex; justify-content: space-between; gap: 6px; font-size: 10.5px; font-weight: 700;
-  text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-2);
-}
-.crp-tile-value { display: inline-flex; align-items: center; gap: 6px; font-size: 17px; font-weight: 800; font-family: var(--mono); color: var(--text-0); }
-.crp-tile-hint { font-size: 11px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.crp-tile-value.high { color: var(--crp-high); }
-.crp-tile-value.medium { color: var(--crp-medium); }
-.crp-tile-value.safe { color: var(--crp-safe); }
-.crp-tile-value.muted { color: var(--text-2); }
-.crp-tile-risk.high { border-color: color-mix(in srgb, var(--crp-high) 45%, transparent); background: color-mix(in srgb, var(--crp-high) 9%, var(--bg-2)); }
-.crp-tile-risk.medium { border-color: color-mix(in srgb, var(--crp-medium) 45%, transparent); background: color-mix(in srgb, var(--crp-medium) 9%, var(--bg-2)); }
-.crp-tile-risk.safe { border-color: color-mix(in srgb, var(--crp-safe) 45%, transparent); background: color-mix(in srgb, var(--crp-safe) 9%, var(--bg-2)); }
-.crp-tile-risk.high .crp-tile-value { color: var(--crp-high); }
-.crp-tile-risk.medium .crp-tile-value { color: var(--crp-medium); }
-.crp-tile-risk.safe .crp-tile-value { color: var(--crp-safe); }
 .crp-dist { display: flex; height: 8px; margin: 5px 0 2px; border-radius: 999px; overflow: hidden; background: var(--bg-3); }
 .crp-dist > span { height: 100%; transition: width 0.3s ease; }
 .crp-dist .high { background: var(--crp-high); }
@@ -16553,7 +16522,14 @@ input[type='range']:focus-visible {
 .crp-status {
   flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 16px;
   border-bottom: 1px solid var(--border-soft); font-size: 12px;
+  /* The same height over a pair and over every branch, so picking one moves nothing. */
+  box-sizing: border-box; min-height: 44px;
 }
+/* Over every branch the line never wraps: the project chips scroll instead. */
+.crp-pair-col > .crp-status { flex-wrap: nowrap; overflow-x: auto; }
+.crp-status .crp-scopes { padding: 0; border: 0; min-width: 0; flex: 0 1 auto; }
+.crp-status-summary { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
+.crp-status .crp-dist { flex-shrink: 0; }
 .crp-status .crp-pills { padding: 0; }
 .crp-status .crp-dist { width: 180px; height: 6px; margin: 0; }
 .crp-status-sep { width: 1px; height: 14px; background: var(--border); }
@@ -16567,12 +16543,67 @@ input[type='range']:focus-visible {
 }
 .crp-reviewed { color: var(--crp-safe); }
 .crp-list .crp-list-head { align-items: center; }
-.crp-swap { width: 28px; padding: 0; justify-content: center; }
-.crp-dist-legend { display: flex; justify-content: space-between; font-size: 10.5px; font-family: var(--mono); }
-.crp-dist-legend .high { color: var(--crp-high); }
-.crp-dist-legend .medium { color: var(--crp-medium); }
-.crp-dist-legend .safe { color: var(--crp-safe); }
-.crp-dist-legend .muted { color: var(--text-2); }
+/* ⇄ between the two pickers: as tall as they are (stretch), square, the pickers' own border. */
+.crp-swap {
+  align-self: stretch; width: 32px; min-height: 28px; padding: 0; display: inline-flex; align-items: center;
+  justify-content: center; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-1);
+  color: var(--text-1); cursor: pointer;
+}
+.crp-swap:hover:not(:disabled) { color: var(--text-0); border-color: var(--accent); }
+.crp-swap:disabled { opacity: 0.45; cursor: default; }
+.crp-seg-btn { display: inline-flex; align-items: center; gap: 5px; }
+.crp-seg-btn:disabled { opacity: 0.45; cursor: default; }
+/* Monorepo projects conflicts land in, as filters. */
+.crp-scopes {
+  display: flex; align-items: center; gap: 6px; padding: 8px 18px; overflow-x: auto;
+  border-bottom: 1px solid var(--border-soft);
+}
+.crp-scopes .crp-chip { cursor: pointer; flex-shrink: 0; }
+.crp-chip.active-scope {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  background: color-mix(in srgb, var(--accent) 18%, var(--bg-1));
+  color: color-mix(in srgb, var(--accent) 45%, var(--text-0)); font-weight: 600;
+}
+/* Branch list: compact rows, the files live on the right. */
+.crp-list-vs { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: uppercase; font-family: var(--mono); }
+.crp-sort { flex-shrink: 0; }
+.crp-row.compact { gap: 5px; padding: 8px 12px; }
+.crp-row-kind { flex-shrink: 0; }
+.crp-row-kind.remote { color: var(--accent); }
+.crp-row-kind.local { color: var(--crp-safe); }
+.crp-row-path.conflict { color: var(--crp-high); }
+.crp-row-path.clean { color: var(--crp-safe); }
+.crp-row-meta { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--text-2); }
+.crp-row-who { display: inline-flex; align-items: center; gap: 5px; flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; }
+.crp-row-who .crp-row-author { overflow: hidden; text-overflow: ellipsis; }
+.crp-pair-col { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+/* Contested files: a row is also a filter; branch chips open the pair on that file. */
+.crp-card-title { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.crp-file-filter {
+  display: inline-flex; align-items: center; gap: 5px; max-width: 320px; padding: 1px 4px 1px 8px; border-radius: 999px;
+  font-size: 11px; font-weight: 500; color: var(--crp-medium);
+  border: 1px solid color-mix(in srgb, var(--crp-medium) 40%, transparent);
+  background: color-mix(in srgb, var(--crp-medium) 12%, transparent);
+}
+.crp-file-filter > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crp-hotspot-wrap { border-bottom: 1px solid var(--border-soft); border-inline-start: 2px solid transparent; }
+.crp-hotspot-wrap:last-child { border-bottom: 0; }
+.crp-hotspot-wrap .crp-hotspot { border-bottom: 0; cursor: pointer; }
+.crp-hotspot-wrap .crp-hotspot:hover { background: var(--bg-3); }
+.crp-hotspot-wrap.active { border-inline-start-color: var(--crp-medium); background: color-mix(in srgb, var(--crp-medium) 7%, transparent); }
+.crp-hotspot-wrap .crp-hotspot-refs { display: inline-flex; align-items: center; gap: 5px; max-width: none; flex-shrink: 0; overflow: visible; }
+.crp-ref-chip {
+  display: inline-flex; align-items: center; gap: 4px; max-width: 190px; padding: 1px 7px; border-radius: 5px;
+  border: 1px solid var(--border-soft); background: var(--bg-1); color: var(--text-1); font-size: 11px; cursor: pointer;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.crp-ref-chip:hover { color: var(--text-0); border-color: var(--accent); }
+.crp-ref-chip svg { flex-shrink: 0; color: var(--accent); }
+.crp-more { cursor: pointer; font-family: var(--mono); }
+.crp-more-pop { margin: 0 13px 9px; padding: 9px 11px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-1); }
+.crp-more-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11.5px; font-weight: 600; margin-bottom: 7px; }
+.crp-more-refs { display: flex; flex-wrap: wrap; gap: 5px; }
+.crp-more-refs .crp-ref-chip { max-width: none; }
 
 /* Master / detail */
 .crp-split { flex: 1; min-height: 0; display: flex; }
@@ -16749,9 +16780,6 @@ input[type='range']:focus-visible {
 .crp-sim-stop { padding: 8px 13px 2px; font-weight: 600; }
 .crp-sim-commands { display: flex; flex-direction: column; gap: 4px; }
 .crp-sim-commands .mergeopt-preview { margin: 0; white-space: pre; }
-@media (max-width: 1100px) {
-  .crp-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
 
 /* "History was rewritten" marker on a remote-tracking branch row. */
 .sb-forced {

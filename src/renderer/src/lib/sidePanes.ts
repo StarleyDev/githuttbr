@@ -10,6 +10,7 @@ export type SidePaneId =
   | 'branchCompare'
   | 'branchCleanup'
   | 'conflictRadar'
+  | 'conflictRadarBranches'
   | 'localCi'
   | 'prPreview'
   | 'bisect'
@@ -43,6 +44,8 @@ export const SIDE_PANES: Record<SidePaneId, SidePaneSize> = {
   branchCompare: { def: 300, min: 240, max: 480 },
   branchCleanup: { def: 400, min: 280, max: 620 },
   conflictRadar: { def: 340, min: 260, max: 520 },
+  // The branch list beside a pair, to switch branch without going back.
+  conflictRadarBranches: { def: 300, min: 300, max: 560 },
   localCi: { def: 320, min: 240, max: 520 },
   prPreview: { def: 340, min: 260, max: 540 },
   bisect: { def: 340, min: 240, max: 540 },

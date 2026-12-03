@@ -3742,6 +3742,22 @@ export const gitService = {
       records = parseMergeTreeStdin(out)
     }
 
+    // Each ref's newest commit, for the radar's period filter: one for-each-ref
+    // for every branch, not a log per ref. refname:short matches the names the
+    // radar passes (`main`, `origin/main`).
+    const dates = new Map<string, { at: number; author: string }>()
+    const refDates = await runGit(repoPath, [
+      'for-each-ref',
+      '--format=%(refname:short)%00%(committerdate:unix)%00%(authorname)',
+      'refs/heads',
+      'refs/remotes'
+    ]).catch(() => '')
+    for (const line of refDates.split('\n')) {
+      const [name, unix, author] = line.split('\0')
+      const at = Number(unix)
+      if (name && at > 0) dates.set(name, { at: at * 1000, author: author ?? '' })
+    }
+
     const entries: MergePreviewEntry[] = []
     for (let i = 0; i < wanted.length; i++) {
       const ref = wanted[i]
@@ -3754,7 +3770,9 @@ export const gitService = {
         ref,
         status,
         files: rec.files,
-        message: rec.status === 'error' ? rec.message || 'merge-tree failed' : undefined
+        message: rec.status === 'error' ? rec.message || 'merge-tree failed' : undefined,
+        lastCommitAt: dates.get(ref)?.at,
+        lastAuthor: dates.get(ref)?.author || undefined
       })
     }
 

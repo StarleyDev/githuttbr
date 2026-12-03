@@ -3,7 +3,7 @@ title: Conflict radar
 category: Branching & surgery
 order: 44
 summary: See which branches will conflict, and inside one branch which files, lines and functions collide, before you merge or rebase anything.
-keywords: conflict radar merge preview predict clash risk branches merge-tree collision hunk overlap simulate dry run rebase simulation reviewed hotspots
+keywords: conflict radar merge preview predict clash risk branches merge-tree collision hunk overlap simulate dry run rebase simulation reviewed hotspots  monorepo scope apps libs contested files cross-filter clean up merged
 ---
 
 # Conflict radar
@@ -41,8 +41,8 @@ is still there. Each change of the pair rescans; *Scan* rescans by hand.
 
 ## All branches
 
-Pick **All branches** in the source field and choose the scope — local, remote
-or both. Every branch is merged into the target, and each gets a verdict:
+Pick **All branches** and choose the scope — local, remote or both. Every
+branch is merged into the target, and each gets a verdict:
 
 | Verdict | Meaning |
 |---|---|
@@ -51,13 +51,31 @@ or both. Every branch is merged into the target, and each gets a verdict:
 | **Already in** | The target already contains it — nothing to merge. |
 | **Failed** | git refused: unrelated histories, a missing ref. The reason is shown. |
 
-Branches sort worst first, and the one touching the most files goes on top.
+The verdicts above the list are also filters: pick **Will conflict** to keep
+only those. The line over the files says how many will conflict and how many
+are already in the target, with a **Clean up merged…** button that opens
+[branch clean-up](branch-cleanup.md) — the branches the target already holds are
+what it deletes. Every branch is listed, however old: its age is shown, never
+used to hide it.
+
+A row is one line: local or remote, the name, the verdict, who committed last
+and when. The conflicting files are not repeated in every row — they live on
+the right. Sort by **Most conflicts**, **Recent activity** or **Name**.
+
 Beside the list, **Contested files** ranks paths by how many branches would
 conflict on them. Two branches fighting over one file is a conversation to have
-now; five is a design problem.
+now; five is a design problem. Each row shows two of those branches and a
+**+N branches** that opens the rest; a branch chip opens that pair straight on
+that file. Click the file row itself and the list narrows to the branches that
+conflict on it.
 
-Click a branch to open it file by file. *Compare* opens the [branch
-comparison](merging.md) instead.
+In a monorepo (`apps/…`, `libs/…`, `packages/…`), that same line lists the
+projects conflicts land in. Pick one and the counts, the list and the contested
+files keep only that project.
+
+Click a branch to open it file by file — the list **stays on the left**, so the
+next branch is one click away, without scanning every branch again. *Compare*
+opens the [branch comparison](merging.md) instead.
 
 ![Every branch against main, with the files they fight over](../screenshots/conflict-radar-overview.webp)
 
@@ -159,6 +177,7 @@ first, then runs the app's usual rebase, with undo.
 ![From every branch to one branch, then the hunks that collide](../screenshots/clip-conflict-radar.webp)
 
 ## Limits
+
 
 - **Line-based, not semantic.** Two edits far apart can still break each other —
   a renamed function and a new call to its old name merge clean and fail to
