@@ -1,5 +1,12 @@
 
 
+## [4.81.0](https://github.com/StarleyDev/githuttbr/compare/v4.80.0...v4.81.0) (2026-12-03)
+
+### Features
+
+* **clone:** say which repositories are already on this machine ([22ec6c1](https://github.com/StarleyDev/githuttbr/commit/22ec6c122ddf4112fec65c5a23b67fb4856e497c))
+* **launcher:** open repository as a screen; show linked hosts in clone ([9fb1c76](https://github.com/StarleyDev/githuttbr/commit/9fb1c76207813953c58deaa6514d5ca42ae2b200))
+
 ## [4.80.0](https://github.com/StarleyDev/githuttbr/compare/v4.79.0...v4.80.0) (2026-12-03)
 
 ### Features
