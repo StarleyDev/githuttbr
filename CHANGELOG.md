@@ -1,5 +1,13 @@
 
 
+## [4.84.1](https://github.com/StarleyDev/githuttbr/compare/v4.84.0...v4.84.1) (2026-12-03)
+
+### Bug Fixes
+
+* **create-pr:** leave commits the target already holds out of the description ([c4023df](https://github.com/StarleyDev/githuttbr/commit/c4023df5b4b3b3fa141f0a3bafb34077320d5992))
+* **prs:** recognise your pull requests and review requests on Azure DevOps and bitbucket.org ([e14e42b](https://github.com/StarleyDev/githuttbr/commit/e14e42bfcc90879490ff79f4b108f1c49259a979))
+* **prs:** sizes on two lines, a column legend, every pull request shown, the author on each row ([17e3ea6](https://github.com/StarleyDev/githuttbr/commit/17e3ea682f555ddf5615cdaf537ccb03efca63dd))
+
 ## [4.84.0](https://github.com/StarleyDev/githuttbr/compare/v4.83.0...v4.84.0) (2026-12-03)
 
 ### Features
