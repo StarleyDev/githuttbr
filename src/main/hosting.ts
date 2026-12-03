@@ -4889,6 +4889,34 @@ async function describeAccount(provider: RepoHost, auth: ApiAuth, org?: string):
   }
 }
 
+/**
+ * The Azure DevOps organizations the account belongs to, for the clone
+ * dialog's picker. The global account service refuses Entra/guest accounts and
+ * PATs scoped to one organization (see the account check above); that is not
+ * an error here — the list comes back empty and the profile's own organization
+ * still works.
+ */
+async function listAzureOrganizations(token: string, profileId?: string): Promise<string[]> {
+  const auth = await tokenForProvider('azure', token, undefined, profileId)
+  if (!auth) return []
+  try {
+    const me = await adoJson<{ id: string }>(
+      'https://app.vssps.visualstudio.com/_apis/profile/profiles/me?api-version=7.1',
+      auth.token
+    )
+    const accounts = await adoJson<{ value?: { accountName?: string }[] }>(
+      `https://app.vssps.visualstudio.com/_apis/accounts?memberId=${encodeURIComponent(me.id)}&api-version=7.1`,
+      auth.token
+    )
+    return (accounts.value ?? [])
+      .map((a) => a.accountName?.trim() ?? '')
+      .filter(Boolean)
+      .sort((a, b) => a.localeCompare(b))
+  } catch {
+    return []
+  }
+}
+
 /** Create a new repository on the host and return its clone URL. */
 async function createRepository(
   provider: RepoHost,
@@ -5431,6 +5459,9 @@ export function registerHostingHandlers(): void {
   // dialog's picked profile; absent → the active one.
   ipcMain.handle('hosting:listRepos', (_e, provider: RepoHost, token: string, org?: string, profileId?: unknown) =>
     listRepositories(provider, token, org, asProfileIdArg(profileId))
+  )
+  ipcMain.handle('hosting:listAzureOrgs', (_e, token: unknown, profileId?: unknown) =>
+    listAzureOrganizations(typeof token === 'string' ? token : '', asProfileIdArg(profileId))
   )
   ipcMain.handle('hosting:listOwners', (_e, provider: RepoHost, token: string, org?: string, profileId?: unknown) =>
     listOwners(provider, token, org, asProfileIdArg(profileId))

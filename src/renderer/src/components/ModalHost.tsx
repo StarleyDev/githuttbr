@@ -1,4 +1,6 @@
 import githuttbrLaunch from '../assets/githuttbr-launch.png'
+import { isIntegrationLinked } from '../lib/integrationLinked'
+import { getAzureOrgChoices } from '../lib/azureOrgs'
 import { resolveWorktreeDir } from '../lib/branchMenu'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
@@ -591,10 +593,11 @@ function CreateBranchModal({ spec }: { spec: Extract<ModalSpec, { kind: 'create-
 
 const REMOTE_PROVIDERS = [
   { id: 'url', label: 'URL' },
+  // The order Settings → Connected accounts lists them in.
   { id: 'github', label: 'GitHub' },
+  { id: 'azure', label: 'Azure DevOps' },
   { id: 'gitlab', label: 'GitLab' },
   { id: 'bitbucket', label: 'Bitbucket' },
-  { id: 'azure', label: 'Azure DevOps' },
   { id: 'forgejo', label: 'Forgejo' }
 ] as const
 
@@ -672,7 +675,39 @@ function RepoPicker({
   const token = profile[meta.tokenField] ?? ''
   const HostIcon = PROVIDER_ICONS[host]
 
-  const [org, setOrg] = useState('')
+  // Azure: the organization the account was connected with, so the list loads
+  // straight away like GitHub's and GitLab's. Still editable to browse another
+  // one; remembered per profile like the GitLab server below.
+  const [orgPick, setOrgPick] = useState(() => ({ profileId: profile.id, org: profile.azureOrg?.trim() ?? '' }))
+  const org = orgPick.profileId === profile.id ? orgPick.org : (profile.azureOrg?.trim() ?? '')
+  const setOrg = (value: string): void => setOrgPick({ profileId: profile.id, org: value })
+  // Every organization the account belongs to, when the host will list them:
+  // more than one turns the field into a list to pick from.
+  const [hostOrgs, setHostOrgs] = useState<{ profileId: string; orgs: string[] }>({ profileId: '', orgs: [] })
+  const orgChoices = getAzureOrgChoices(
+    profile.azureOrg,
+    hostOrgs.profileId === profile.id ? hostOrgs.orgs : []
+  )
+  useEffect(() => {
+    if (host !== 'azure') return undefined
+    let live = true
+    void hostingApi
+      .listAzureOrgs(token, profile.id)
+      .then((orgs) => {
+        if (!live) return
+        setHostOrgs({ profileId: profile.id, orgs })
+        // No organization on the profile: start on the first the host knows.
+        if (!profile.azureOrg?.trim() && orgs[0]) {
+          setOrgPick({ profileId: profile.id, org: orgs[0] })
+          void load(orgs[0])
+        }
+      })
+      .catch(() => {})
+    return () => {
+      live = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [host, token, profile.id])
   // GitLab: gitlab.com or one of the profile's servers — main only honours a
   // server some profile names. Remembered per profile, so another pick starts
   // from its own preferred server in the same render — no second load.
@@ -688,14 +723,15 @@ function RepoPicker({
   // ago must not land under the one picked now.
   const latestLoad = useRef(0)
 
-  const load = async (): Promise<void> => {
+  /** `scopeNow` lists another organization than the one in state — a pick that has not re-rendered yet. */
+  const load = async (scopeNow?: string): Promise<void> => {
     const id = ++latestLoad.current
     setLoading(true)
     setError(null)
     try {
       // The picked profile, by id: main resolves a server's token from it, and
       // the clone that follows signs in and binds as the same one.
-      const list = await hostingApi.listRepos(host, token, scope, profile.id)
+      const list = await hostingApi.listRepos(host, token, scopeNow ?? scope, profile.id)
       if (id === latestLoad.current) setRepos(list)
     } catch (e) {
       if (id !== latestLoad.current) return
@@ -713,8 +749,9 @@ function RepoPicker({
     setSearch('')
     // A typed token is optional: the main process can borrow the credential
     // Git already uses, including one supplied by `gh auth login`.
-    if (host !== 'azure') void load()
-    // Azure waits for an organization: whatever is in flight is no longer wanted.
+    // Azure needs an organization: the account's own loads at once; without one
+    // it waits for the field, and whatever is in flight is no longer wanted.
+    if (host !== 'azure' || org.trim()) void load()
     else latestLoad.current++
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [host, token, profile.id, gitlabBase])
@@ -756,7 +793,25 @@ function RepoPicker({
     <div className="repo-picker">
       {profileSelector}
       {host === 'gitlab' && <GitlabServerSelect profile={profile} value={gitlabBase} onChange={setGitlabBase} />}
-      {host === 'azure' && (
+      {host === 'azure' && orgChoices.length > 1 && (
+        <label className="repo-profile">
+          <span>{t('modal.organization')}</span>
+          <select
+            value={org}
+            onChange={(e) => {
+              setOrg(e.target.value)
+              void load(e.target.value)
+            }}
+          >
+            {orgChoices.map((o) => (
+              <option key={o} value={o}>
+                {o}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {host === 'azure' && orgChoices.length <= 1 && (
         <div className="repo-org-row">
           <input
             className="modal-input"
@@ -1412,6 +1467,8 @@ function AddRemoteModal({ spec }: { spec: Extract<ModalSpec, { kind: 'addRemote'
   const startProfileId = useSettingsStore((s) => effectiveProfileId(s.settings, spec.path))
   const [provider, setProvider] = useState<RemoteProviderId>('url')
   const [profileId, setProfileId] = useState(startProfileId)
+  const tabProfiles = useSettingsStore((s) => s.settings.profiles)
+  const tabProfile = tabProfiles.find((p) => p.id === profileId) ?? defaultProfile()
   // URL-tab state
   const [name, setName] = useState(spec.defaultName || 'origin')
   const [pullUrl, setPullUrl] = useState('')
@@ -1436,6 +1493,8 @@ function AddRemoteModal({ spec }: { spec: Extract<ModalSpec, { kind: 'addRemote'
       <div className="remote-tabs">
         {REMOTE_PROVIDERS.map((p) => {
           const Icon = PROVIDER_ICONS[p.id]
+          // The same dot as Settings → Connected accounts: this account has the host set up.
+          const linked = p.id !== 'url' && isIntegrationLinked(tabProfile, p.id)
           return (
             <button
               key={p.id}
@@ -1443,7 +1502,10 @@ function AddRemoteModal({ spec }: { spec: Extract<ModalSpec, { kind: 'addRemote'
               onClick={() => setProvider(p.id)}
               type="button"
             >
-              <Icon size={20} />
+              <span className="tab-icon-wrap">
+                <Icon size={20} />
+                {linked && <span className="conn-dot" />}
+              </span>
               <span>{p.label}</span>
             </button>
           )
@@ -1567,12 +1629,16 @@ function CloneModal({ spec }: { spec: Extract<ModalSpec, { kind: 'clone' }> }): 
   const setRepoProfile = useSettingsStore((s) => s.setRepoProfile)
   const [provider, setProvider] = useState<RemoteProviderId>('url')
   const [profileId, setProfileId] = useState(activeProfileId)
+  const tabProfiles = useSettingsStore((s) => s.settings.profiles)
+  const tabProfile = tabProfiles.find((p) => p.id === profileId) ?? defaultProfile()
   const [url, setUrl] = useState('')
   // Provider tabs can pick several repositories; more than one makes this a batch.
   const [selected, setSelected] = useState<RemoteRepo[]>([])
-  const [name, setName] = useState('')
-  const [nameTouched, setNameTouched] = useState(false)
-  const [dir, setDir] = useState(lastClonePath ?? '')
+  // A clone back into a missing repository's place keeps its folder name: a
+  // picked repository must not rename it, or the tab would not find it again.
+  const [name, setName] = useState(spec.initialName ?? '')
+  const [nameTouched, setNameTouched] = useState(!!spec.initialName)
+  const [dir, setDir] = useState(spec.initialDir ?? lastClonePath ?? '')
   const [partial, setPartial] = useState(false)
   // The clone itself lives in the clones store, so a click outside the dialog
   // only hides it — it carries on in the floating tray.
@@ -1774,6 +1840,8 @@ function CloneModal({ spec }: { spec: Extract<ModalSpec, { kind: 'clone' }> }): 
       <div className="remote-tabs">
         {REMOTE_PROVIDERS.map((p) => {
           const Icon = PROVIDER_ICONS[p.id]
+          // The same dot as Settings → Connected accounts: this account has the host set up.
+          const linked = p.id !== 'url' && isIntegrationLinked(tabProfile, p.id)
           return (
             <button
               key={p.id}
@@ -1781,7 +1849,10 @@ function CloneModal({ spec }: { spec: Extract<ModalSpec, { kind: 'clone' }> }): 
               onClick={() => changeProvider(p.id)}
               type="button"
             >
-              <Icon size={20} />
+              <span className="tab-icon-wrap">
+                <Icon size={20} />
+                {linked && <span className="conn-dot" />}
+              </span>
               <span>{p.label}</span>
             </button>
           )
@@ -1828,6 +1899,7 @@ function CloneModal({ spec }: { spec: Extract<ModalSpec, { kind: 'clone' }> }): 
           onToggleAll={toggleAll}
           profileId={profileId}
           onProfile={setProfileId}
+          matchName={spec.initialName}
         />
       )}
 

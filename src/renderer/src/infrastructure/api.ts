@@ -1263,6 +1263,8 @@ type HostTokens = PrTokens & { bitbucket?: string }
 export const hostingApi = {
   listRepos: (provider: RepoHost, token: string, org?: string, profileId?: string) =>
     window.api.hosting.listRepos(provider, token, org, profileId) as Promise<RemoteRepo[]>,
+  /** The Azure DevOps organizations the profile's account belongs to; empty when the host will not say. */
+  listAzureOrgs: (token: string, profileId?: string): Promise<string[]> => window.api.hosting.listAzureOrgs(token, profileId),
   listOwners: (provider: RepoHost, token: string, org?: string, profileId?: string) =>
     window.api.hosting.listOwners(provider, token, org, profileId) as Promise<RemoteOwner[]>,
   /** Name of another profile already holding this account (link or token), else null. */

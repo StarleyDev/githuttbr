@@ -18,6 +18,14 @@ host tab lists repositories as that profile, the clone signs in as it, and the
 new repository is then bound to it, so later fetches, pull requests and CI run
 as the same account. Changing the picker reloads the list.
 
+A dot on a host's tab means the chosen profile has that host set up — a token,
+or a link to git's credential helper or the GitHub CLI — as in
+**Settings → Connected accounts**. For Azure DevOps, which lists repositories
+per organization, the profile's organization is filled in and listed at once;
+when the account belongs to several, they come as a list to pick from. Azure
+only says which organizations an account belongs to for a token valid across
+all of them — one scoped to a single organization gets just the profile's.
+
 The clone signs in with that profile's token for the host — for a self-hosted
 server, the one it saved for that server — or, with no token, the login it
 linked (the GitHub CLI's account, or one git's credential helper holds). A

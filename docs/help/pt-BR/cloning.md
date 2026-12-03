@@ -14,6 +14,14 @@ GitHub, GitLab, Bitbucket ou Azure DevOps e escolha entre os seus próprios
 repositórios — o token do [perfil](profiles.md) escolhido é usado para o clone e
 depois descartado, nunca escrito no `.git/config`.
 
+Um ponto na aba de um host quer dizer que o perfil escolhido tem esse host
+configurado — um token, ou um vínculo com o gerenciador de credenciais do git ou
+com o GitHub CLI —, como em **Configurações → Contas conectadas**. No Azure
+DevOps, que lista repositórios por organização, a organização do perfil já vem
+preenchida e listada; se a conta participa de várias, elas aparecem numa lista
+para escolher. O Azure só informa as organizações de uma conta com um token
+válido para todas — um token restrito a uma organização recebe só a do perfil.
+
 Escolha uma pasta-mãe e um nome; a linha abaixo dos campos mostra exatamente onde
 o repositório vai parar. Uma pasta que já existe é recusada em vez de receber o
 clone por cima.

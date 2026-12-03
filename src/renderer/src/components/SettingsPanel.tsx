@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
+import { isIntegrationLinked } from '../lib/integrationLinked'
 import { createPortal } from 'react-dom'
 import {
   Plus,
@@ -719,9 +720,7 @@ export function IntegrationsPage({
           const isConnected =
             i.id === tab
               ? connected
-              : !!profile[i.field]?.trim() ||
-                !!profile.links?.[i.id] ||
-                (i.id === 'gitlab' && !!profile.gitlabServers?.some((s) => !!s.token.trim() || !!s.link))
+              : isIntegrationLinked(profile, i.id)
           return (
             <button
               key={i.id}
@@ -2046,8 +2045,6 @@ function ThemesPage(): React.JSX.Element {
     { id: 'ocean', key: 'settings.iconPaletteOcean' },
     { id: 'berry', key: 'settings.iconPaletteBerry' },
     { id: 'autumn', key: 'settings.iconPaletteAutumn' },
-    { id: 'pastel', key: 'settings.iconPalettePastel' },
-    { id: 'accent', key: 'settings.iconPaletteAccent' },
     { id: 'custom', key: 'settings.iconPaletteCustom' }
   ]
   const ICON_PALETTE_ROLES = ['incoming', 'outgoing', 'ref', 'shelf', 'guard'] as const

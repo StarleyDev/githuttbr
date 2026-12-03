@@ -267,6 +267,7 @@ interface PreloadApi {
   }
   hosting: {
     listRepos(provider: string, token: string, org?: string, profileId?: string): Promise<unknown>
+    listAzureOrgs(token: string, profileId?: string): Promise<string[]>
     uploadSshKey(token: string, title: string, publicKey: string): Promise<unknown>
     listOwners(provider: string, token: string, org?: string, profileId?: string): Promise<unknown>
     accountOwner(provider: string, login: string, found: unknown, exceptProfileId: string): Promise<unknown>

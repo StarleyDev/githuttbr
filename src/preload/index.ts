@@ -338,6 +338,8 @@ const api = {
   hosting: {
     listRepos: (provider: string, token: string, org?: string, profileId?: string): Promise<unknown> =>
       ipcRenderer.invoke('hosting:listRepos', provider, token, org, profileId),
+    listAzureOrgs: (token: string, profileId?: string): Promise<string[]> =>
+      ipcRenderer.invoke('hosting:listAzureOrgs', token, profileId),
     listOwners: (provider: string, token: string, org?: string, profileId?: string): Promise<unknown> =>
       ipcRenderer.invoke('hosting:listOwners', provider, token, org, profileId),
     accountOwner: (provider: string, login: string, found: unknown, exceptProfileId: string): Promise<unknown> =>
