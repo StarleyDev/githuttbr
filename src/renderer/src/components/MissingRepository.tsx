@@ -4,6 +4,8 @@ import { gitApi, reposApi, shellApi } from '../infrastructure/api'
 import { useRepoStore } from '../stores/repo'
 import { useReposStore } from '../stores/repos'
 import { useSettingsStore } from '../stores/settings'
+import { useUIStore } from '../stores/ui'
+import { getMissingCloneTarget } from '../lib/missingRepository'
 import { useT, interp } from '../i18n'
 
 /**
@@ -36,6 +38,34 @@ export function MissingRepository({ path }: { path: string }): React.JSX.Element
     }
   }
 
+  // A new machine restored from a backup has the tabs but not the folders:
+  // clone it back into the same place, so the tab finds it without re-pointing.
+  const clone = (): void => {
+    const target = getMissingCloneTarget(path)
+    useUIStore.getState().openModal({
+      kind: 'clone',
+      initialDir: target.dir,
+      initialName: target.name,
+      onClone: (repo) => void reconnect(repo.path)
+    })
+  }
+
+  // After a clone: the same path just needs reading again; another one (the
+  // destination was changed in the dialog) re-points the tab like Locate does.
+  const reconnect = async (cloned: string): Promise<void> => {
+    setError(null)
+    try {
+      if (cloned !== path) {
+        await useReposStore.getState().locate(path, cloned)
+        useSettingsStore.getState().repathRepo(path, cloned)
+      }
+      if (!useReposStore.getState().entries.some((r) => r.path === cloned)) await reposApi.remember(cloned)
+      await useRepoStore.getState().refresh(cloned)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err))
+    }
+  }
+
   const retry = async (): Promise<void> => {
     setBusy(true)
     setError(null)
@@ -55,7 +85,10 @@ export function MissingRepository({ path }: { path: string }): React.JSX.Element
         <code className="missing-repository-path">{path}</code>
         {error && <p role="alert">{error}</p>}
         <div className="missing-repository-actions">
-          <button className="btn primary" disabled={busy} onClick={() => void locate()}>
+          <button className="btn primary" disabled={busy} onClick={clone}>
+            {t('repos.cloneMissing')}
+          </button>
+          <button className="btn" disabled={busy} onClick={() => void locate()}>
             {t('repos.locate')}
           </button>
           <button className="btn" disabled={busy} onClick={() => void retry()}>

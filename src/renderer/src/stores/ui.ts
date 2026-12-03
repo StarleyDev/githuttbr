@@ -242,7 +242,16 @@ export type ModalSpec =
       onKeepLocal: () => void
       onReset: (strategy: ResetStrategy, backup: boolean) => void
     }
-  | { kind: 'clone'; onClone: (repo: { path: string; name: string }) => void; back?: LauncherBackTarget }
+  | {
+      kind: 'clone'
+      onClone: (repo: { path: string; name: string }) => void
+      back?: LauncherBackTarget
+      /** Prefill for cloning a repository back where it was (MissingRepository):
+       *  the parent folder, and the folder name — which also ranks the host's
+       *  repository of that name first. */
+      initialDir?: string
+      initialName?: string
+    }
   | { kind: 'create-branch'; path: string; currentBranch?: string; description?: string; initialName?: string }
   | { kind: 'work-item-branch'; path: string; remoteUrl: string }
   /** `themeTab: 'graph'` with `page: 'themes'` still opens the Graph page, as it did the Graph tab. */

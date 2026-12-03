@@ -180,6 +180,7 @@ with the saved path and its Locate… and Retry buttons](../screenshots/missing-
 
 | Button | What it does |
 |---|---|
+| Clone it here | Opens **Clone** with the same parent folder and folder name filled in, and the host's repository of that name listed first — for a new machine restored from a [settings backup](security.md), where the tabs came back but the folders did not. Once cloned, the tab works again; clone it elsewhere and the tab follows |
 | Locate… | Pick the folder's new location. It must be a Git repository; the tab, alias, profile binding and star move to it |
 | Retry | Checks the same path again — for a drive or network share that has come back |
 

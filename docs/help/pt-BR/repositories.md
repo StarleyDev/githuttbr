@@ -166,6 +166,7 @@ encontrada com o caminho salvo e os botões Localizar… e Tentar de novo](../..
 
 | Botão | O que faz |
 |---|---|
+| Clonar aqui | Abre **Clonar** com a mesma pasta-mãe e o mesmo nome de pasta preenchidos, e o repositório de mesmo nome no topo da lista do host — para uma máquina nova restaurada de um [backup das configurações](security.md), em que as abas voltaram mas as pastas não. Depois do clone, a aba volta a funcionar; clonado em outro lugar, a aba vai junto |
 | Localizar… | Escolhe o novo lugar da pasta. Precisa ser um repositório Git; a aba, o alias, o vínculo com o perfil e a estrela vão junto |
 | Tentar de novo | Confere o mesmo caminho de novo — para um disco ou compartilhamento de rede que voltou |
 
