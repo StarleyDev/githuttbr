@@ -4861,9 +4861,10 @@ export const ICON_COLOR_MODES: readonly IconColorMode[] = ['mono', 'soft', 'full
  * palette repaints with the theme and keeps its contrast, light or dark.
  */
 export type IconPalette =
-  | 'theme' | 'cool' | 'warm' | 'forest' | 'sunset' | 'ocean' | 'berry' | 'autumn' | 'pastel' | 'accent' | 'custom'
+  | 'theme' | 'cool' | 'warm' | 'forest' | 'sunset' | 'ocean' | 'berry' | 'autumn' | 'custom'
+// 'pastel' and 'accent' (One colour) were removed; a saved one falls back to the default.
 export const ICON_PALETTES: readonly IconPalette[] = [
-  'theme', 'cool', 'warm', 'forest', 'sunset', 'ocean', 'berry', 'autumn', 'pastel', 'accent', 'custom'
+  'theme', 'cool', 'warm', 'forest', 'sunset', 'ocean', 'berry', 'autumn', 'custom'
 ]
 
 /** The user's own icon colours, one 6-digit hex per role — the 'custom' palette.

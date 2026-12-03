@@ -3,7 +3,7 @@ title: Temas e aparência
 category: Deixe do seu jeito
 order: 100
 summary: Temas nativos, claros e escuros, mais os personalizados e os gerados por IA.
-keywords: tema temas theme themes escuro dark claro light aparência cores tamanho da fonte grafo graph paleta buscar pesquisar configurações encontrar search settings ícone ícones cores dos ícones icon colors tom monocromático fontes fonte font família jetbrains mono fira code cascadia inter roboto geist saira anaheim blinker kode mono share tech ligaduras
+keywords: tema temas theme themes escuro dark claro light aparência cores tamanho da fonte grafo graph paleta buscar pesquisar configurações encontrar search settings ícone ícones cores dos ícones icon colors tom monocromático fontes fonte font família jetbrains mono fira code cascadia inter roboto geist saira anaheim kode mono ligaduras
 ---
 
 # Temas e aparência
@@ -99,8 +99,6 @@ cinco cores (entrada, saída, referências, guardados, segurança):
 | **Oceano** | destaque · verde-azulado · índigo · verde-mar · vermelho |
 | **Frutas vermelhas** | roxo · ameixa · violeta · coral · vermelho |
 | **Outono** | âmbar · oliva · tijolo · malva · vermelho |
-| **Pastel** | cada cor do tema suavizada em direção à cor do texto |
-| **Uma cor** | tudo no destaque; segurança continua vermelha |
 | **Personalizada** | as suas cinco cores |
 
 Toda paleta, menos a **Personalizada**, é feita das cores do próprio tema e de
@@ -135,8 +133,8 @@ uma seta só, e tem quem queira cada caractere exatamente como foi digitado.
 
 | Configuração | Opções |
 |--------------|--------|
-| **Interface** | Padrão (Nunito), Inter, Roboto, Lato, Noto Sans, Manrope, Figtree, Saira, Anaheim, Blinker, JetBrains Mono, Kode Mono, Share Tech Mono, SF Mono (macOS) |
-| **Código** — diffs, visualização de arquivos, editores, resolvedor de conflitos | Padrão (a monoespaçada do sistema), JetBrains Mono, JetBrains Mono NL, Fira Code, Cascadia Code, Source Code Pro, Roboto Mono, Inconsolata, Fira Mono, Geist Mono, Victor Mono, Red Hat Mono, Space Mono, Cascadia Mono, Commit Mono, Monaspace Neon, Kode Mono, Share Tech Mono, SF Mono (macOS) |
+| **Interface** | Padrão (Nunito), Inter, Roboto, Lato, Noto Sans, Manrope, Figtree, Saira, Anaheim, JetBrains Mono, Kode Mono, SF Mono (macOS) |
+| **Código** — diffs, visualização de arquivos, editores, resolvedor de conflitos | Padrão (a monoespaçada do sistema), JetBrains Mono, JetBrains Mono NL, Fira Code, Cascadia Code, Source Code Pro, Roboto Mono, Fira Mono, Victor Mono, Commit Mono, Kode Mono, SF Mono (macOS) |
 
 Cada botão é desenhado na própria fonte, e a amostra de código `=> !=` mostra
 de cara se a fonte junta os dois em ligaduras. **JetBrains Mono NL** é a versão
@@ -148,8 +146,7 @@ não redistribuí-la, então ela só aparece no macOS, que já vem com ela. Toda
 License 1.1 —, e o texto das licenças está na página de [licenças de código aberto](licenses.md).
 
 Limites: os arquivos embutidos cobrem latim, cirílico, grego e vietnamita;
-outras escritas usam as fontes do sistema. Share Tech Mono tem um peso
-só, então o negrito dela é desenhado engrossando o normal. O **terminal** mantém o próprio
+outras escritas usam as fontes do sistema. O **terminal** mantém o próprio
 campo de fonte, mais abaixo na mesma página — digite ali qualquer um destes
 nomes para usá-lo também no terminal.
 

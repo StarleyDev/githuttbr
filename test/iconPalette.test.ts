@@ -4,7 +4,9 @@ import { DEFAULT_CUSTOM_ICON_PALETTE, ICON_PALETTES } from '../src/shared/types'
 
 describe('icon palettes', () => {
   it('offers the four new theme-made palettes and the custom one', () => {
-    for (const id of ['ocean', 'berry', 'autumn', 'pastel', 'custom']) expect(ICON_PALETTES).toContain(id)
+    for (const id of ['ocean', 'berry', 'autumn', 'custom']) expect(ICON_PALETTES).toContain(id)
+    // Removed: a saved one is not a valid palette and falls back to the default.
+    for (const id of ['pastel', 'accent']) expect(ICON_PALETTES).not.toContain(id as never)
   })
 
   it('starts the custom palette with five valid colours', () => {

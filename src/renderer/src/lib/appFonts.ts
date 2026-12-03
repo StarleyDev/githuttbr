@@ -72,13 +72,11 @@ export const UI_FONTS: readonly FontOption[] = [
   bundled('figtree', 'Figtree', 'Figtree', SANS_FALLBACK, { light: true }),
   bundled('saira', 'Saira', 'Saira', SANS_FALLBACK, { light: true }),
   bundled('anaheim', 'Anaheim', 'Anaheim', SANS_FALLBACK),
-  bundled('blinker', 'Blinker', 'Blinker', SANS_FALLBACK, { light: true }),
   // Monospaced faces as the interface font, for those who want it all in one.
   // JetBrains Mono is the same bundled copy as the code options
-  // (assets/fonts/jetbrains-mono-nl.css); Share Tech Mono has one weight.
+  // (assets/fonts/jetbrains-mono-nl.css).
   bundled('jetbrains-mono', 'JetBrains Mono', 'JetBrains Mono NL', SANS_FALLBACK, { light: true }),
   bundled('kode-mono', 'Kode Mono', 'Kode Mono', SANS_FALLBACK),
-  bundled('share-tech-mono', 'Share Tech Mono', 'Share Tech Mono', SANS_FALLBACK),
   SF_MONO(SANS_FALLBACK)
 ]
 
@@ -93,18 +91,10 @@ export const CODE_FONTS: readonly FontOption[] = [
   bundled('cascadia-code', 'Cascadia Code', 'Cascadia Code', MONO_FALLBACK, { light: true }),
   bundled('source-code-pro', 'Source Code Pro', 'Source Code Pro', MONO_FALLBACK, { light: true }),
   bundled('roboto-mono', 'Roboto Mono', 'Roboto Mono', MONO_FALLBACK, { light: true }),
-  bundled('inconsolata', 'Inconsolata', 'Inconsolata', MONO_FALLBACK, { light: true }),
   bundled('fira-mono', 'Fira Mono', 'Fira Mono', MONO_FALLBACK),
-  bundled('geist-mono', 'Geist Mono', 'Geist Mono', MONO_FALLBACK, { light: true }),
   bundled('victor-mono', 'Victor Mono', 'Victor Mono', MONO_FALLBACK, { light: true }),
-  bundled('red-hat-mono', 'Red Hat Mono', 'Red Hat Mono', MONO_FALLBACK, { light: true }),
-  bundled('space-mono', 'Space Mono', 'Space Mono', MONO_FALLBACK),
-  bundled('cascadia-mono', 'Cascadia Mono', 'Cascadia Mono', MONO_FALLBACK, { light: true }),
   bundled('commit-mono', 'Commit Mono', 'Commit Mono', MONO_FALLBACK, { light: true }),
-  bundled('monaspace-neon', 'Monaspace Neon', 'Monaspace Neon', MONO_FALLBACK, { light: true }),
   bundled('kode-mono', 'Kode Mono', 'Kode Mono', MONO_FALLBACK),
-  // Single weight: bold is synthesized.
-  bundled('share-tech-mono', 'Share Tech Mono', 'Share Tech Mono', MONO_FALLBACK),
   SF_MONO(MONO_FALLBACK)
 ]
 

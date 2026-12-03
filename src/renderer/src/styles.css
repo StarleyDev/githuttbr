@@ -1960,25 +1960,8 @@ textarea:focus {
   --tone-shelf: color-mix(in srgb, var(--yellow) 50%, var(--purple));
   --tone-guard: var(--red);
 }
-/* Pastel: each theme colour softened toward the text colour — gentle on dark,
-   still readable on light. */
-[data-icon-palette='pastel'] {
-  --tone-incoming: color-mix(in srgb, var(--purple) 60%, var(--text-0));
-  --tone-outgoing: color-mix(in srgb, var(--green) 60%, var(--text-0));
-  --tone-ref: color-mix(in srgb, var(--accent) 60%, var(--text-0));
-  --tone-shelf: color-mix(in srgb, var(--yellow) 60%, var(--text-0));
-  --tone-guard: color-mix(in srgb, var(--red) 75%, var(--text-0));
-}
 /* Custom: the user's own colours, set as --tone-* on the element itself
    (App for the root, the swatch for its preview) — no rule here. */
-/* One colour: every role in the theme's accent — security stays red, a warning. */
-[data-icon-palette='accent'] {
-  --tone-incoming: var(--accent);
-  --tone-outgoing: var(--accent);
-  --tone-ref: var(--accent);
-  --tone-shelf: var(--accent);
-  --tone-guard: var(--red);
-}
 [data-tone='incoming'] { --tone: var(--tone-incoming); }
 [data-tone='outgoing'] { --tone: var(--tone-outgoing); }
 [data-tone='ref'] { --tone: var(--tone-ref); }

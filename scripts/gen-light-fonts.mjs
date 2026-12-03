@@ -32,7 +32,6 @@ export const LIGHT_FONTS = [
   { pkg: 'manrope', family: 'Manrope', bold: [600, 700] },
   { pkg: 'figtree', family: 'Figtree', bold: [600, 700] },
   { pkg: 'saira', family: 'Saira', bold: [600, 700] },
-  { pkg: 'blinker', family: 'Blinker', bold: [600, 700] },
   // Both: the bundled JetBrains Mono lives under its own name (jetbrains-mono-nl.css).
   { pkg: 'jetbrains-mono', family: 'JetBrains Mono NL', bold: [600, 700] },
   // Code
@@ -40,13 +39,8 @@ export const LIGHT_FONTS = [
   { pkg: 'cascadia-code', family: 'Cascadia Code', bold: [700] },
   { pkg: 'source-code-pro', family: 'Source Code Pro', bold: [700] },
   { pkg: 'roboto-mono', family: 'Roboto Mono', bold: [700] },
-  { pkg: 'inconsolata', family: 'Inconsolata', bold: [700] },
-  { pkg: 'geist-mono', family: 'Geist Mono', bold: [700] },
   { pkg: 'victor-mono', family: 'Victor Mono', bold: [700] },
-  { pkg: 'red-hat-mono', family: 'Red Hat Mono', bold: [700] },
-  { pkg: 'cascadia-mono', family: 'Cascadia Mono', bold: [700] },
   { pkg: 'commit-mono', family: 'Commit Mono', bold: [700] },
-  { pkg: 'monaspace-neon', family: 'Monaspace Neon', bold: [700] }
 ]
 
 /** One weight's @fontsource stylesheet, renamed and re-weighted. */
