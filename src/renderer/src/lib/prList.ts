@@ -78,9 +78,9 @@ export function prInTab(pr: PullRequest, tab: PrListTab): boolean {
 const same = (a: string | undefined, b: string | null | undefined): boolean =>
   !!a && !!b && a.toLowerCase() === b.toLowerCase()
 
-/** The signed-in account wrote it. */
+/** The signed-in account wrote it: main's own mark (by login or id), or the login. */
 export function isMine(pr: PullRequest, me: string | null | undefined): boolean {
-  return same(pr.author, me)
+  return !!pr.byYou || same(pr.author, me)
 }
 
 /** Your review is asked for: main's own mark, or your name among the requested. */

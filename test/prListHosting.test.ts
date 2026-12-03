@@ -179,6 +179,45 @@ describe('pull requests page — main', () => {
       expect(hosting.markAwaitingYou([asked], 'carla')[0].awaitingYou).toBe(true)
     })
 
+    it('Azure: "yours" and "awaiting you" by identity id or account name, not only the display name', () => {
+      // connectionData and a PR can spell the same person differently; the ids match.
+      const pr = hosting.mapAzListPull(
+        {
+          pullRequestId: 9,
+          title: 'x',
+          isDraft: false,
+          createdBy: { displayName: 'Starley (Odonto)', id: 'id-me', uniqueName: 'me@example.com' },
+          sourceRefName: 'refs/heads/f',
+          targetRefName: 'refs/heads/main',
+          reviewers: [{ displayName: 'Starley Lima', id: 'id-me', uniqueName: 'me@example.com', vote: 0 }]
+        },
+        'https://dev.azure.com/acme/proj',
+        'app'
+      )
+      expect(pr.authorIds).toEqual(['id-me', 'me@example.com'])
+      const [byId] = hosting.markAwaitingYou([pr], 'Starley', ['id-me', null])
+      expect(byId.byYou).toBe(true)
+      expect(byId.awaitingYou).toBe(true)
+      const [byMail] = hosting.markAwaitingYou([pr], 'Starley', [null, 'ME@example.com'])
+      expect(byMail.byYou).toBe(true)
+      const [someoneElse] = hosting.markAwaitingYou([pr], 'Ana', ['id-ana', 'ana@example.com'])
+      expect(someoneElse.byYou).toBeUndefined()
+      expect(someoneElse.awaitingYou).toBeUndefined()
+    })
+
+    it('bitbucket.org: "yours" by the account uuid', () => {
+      const pr = hosting.mapBbCloudPull({
+        id: 4,
+        title: 'x',
+        state: 'OPEN',
+        author: { display_name: 'Starley L.', uuid: '{abc}' },
+        source: { branch: { name: 'f' } },
+        destination: { branch: { name: 'main' } },
+        links: { html: { href: 'https://bitbucket.org/acme/app/pull-requests/4' } }
+      } as never)
+      expect(hosting.markAwaitingYou([pr], 'Starley Lima', ['{abc}'])[0].byYou).toBe(true)
+    })
+
     it('Forgejo: a closed pull with `merged` is merged, without it closed', async () => {
       const { mapForgejoPull } = await import('../src/main/forgejo')
       const base = { number: 3, title: 'x', html_url: `${FORGEJO}/team/app/pulls/3`, user: { login: 'ana' } }

@@ -961,19 +961,22 @@ export async function githubRepoError(
 }
 
 /** Mark the PRs that wait on `login`'s review. Logins compare case-insensitively, as hosts treat them. */
-export function markAwaitingYou(prs: PullRequest[], login: string | null): PullRequest[] {
-  if (!login) return prs
-  const me = login.toLowerCase()
-  return prs.map((p) => (p.requestedReviewers?.some((r) => r.toLowerCase() === me) ? { ...p, awaitingYou: true } : p))
+export function markAwaitingYou(prs: PullRequest[], login: string | null, ids: (string | null)[] = []): PullRequest[] {
+  const keys = new Set([login, ...ids].filter((k): k is string => !!k).map((k) => k.toLowerCase()))
+  if (!keys.size) return prs
+  const hit = (list: string[] | undefined): boolean => !!list?.some((x) => keys.has(x.toLowerCase()))
+  return prs.map((p) => {
+    // Display names (Azure DevOps, bitbucket.org) differ by account and tenant;
+    // the ids do not — either one counts.
+    const awaitingYou = p.awaitingYou || hit(p.requestedReviewers) || hit(p.requestedReviewerIds)
+    const byYou = hit([p.author]) || hit(p.authorIds)
+    return awaitingYou || byYou ? { ...p, ...(awaitingYou ? { awaitingYou } : {}), ...(byYou ? { byYou } : {}) } : p
+  })
 }
 
 /** Who a token signs in as, per host — remembered for a while, keyed by a hash of the token (never the token). */
 const loginCache = new Map<string, { login: string | null; id: string | null; uniqueName: string | null; at: number }>()
 const LOGIN_TTL_MS = 10 * 60_000
-
-async function myLogin(parsed: ParsedRemote, token: string, auth: ApiAuth): Promise<string | null> {
-  return (await myAccount(parsed, token, auth))?.login ?? null
-}
 
 /**
  * Who a token signs in as: the login the host names authors by and, where that
@@ -1030,7 +1033,7 @@ async function myAccount(
   return { login, id, uniqueName }
 }
 
-/** A 401/403 from the host. Every client myLogin uses sets `status` on what it throws. */
+/** A 401/403 from the host. Every client myAccount uses sets `status` on what it throws. */
 export function isAuthRefusal(err: unknown): boolean {
   const status = (err as { status?: unknown } | null)?.status
   return status === 401 || status === 403
@@ -1056,8 +1059,9 @@ async function listPullRequests(
   if (!parsed) return { ...result, me: null }
   const auth = await tokenForRemote(remoteUrl, parsed.provider, tokens).catch(() => null)
   if (!auth) return { ...result, me: null }
-  const me = await myLogin(parsed, auth.token, auth)
-  return { ...result, prs: markAwaitingYou(result.prs, me), me }
+  const account = await myAccount(parsed, auth.token, auth)
+  const me = account?.login ?? null
+  return { ...result, prs: markAwaitingYou(result.prs, me, [account?.id ?? null, account?.uniqueName ?? null]), me }
 }
 
 async function listPullRequestsOf(
@@ -1280,7 +1284,7 @@ interface BbCloudPull {
   draft?: boolean
   description?: string
   updated_on?: string
-  author: { display_name: string; links?: { avatar?: { href?: string } } }
+  author: { display_name: string; uuid?: string; links?: { avatar?: { href?: string } } }
   comment_count?: number
   source: { branch: { name: string } }
   destination: { branch: { name: string } }
@@ -1292,6 +1296,7 @@ export function mapBbCloudPull(p: BbCloudPull): PullRequest {
     id: p.id,
     title: p.title,
     author: p.author?.display_name ?? 'unknown',
+    authorIds: p.author?.uuid ? [p.author.uuid] : [],
     sourceBranch: p.source?.branch?.name ?? '',
     targetBranch: p.destination?.branch?.name ?? '',
     url: p.links.html.href,
@@ -1312,11 +1317,11 @@ interface AzListPull {
   description?: string
   creationDate?: string
   closedDate?: string
-  createdBy: { displayName: string }
+  createdBy: { displayName: string; id?: string; uniqueName?: string }
   sourceRefName: string
   targetRefName: string
   lastMergeSourceCommit?: { commitId?: string }
-  reviewers?: Array<{ displayName?: string; vote?: number; isContainer?: boolean }>
+  reviewers?: Array<{ displayName?: string; id?: string; uniqueName?: string; vote?: number; isContainer?: boolean }>
 }
 
 export function mapAzListPull(p: AzListPull, base: string, repo: string): PullRequest {
@@ -1328,6 +1333,8 @@ export function mapAzListPull(p: AzListPull, base: string, repo: string): PullRe
     id: p.pullRequestId,
     title: p.title,
     author: p.createdBy.displayName,
+    authorIds: [p.createdBy.id, p.createdBy.uniqueName].filter((x): x is string => !!x),
+    requestedReviewerIds: pending.flatMap((r) => [r.id, r.uniqueName]).filter((x): x is string => !!x),
     sourceBranch: p.sourceRefName.replace('refs/heads/', ''),
     targetBranch: p.targetRefName.replace('refs/heads/', ''),
     url: `${base}/_git/${encodeURIComponent(repo)}/pullrequest/${p.pullRequestId}`,
