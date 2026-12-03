@@ -221,6 +221,7 @@ interface PreloadApi {
     scan(rootList: unknown): Promise<unknown>
     locate(oldPath: string, newPath: string): Promise<unknown>
     refresh(paths: string[]): Promise<unknown>
+    originUrls(): Promise<{ path: string; url: string }[]>
   }
   secureShare: {
     candidates(repoPath: string): Promise<unknown>

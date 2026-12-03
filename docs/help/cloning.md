@@ -26,6 +26,13 @@ when the account belongs to several, they come as a list to pick from. Azure
 only says which organizations an account belongs to for a token valid across
 all of them — one scoped to a single organization gets just the profile's.
 
+A repository already on this machine — one GitHuttBr has opened or found in a
+scanned folder — carries an **Already cloned** badge, its path on hover, and
+picking it says so above **Clone**. It is a warning, not a refusal: a second
+copy is sometimes the point. Matching is by the origin's address, whatever its
+spelling (https or ssh, any of Azure's three); a clone made outside the app in a
+folder it has never seen goes unnoticed.
+
 The clone signs in with that profile's token for the host — for a self-hosted
 server, the one it saved for that server — or, with no token, the login it
 linked (the GitHub CLI's account, or one git's credential helper holds). A

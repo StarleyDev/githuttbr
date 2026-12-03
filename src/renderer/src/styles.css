@@ -2372,6 +2372,12 @@ textarea:focus {
   background: color-mix(in srgb, var(--yellow) 15%, transparent);
   color: var(--yellow);
 }
+/* Clone dialog: this repository is already on this machine. */
+.badge.cloned {
+  flex-shrink: 0;
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  color: var(--accent);
+}
 /* Its folder is gone; the row is only git's leftover record. */
 .badge.missing {
   background: color-mix(in srgb, var(--red) 15%, transparent);
@@ -8511,9 +8517,9 @@ body.col-resizing .node-ava {
   -webkit-user-drag: none;
 }
 
-/* A group's own screen: 60px over the welcome card, so the repositories' paths read further. */
+/* A group's own screen: 100px over the welcome card, so the repositories' paths read further. */
 .welcome-card.welcome-card-group {
-  max-width: 540px;
+  max-width: 580px;
 }
 .welcome-card h1 {
   font-size: 26px;

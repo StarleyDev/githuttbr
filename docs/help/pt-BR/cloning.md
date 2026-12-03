@@ -22,6 +22,13 @@ preenchida e listada; se a conta participa de várias, elas aparecem numa lista
 para escolher. O Azure só informa as organizações de uma conta com um token
 válido para todas — um token restrito a uma organização recebe só a do perfil.
 
+Um repositório que já está nesta máquina — um que o GitHuttBr abriu ou achou
+numa pasta varrida — ganha o selo **Já clonado**, com o caminho ao passar o
+mouse, e escolhê-lo mostra um aviso acima de **Clonar**. É um aviso, não uma
+recusa: às vezes uma segunda cópia é o objetivo. A comparação é pelo endereço do
+origin, em qualquer grafia (https ou ssh, qualquer uma das três do Azure); um
+clone feito fora do app, numa pasta que ele nunca viu, passa despercebido.
+
 Escolha uma pasta-mãe e um nome; a linha abaixo dos campos mostra exatamente onde
 o repositório vai parar. Uma pasta que já existe é recusada em vez de receber o
 clone por cima.

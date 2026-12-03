@@ -276,7 +276,8 @@ const api = {
     scan: (rootList: unknown): Promise<unknown> => ipcRenderer.invoke('repos:scan', rootList),
     locate: (oldPath: string, newPath: string): Promise<unknown> =>
       ipcRenderer.invoke('repos:locate', oldPath, newPath),
-    refresh: (paths: string[]): Promise<unknown> => ipcRenderer.invoke('repos:refresh', paths)
+    refresh: (paths: string[]): Promise<unknown> => ipcRenderer.invoke('repos:refresh', paths),
+    originUrls: (): Promise<{ path: string; url: string }[]> => ipcRenderer.invoke('repos:originUrls')
   },
   secureShare: {
     candidates: (repoPath: string): Promise<unknown> => ipcRenderer.invoke('secure:candidates', repoPath),

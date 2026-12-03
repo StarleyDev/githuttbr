@@ -75,6 +75,12 @@ export function ownerFromRemoteUrl(raw: string): string | null {
 
 /** The owner of `origin`, read from .git/config. */
 export async function readOriginOwner(repoPath: string): Promise<string | null> {
+  const url = await readOriginUrl(repoPath)
+  return url ? ownerFromRemoteUrl(url) : null
+}
+
+/** origin's URL, read from .git/config without spawning git; null with no origin. */
+export async function readOriginUrl(repoPath: string): Promise<string | null> {
   const gitDir = await gitDirOf(repoPath)
   if (!gitDir) return null
   try {
@@ -82,7 +88,7 @@ export async function readOriginOwner(repoPath: string): Promise<string | null> 
     const section = /\[remote "origin"\]([\s\S]*?)(?=\n\[|$)/.exec(config)
     if (!section) return null
     const url = /^\s*url\s*=\s*(.+)$/m.exec(section[1])
-    return url ? ownerFromRemoteUrl(url[1].trim()) : null
+    return url ? url[1].trim() : null
   } catch {
     return null
   }

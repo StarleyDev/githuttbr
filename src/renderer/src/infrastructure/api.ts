@@ -1067,7 +1067,9 @@ export const reposApi = {
   scan: (rootList: RepoScanRoot[]) => window.api.repos.scan(rootList) as Promise<RepoScanResult>,
   locate: (oldPath: string, newPath: string) =>
     window.api.repos.locate(oldPath, newPath) as Promise<RegistryRepo[]>,
-  refresh: (paths: string[]) => window.api.repos.refresh(paths) as Promise<RegistryRepo[]>
+  refresh: (paths: string[]) => window.api.repos.refresh(paths) as Promise<RegistryRepo[]>,
+  /** Each known repository's origin URL (read from .git/config), for "already cloned". */
+  originUrls: (): Promise<{ path: string; url: string }[]> => window.api.repos.originUrls()
 }
 
 export const secureShareApi = {

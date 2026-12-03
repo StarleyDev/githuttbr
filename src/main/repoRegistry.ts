@@ -3,7 +3,7 @@ import { join, basename, isAbsolute } from 'path'
 import { readFile, mkdir } from 'fs/promises'
 import { existsSync } from 'fs'
 import type { RegistryRepo, RepoScanResult, RepoScanRoot } from '../shared/types'
-import { gitDirOf, readHeadBranch, readOriginOwner } from './repoMeta'
+import { gitDirOf, readHeadBranch, readOriginOwner, readOriginUrl } from './repoMeta'
 import { scanForRepos } from './repoScan'
 import { writePrivateFile } from './privateFile'
 import { mergeRepoEntriesByPath, trimRepoPath } from '../shared/repoPathKey'
@@ -86,6 +86,19 @@ async function save(repos: RegistryRepo[], forgotten?: string[]): Promise<void> 
 
 /** The registry, with `missing` refreshed. Stat-ing every path is why this is
  *  called on page open and not per render. */
+/**
+ * Each known repository's origin URL, for the clone dialog to say "already
+ * cloned". Read from .git/config (no git process), so a few hundred cost
+ * milliseconds; missing folders and repositories without origin are skipped.
+ */
+export async function listOriginUrls(): Promise<{ path: string; url: string }[]> {
+  const repos = await load()
+  const found = await Promise.all(
+    repos.filter((r) => existsSync(r.path)).map(async (r) => ({ path: r.path, url: await readOriginUrl(r.path) }))
+  )
+  return found.filter((r): r is { path: string; url: string } => !!r.url)
+}
+
 export async function listRepos(): Promise<RegistryRepo[]> {
   return serialize(async () => {
     const repos = await load()
@@ -253,4 +266,7 @@ export function registerRepoRegistryHandlers(): void {
   ipcMain.handle('repos:scan', (_e, rootList: RepoScanRoot[]) => scanRoots(rootList))
   ipcMain.handle('repos:locate', (_e, oldPath: string, newPath: string) => locateRepo(oldPath, newPath))
   ipcMain.handle('repos:refresh', (_e, paths: string[]) => refreshRepos(paths))
+  // The registry's own paths only — never one the renderer names — so this
+  // reads nothing but the .git/config of repositories the user already has.
+  ipcMain.handle('repos:originUrls', () => listOriginUrls())
 }
