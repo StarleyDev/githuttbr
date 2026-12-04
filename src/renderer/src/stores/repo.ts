@@ -3204,6 +3204,29 @@ export const repoActions = {
     )
   },
 
+  /** Move files into LFS across the branch's history; undo puts the branch back where it was. */
+  lfsMigrate: (path: string, patterns: string[]) => {
+    let oldHead = ''
+    let newTip = ''
+    return useRepoStore.getState().run(
+      path,
+      interp(t('act.lfsMigrated'), { patterns: patterns.join(', ') }),
+      async () => {
+        const res = await gitApi.lfsMigrateImport(path, patterns)
+        oldHead = res.oldHead
+        newTip = res.newTip
+      },
+      {
+        label: interp(t('undoLabel.lfsMigrate'), { patterns: patterns.join(', ') }),
+        undo: () => gitApi.reset(path, oldHead, 'keep'),
+        redo: () => gitApi.reset(path, newTip, 'keep')
+      },
+      null,
+      undefined,
+      ['log', 'status', 'branches', 'treeStatus']
+    )
+  },
+
   /** Split a commit (main's splitCommit); undo puts the branch back where it was. */
   splitCommit: (path: string, sha: string, patch: string, firstMessage: string) => {
     let oldHead = ''

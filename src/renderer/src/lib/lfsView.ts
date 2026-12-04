@@ -125,3 +125,39 @@ export function isStaleLock(lockedAt: string, now: number): boolean {
   const at = Date.parse(lockedAt)
   return Number.isFinite(at) && now - at > STALE_LOCK_DAYS * 24 * 60 * 60 * 1000
 }
+
+// Text a diff reads well: never worth moving into LFS, however big.
+const TEXT_EXTENSIONS = new Set([
+  'json', 'csv', 'tsv', 'txt', 'md', 'xml', 'yml', 'yaml', 'svg', 'sql', 'log', 'lock', 'map', 'js', 'mjs', 'cjs', 'ts',
+  'css', 'html', 'htm', 'po', 'pot', 'ipynb', 'geojson'
+])
+
+export interface LfsSuggestion {
+  /** `*.ext` for a binary type, the path itself for a file without an extension. */
+  pattern: string
+  count: number
+  bytes: number
+  largest: { path: string; bytes: number }
+}
+
+/**
+ * Patterns worth tracking, from the big files of HEAD that are not in LFS:
+ * one per file type (`*.fbx`), the biggest total first. Text types stay out —
+ * LFS would only cost them their diffs.
+ */
+export function getLfsSuggestions(files: { path: string; bytes: number }[]): LfsSuggestion[] {
+  const by = new Map<string, LfsSuggestion>()
+  for (const f of files) {
+    const name = f.path.slice(f.path.lastIndexOf('/') + 1)
+    const dot = name.lastIndexOf('.')
+    const ext = dot > 0 ? name.slice(dot + 1).toLowerCase() : ''
+    if (ext && TEXT_EXTENSIONS.has(ext)) continue
+    const pattern = ext ? `*.${ext}` : f.path
+    const s = by.get(pattern) ?? { pattern, count: 0, bytes: 0, largest: f }
+    s.count++
+    s.bytes += f.bytes
+    if (f.bytes > s.largest.bytes) s.largest = f
+    by.set(pattern, s)
+  }
+  return [...by.values()].sort((a, b) => b.bytes - a.bytes)
+}

@@ -10,6 +10,7 @@ import {
   getLfsSelection,
   getLfsSummary,
   getTrackingPattern,
+  getLfsSuggestions,
   isStaleLock
 } from '../src/renderer/src/lib/lfsView'
 import type { LfsFile } from '../src/shared/types'
@@ -49,6 +50,22 @@ describe('LFS manager logic', () => {
     expect(getTrackingPattern(patterns, 'video/a/b.mp4')).toBe('video/**')
     expect(getTrackingPattern(patterns, 'root.bin')).toBe('/root.bin')
     expect(getTrackingPattern(patterns, 'sub/root.bin')).toBeNull()
+  })
+
+  it('suggests one pattern per binary type, biggest first, and skips text', () => {
+    const out = getLfsSuggestions([
+      { path: 'models/a.fbx', bytes: 600 },
+      { path: 'models/b.FBX', bytes: 900 },
+      { path: 'audio/x.wav', bytes: 2000 },
+      { path: 'data/huge.json', bytes: 9000 },
+      { path: 'bin/tool', bytes: 700 }
+    ])
+    expect(out.map((s) => [s.pattern, s.count, s.bytes])).toEqual([
+      ['*.wav', 1, 2000],
+      ['*.fbx', 2, 1500],
+      ['bin/tool', 1, 700]
+    ])
+    expect(out[1].largest.path).toBe('models/b.FBX')
   })
 
   it('marks a lock older than two weeks as stale', () => {
@@ -162,6 +179,37 @@ describe.skipIf(!hasLfs)('LFS manager with real git-lfs', () => {
     st = await gitService.lfsStorage(dir)
     expect(st.fetchExclude).toBe('')
     expect(st.skipSmudge).toBe(false)
+  })
+
+  it('finds big files outside LFS and moves them into it across the branch history', async () => {
+    const dir = pointerClone()
+    mkdirSync(join(dir, 'models'))
+    writeFileSync(join(dir, 'models', 'hero.fbx'), 'F'.repeat(600 * 1024))
+    writeFileSync(join(dir, 'small.fbx'), 'f')
+    git(dir, 'add', '.')
+    git(dir, 'commit', '-qm', 'models')
+    writeFileSync(join(dir, 'models', 'hero.fbx'), 'G'.repeat(600 * 1024))
+    git(dir, 'commit', '-qam', 'models v2')
+    const big = await gitService.lfsLargeFiles(dir)
+    expect(big.map((b) => b.path)).toEqual(['models/hero.fbx'])
+
+    const preview = await gitService.lfsMigratePreview(dir, ['*.fbx'])
+    expect(preview.commits).toBe(2)
+    expect(preview.bytes).toBe(2 * 600 * 1024 + 1)
+    expect(preview.pushed).toBe(false)
+
+    const { oldHead, newTip } = await gitService.lfsMigrateImport(dir, ['*.fbx'])
+    expect(newTip).not.toBe(oldHead)
+    expect(git(dir, 'cat-file', '-p', 'HEAD:models/hero.fbx')).toMatch(/^version https:\/\/git-lfs/)
+    expect(git(dir, 'cat-file', '-p', 'HEAD~1:models/hero.fbx')).toMatch(/^version https:\/\/git-lfs/)
+    expect(await gitService.lfsLargeFiles(dir)).toEqual([])
+    expect(git(dir, 'status', '--porcelain')).toBe('')
+  })
+
+  it('will not migrate over uncommitted changes', async () => {
+    const dir = pointerClone()
+    writeFileSync(join(dir, 'dirty.txt'), 'x')
+    await expect(gitService.lfsMigrateImport(dir, ['*.fbx'])).rejects.toThrow(/Commit or stash/)
   })
 
   it('refuses a path it cannot pass through the include list', async () => {

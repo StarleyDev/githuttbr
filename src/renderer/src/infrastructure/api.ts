@@ -19,6 +19,7 @@ import type {
   LineHistoryEntry,
   LfsLock,
   LfsStorage,
+  LfsMigratePreview,
   CiDispatchInput,
   GitflowOverview,
   DoctorCheck,
@@ -721,6 +722,10 @@ export const gitApi = {
   lfsLocks: (path: string) => call<LfsLock[]>('lfsLocks', path),
   lfsLockConflicts: (path: string, files: string[]) => call<LfsLock[]>('lfsLockConflicts', path, files),
   lfsStorage: (path: string) => call<LfsStorage>('lfsStorage', path),
+  lfsLargeFiles: (path: string) => call<{ path: string; bytes: number }[]>('lfsLargeFiles', path),
+  lfsMigratePreview: (path: string, patterns: string[]) => call<LfsMigratePreview>('lfsMigratePreview', path, patterns),
+  lfsMigrateImport: (path: string, patterns: string[]) =>
+    call<{ oldHead: string; newTip: string }>('lfsMigrateImport', path, patterns),
   lfsPushObjects: (path: string, remote: string) => call<void>('lfsPushObjects', path, remote),
   lfsSetFetchSettings: (path: string, settings: { fetchExclude: string; skipSmudge: boolean }) =>
     call<void>('lfsSetFetchSettings', path, settings),

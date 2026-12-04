@@ -172,6 +172,16 @@ export interface LfsStorage {
   skipSmudge: boolean
 }
 
+/** What moving files into LFS would rewrite on the current branch. */
+export interface LfsMigratePreview {
+  /** Bytes of the matching content across the branch's history. */
+  bytes: number
+  /** Commits rewritten: from the oldest one touching a match up to HEAD. */
+  commits: number
+  /** Some of those commits are already on a remote: the next push must be forced. */
+  pushed: boolean
+}
+
 /** Git LFS state for a repo. */
 export interface LfsInfo {
   installed: boolean // the git-lfs binary is available

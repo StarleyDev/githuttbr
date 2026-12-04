@@ -9,6 +9,7 @@ import { getLfsSummary, getTrackingPattern, isStaleLock } from '../lib/lfsView'
 import { useT, interp, type TranslationKey } from '../i18n'
 import { LfsFilesTab } from './LfsFilesTab'
 import { LfsStorageTab } from './LfsStorageTab'
+import { LfsPatternsTab } from './LfsPatternsTab'
 
 type LfsTab = 'files' | 'patterns' | 'locks' | 'storage'
 
@@ -31,7 +32,6 @@ export function LfsModal({ repoPath, initialTab }: { repoPath: string; initialTa
   const [info, setInfo] = useState<LfsInfo | null>(null)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
-  const [pattern, setPattern] = useState('')
   // Locks live on the server: asked for on demand, never polled.
   const [locks, setLocks] = useState<LfsLock[] | null>(null)
   const [locksLoading, setLocksLoading] = useState(false)
@@ -108,12 +108,6 @@ export function LfsModal({ repoPath, initialTab }: { repoPath: string; initialTa
     toast('success', t('lfs.askReleaseCopied'))
   }
 
-  const track = (): void => {
-    const p = pattern.trim()
-    if (!p) return
-    setPattern('')
-    void run(() => gitApi.lfsTrack(repoPath, p), interp(t('lfs.tracked'), { pattern: p }))
-  }
 
   const files = useMemo(() => info?.files ?? [], [info])
   const summary = useMemo(() => getLfsSummary(files), [files])
@@ -237,49 +231,24 @@ export function LfsModal({ repoPath, initialTab }: { repoPath: string; initialTa
           ))}
 
         {tab === 'patterns' && (
-          <div className="lfs-pane">
-            {!info.enabled && <p className="lfs-hint">{t('lfs.noTracking')}</p>}
-            <div className="lfs-track-add">
-              <input
-                className="modal-input"
-                placeholder={t('lfs.patternPlaceholder')}
-                aria-label={t('lfs.patternPlaceholder')}
-                value={pattern}
-                onChange={(e) => setPattern(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') track()
-                }}
-              />
-              <button className="btn primary small" onClick={track} disabled={busy || !pattern.trim()}>
-                <Plus size={13} /> {t('lfs.track')}
-              </button>
-            </div>
-            {info.patterns.length > 0 && (
-              <div className="lfs-list">
-                {info.patterns.map((p) => {
-                  const e = perPattern.get(p)
-                  return (
-                    <div key={p} className="lfs-row">
-                      <code className="lfs-pattern">{p}</code>
-                      <span className={`lfs-muted${e ? '' : ' lfs-warn'}`}>
-                        {e ? interp(t('lfs.patternFiles'), { n: e.n, size: size(e.bytes) }) : t('lfs.patternNone')}
-                      </span>
-                      <span className="crp-gap" />
-                      <button
-                        className="icon-btn danger"
-                        title={t('lfs.untrackTitle')}
-                        aria-label={t('lfs.untrackTitle')}
-                        onClick={() => void run(() => gitApi.lfsUntrack(repoPath, p), interp(t('lfs.untracked'), { pattern: p }))}
-                        disabled={busy}
-                      >
-                        <CircleMinus size={14} />
-                      </button>
-                    </div>
-                  )
-                })}
-              </div>
-            )}
-          </div>
+          <LfsPatternsTab
+            repoPath={repoPath}
+            patterns={info.patterns}
+            perPattern={perPattern}
+            enabled={info.enabled}
+            hasSizes={summary.hasSizes}
+            busy={busy}
+            onTrack={(list) =>
+              run(
+                async () => {
+                  for (const p of list) await gitApi.lfsTrack(repoPath, p)
+                },
+                interp(t('lfs.tracked'), { pattern: list.join(', ') })
+              )
+            }
+            onUntrack={(p) => void run(() => gitApi.lfsUntrack(repoPath, p), interp(t('lfs.untracked'), { pattern: p }))}
+            onChanged={() => void load()}
+          />
         )}
 
         {tab === 'locks' && (

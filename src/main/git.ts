@@ -36,6 +36,7 @@ import type {
   LineHistoryEntry,
   LfsLock,
   LfsStorage,
+  LfsMigratePreview,
   CiDispatchInput,
   GitflowBranchInfo,
   GitflowOverview,
@@ -3552,6 +3553,16 @@ async function lfsListFiles(git: SimpleGit): Promise<LfsFile[]> {
     }
     return files
   }
+}
+
+/** Patterns for git-lfs's comma-separated --include, which has no escape for a comma. */
+function lfsIncludeList(patterns: string[]): string {
+  if (!patterns.length) throw new Error('Pick at least one pattern.')
+  for (const p of patterns) {
+    assertNotOption(p, 'the pattern')
+    if (p.includes(',')) throw new Error(`An LFS pattern cannot contain a comma: ${p}`)
+  }
+  return patterns.join(',')
 }
 
 export const gitService = {
@@ -9384,6 +9395,69 @@ export const gitService = {
     await git.raw(['lfs', 'install', '--local', '--force', ...(settings.skipSmudge ? ['--skip-smudge'] : [])])
   },
 
+  /**
+   * Files of HEAD at least `minBytes` big that are not in LFS — what the
+   * Patterns tab suggests tracking. Sizes come from the tree (`ls-tree -l`),
+   * so nothing is read from disk.
+   */
+  async lfsLargeFiles(repoPath: string, minBytes = 512 * 1024): Promise<{ path: string; bytes: number }[]> {
+    const git = gitFor(repoPath)
+    const tree = await git.raw(['ls-tree', '-r', '-l', '-z', 'HEAD']).catch(() => '')
+    const big: { path: string; bytes: number }[] = []
+    for (const entry of tree.split('\0')) {
+      const m = /^\d+ blob [0-9a-f]+\s+(\d+)\t(.+)$/.exec(entry)
+      if (m && Number(m[1]) >= minBytes) big.push({ path: m[2], bytes: Number(m[1]) })
+    }
+    if (!big.length) return []
+    const attrs = await git.raw(['check-attr', 'filter', '--', ...big.slice(0, 2000).map((b) => b.path)]).catch(() => '')
+    const inLfs = new Set(
+      attrs
+        .split('\n')
+        .map((l) => /^(.*): filter: lfs$/.exec(l)?.[1])
+        .filter((p): p is string => !!p)
+    )
+    return big.filter((b) => !inLfs.has(b.path))
+  },
+
+  /**
+   * What `lfs migrate import` of these patterns would rewrite on the current
+   * branch: the bytes moved, the commits rewritten, and whether any of them is
+   * already on a remote.
+   */
+  async lfsMigratePreview(repoPath: string, patterns: string[]): Promise<LfsMigratePreview> {
+    const include = lfsIncludeList(patterns)
+    const git = gitFor(repoPath)
+    const info = await git.raw(['lfs', 'migrate', 'info', `--include=${include}`, '--unit=b'])
+    let bytes = 0
+    for (const m of info.matchAll(/^\S+\t(\d+)\t/gm)) bytes += Number(m[1])
+    const touching = (await git.raw(['log', '--format=%H', 'HEAD', '--', ...patterns.map((p) => `:(glob)${p.includes('/') ? p : `**/${p}`}`)]))
+      .split('\n')
+      .filter(Boolean)
+    const oldest = touching[touching.length - 1]
+    if (!oldest) return { bytes, commits: 0, pushed: false }
+    const isRoot = !(await git.raw(['rev-list', '--parents', '-n', '1', oldest])).trim().includes(' ')
+    const commits = Number((await git.raw(['rev-list', '--count', isRoot ? 'HEAD' : `${oldest}^..HEAD`])).trim()) || 0
+    const pushed = !!(await git.raw(['branch', '-r', '--contains', oldest]).catch(() => '')).trim()
+    return { bytes, commits, pushed }
+  },
+
+  /**
+   * Move files matching the patterns into LFS across the current branch's
+   * history (`lfs migrate import`). Refuses a dirty working tree, since the
+   * rewrite checks the branch out again. The old tip comes back for undo.
+   */
+  async lfsMigrateImport(repoPath: string, patterns: string[]): Promise<{ oldHead: string; newTip: string }> {
+    const include = lfsIncludeList(patterns)
+    const git = gitFor(repoPath)
+    if ((await git.raw(['status', '--porcelain'])).trim()) {
+      throw new Error('Commit or stash your changes first: moving history into LFS rewrites the checked-out branch.')
+    }
+    const oldHead = (await git.raw(['rev-parse', 'HEAD'])).trim()
+    await git.raw(['lfs', 'migrate', 'import', `--include=${include}`])
+    const newTip = (await git.raw(['rev-parse', 'HEAD'])).trim()
+    return { oldHead, newTip }
+  },
+
   /** Prune old/unreferenced LFS objects from local storage. */
   async lfsPrune(repoPath: string): Promise<void> {
     await gitFor(repoPath).raw(['lfs', 'prune'])
@@ -12284,6 +12358,8 @@ const READ_METHODS = new Set<string>([
   'lfsLocks',
   'lfsLockConflicts',
   'lfsStorage',
+  'lfsLargeFiles',
+  'lfsMigratePreview',
   'sparseCheckoutInfo',
   'getUser',
   'listUnpushedCommits',

@@ -35,6 +35,13 @@ blob vendor/lib/libmath.bin 48
 blob asset.bin 8
 git -C "$R" add -A && git -C "$R" commit -qm "feat: add art, video and vendored libraries"
 
+# Big files committed outside LFS — what the Patterns tab suggests tracking.
+# The .json is text, so it is never suggested.
+blob models/hero.fbx 600
+blob audio/theme.wav 520
+blob data/export.json 700
+git -C "$R" add -A && git -C "$R" commit -qm "feat: add a model, a theme and a data export"
+
 if git lfs version >/dev/null 2>&1; then
   # The content lives on the remote; three files keep only their pointer here.
   git init -q --bare -b main "$ORIGIN"

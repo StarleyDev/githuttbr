@@ -27185,3 +27185,10 @@ button.teamradar-person-head:hover { background: var(--bg-3); }
 /* The branch picker's Local and Remotes titles, marked like the sidebar's
    sections: their icon and title in the section's tone. */
 .branch-picker-heading-toned { display: flex; align-items: center; gap: 6px; color: var(--tone, var(--accent)); letter-spacing: 0.04em; }
+
+/* LFS manager — Patterns tab suggestions. */
+.lfs-suggestions .lfs-card-title { display: inline-flex; align-items: center; gap: 6px; }
+.lfs-suggestion-list { display: flex; flex-direction: column; gap: 4px; }
+.lfs-suggestion { display: flex; align-items: center; gap: 9px; font-size: 12.5px; cursor: pointer; min-width: 0; }
+.lfs-suggestion code { flex-shrink: 0; color: var(--text-0); }
+.lfs-suggestion .lfs-muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
