@@ -267,8 +267,10 @@ textarea:focus {
   border: 2px solid transparent;
   background-clip: content-box;
 }
+/* Hover moves the thumb toward the text colour, so it lightens on a dark theme
+   and darkens on a light one — a fixed colour only suited the default theme. */
 ::-webkit-scrollbar-thumb:hover {
-  background: #2f3548;
+  background: color-mix(in srgb, var(--bg-4) 65%, var(--text-2));
   background-clip: content-box;
 }
 ::-webkit-scrollbar-corner {
