@@ -1,5 +1,18 @@
 
 
+## [4.87.0](https://github.com/StarleyDev/githuttbr/compare/v4.86.0...v4.87.0) (2026-12-04)
+
+### Features
+
+* **clone:** filter the host list by organization; read every page of repositories ([79c0386](https://github.com/StarleyDev/githuttbr/commit/79c0386a48ab63cc35ffbf8f6ee0c078448b429e))
+* **clone:** profile, search and organization in one row ([b52a4af](https://github.com/StarleyDev/githuttbr/commit/b52a4af0044f8f178be947a59f97ccb3857205fd))
+* **clone:** search and organization stay visible, disabled until the list is there ([f68dba9](https://github.com/StarleyDev/githuttbr/commit/f68dba906c954d5720e552d6cafc907c40f2f4f0))
+
+### Bug Fixes
+
+* **clone:** a click on a repository row ticks it without clearing the others ([4f30106](https://github.com/StarleyDev/githuttbr/commit/4f30106ebe20c2cb7b4f6e88caf0c629ce3865c7))
+* **clone:** the picker says profile, and the organization sits beside the search ([9bff8e8](https://github.com/StarleyDev/githuttbr/commit/9bff8e879cb2b47d964ebb8f67f73eb66b5216bc))
+
 ## [4.86.0](https://github.com/StarleyDev/githuttbr/compare/v4.85.0...v4.86.0) (2026-12-04)
 
 ### Features
