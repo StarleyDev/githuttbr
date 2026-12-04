@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Sparkles, Loader2, Trash2, AlignLeft, FolderTree, GitMerge, ChevronDown, CheckCheck, Plus, Minus, Archive } from 'lucide-react'
+import { Sparkles, Loader2, Trash2, AlignLeft, FolderTree, GitMerge, ChevronDown, CheckCheck, Plus, Minus, Archive, Layers } from 'lucide-react'
 import type { CodeSearchHit, FileEntry } from '../../../shared/types'
 import { coAuthorTrailer } from '../lib/aiBehaviour'
 import { gitApi, aiApi, shellApi, diffToolApi } from '../infrastructure/api'
@@ -874,6 +874,18 @@ export function CommitComposer({ repo }: { repo: RepoData }): React.JSX.Element 
                 >
                   {aiStageBusy ? <Loader2 size={14} className="spin" /> : <Sparkles size={14} />}
                 </motion.button>
+              )}
+              {aiEnabled && (
+                // Not "what to stage" but "how to cut all of it into commits".
+                <button
+                  className="btn ai-stage-btn"
+                  title={t('compose.open')}
+                  aria-label={t('compose.open')}
+                  disabled={unstaged.length + staged.length === 0}
+                  onClick={() => useUIStore.getState().openModal({ kind: 'compose-commits', repoPath: path })}
+                >
+                  <Layers size={14} />
+                </button>
               )}
               <button
                 className="btn ghost tiny"

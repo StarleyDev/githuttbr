@@ -116,6 +116,21 @@ Limites:
 - A lista do ▾ mostra todas as contas salvas, inclusive uma ainda sem chave;
   escolhê-la falha com o erro daquela conta.
 
+## Compor uma série de commits com IA
+
+Quando uma sessão de trabalho deixou uma pilha só de mudanças — um fix, um
+refactor e uma feature nova misturados — o botão de camadas ao lado da lista de
+não preparados abre **Compor commits com IA**. A IA lê cada hunk (e cada arquivo
+novo) e propõe uma série de commits, cada um com a mensagem. Mova qualquer
+mudança para outro commit ou para um novo, edite as mensagens e clique em
+**Criar N commits**: eles são feitos em ordem, estar em stage ou não deixou de
+importar, e a árvore de trabalho termina exatamente como estava. O **Desfazer**
+devolve tudo para não commitado.
+
+Limites: hunks inteiros, não linhas soltas; arquivos binários vão inteiros; os
+commits rodam seus hooks como qualquer commit, e um hook que recusar um deles
+para a série ali (os commits anteriores ficam).
+
 ## Coisas que o compositor faz por você
 
 - <kbd>↑</kbd> <kbd>↓</kbd> trazem de volta suas **mensagens recentes**.

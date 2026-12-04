@@ -788,6 +788,9 @@ export const gitApi = {
     call<RadarRebaseResult>('simulateRebase', path, source, target),
   predictApplyConflicts: (path: string, commits: string[], mode: 'pick' | 'revert') =>
     call<ApplyPrediction>('predictApplyConflicts', path, commits, mode),
+  workingDiffVsHead: (path: string) => call<string>('workingDiffVsHead', path),
+  composeCommitsApply: (path: string, groups: { message: string; patch: string; newFiles: string[] }[]) =>
+    call<{ oldHead: string; created: number }>('composeCommitsApply', path, groups),
   splitCommit: (path: string, sha: string, patch: string, firstMessage: string) =>
     call<CommitEditResult>('splitCommit', path, sha, patch, firstMessage),
   commitsWithContent: (path: string, text: string) => call<string[]>('commitsWithContent', path, text),
@@ -959,6 +962,8 @@ export const aiApi = {
     req: { kind: 'commit' | 'branch'; title: string; subjects: string[]; diff: string },
     cfg: AIConfig
   ) => guarded(cfg, (c) => window.api.ai.explainChange(req, c) as Promise<string>),
+  composeCommits: (units: { id: string; path: string; text: string }[], style: string, cfg: AIConfig) =>
+    guarded(cfg, (c) => window.api.ai.composeCommits(units, style, c) as Promise<{ commits: { message: string; units: string[] }[] }>),
   editSelection: (req: EditSelectionRequest, cfg: AIConfig) =>
     guarded(cfg, (c) => window.api.ai.editSelection(req, c) as Promise<string>),
   hoverExplain: (req: HoverExplainRequest, cfg: AIConfig) =>

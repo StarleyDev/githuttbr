@@ -156,6 +156,7 @@ interface PreloadApi {
     detectCli(opts?: { versions?: boolean }): Promise<unknown>
     explainCode(code: string, lang: string, cfg: unknown): Promise<unknown>
     explainChange(req: unknown, cfg: unknown): Promise<unknown>
+    composeCommits(units: unknown, style: string, cfg: unknown): Promise<unknown>
     editSelection(req: unknown, cfg: unknown): Promise<unknown>
     hoverExplain(req: unknown, cfg: unknown): Promise<unknown>
     resolveConflict(file: string, content: string, cfg: unknown): Promise<unknown>

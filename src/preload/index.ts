@@ -174,6 +174,8 @@ const api = {
     explainCode: (code: string, lang: string, cfg: unknown): Promise<unknown> =>
       ipcRenderer.invoke('ai:explainCode', code, lang, cfg),
     explainChange: (req: unknown, cfg: unknown): Promise<unknown> => ipcRenderer.invoke('ai:explainChange', req, cfg),
+    composeCommits: (units: unknown, style: string, cfg: unknown): Promise<unknown> =>
+      ipcRenderer.invoke('ai:composeCommits', units, style, cfg),
     editSelection: (req: unknown, cfg: unknown): Promise<unknown> =>
       ipcRenderer.invoke('ai:editSelection', req, cfg),
     hoverExplain: (req: unknown, cfg: unknown): Promise<unknown> =>

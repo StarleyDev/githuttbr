@@ -23,6 +23,8 @@ import {
   ICON_PALETTE_SCHEMA,
   PR_DESCRIPTION_SCHEMA,
   SMART_STAGE_SCHEMA,
+  COMPOSE_COMMITS_SCHEMA,
+  validateComposeCommits,
   validateArtifactSuggestions,
   validateBranchName,
   validateCommitMessage,
@@ -708,6 +710,48 @@ Reply ONLY with valid JSON (no markdown fences):
   }
 }
 
+export interface ComposeUnit {
+  /** A hunk id (`<file>:<hunk>`) or `new:<path>` for an untracked file. */
+  id: string
+  path: string
+  /** The hunk itself (header and lines), cut short for the prompt. */
+  text: string
+}
+
+/**
+ * Cut a pile of uncommitted changes into logical commits: the model sees each
+ * hunk (or new file) by id and answers which ids go together and the message
+ * for each group. Every id must be placed exactly once — validated, and the
+ * model is asked again with the errors if not.
+ */
+async function composeCommits(units: ComposeUnit[], style: string, cfg: AIConfig): Promise<{ commits: { message: string; units: string[] }[] }> {
+  const system = `You are a senior engineer turning a developer's uncommitted changes into a clean series of commits.
+Group the given units (hunks of a diff, or new files) into logical commits: one purpose per commit — a fix, a feature,
+a refactor, docs, tests that belong with the code they test. Order the commits so each one makes sense on top of
+the previous ones. Write each message in this style: ${style || 'Conventional Commits (type: summary), imperative, under 72 characters'}.
+Every unit id must appear in exactly one commit. Do not invent ids. Prefer fewer, meaningful commits over one per hunk.
+Reply ONLY with JSON: {"commits": [{"message": "...", "units": ["0:0", "new:path"]}]}`
+  let budget = 60000
+  const body = units
+    .map((u) => {
+      const text = u.text.length > 2400 ? u.text.slice(0, 2400) + '\n…' : u.text
+      budget -= text.length
+      return budget > 0 ? `### unit ${u.id} — ${u.path}\n${text}` : `### unit ${u.id} — ${u.path} (content omitted)`
+    })
+    .join('\n\n')
+  const known = new Set(units.map((u) => u.id))
+  return chatCompleteJson<{ commits: { message: string; units: string[] }[] }>(
+    cfg,
+    [
+      { role: 'system', content: system },
+      { role: 'user', content: body }
+    ],
+    'composeCommits',
+    { name: 'compose_commits', schema: COMPOSE_COMMITS_SCHEMA, validate: (v) => validateComposeCommits(v, known) },
+    0.2
+  )
+}
+
 async function suggestArtifacts(
   repoName: string,
   selectedTools: string[],
@@ -1215,6 +1259,7 @@ export function registerAiHandlers(): void {
     (_e, repoName: string, selectedTools: string[], context: string, alreadySelected: ArtifactRequest[], cfg: AIConfig) =>
       suggestArtifacts(repoName, selectedTools, context, alreadySelected, cfg)
   )
+  ipcMain.handle('ai:composeCommits', (_e, units: ComposeUnit[], style: string, cfg: AIConfig) => composeCommits(units, style, cfg))
   ipcMain.handle('ai:smartStage', (_e, files: SmartStageFile[], cfg: AIConfig) => smartStageFiles(files, cfg))
   ipcMain.handle('ai:generateAppTheme', (_e, prompt: string, cfg: AIConfig) => generateAppTheme(prompt, cfg))
   ipcMain.handle('ai:generateCodeTheme', (_e, prompt: string, cfg: AIConfig) => generateCodeTheme(prompt, cfg))

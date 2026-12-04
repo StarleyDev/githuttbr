@@ -249,6 +249,53 @@ export function validateSmartStage(value: unknown, known: Set<string>): string[]
   return errors
 }
 
+// ─── Compose commits ────────────────────────────────────────────────────────
+
+export const COMPOSE_COMMITS_SCHEMA: Record<string, unknown> = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['commits'],
+  properties: {
+    commits: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['message', 'units'],
+        properties: { message: { type: 'string' }, units: { type: 'array', items: { type: 'string' } } }
+      }
+    }
+  }
+}
+
+/** Every unit (a hunk, or an untracked file) in exactly one commit, none invented. */
+export function validateComposeCommits(value: unknown, known: Set<string>): string[] {
+  const root = asObject(value)
+  if (!root || !Array.isArray(root.commits)) return ['The response must be {"commits": [...]}.']
+  if (!root.commits.length) return ['Propose at least one commit.']
+  const errors: string[] = []
+  const seen = new Set<string>()
+  for (const c of root.commits) {
+    const commit = asObject(c)
+    if (!commit || typeof commit.message !== 'string' || !commit.message.trim()) {
+      errors.push('Every commit needs a non-empty "message".')
+      continue
+    }
+    if (!Array.isArray(commit.units) || !commit.units.length) {
+      errors.push(`The commit ${JSON.stringify(commit.message)} has no "units".`)
+      continue
+    }
+    for (const u of commit.units) {
+      if (typeof u !== 'string' || !known.has(u)) errors.push(`${JSON.stringify(u)} is not one of the unit ids you were given.`)
+      else if (seen.has(u)) errors.push(`${JSON.stringify(u)} is in more than one commit; each unit goes in exactly one.`)
+      else seen.add(u)
+    }
+  }
+  const missing = [...known].filter((k) => !seen.has(k))
+  if (missing.length) errors.push(`These units are in no commit: ${missing.slice(0, 20).join(', ')}. Every unit must be placed.`)
+  return errors
+}
+
 // ─── Suggested config artifacts ─────────────────────────────────────────────
 
 export const ARTIFACT_SUGGESTIONS_SCHEMA: Record<string, unknown> = {

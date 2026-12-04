@@ -26963,3 +26963,13 @@ button.teamradar-person-head:hover { background: var(--bg-3); }
 .split-hunk-header { color: var(--text-2); }
 .split-hunk-body .add { color: var(--green); }
 .split-hunk-body .del { color: var(--red); }
+
+/* Compose commits with AI: one card per proposed commit, its changes below. */
+.compose-start { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 8px 0; }
+.compose-plan { max-height: 55vh; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; margin-bottom: 10px; }
+.compose-commit { border: 1px solid var(--border-soft); border-radius: 8px; padding: 8px; }
+.compose-commit-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.compose-commit-n { flex: none; width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: 700; }
+.compose-unit { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 3px 0 3px 30px; font-size: 11px; }
+.compose-unit-path { color: var(--text-0); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.compose-unit-label { color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

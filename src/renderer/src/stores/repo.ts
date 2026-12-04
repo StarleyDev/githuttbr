@@ -3179,6 +3179,30 @@ export const repoActions = {
   /** Rewrite a historical commit (files and/or message) and replay everything
    *  above it. Undo moves the branch back with `reset --keep`, so uncommitted
    *  work rides along both ways. */
+  /** Commit uncommitted work as a series (Compose with AI); undo returns to the start, work uncommitted again. */
+  composeCommits: (path: string, groups: { message: string; patch: string; newFiles: string[] }[]) => {
+    let oldHead = ''
+    return useRepoStore.getState().run(
+      path,
+      interp(t('act.composed'), { n: groups.length }),
+      async () => {
+        await applyCommitIdentity(path)
+        oldHead = (await gitApi.composeCommitsApply(path, groups)).oldHead
+      },
+      {
+        label: interp(t('undoLabel.composed'), { n: groups.length }),
+        undo: () => gitApi.reset(path, oldHead, 'mixed'),
+        // The work is uncommitted again after undo, so the same groups apply again.
+        redo: async () => {
+          oldHead = (await gitApi.composeCommitsApply(path, groups)).oldHead
+        }
+      },
+      null,
+      undefined,
+      ['log', 'status', 'branches', 'treeStatus']
+    )
+  },
+
   /** Split a commit (main's splitCommit); undo puts the branch back where it was. */
   splitCommit: (path: string, sha: string, patch: string, firstMessage: string) => {
     let oldHead = ''

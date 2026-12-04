@@ -296,3 +296,47 @@ describe('split a commit', () => {
     await expect(gitService.splitCommit(dir, 'HEAD~1', all, 'all')).rejects.toThrow(/Leave at least one/)
   })
 })
+
+describe('compose uncommitted work into several commits', () => {
+  it('commits each group of hunks and new files in order, leaving the tree as it was', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'githuttbr-compose-'))
+    dirs.push(dir)
+    git(dir, 'init', '-q', '-b', 'main')
+    git(dir, 'config', 'user.name', 'T')
+    git(dir, 'config', 'user.email', 't@example.com')
+    const lines = Array.from({ length: 30 }, (_, i) => `line ${i}`)
+    writeFileSync(join(dir, 'a.txt'), lines.join('\n') + '\n')
+    git(dir, 'add', '.')
+    git(dir, 'commit', '-qm', 'base')
+    const edited = [...lines]
+    edited[1] = 'line one (fix)'
+    edited[27] = 'line 27 (feature)'
+    writeFileSync(join(dir, 'a.txt'), edited.join('\n') + '\n')
+    writeFileSync(join(dir, 'new.txt'), 'brand new\n')
+    git(dir, 'add', 'a.txt')
+
+    const { parsePatchFiles, buildPartialPatch } = await import('../src/renderer/src/lib/splitPatch')
+    const files = parsePatchFiles(await gitService.workingDiffVsHead(dir))
+    const [h0, h1] = files[0].hunks
+    const res = await gitService.composeCommitsApply(dir, [
+      { message: 'fix: line one', patch: buildPartialPatch(files, new Set([h0.id])), newFiles: [] },
+      { message: 'feat: line 27 and a new file', patch: buildPartialPatch(files, new Set([h1.id])), newFiles: ['new.txt'] }
+    ])
+    expect(res.created).toBe(2)
+    expect(git(dir, 'log', '--format=%s', '-3').split('\n')).toEqual(['feat: line 27 and a new file', 'fix: line one', 'base'])
+    expect(git(dir, 'show', 'HEAD~1:a.txt')).toContain('line one (fix)')
+    expect(git(dir, 'show', 'HEAD~1:a.txt')).not.toContain('(feature)')
+    expect(git(dir, 'status', '--porcelain')).toBe('')
+  })
+})
+
+describe('compose commits: the model answer is checked', () => {
+  it('requires every unit placed exactly once and nothing invented', async () => {
+    const { validateComposeCommits } = await import('../src/main/aiSchemas')
+    const known = new Set(['0:0', '0:1', 'new:x'])
+    expect(validateComposeCommits({ commits: [{ message: 'a', units: ['0:0', '0:1', 'new:x'] }] }, known)).toEqual([])
+    expect(validateComposeCommits({ commits: [{ message: 'a', units: ['0:0'] }] }, known).join(' ')).toMatch(/no commit/)
+    expect(validateComposeCommits({ commits: [{ message: 'a', units: ['0:0', '0:0', '0:1', 'new:x'] }] }, known).join(' ')).toMatch(/more than one/)
+    expect(validateComposeCommits({ commits: [{ message: 'a', units: ['9:9', '0:0', '0:1', 'new:x'] }] }, known).join(' ')).toMatch(/not one of/)
+  })
+})

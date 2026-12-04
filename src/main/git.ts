@@ -2,7 +2,7 @@ import { ipcMain, shell } from 'electron'
 import { getLandedSubjects, withoutLanded } from '../shared/prCommits'
 import { parseDispatchInputs } from './ciDispatchInputs'
 import { planSplitCommit } from './splitCommit'
-import { PURGE_TEXT_MASK, commitsTouchingBlobs, findBlobsWithText, rewriteBlobs } from './historyPurgeText'
+import { PURGE_TEXT_MASK, commitsTouchingBlobs, findBlobsWithText, gitBytes, rewriteBlobs } from './historyPurgeText'
 import { simpleGit, SimpleGit, type StatusResult } from 'simple-git'
 import { isGuardedEnvKey } from '@simple-git/argv-parser'
 import { basename, dirname, isAbsolute, join, relative, resolve as resolvePath, sep } from 'path'
@@ -11621,6 +11621,43 @@ export const gitService = {
     return { oldHead, newTip, rewritten: steps.length }
   },
 
+  /** Everything uncommitted, staged or not, as one diff against HEAD — for composing commits. */
+  async workingDiffVsHead(repoPath: string): Promise<string> {
+    return runGit(repoPath, ['-c', 'core.quotePath=false', 'diff', '--no-color', '--no-ext-diff', ...DIFF_PREFIXES, 'HEAD', '--'], undefined, 64 * 1024 * 1024)
+  },
+
+  /**
+   * Commit uncommitted work as a series: each group is a patch of hunks (from
+   * `workingDiffVsHead`) plus new files to add, committed in order with its
+   * message. The index is emptied first (the working tree is not touched), a
+   * snapshot is taken, and a failure stops at that group — the commits made
+   * so far stay, and undo resets to where it started.
+   */
+  async composeCommitsApply(
+    repoPath: string,
+    groups: { message: string; patch: string; newFiles: string[] }[]
+  ): Promise<{ oldHead: string; created: number }> {
+    if (!Array.isArray(groups) || !groups.length) throw new Error('Nothing to commit.')
+    if (await gitService.mergeState(repoPath)) throw new Error('Finish or abort the operation in progress first.')
+    await guardSnapshot(repoPath)
+    const oldHead = (await runGit(repoPath, ['rev-parse', 'HEAD'])).trim()
+    await runGit(repoPath, ['reset', '-q'])
+    let created = 0
+    for (const g of groups) {
+      if (typeof g.message !== 'string' || !g.message.trim()) throw new Error('Every commit needs a message.')
+      if (g.patch) {
+        await gitBytes(repoPath, ['apply', '--cached', '--whitespace=nowarn', '-'], g.patch).catch((err: Error) => {
+          throw new Error(`Commit ${created + 1} of ${groups.length} could not be staged: ${err.message}`)
+        })
+      }
+      const files = (g.newFiles ?? []).filter((f) => typeof f === 'string' && f && !f.startsWith('-'))
+      if (files.length) await runGit(repoPath, ['add', '--', ...files])
+      await gitBytes(repoPath, ['commit', '-q', '-F', '-'], g.message.trim() + '\n')
+      created++
+    }
+    return { oldHead, created }
+  },
+
   /**
    * Split a commit: the picked hunks (`patch`) become a new commit right
    * before it, the rest stays in it (planSplitCommit). Same guards as editing
@@ -12093,6 +12130,7 @@ const READ_METHODS = new Set<string>([
   'historyPurgeTextPreview',
   'renamedPathOf',
   'commitsWithContent',
+  'workingDiffVsHead',
   'teammateRadar',
   'getTeammateRadarBranch',
   'commitEditInfo',

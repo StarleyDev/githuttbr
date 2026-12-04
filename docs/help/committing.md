@@ -114,6 +114,20 @@ Limits:
 - The ▾ list shows every saved account, including one with no key yet; picking
   it fails with that account's own error.
 
+## Compose a series of commits with AI
+
+When a session of work left one big pile of changes — a fix, a refactor and a
+new feature all mixed — the layers button beside the unstaged list opens
+**Compose commits with AI**. The AI reads every hunk (and every new file) and
+proposes a series of commits, each with its message. Move any change to another
+commit or to a new one, edit the messages, then **Create N commits**: they are
+made in order, staged or not did not matter, and the working tree ends exactly
+as it was. **Undo** returns everything to uncommitted.
+
+Limits: whole hunks, not single lines; binary files move as a whole; the
+commits run your hooks like any other commit, and a hook that refuses one stops
+the series there (the commits before it stay).
+
 ## Things the composer does for you
 
 - <kbd>↑</kbd> <kbd>↓</kbd> recalls your **recent messages**.
