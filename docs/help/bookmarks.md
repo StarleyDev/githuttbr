@@ -48,8 +48,10 @@ bookmark's context menu — without one, the line's own text is the label.
 - **A rewritten file loses its bookmarks.** If neither the exact text nor its
   whitespace-normalised form is anywhere within a few hundred lines, there is
   nothing honest left to point at.
-- **Renaming a file breaks its bookmarks.** The path is the key; git can spot a
-  rename in a diff, but a bookmark is not part of a diff.
+- **A renamed file takes its bookmarks along** when git recognises the rename
+  (by similarity, in the last 5,000 commits or what is staged): opening the
+  bookmark moves it to the new name. A file renamed and mostly rewritten loses
+  them.
 - **A blank line has no text to match**, so its bookmark relies on the number
   alone and moves with nothing.
 

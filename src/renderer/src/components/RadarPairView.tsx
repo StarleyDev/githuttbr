@@ -194,7 +194,10 @@ export function RadarPairView({
                 onFileClick={(f) => setSelected(f.path)}
                 rowTitle={(f) => {
                   const r = rowByPath.get(f.path)
-                  return r ? `${f.path} — ${t(r.reviewed ? 'radar.reviewedSafe' : levelKey(r.level))}` : f.path
+                  if (!r) return f.path
+                  const from = r.a.file.source?.renamedFrom ?? r.a.file.target?.renamedFrom
+                  const named = from ? `${f.path} (${interp(t('radar.renamedFrom'), { path: from })})` : f.path
+                  return `${named} — ${t(r.reviewed ? 'radar.reviewedSafe' : levelKey(r.level))}`
                 }}
                 action={(f) => {
                   const r = rowByPath.get(f.path)

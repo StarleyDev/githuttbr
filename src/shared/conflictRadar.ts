@@ -41,19 +41,30 @@ export function parseRawPatchZ(out: string): Map<string, RadarSide> {
     if (metaEnd < 0) break
     const pathEnd = out.indexOf(NUL, metaEnd + 1)
     if (pathEnd < 0) break
-    // ":100644 100644 <old> <new> M"
+    // ":100644 100644 <old> <new> M" — a rename or copy ("R087") carries two
+    // paths, the old then the new; the file is known by its new name.
     const [, , oldOid = '', newOid = '', status = ''] = out.slice(pos + 1, metaEnd).split(' ')
-    const path = out.slice(metaEnd + 1, pathEnd)
+    let path = out.slice(metaEnd + 1, pathEnd)
+    let next = pathEnd + 1
+    let renamedFrom: string | undefined
+    if (/^[RC]/.test(status)) {
+      const newEnd = out.indexOf(NUL, next)
+      if (newEnd < 0) break
+      renamedFrom = path
+      path = out.slice(next, newEnd)
+      next = newEnd + 1
+    }
     const side: RadarSide = {
       status: status.charAt(0),
       baseBlob: ZERO_OID.test(oldOid) ? '' : oldOid,
       blob: ZERO_OID.test(newOid) ? '' : newOid,
       binary: false,
-      hunks: []
+      hunks: [],
+      ...(renamedFrom ? { renamedFrom } : {})
     }
     files.set(path, side)
     order.push(side)
-    pos = pathEnd + 1
+    pos = next
   }
 
   let index = -1

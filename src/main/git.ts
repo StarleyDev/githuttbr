@@ -2724,7 +2724,8 @@ async function mergeTreeZ(repoPath: string, args: string[]): Promise<MergeTreeZ>
 async function radarSideDiff(repoPath: string, base: string, tip: string): Promise<Map<string, RadarSide>> {
   const out = await runGit(
     repoPath,
-    ['-c', 'core.quotePath=false', 'diff', '--no-color', '--no-ext-diff', '--no-textconv', '--no-renames', '--raw', '-z', '-p', '-U0', '--no-abbrev', base, tip, '--'],
+    // `-M`: a renamed file is one entry under its new name, not a delete and an add.
+    ['-c', 'core.quotePath=false', 'diff', '--no-color', '--no-ext-diff', '--no-textconv', '-M', '--raw', '-z', '-p', '-U0', '--no-abbrev', base, tip, '--'],
     undefined,
     256 * 1024 * 1024
   )
@@ -3836,14 +3837,24 @@ export const gitService = {
     ])
     if (merged.status === 'error') return { ...empty, mergeBase, status: 'error', message: merged.message || 'merge-tree failed' }
 
+    // One row per file, whichever side renamed it: the target's change to the
+    // old name belongs on the row of the source's new name, and the other way
+    // round. A name the other side's rename covers gets no row of its own.
+    const targetByOldName = new Map<string, RadarSide>()
+    for (const side of targetSide.values()) if (side.renamedFrom) targetByOldName.set(side.renamedFrom, side)
+    const sourceOldNames = new Set([...sourceSide.values()].map((s) => s.renamedFrom).filter((n): n is string => !!n))
     const paths = [...sourceSide.keys()]
-    for (const p of merged.files) if (!sourceSide.has(p)) paths.push(p)
-    const files: RadarFile[] = paths.map((path) => ({
-      path,
-      source: sourceSide.get(path) ?? null,
-      target: targetSide.get(path) ?? null,
-      conflicts: merged.conflicts.get(path) ?? (merged.files.includes(path) ? ['contents'] : [])
-    }))
+    for (const p of merged.files) if (!sourceSide.has(p) && !sourceOldNames.has(p)) paths.push(p)
+    const files: RadarFile[] = paths.map((path) => {
+      const source = sourceSide.get(path) ?? null
+      const oldName = source?.renamedFrom
+      const target = targetSide.get(path) ?? (oldName ? targetSide.get(oldName) : undefined) ?? targetByOldName.get(path) ?? null
+      const conflicts =
+        merged.conflicts.get(path) ??
+        (oldName ? merged.conflicts.get(oldName) : undefined) ??
+        (merged.files.includes(path) || (oldName && merged.files.includes(oldName)) ? ['contents'] : [])
+      return { path, source, target, conflicts }
+    })
 
     const sourceCommits = parseRadarLogZ(sourceLog, 'source')
     const targetCommits = parseRadarLogZ(targetLog, 'target')
@@ -3950,6 +3961,35 @@ export const gitService = {
     const read = (rev: string): Promise<string> => runGit(repoPath, ['show', '--end-of-options', `${rev}:${path}`])
     const text = await read(ref).catch(() => read('HEAD')).catch(() => '')
     return parseDispatchInputs(text)
+  },
+
+  /**
+   * Where a file went: the path `path` was renamed to since, following a chain
+   * of renames (a → b → c), through the last 5,000 commits and what is staged.
+   * Null when it was never renamed — deleted, or never there.
+   */
+  async renamedPathOf(repoPath: string, path: string): Promise<string | null> {
+    if (typeof path !== 'string' || !path || path.startsWith('-')) return null
+    const [log, staged] = await Promise.all([
+      runGit(repoPath, ['-c', 'core.quotePath=false', 'log', '-M', '--diff-filter=R', '--name-status', '-z', '--format=%x1e', '--max-count=5000', 'HEAD'], undefined, 64 * 1024 * 1024).catch(() => ''),
+      runGit(repoPath, ['-c', 'core.quotePath=false', 'diff', '--cached', '-M', '--diff-filter=R', '--name-status', '-z', 'HEAD']).catch(() => '')
+    ])
+    // Each rename is "R<score>\0old\0new\0"; the log is newest first.
+    const renames = (text: string): [string, string][] => {
+      const parts = text.split('\0')
+      const out: [string, string][] = []
+      for (let i = 0; i < parts.length; i++) {
+        const code = parts[i].replace(/^\x1e\n?/, '').trim()
+        if (/^R\d*$/.test(code) && parts[i + 2] !== undefined) {
+          out.push([parts[i + 1], parts[i + 2]])
+          i += 2
+        }
+      }
+      return out
+    }
+    let current = path
+    for (const [from, to] of [...renames(log).reverse(), ...renames(staged)]) if (from === current) current = to
+    return current === path ? null : current
   },
 
   /**
@@ -12017,6 +12057,7 @@ const READ_METHODS = new Set<string>([
   'lineHistory',
   'workflowDispatchInputs',
   'historyPurgeTextPreview',
+  'renamedPathOf',
   'teammateRadar',
   'getTeammateRadarBranch',
   'commitEditInfo',

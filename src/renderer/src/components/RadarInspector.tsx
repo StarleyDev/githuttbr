@@ -140,6 +140,11 @@ export function RadarInspector({
               <h2 className="mono" title={file.path}>
                 {file.path}
               </h2>
+              {(file.source?.renamedFrom || file.target?.renamedFrom) && (
+                <span className="crp-renamed mono" title={file.source?.renamedFrom ?? file.target?.renamedFrom}>
+                  {interp(t('radar.renamedFrom'), { path: (file.source?.renamedFrom ?? file.target?.renamedFrom) as string })}
+                </span>
+              )}
               <span className={`crp-badge ${row.level}`}>
                 <RiskIcon level={row.level} size={12} />
                 {t(row.reviewed ? 'radar.reviewedSafe' : levelKey(row.level))}

@@ -2267,8 +2267,22 @@ export function Sidebar({ repo }: { repo: RepoData }): React.JSX.Element {
   const patchBookmark = useSettingsStore((s) => s.patchBookmark)
   const deleteBookmark = useSettingsStore((s) => s.deleteBookmark)
 
-  const openBookmark = async (bookmark: RepoBookmark): Promise<void> => {
-    const text = await gitApi.fileContent(repo.path, bookmark.file).catch(() => null)
+  const openBookmark = async (original: RepoBookmark): Promise<void> => {
+    let bookmark = original
+    let text = await gitApi.fileContent(repo.path, bookmark.file).catch(() => null)
+    // The file is gone from its path: renamed, perhaps. Follow it, and keep
+    // the bookmark on the new name from now on.
+    if (text == null) {
+      const moved = await gitApi.renamedPathOf(repo.path, bookmark.file).catch(() => null)
+      if (moved) {
+        text = await gitApi.fileContent(repo.path, moved).catch(() => null)
+        if (text != null) {
+          patchBookmark(repo.path, bookmark.id, { file: moved })
+          toast('info', interp(t('bookmarks.renamed'), { from: bookmark.file, to: moved }))
+          bookmark = { ...bookmark, file: moved }
+        }
+      }
+    }
     // No file, no relocation — open where it was last seen and say so.
     if (text == null) {
       toast('error', interp(t('bookmarks.gone'), { file: bookmark.file }))

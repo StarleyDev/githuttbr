@@ -188,9 +188,10 @@ antes e depois roda o rebase de sempre do app, com desfazer.
   quebrar uma à outra — uma função renomeada e uma nova chamada ao nome antigo
   fazem merge limpo e não compilam. *Seguro* quer dizer que o git não vai parar,
   não que o resultado funciona.
-- **Renomeações não são seguidas** na lista de arquivos: um arquivo renomeado
-  aparece como uma remoção mais uma adição, duas linhas sem relação. O
-  merge-tree em si segue renomeações, então o veredito continua sendo o do git.
+- **Renomeações são detectadas por semelhança** (`-M`): um arquivo renomeado de
+  um lado e editado do outro é uma linha só, com o nome novo, marcada *renomeado
+  de*. Um arquivo renomeado *e* quase todo reescrito não é reconhecido e aparece
+  como uma remoção mais uma adição.
 - **Só os arquivos da origem aparecem.** Um arquivo mudado só no destino fica de
   fora; ele não tem como conflitar com o merge da origem.
 - **A simulação de rebase para no primeiro conflito.** O que os commits

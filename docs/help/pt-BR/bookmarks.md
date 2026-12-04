@@ -47,8 +47,10 @@ menu de contexto — sem ela, o rótulo é o próprio texto da linha.
 - **Arquivo reescrito perde os marcadores.** Se nem o texto exato nem a forma sem
   espaços aparecem em algumas centenas de linhas ao redor, não sobra nada honesto
   para apontar.
-- **Renomear um arquivo quebra seus marcadores.** O caminho é a chave; o git
-  percebe rename num diff, mas marcador não faz parte de diff.
+- **Um arquivo renomeado leva os marcadores junto**, quando o git reconhece a
+  renomeação (por semelhança, nos últimos 5.000 commits ou no que está em stage):
+  ao abrir o marcador, ele passa a apontar para o nome novo. Um arquivo renomeado
+  e quase todo reescrito perde os marcadores.
 - **Linha em branco não tem texto para procurar**, então o marcador dela depende
   só do número.
 

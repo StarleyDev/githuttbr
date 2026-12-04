@@ -182,9 +182,10 @@ first, then runs the app's usual rebase, with undo.
 - **Line-based, not semantic.** Two edits far apart can still break each other —
   a renamed function and a new call to its old name merge clean and fail to
   build. *Safe* means git will not stop, not that the result works.
-- **Renames are not followed** in the file list: a renamed file shows as a delete
-  plus an add, two unrelated rows. merge-tree itself does follow renames, so the
-  verdict is still git's.
+- **Renames are detected by similarity** (`-M`): a file renamed on one side and
+  edited on the other is one row under its new name, marked *renamed from*. A
+  file renamed *and* mostly rewritten is not recognised and shows as a delete
+  plus an add.
 - **Only the source's files are listed.** A file changed only on the target is
   left out; it cannot conflict with a merge of the source.
 - **The rebase simulation stops at the first conflict.** What later commits meet

@@ -245,6 +245,8 @@ export interface RadarSide {
   blob: string
   binary: boolean
   hunks: RadarHunk[]
+  /** This side renamed the file: its name at the merge base. */
+  renamedFrom?: string
 }
 
 export interface RadarFile {
