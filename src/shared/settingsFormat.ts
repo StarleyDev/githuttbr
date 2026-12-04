@@ -146,6 +146,7 @@ const KNOWN_SETTINGS: { [K in keyof Required<AppSettings>]: true } = {
   terminalShell: true,
   terminalPoshTheme: true,
   tabSizing: true,
+  tabsPosition: true,
   groupTabStyle: true,
   groupVisibleRepos: true,
   sidebarSide: true,

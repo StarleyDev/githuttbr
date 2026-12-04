@@ -26873,3 +26873,51 @@ button.teamradar-person-head:hover { background: var(--bg-3); }
 
 /* Radar: a file one side renamed, with its old name. */
 .crp-renamed { font-size: 11px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ── Tabs on the left (Settings → Tabs → Position) ───────────────────────── */
+.app-contents { display: contents; }
+.app-row { display: flex; flex: 1; min-height: 0; min-width: 0; }
+.app-col { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
+.vtabs-col {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--bg-1);
+  border-right: 1px solid var(--border-soft);
+}
+.vtabs-slot { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.tabs.vertical {
+  flex-direction: column;
+  align-items: stretch;
+  height: auto;
+  flex: 1;
+  gap: 2px;
+  padding: 8px 6px;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.tabs.vertical .tab {
+  flex: none;
+  width: 100%;
+  border-radius: 7px;
+  height: 30px;
+}
+.titlebar-fill { flex: 1; align-self: stretch; }
+/* A group in the column: its chip and its small buttons on one line, its
+   repositories below, each a full row. */
+.tabs.vertical .tab-group-wrap {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  row-gap: 2px;
+}
+.tabs.vertical .tab-group-wrap > :not(.tab-group-chip):not(.tab-group-sync) { grid-column: 1 / -1; }
+.tabs.vertical .tab-group-sync { align-self: center; height: 24px; border-radius: 6px; }
+.tabs.vertical .tab-group-chip {
+  align-self: stretch;
+  border-radius: 6px;
+}
+.tabs.vertical .tab.in-group { margin-left: 10px; width: calc(100% - 10px); }
+.tabs.vertical .tab-drop-zone { width: 100%; height: 3px; }
+.tabs.vertical .tab-add { align-self: flex-start; }

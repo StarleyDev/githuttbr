@@ -27,6 +27,15 @@ confirms only when the tab is clean — when there are uncommitted changes or
 conflicts the warning deliberately makes you reach for the button, so a stray
 keypress after <kbd>⌘W</kbd> cannot close work you were still holding.
 
+### Tabs on the left
+
+**Settings → Layout & terminal → Tab position → On the left** moves the strip
+into a column beside the window, one tab per row and a group's repositories
+indented under its chip. It is the same strip — drag to reorder, drop a tab on
+a group, every right-click menu — with room for far more repositories than a
+row across the top. Drag the column's edge to widen it; it starts at its
+narrowest.
+
 ### Tab sizing
 
 By default (**Settings → Layout & terminal → Tab sizing → Fit**) tabs behave like a

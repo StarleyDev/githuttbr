@@ -3175,6 +3175,24 @@ function LayoutPage(): React.JSX.Element {
       {window.api.platform !== 'win32' && <PosixShellPicker />}
 
       <label className="settings-field">
+        <span className="settings-field-label">{t('settings.tabsPosition')}</span>
+        <span className="settings-hint">{t('settings.tabsPositionHint')}</span>
+        <div className="layout-segmented two">
+          {(['top', 'left'] as const).map((pos) => (
+            <button
+              key={pos}
+              type="button"
+              className={`layout-seg-btn ${(settings.tabsPosition ?? 'top') === pos ? 'active' : ''}`}
+              onClick={() => update((s) => ({ ...s, tabsPosition: pos }))}
+            >
+              <strong>{t(pos === 'top' ? 'settings.tabsPositionTop' : 'settings.tabsPositionLeft')}</strong>
+              <span>{t(pos === 'top' ? 'settings.tabsPositionTopHint' : 'settings.tabsPositionLeftHint')}</span>
+            </button>
+          ))}
+        </div>
+      </label>
+
+      <label className="settings-field">
         <span className="settings-field-label">{t('settings.tabSizing')}</span>
         <span className="settings-hint">{t('settings.tabSizingHint')}</span>
         <div className="layout-segmented two">

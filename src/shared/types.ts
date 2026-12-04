@@ -4790,6 +4790,8 @@ export interface AppSettings {
    *  scrolls on overflow (classic); 'fit' = tabs shrink equally toward a floor
    *  width like a browser, scrolling only past the floor. */
   tabSizing: 'fixed' | 'fit'
+  /** Where the tab strip sits: across the title bar, or as a column on the left. */
+  tabsPosition?: 'top' | 'left'
   /** How a tab group's repositories show in the strip: as they always were, with the name they
    *  share left out plus a "+N" for the tabs out of sight, or with a picker on resting over the
    *  group's chip. Absent means 'default'. */

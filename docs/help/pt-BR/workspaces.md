@@ -30,6 +30,15 @@ commitadas ou conflitos, o aviso faz você ir até o botão de propósito, para 
 um toque perdido depois do <kbd>⌘W</kbd> não feche trabalho que você ainda
 tinha nas mãos.
 
+### Abas à esquerda
+
+**Configurações → Layout e terminal → Posição das abas → À esquerda** leva a
+faixa para uma coluna ao lado da janela, uma aba por linha e os repositórios de
+um grupo recuados embaixo do chip dele. É a mesma faixa — arrastar para
+reordenar, soltar uma aba num grupo, todo menu do botão direito — com espaço
+para muito mais repositórios do que uma linha no topo. Arraste a borda da
+coluna para alargá-la; ela começa na largura mínima.
+
 ### Tamanho das abas
 
 Por padrão (**Configurações → Layout e terminal → Tamanho das abas → Ajustar**) as abas se

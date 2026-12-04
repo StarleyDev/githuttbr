@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { VerticalTabsColumn } from './components/VerticalTabsColumn'
 import { CODE_FONTS, UI_FONTS, getFontOption, getFontStack } from './lib/appFonts'
 import { AnimatePresence, motion } from 'framer-motion'
 import { GitMerge, Loader2, FolderOpen, Download, ArrowDownToLine, Bug, LifeBuoy, MessageSquare, X, CheckSquare, Stethoscope, CircleX, TriangleAlert, Info, ListTodo } from 'lucide-react'
@@ -937,6 +938,7 @@ export default function App(): React.JSX.Element {
   // A detour takes the main area without a tab: Mission Control, or the Open
   // repository screen. Everything below that renders a tab's content waits.
   const detour = missionOpen || launcherOpen
+  const verticalTabs = settings.tabsPosition === 'left'
   const activeTab = settings.tabs.find((t) => t.id === settings.activeTabId) ?? null
   const activeRepoPath = activeTab ? tabActiveRepoPath(activeTab) : null
 
@@ -1445,6 +1447,12 @@ export default function App(): React.JSX.Element {
   return (
     <div className="app">
       <TitleBar />
+      {/* Tabs on the left (Settings → Tabs): a column beside everything below
+          the title bar, which the title bar's strip is drawn into. With tabs on
+          top both wrappers are display:contents, so the layout is unchanged. */}
+      <div className={verticalTabs ? 'app-row' : 'app-contents'}>
+      {verticalTabs && <VerticalTabsColumn />}
+      <div className={verticalTabs ? 'app-col' : 'app-contents'}>
       {/* The active repository's open pages, as sub-tabs: hidden with none open. */}
       {!detour && <RepoPagesBar />}
 
@@ -1570,6 +1578,8 @@ export default function App(): React.JSX.Element {
           </footer>
         </>
       )}
+      </div>
+      </div>
 
       <ContextMenu />
       <ModalHost />

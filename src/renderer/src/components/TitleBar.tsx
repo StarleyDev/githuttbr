@@ -29,6 +29,8 @@ import { canonicalRepoName, lookupRepoAlias, repoDisplayName } from '../lib/repo
 import { knownWorktreeRoot } from './worktreeRoot'
 import { worktreeLeafLabel } from '../lib/worktrees'
 import { GROUP_PICKER_DELAY_MS, getGroupPrefix, getShortLabel, getVisibleGroupRepos, getGroupVisibleLimit, type GroupTabStyle, getGroupTabStyle } from '../lib/groupTabs'
+import { createPortal } from 'react-dom'
+import { VERTICAL_TABS_SLOT } from './VerticalTabsColumn'
 import { GroupRepoPicker, StripOverflowButton, type GroupPickerEntry, type StripEntry } from './TabStripExtras'
 import {
   confirmRemoveRepoFromGroup,
@@ -157,6 +159,12 @@ export function TitleBar(): React.JSX.Element {
   const folderMoved = useRef(false)
   const dragCancelled = useRef(false)
   const tabsRef = useRef<HTMLDivElement | null>(null)
+  // Tabs on the left: the column App renders, found once it is in the page.
+  const vertical = settings.tabsPosition === 'left'
+  const [verticalSlot, setVerticalSlot] = useState<HTMLElement | null>(null)
+  useEffect(() => {
+    setVerticalSlot(vertical ? document.getElementById(VERTICAL_TABS_SLOT) : null)
+  }, [vertical])
 
   // When the pointer was last over a real drop target. dragend can't be trusted
   // for this: Chromium routinely reports clientX/clientY as 0 there, so asking
@@ -278,6 +286,8 @@ export function TitleBar(): React.JSX.Element {
 
   const sideOf = (e: React.DragEvent): 'before' | 'after' => {
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
+    // In a column, before/after is above/below.
+    if (vertical) return e.clientY < rect.top + rect.height / 2 ? 'before' : 'after'
     return e.clientX < rect.left + rect.width / 2 ? 'before' : 'after'
   }
 
@@ -285,9 +295,10 @@ export function TitleBar(): React.JSX.Element {
   // the middle adds it into the group. Lets a standalone repo escape to first/last.
   const edgeZone = (e: React.DragEvent): 'before' | 'into' | 'after' => {
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
-    const x = e.clientX - rect.left
-    if (x < rect.width * 0.25) return 'before'
-    if (x > rect.width * 0.75) return 'after'
+    const x = vertical ? e.clientY - rect.top : e.clientX - rect.left
+    const span = vertical ? rect.height : rect.width
+    if (x < span * 0.25) return 'before'
+    if (x > span * 0.75) return 'after'
     return 'into'
   }
 
@@ -1234,12 +1245,10 @@ export function TitleBar(): React.JSX.Element {
     })
   }
 
-  // ── render ───────────────────────────────────────────────────────────────
-  return (
-    <div className={`titlebar ${isMac ? 'mac' : ''}`}>
-      <WorkspaceSwitcher />
-      <div
-        className={`tabs ${settings.tabSizing === 'fit' ? 'fit' : ''}`}
+  // The strip itself: across the title bar, or portalled into the left column.
+  const tabStrip = (
+    <div
+        className={`tabs ${settings.tabSizing === 'fit' && !vertical ? 'fit' : ''} ${vertical ? 'vertical' : ''}`}
         ref={tabsRef}
         role="tablist"
         aria-label={t('a11y.tabStrip')}
@@ -1527,6 +1536,16 @@ export function TitleBar(): React.JSX.Element {
           <Plus size={15} />
         </button>
       </div>
+  )
+
+  // ── render ───────────────────────────────────────────────────────────────
+  return (
+    <div className={`titlebar ${isMac ? 'mac' : ''}`}>
+      <WorkspaceSwitcher />
+      {/* With the tabs in their column, an empty strip keeps the window's own
+          controls at the far end and the bar draggable. */}
+      {vertical ? <div className="titlebar-fill" /> : tabStrip}
+      {vertical && verticalSlot && createPortal(tabStrip, verticalSlot)}
       {groupStyle === 'short' && (
         <StripOverflowButton stripRef={tabsRef} statusOf={stripStatus} onPick={pickStripEntry} />
       )}
