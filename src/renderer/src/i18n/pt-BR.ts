@@ -1640,6 +1640,8 @@ export const ptBR: Dict = {
   'difftool.scopeHint': 'Salvo na sua config global do git, os mesmos diff.tool e merge.tool que o seu terminal lê.',
   'difftool.keepBackup': 'Guardar um backup .orig depois de um merge externo',
   'difftool.keepBackupHint': 'É o padrão do git. Desligar isso faz um arquivo resolvido não deixar nada para trás.',
+  'difftool.openCommit': 'Abrir este commit no {tool}',
+  'difftool.compareTwo': 'Comparar os dois commits no {tool}',
   'difftool.openDiff': 'Diff no {tool}',
   'difftool.openMerge': 'Merge no {tool}',
   'difftool.mergeHint': 'Entrega este conflito ao {tool}. O GitHuttBr espera ele fechar, e o git manda o arquivo para o stage se o merge deu certo.',

@@ -1633,6 +1633,8 @@ export const en = {
   'difftool.scopeHint': 'Saved to your global git config, the same diff.tool and merge.tool your terminal reads.',
   'difftool.keepBackup': 'Keep a .orig backup after an external merge',
   'difftool.keepBackupHint': "git's default. Turning it off means a resolved file leaves nothing behind.",
+  'difftool.openCommit': 'Open this commit in {tool}',
+  'difftool.compareTwo': 'Compare the two commits in {tool}',
   'difftool.openDiff': 'Diff in {tool}',
   'difftool.openMerge': 'Merge in {tool}',
   'difftool.mergeHint': 'Hand this conflict to {tool}. GitHuttBr waits for it to close, and git stages the file if the merge succeeded.',

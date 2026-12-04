@@ -126,7 +126,9 @@ const api = {
     diff: (repoPath: string, file: string, rev?: string, tool?: string): Promise<string> =>
       ipcRenderer.invoke('difftool:diff', repoPath, file, rev, tool),
     merge: (repoPath: string, file: string, tool?: string): Promise<string> =>
-      ipcRenderer.invoke('difftool:merge', repoPath, file, tool)
+      ipcRenderer.invoke('difftool:merge', repoPath, file, tool),
+    range: (repoPath: string, from: string, to: string, file?: string, tool?: string): Promise<string> =>
+      ipcRenderer.invoke('difftool:range', repoPath, from, to, file, tool)
   },
 
   ssh: {

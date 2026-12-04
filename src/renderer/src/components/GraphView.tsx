@@ -17,7 +17,7 @@ import { useT, t as tr, interp, type TranslationKey } from '../i18n'
 import { Avatar } from './Avatar'
 import { RemoteIcon } from './RemoteIcon'
 import { SignatureBadge } from './SignatureBadge'
-import { gitApi, localCiApi, shellApi } from '../infrastructure/api'
+import { diffToolApi, gitApi, localCiApi, shellApi } from '../infrastructure/api'
 import { repoIsGitHub, githubCommitUrl, githubTagUrl, enterpriseBasesOf } from '../lib/hosting'
 import {
   commitMenuCapabilities,
@@ -486,6 +486,23 @@ export function GraphView({ repo }: { repo: RepoData }): React.JSX.Element {
   const requestScrollTo = useUIStore((s) => s.requestScrollTo)
   const relativeDates = useSettingsStore((s) => s.settings.relativeDates ?? true)
   const aiEnabled = useSettingsStore((s) => s.activeAI().enabled !== false)
+  // The external diff tool, when one is configured: commits open in it from
+  // their menu. One `git config` read per repository, not a poll.
+  const [diffTool, setDiffTool] = useState('')
+  useEffect(() => {
+    let live = true
+    diffToolApi
+      .config(repo.path)
+      .then((cfg) => live && setDiffTool(cfg.diffTool))
+      .catch(() => live && setDiffTool(''))
+    return () => {
+      live = false
+    }
+  }, [repo.path])
+  const openInDiffTool = (from: string, to: string): void =>
+    void diffToolApi.range(repo.path, from, to).then((err) => {
+      if (err) useUIStore.getState().toast('error', err)
+    })
   const autoLoadOnScroll = useSettingsStore((s) => s.settings.autoLoadOnScroll ?? true)
   // The defaults are built outside the selectors: zustand 5 compares a selector's
   // result by identity, so a fresh default object per call would re-render forever.
@@ -1070,7 +1087,17 @@ export function GraphView({ repo }: { repo: RepoData }): React.JSX.Element {
         disabled: !repo.branches.current.trim(),
         onClick: () => void repoActions.cherryPickMany(repo.path, sel)
       },
-      { ...menuActionIcon('exportPatch'), label: interp(t('commit.exportMany'), { n: sel.length }), onClick: () => void exportManyPatches(sel) }
+      { ...menuActionIcon('exportPatch'), label: interp(t('commit.exportMany'), { n: sel.length }), onClick: () => void exportManyPatches(sel) },
+      // Two commits: everything between them, side by side in the external tool.
+      ...(diffTool && sel.length === 2
+        ? [
+            {
+              ...menuActionIcon('compare'),
+              label: interp(t('difftool.compareTwo'), { tool: diffTool }),
+              onClick: () => openInDiffTool(sel[1], sel[0])
+            } satisfies MenuItem
+          ]
+        : [])
     ]
     if (canSquash) {
       const oldest = sel[sel.length - 1]
@@ -1276,6 +1303,16 @@ export function GraphView({ repo }: { repo: RepoData }): React.JSX.Element {
       }
     },
     { ...menuActionIcon('copy'), label: t('commit.copyMessage'), onClick: () => void navigator.clipboard.writeText(c.subject) },
+    ...(diffTool
+      ? [
+          {
+            ...menuActionIcon('compare'),
+            label: interp(t('difftool.openCommit'), { tool: diffTool }),
+            // A root commit has no parent: the empty tree stands in for it.
+            onClick: () => openInDiffTool(c.parents[0] ?? '4b825dc642cb6eb9a060e54bf8d69288fbee4904', c.hash)
+          } satisfies MenuItem
+        ]
+      : []),
     ...(aiEnabled
       ? [
           {

@@ -120,6 +120,7 @@ interface PreloadApi {
     ): Promise<void>
     diff(repoPath: string, file: string, rev?: string, tool?: string): Promise<string>
     merge(repoPath: string, file: string, tool?: string): Promise<string>
+    range(repoPath: string, from: string, to: string, file?: string, tool?: string): Promise<string>
   }
   ssh: {
     status(): Promise<import('../../shared/sshKeys').SshStatus>

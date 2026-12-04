@@ -91,6 +91,38 @@ export async function openDiffTool(repoPath: string, file: string, rev?: string,
   }
 }
 
+/** A revision from the renderer: never an option, never whitespace. */
+function isPlainRev(rev: unknown): rev is string {
+  return typeof rev === 'string' && /^[\w./^~@{}-]+$/.test(rev) && !rev.startsWith('-')
+}
+
+/**
+ * Two commits side by side in the external tool: one file, or — with no file —
+ * the whole change as two folders (`--dir-diff`), which every folder-aware
+ * tool (Meld, Beyond Compare, Kaleidoscope…) opens as one comparison.
+ */
+export async function openDiffToolRange(
+  repoPath: string,
+  from: string,
+  to: string,
+  file?: string,
+  tool?: string
+): Promise<string> {
+  if (!isPlainRev(from) || !isPlainRev(to)) return 'Not a revision.'
+  const args = ['difftool', '--no-prompt']
+  if (tool) args.push(`--tool=${tool}`)
+  if (!file) args.push('--dir-diff')
+  args.push(from, to, '--')
+  if (file) args.push(file)
+  try {
+    await git(repoPath, args)
+    return ''
+  } catch (err) {
+    const e = err as { stderr?: string; message?: string }
+    return (e.stderr || e.message || 'git difftool failed').trim()
+  }
+}
+
 /**
  * `git mergetool` on one conflicted file. On a clean exit git stages the result
  * itself, so the conflict is resolved by the time this returns.
@@ -119,6 +151,9 @@ export function registerDiffToolHandlers(): void {
   )
   ipcMain.handle('difftool:diff', (_e, repoPath: string, file: string, rev?: string, tool?: string) =>
     openDiffTool(repoPath, file, rev, tool)
+  )
+  ipcMain.handle('difftool:range', (_e, repoPath: string, from: string, to: string, file?: string, tool?: string) =>
+    openDiffToolRange(repoPath, from, to, file, tool)
   )
   ipcMain.handle('difftool:merge', (_e, repoPath: string, file: string, tool?: string) =>
     openMergeTool(repoPath, file, tool)

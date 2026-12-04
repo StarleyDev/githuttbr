@@ -45,6 +45,8 @@ VS Code e a família vim.
 |---------|--------|
 | Um arquivo alterado no [compositor de commit](committing.md) | **Diff no \<ferramenta\>** — árvore de trabalho contra o índice |
 | O [resolvedor de conflitos](conflicts.md) | **Merge no \<ferramenta\>** — o merge de três vias completo |
+| Um commit no [grafo](graph.md) | **Abrir este commit no \<ferramenta\>** — o commit inteiro contra o pai, como duas pastas (`--dir-diff`) |
+| Dois commits selecionados no grafo | **Comparar os dois commits no \<ferramenta\>** — tudo entre eles, como duas pastas |
 
 As duas entradas só aparecem quando há uma ferramenta de fato configurada; um
 `git difftool` não configurado só daria erro, e um botão inerte é pior do que
@@ -74,12 +76,12 @@ para trás.
 
 ## Limites
 
-- **Só diffs da árvore de trabalho.** A entrada do compositor compara o que você
-  tem agora contra o índice. Comparar dois commits históricos externamente não está
-  ligado — use o [visualizador de diff](diffs.md) embutido ou a
-  [comparação](merging.md) para isso.
-- **Um arquivo por vez.** Não existe uma varredura de "dar diff em todo arquivo
-  alterado".
+- **Comparar pastas exige uma ferramenta que entenda pastas.** Um commit abre como
+  duas pastas (`git difftool --dir-diff`); Meld, Beyond Compare, Kaleidoscope e
+  WinMerge mostram isso como uma comparação só, uma ferramenta que só recebe dois
+  arquivos não.
+- **A entrada do compositor é um arquivo por vez**, árvore de trabalho contra o
+  índice.
 - **O GitHuttBr nunca instala nada.** Uma ferramenta marcada como *não instalada*
   continua selecionável, porque o git ainda pode encontrá-la depois que você a
   instalar — mas ela vai falhar até lá.

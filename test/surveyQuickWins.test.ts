@@ -151,3 +151,11 @@ describe('service search from the toolbar', () => {
     expect(getServiceMatches('zzz', list)).toEqual([])
   })
 })
+
+describe('external diff between two commits', () => {
+  it('refuses a revision that would read as an option', async () => {
+    const { openDiffToolRange } = await import('../src/main/difftool')
+    expect(await openDiffToolRange('/nowhere', '--output=/tmp/x', 'HEAD')).toBe('Not a revision.')
+    expect(await openDiffToolRange('/nowhere', 'HEAD', 'a b')).toBe('Not a revision.')
+  })
+})

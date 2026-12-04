@@ -1242,7 +1242,10 @@ export const diffToolApi = {
   /** Resolves when the tool exits — '' on success, else git's complaint. */
   diff: (repoPath: string, file: string, rev?: string, tool?: string) =>
     window.api.difftool.diff(repoPath, file, rev, tool),
-  merge: (repoPath: string, file: string, tool?: string) => window.api.difftool.merge(repoPath, file, tool)
+  merge: (repoPath: string, file: string, tool?: string) => window.api.difftool.merge(repoPath, file, tool),
+  /** Two revisions in the external tool: one file, or the whole change as folders. */
+  range: (repoPath: string, from: string, to: string, file?: string, tool?: string) =>
+    window.api.difftool.range(repoPath, from, to, file, tool)
 }
 
 export const sshApi = {

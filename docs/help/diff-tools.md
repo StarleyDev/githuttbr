@@ -43,6 +43,8 @@ and the vim family.
 |---------|--------|
 | A changed file in the [commit composer](committing.md) | **Diff in \<tool\>** — working tree against the index |
 | The [conflict resolver](conflicts.md) | **Merge in \<tool\>** — the full three-way merge |
+| A commit in the [graph](graph.md) | **Open this commit in \<tool\>** — the whole commit against its parent, as two folders (`--dir-diff`) |
+| Two commits selected in the graph | **Compare the two commits in \<tool\>** — everything between them, as two folders |
 
 Both entries only appear when a tool is actually configured; an unconfigured
 `git difftool` would just error, and an inert button is worse than no button.
@@ -69,11 +71,11 @@ default — git's behaviour, not GitHuttBr's. The toggle in Settings writes
 
 ## Limits
 
-- **Working-tree diffs only.** The composer's entry compares what you have now
-  against the index. Comparing two historical commits externally is not wired up
-  — use the built-in [diff viewer](diffs.md) or the [comparison](merging.md) for
-  that.
-- **One file at a time.** There is no "diff every changed file" sweep.
+- **Folder comparisons need a folder-aware tool.** A commit opens as two
+  folders (`git difftool --dir-diff`); Meld, Beyond Compare, Kaleidoscope and
+  WinMerge show them as one comparison, a tool that only takes two files does
+  not.
+- **The composer's entry is one file at a time**, working tree against the index.
 - **GitHuttBr never installs anything.** A tool marked *not installed* stays
   selectable, because git may still find it after you install it — but it will
   fail until you do.
