@@ -9385,3 +9385,37 @@ describe('Time Machine timeline (lib/timeline)', () => {
     expect(recoveryBranchName('51d9e2a0123456789')).toBe('recovery/51d9e2a')
   })
 })
+
+describe('insights treemap', () => {
+  it('groups files into the folders of one level, busiest first', async () => {
+    const { getTreemapLevel } = await import('../src/renderer/src/lib/treemap')
+    const files = [
+      { path: 'src/a.ts', commits: 5 },
+      { path: 'src/ui/b.ts', commits: 3 },
+      { path: 'docs/x.md', commits: 1 },
+      { path: 'README.md', commits: 2 }
+    ]
+    expect(getTreemapLevel(files, '').map((i) => [i.name, i.isFolder, i.value])).toEqual([
+      ['src', true, 8],
+      ['README.md', false, 2],
+      ['docs', true, 1]
+    ])
+    expect(getTreemapLevel(files, 'src').map((i) => [i.path, i.value])).toEqual([
+      ['src/a.ts', 5],
+      ['src/ui', 3]
+    ])
+  })
+
+  it('tiles the whole box, each area proportional to its value', async () => {
+    const { layoutTreemap } = await import('../src/renderer/src/lib/treemap')
+    const items = [6, 6, 4, 3, 2, 2, 1].map((value, i) => ({ path: `p${i}`, name: `p${i}`, isFolder: false, value, files: 1 }))
+    const boxes = layoutTreemap(items)
+    const total = boxes.reduce((n, b) => n + b.w * b.h, 0)
+    expect(total).toBeCloseTo(10000, 3)
+    expect(boxes[0].w * boxes[0].h).toBeCloseTo((6 / 24) * 10000, 3)
+    for (const b of boxes) {
+      expect(b.x + b.w).toBeLessThanOrEqual(100.0001)
+      expect(b.y + b.h).toBeLessThanOrEqual(100.0001)
+    }
+  })
+})

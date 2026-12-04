@@ -8,6 +8,7 @@ import { useRepoStore } from '../stores/repo'
 import type { RepoInsights } from '../../../shared/types'
 import { useT, interp, type TranslationKey } from '../i18n'
 import { PageHead } from './PageHead'
+import { InsightsTreemap } from './InsightsTreemap'
 
 const RANGES: { label: string; labelKey?: TranslationKey; days: number }[] = [
   { label: '30d', days: 30 },
@@ -192,6 +193,9 @@ export function InsightsPage({ repoPath, embedded = false }: { repoPath: string;
                   ))}
                 </div>
               </section>
+
+              {/* ── Treemap ── */}
+              {data.files && data.files.length > 0 && <InsightsTreemap files={data.files} onOpenFile={openHotspot} />}
 
               {/* ── Hotspots ── */}
               <section className="insights-section">

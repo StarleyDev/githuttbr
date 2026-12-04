@@ -795,6 +795,12 @@ export const ptBR: Dict = {
   'insights.linesChanged': 'linhas alteradas',
   'insights.weeklyChurn': 'Churn semanal',
   'insights.topContributors': 'Quem mais contribuiu',
+  'insights.treemap': 'Onde as mudanças se concentram',
+  'insights.treemapPath': 'Pasta exibida',
+  'insights.treemapRoot': 'Repositório inteiro',
+  'insights.treemapEmpty': 'Nada mudou neste período.',
+  'insights.treemapFolderTitle': '{path} — {n} mudanças em commits em {files} arquivos. Clique para abrir a pasta.',
+  'insights.treemapFileTitle': '{path} — alterado em {n} commits. Clique para ver o histórico.',
   'insights.hotspots': 'Hotspots — os arquivos que mais mudam',
 
   // Notificações

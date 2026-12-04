@@ -787,6 +787,12 @@ export const en = {
   'insights.linesChanged': 'lines changed',
   'insights.weeklyChurn': 'Weekly churn',
   'insights.topContributors': 'Top contributors',
+  'insights.treemap': 'Where change concentrates',
+  'insights.treemapPath': 'Folder shown',
+  'insights.treemapRoot': 'Whole repository',
+  'insights.treemapEmpty': 'Nothing changed in this range.',
+  'insights.treemapFolderTitle': '{path} — {n} commit changes across {files} files. Click to open the folder.',
+  'insights.treemapFileTitle': '{path} — changed in {n} commits. Click to see its history.',
   'insights.hotspots': 'Hotspots — most-changed files',
 
   // Notifications

@@ -3103,6 +3103,8 @@ export interface RepoInsights {
   authors: AuthorStat[]
   hotspots: FileHotspot[]
   churn: ChurnPoint[]
+  /** Every touched file in the range (busiest 4,000), for the treemap. */
+  files?: FileHotspot[]
 }
 
 /** One file touched by a commit, with numstat line counts ("-" for binary counted as 0). */

@@ -11361,7 +11361,10 @@ export const gitService = {
     const authors = [...authorMap.values()].sort((a, b) => b.commits - a.commits)
     const hotspots = [...fileMap.values()].sort((a, b) => b.commits - a.commits).slice(0, 30)
     const churn = [...churnMap.values()].sort((a, b) => a.week.localeCompare(b.week))
-    return { totalCommits, first, last, filesTouched: fileMap.size, authors, hotspots, churn }
+    // Every touched file, busiest first, for the treemap — capped so a monorepo
+    // does not ship tens of thousands of rows to draw boxes too small to see.
+    const files = [...fileMap.values()].sort((a, b) => b.commits - a.commits).slice(0, 4000)
+    return { totalCommits, first, last, filesTouched: fileMap.size, authors, hotspots, churn, files }
   },
 
   /**

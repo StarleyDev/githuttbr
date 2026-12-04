@@ -26921,3 +26921,31 @@ button.teamradar-person-head:hover { background: var(--bg-3); }
 .tabs.vertical .tab.in-group { margin-left: 10px; width: calc(100% - 10px); }
 .tabs.vertical .tab-drop-zone { width: 100%; height: 3px; }
 .tabs.vertical .tab-add { align-self: flex-start; }
+
+/* Insights treemap: one level of folders, sized and heated by commits. */
+.tmap-crumbs { display: flex; align-items: center; flex-wrap: wrap; gap: 2px; margin: 0 0 8px; font-size: 12px; color: var(--text-2); }
+.tmap-crumb { display: inline-flex; align-items: center; gap: 2px; }
+.tmap {
+  position: relative;
+  height: 320px;
+  border: 1px solid var(--border-soft);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.tmap-box {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid var(--bg-1);
+  padding: 4px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  overflow: hidden;
+  color: var(--text-0);
+  text-align: left;
+  cursor: pointer;
+}
+.tmap-box:hover { outline: 2px solid var(--accent); outline-offset: -2px; }
+.tmap-name { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tmap-value { font-size: 10px; color: var(--text-1); }
