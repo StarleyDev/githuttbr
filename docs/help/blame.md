@@ -34,6 +34,17 @@ commit's version of the file, so you can page through how it grew.
 For the whole repository rather than one file, use the
 [time machine](time-machine.md).
 
+## History of a few lines
+
+When the question is about one function rather than the whole file, select the
+lines (or right-click a single one) and pick **History of these lines**. It
+lists every commit that changed that block (`git log -L`), newest first, and
+shows each one's diff **for those lines only**. git follows the block as it
+moves around the file and across renames.
+
+Limits: on a file with uncommitted edits the line numbers are read at HEAD, so
+select lines your edits did not shift; the list stops at 100 commits.
+
 ## Hover to explain
 
 With AI enabled, holding <kbd>⇧</kbd> (configurable, or no key at all) and

@@ -1,0 +1,136 @@
+import { describe, it, expect, afterAll } from 'vitest'
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { gitService } from '../src/main/git'
+
+// A throwaway stack (main ← c1 ← c2 [mid] ← c3), built here rather than in the
+// playground: the rebase rewrites it, so no other test may share it.
+const dirs: string[] = []
+afterAll(() => dirs.forEach((d) => rmSync(d, { recursive: true, force: true })))
+
+const git = (dir: string, ...args: string[]): string =>
+  execFileSync('git', ['-C', dir, '-c', 'user.name=T', '-c', 'user.email=t@example.com', ...args], { encoding: 'utf8' }).trim()
+
+function stack(): string {
+  const dir = mkdtempSync(join(tmpdir(), 'githuttbr-stack-'))
+  dirs.push(dir)
+  git(dir, 'init', '-q', '-b', 'main')
+  for (const n of ['0', '1', '2', '3']) {
+    writeFileSync(join(dir, `f${n}`), n)
+    git(dir, 'add', '.')
+    git(dir, 'commit', '-qm', `c${n}`)
+  }
+  git(dir, 'branch', 'mid', 'HEAD~1')
+  return dir
+}
+
+describe('interactive rebase with --update-refs', () => {
+  it('lists the other branches each step carries', async () => {
+    const dir = stack()
+    const steps = await gitService.interactiveRebaseSteps(dir, 'HEAD~3')
+    expect(steps.map((s) => s.branches)).toEqual([[], ['mid'], []])
+  })
+
+  it('moves a stacked branch onto its rewritten commit', async () => {
+    const dir = stack()
+    const steps = await gitService.interactiveRebaseSteps(dir, 'HEAD~3')
+    // Reword c1, so every commit above it is rewritten.
+    const plan = steps.map((s, i) => ({ action: i === 0 ? ('reword' as const) : ('pick' as const), hash: s.hash, subject: s.subject, ...(i === 0 ? { newMessage: 'c1 reworded' } : {}) }))
+    await gitService.runInteractiveRebase(dir, 'HEAD~3', plan, ['mid'])
+    expect(git(dir, 'log', '-1', '--format=%s', 'mid')).toBe('c2')
+    expect(git(dir, 'merge-base', '--is-ancestor', 'mid', 'main') === '').toBe(true)
+    expect(git(dir, 'log', '--format=%s', 'mid')).toContain('c1 reworded')
+  })
+
+  it('leaves the branch behind when not asked to carry it', async () => {
+    const dir = stack()
+    const before = git(dir, 'rev-parse', 'mid')
+    const steps = await gitService.interactiveRebaseSteps(dir, 'HEAD~3')
+    const plan = steps.map((s, i) => ({ action: i === 0 ? ('reword' as const) : ('pick' as const), hash: s.hash, subject: s.subject, ...(i === 0 ? { newMessage: 'x' } : {}) }))
+    await gitService.runInteractiveRebase(dir, 'HEAD~3', plan)
+    expect(git(dir, 'rev-parse', 'mid')).toBe(before)
+  })
+})
+
+describe('LFS locks', () => {
+  it('refuses a path that would read as an option', async () => {
+    const dir = stack()
+    await expect(gitService.lfsLock(dir, '--force')).rejects.toThrow()
+    await expect(gitService.lfsUnlock(dir, '-x')).rejects.toThrow()
+  })
+})
+
+describe('workflow_dispatch inputs', () => {
+  it('reads each typed input, with its default as text', async () => {
+    const { parseDispatchInputs } = await import('../src/main/ciDispatchInputs')
+    const yaml = [
+      'name: deploy',
+      'on:',
+      '  workflow_dispatch:',
+      '    inputs:',
+      '      env:',
+      '        description: Where to',
+      '        type: choice',
+      '        required: true',
+      '        options: [staging, prod]',
+      '      dry:',
+      '        type: boolean',
+      '        default: true',
+      '      note: {}',
+      'jobs: {}'
+    ].join('\n')
+    expect(parseDispatchInputs(yaml)).toEqual([
+      { name: 'env', type: 'choice', required: true, description: 'Where to', options: ['staging', 'prod'] },
+      { name: 'dry', type: 'boolean', required: false, default: 'true' },
+      { name: 'note', type: 'string', required: false }
+    ])
+  })
+
+  it('asks for nothing when there is no manual trigger, or the file does not parse', async () => {
+    const { parseDispatchInputs } = await import('../src/main/ciDispatchInputs')
+    expect(parseDispatchInputs('on: [push]\n')).toEqual([])
+    expect(parseDispatchInputs('on:\n  workflow_dispatch:\n')).toEqual([])
+    expect(parseDispatchInputs(': : :\n  - [')).toEqual([])
+  })
+
+  it('reads only workflow files, from the ref asked for', async () => {
+    const dir = stack()
+    expect(await gitService.workflowDispatchInputs(dir, 'HEAD', 'f0')).toEqual([])
+    await expect(gitService.workflowDispatchInputs(dir, '--output=x', '.github/workflows/a.yml')).rejects.toThrow()
+  })
+})
+
+describe('time machine file history across a rename', () => {
+  it('lists the commits from before the rename, each with the name the file had', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'githuttbr-rename-'))
+    dirs.push(dir)
+    git(dir, 'init', '-q', '-b', 'main')
+    writeFileSync(join(dir, 'old.txt'), 'one\ntwo\nthree\nfour\nfive\n')
+    git(dir, 'add', '.')
+    git(dir, 'commit', '-qm', 'add old')
+    git(dir, 'mv', 'old.txt', 'new.txt')
+    git(dir, 'commit', '-qm', 'rename')
+    writeFileSync(join(dir, 'new.txt'), 'one\ntwo\nthree\nfour\nfive\nsix\n')
+    git(dir, 'commit', '-qam', 'edit new')
+    const first = git(dir, 'rev-list', '--max-parents=0', 'HEAD')
+    const s = await gitService.timelineSources(dir, 300, 'new.txt')
+    const subjects = s.entries.filter((e) => e.kind === 'commit').map((e) => e.subject)
+    expect(subjects).toEqual(['edit new', 'rename', 'add old'])
+    expect(s.paths?.[first]).toBe('old.txt')
+    expect(s.stats[first]).toBeTruthy()
+  })
+})
+
+describe('--update-refs and worktrees', () => {
+  it('never offers a branch checked out in another worktree', async () => {
+    const dir = stack()
+    const wt = mkdtempSync(join(tmpdir(), 'githuttbr-wt-'))
+    dirs.push(wt)
+    rmSync(wt, { recursive: true, force: true })
+    git(dir, 'worktree', 'add', '-q', wt, 'mid')
+    const steps = await gitService.interactiveRebaseSteps(dir, 'HEAD~3')
+    expect(steps.flatMap((s) => s.branches)).toEqual([])
+  })
+})

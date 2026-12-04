@@ -1005,8 +1005,8 @@ O que não faz:
 ## Limites
 
 - **Os pull requests abertos são a lista da barra lateral.** GitHub, GitLab e
-  bitbucket.org leem os 30 primeiros; um repositório com mais mostra só esses,
-  e a contagem de Abertos fica **30+**. Azure DevOps, Bitbucket Data Center e
+  bitbucket.org leem os 100 primeiros (bitbucket.org: 50, a maior página dele);
+  um repositório com mais mostra só esses, e a contagem de Abertos fica **100+**. Azure DevOps, Bitbucket Data Center e
   Forgejo leem todos.
 - **Mesclados e fechados têm limite**, e a aba mostra **+** quando o host tem
   mais (o site dele lista todos):

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { X, GitCommitHorizontal, Sparkles, Loader2, Search, ChevronUp, ChevronDown, Pencil, Save, Link2, Play, Pause, Wand2 } from 'lucide-react'
+import { X, GitCommitHorizontal, Sparkles, Loader2, Search, ChevronUp, ChevronDown, Pencil, Save, Link2, Play, Pause, Wand2, History } from 'lucide-react'
 import type { BlameLine, BlobSpec, FileHistoryEntry, NumberedLine } from '../../../shared/types'
 import { gitApi, aiApi, shellApi } from '../infrastructure/api'
 import { useSettingsStore } from '../stores/settings'
@@ -256,10 +256,35 @@ export function FileViewer({ view }: { view: FileViewState }): React.JSX.Element
     addBookmark(repoPath, { file, line, snippet: text, ...(branch ? { branch } : {}) })
     toast('info', t('bookmarks.added'))
   }
+  // Where a line's history starts reading: the commit or stash shown, or HEAD
+  // for what is on disk. An untracked file has no history to read.
+  const historyRev =
+    source.type === 'commit'
+      ? source.hash
+      : source.type === 'stash'
+        ? source.untracked ? undefined : source.sha
+        : source.type === 'wip' && source.untracked
+          ? undefined
+          : 'HEAD'
   const lineMenu = (line: number) => (e: React.MouseEvent): void => {
     // A rewound blame ("blaming at <sha>^") lists lines as they were then, and
     // the row's own menu (the sha actions) wins where it has already answered.
-    if (!editorTracksDisk || blameOverrideRef || e.defaultPrevented) return
+    if (blameOverrideRef || e.defaultPrevented) return
+    // The selected block, or the clicked line alone. On disk the numbers are
+    // the working tree's: git reads them at HEAD, the closest committed state.
+    const sel = captureSelection()
+    const range = sel && sel.start <= line && line <= sel.end ? sel : { start: line, end: line }
+    const historyItem = {
+      label: range.start === range.end ? t('lineHistory.menuOne') : interp(t('lineHistory.menu'), { n: range.end - range.start + 1 }),
+      icon: <History size={13} />,
+      onClick: () => openModal({ kind: 'line-history', repoPath, file, ...range, rev: historyRev })
+    }
+    if (!editorTracksDisk) {
+      if (!historyRev) return
+      e.preventDefault()
+      openContextMenu(e.clientX, e.clientY, [historyItem])
+      return
+    }
     const items = editorLineMenuItems(editorSetting, { path: `${repoPath}/${file}`, line, repo: repoPath })
     // Scoped AI edit on the current selection — the Cursor/Ctrl+I flow.
     if (aiEnabled && editableFile && mode === 'file' && !editing && !maskOn) {
@@ -276,6 +301,7 @@ export function FileViewer({ view }: { view: FileViewState }): React.JSX.Element
     // needs the way back out, not a second copy of it.
     const marked = markedLines.has(line)
     if (items.length) items.push({ separator: true })
+    items.push(historyItem)
     items.push({
       label: marked ? t('bookmarks.remove') : t('bookmarks.add'),
       icon: <BookmarkIcon size={13} />,

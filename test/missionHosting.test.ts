@@ -10,6 +10,7 @@ import {
   releaseNote,
   releaseTone,
   summarizePrs,
+  getInboxSections,
   type HostingSummary
 } from '../src/renderer/src/lib/missionControl'
 
@@ -88,8 +89,11 @@ describe('when the hosting column asks the host again', () => {
 describe('pull request counts', () => {
   it('counts open ones and those awaiting your review, and says when the page was full', () => {
     const prs = [pr({ awaitingYou: true }), pr({ id: 2 }), pr({ id: 3, state: 'merged', awaitingYou: true })]
-    expect(summarizePrs(prs)).toEqual({ open: 2, capped: false, awaiting: 1 })
-    expect(summarizePrs(Array.from({ length: 30 }, (_, i) => pr({ id: i }))).capped).toBe(true)
+    expect(summarizePrs(prs)).toMatchObject({ open: 2, capped: false, awaiting: 1 })
+    expect(summarizePrs(prs).prs?.map((p) => p.id)).toEqual([prs[0].id, 2])
+    expect(summarizePrs(Array.from({ length: 30 }, (_, i) => pr({ id: i }))).capped).toBe(false)
+    expect(summarizePrs(Array.from({ length: 100 }, (_, i) => pr({ id: i }))).capped).toBe(true)
+    expect(summarizePrs(Array.from({ length: 50 }, (_, i) => pr({ id: i })), 50).capped).toBe(true)
   })
 
   it('totals the header pills over every repository', () => {
@@ -143,5 +147,23 @@ describe('release note colours', () => {
   it('still reads the first shape, its last tone kept for the ranges above', () => {
     const old = normalizeReleaseTiers({ warnAfter: 3, alertAfter: 10, tones: ['muted', 'accent', 'purple'] })
     expect(old).toEqual({ limits: [3, 10, 50], tones: ['muted', 'accent', 'purple', 'purple'] })
+  })
+})
+
+describe('pull request inbox across repositories', () => {
+  it('sorts each repository’s open PRs into waiting-for-you, yours and the rest, newest first', () => {
+    const a = { repoPath: '/a', remoteUrl: 'https://example.invalid/a.git', prs: [
+      pr({ id: 1, awaitingYou: true, updatedAt: '2026-01-01T00:00:00Z' }),
+      pr({ id: 2, byYou: true, updatedAt: '2026-01-03T00:00:00Z' })
+    ] }
+    const b = { repoPath: '/b', remoteUrl: 'https://example.invalid/b.git', prs: [
+      pr({ id: 3, awaitingYou: true, updatedAt: '2026-01-05T00:00:00Z' }),
+      pr({ id: 4, updatedAt: '2026-01-02T00:00:00Z' })
+    ] }
+    const s = getInboxSections([a, b, { repoPath: '/no-host' }])
+    expect(s.awaiting.map((e) => [e.repoPath, e.pr.id])).toEqual([['/b', 3], ['/a', 1]])
+    expect(s.mine.map((e) => e.pr.id)).toEqual([2])
+    expect(s.others.map((e) => e.pr.id)).toEqual([4])
+    expect(s.awaiting[0].remoteUrl).toBe(b.remoteUrl)
   })
 })

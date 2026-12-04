@@ -136,8 +136,10 @@ stands on the point with a detached HEAD — no branch moves, and undo goes back
   never appears here.
 - **HEAD's history only.** Commits are those reachable from HEAD; other
   branches show up only where the reflog went through them.
-- **File history does not follow renames.** It tracks one path; before a
-  rename, the file's history is under its old name.
+- **File history follows renames** (`git log --follow`): commits from before a
+  rename are listed, and each shows the file under the name it had then. git
+  detects a rename by similarity, so a file renamed *and* mostly rewritten in
+  the same commit starts its history there.
 - **Large and binary files** are not previewed: over 2 MB, or binary to git,
   the raw view says so instead.
 

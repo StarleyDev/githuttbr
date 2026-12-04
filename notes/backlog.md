@@ -14,6 +14,11 @@ Legenda: 🔴 urgente · 🟠 importante · 🟡 quando der · ⏳ esperando tes
 | ⏳ | **Rollback de verdade** (v4.51.0) | Num build empacotado, voltar da v4.52 para a v4.51: deve aparecer o aviso "Você voltou…", a v4.52 não deve mais ser oferecida e, ao atualizar de novo, deve vir a pergunta "restaurar ou manter". Os ajustes desconhecidos devem ser preservados |
 | ⏳ | **Azure Pipelines**: validação de build como check e log do build | Testar num PR do Azure com validação de build que falhou e um token com *Build: Read* |
 | ⏳ | **Ajustes de PR do host** (resposta via GraphQL, commits de fork, "seu" no Azure, referências via GraphQL) | Conferir com um PR real: responder numa conversa do GitHub cuja raiz foi apagada; buscar os commits de um PR de fork (GitHub e GitLab); Editar/Excluir num comentário seu no Azure; passar o mouse em `#123` num repositório do GitHub |
+| ⏳ | **Jira / Linear como painel** (levantamento 2026-12-03) | Decidir qual dos dois e a autenticação (token de API + URL do site). Faz: "minhas issues", criar branch a partir da issue, título da issue no commit e no PR |
+| ⏳ | **Issues e paridade de PR no GitLab, Azure e Bitbucket** (levantamento 2026-12-03) | Dá para implementar, mas só com respostas simuladas: precisa do Starley testando com as contas reais. Issues/milestones fora do GitHub e Forgejo; responder thread no Forgejo; rebase-merge e trecho do diff nas threads do GitLab; review do bitbucket.org dentro do app |
+| ⏳ | **Painel de agentes** (levantamento 2026-12-03) | Decidir quais agentes (Claude Code, Codex…). Lista as sessões por worktree com status, o que mudou, diff e terminal |
+| ⏳ | **Comandos personalizados** (levantamento 2026-12-03) | Decidir se entra: fica perto do "sem plugins" do ROADMAP. Scripts do time com campos (texto, checkbox, lista) virando botões |
+| 🟠 | **Electron 46 / safeStorage** (levantamento 2026-12-03) | Fazer no dia **2026-12-15**, como o Starley pediu |
 | 🟡 | **Ícone `.icns` no macOS**, montado por script | Conferir no Finder e no Dock |
 | ⏳ | **Comentários renderizados** (Markdown, imagens de terceiros sob clique) | Conferir num PR real do GitHub (`body_html`: anexo privado, imagem via camo, bloco de código, `#123` com cartão) e num MR do GitLab com `/uploads/` |
 

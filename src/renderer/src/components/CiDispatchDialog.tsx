@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { GitBranch, Loader2, Play, X, Zap } from 'lucide-react'
-import type { CiWorkflow } from '../../../shared/types'
-import { hostingApi } from '../infrastructure/api'
+import type { CiDispatchInput, CiWorkflow } from '../../../shared/types'
+import { gitApi, hostingApi } from '../infrastructure/api'
 import { useRepoStore } from '../stores/repo'
 import { useUIStore } from '../stores/ui'
 import { interp, t as translateNow, useT } from '../i18n'
@@ -9,9 +9,9 @@ import type { CiTokens } from './useCiHost'
 
 /**
  * "Trigger workflow": start a workflow / pipeline on a branch or tag, as if it
- * had been pushed. Only what every host's API takes — the workflow and the
- * ref; GitHub's typed inputs and runner choices stay on GitHub. The ref is
- * picked from the repository's branches (local and remote) and tags.
+ * had been pushed. The ref is picked from the repository's branches (local and
+ * remote) and tags. A GitHub workflow's typed inputs are read from its own
+ * file in this clone, as it is on the picked ref, and asked for here.
  */
 export function CiDispatchDialog({
   repoPath,
@@ -33,6 +33,8 @@ export function CiDispatchDialog({
   const [workflowId, setWorkflowId] = useState('')
   const [ref, setRef] = useState(defaultRef)
   const [busy, setBusy] = useState(false)
+  const [inputs, setInputs] = useState<CiDispatchInput[]>([])
+  const [values, setValues] = useState<Record<string, string>>({})
   const panelRef = useRef<HTMLDivElement>(null)
   const branches = useRepoStore((s) => s.repos[repoPath]?.branches)
   const refs = useMemo(() => {
@@ -67,6 +69,30 @@ export function CiDispatchDialog({
     }
   }, [repoPath, remoteUrl, tokens])
 
+  // The picked workflow's inputs, from its file on the picked ref. Only GitHub
+  // workflows (under .github/workflows/) have them; main reads nothing else.
+  const workflowPath = workflows?.find((w) => w.id === workflowId)?.path
+  useEffect(() => {
+    let live = true
+    if (!workflowPath || !ref.trim()) {
+      setInputs([])
+      return
+    }
+    gitApi
+      .workflowDispatchInputs(repoPath, ref.trim(), workflowPath)
+      .then((list) => {
+        if (!live) return
+        setInputs(list)
+        setValues(Object.fromEntries(list.map((i) => [i.name, i.default ?? (i.type === 'boolean' ? 'false' : i.options?.[0] ?? '')])))
+      })
+      .catch(() => live && setInputs([]))
+    return () => {
+      live = false
+    }
+  }, [repoPath, workflowPath, ref])
+
+  const missing = inputs.some((i) => i.required && i.type !== 'boolean' && !(values[i.name] ?? '').trim())
+
   useEffect(() => {
     panelRef.current?.querySelector<HTMLElement>('select, input')?.focus()
   }, [workflows !== null])
@@ -75,7 +101,8 @@ export function CiDispatchDialog({
     const toast = useUIStore.getState().toast
     setBusy(true)
     try {
-      await hostingApi.ciDispatch(repoPath, remoteUrl, tokens, workflowId, ref.trim())
+      const sent = inputs.length ? Object.fromEntries(inputs.map((i) => [i.name, values[i.name] ?? ''])) : undefined
+      await hostingApi.ciDispatch(repoPath, remoteUrl, tokens, workflowId, ref.trim(), sent)
       toast('success', interp(t('ciRuns.dispatched'), { ref: ref.trim() }))
       onStarted()
     } catch (err) {
@@ -144,11 +171,51 @@ export function CiDispatchDialog({
             </select>
           </span>
         </label>
+        {inputs.map((input) =>
+          input.type === 'boolean' ? (
+            <label key={input.name} className="cis-field cis-field-check" title={input.description}>
+              <span>
+                <input
+                  type="checkbox"
+                  checked={values[input.name] === 'true'}
+                  onChange={(e) => setValues((v) => ({ ...v, [input.name]: e.target.checked ? 'true' : 'false' }))}
+                />{' '}
+                {input.description || input.name}
+              </span>
+            </label>
+          ) : (
+            <label key={input.name} className="cis-field">
+              <span>
+                {input.description || input.name}
+                {input.required && <span className="cis-required"> *</span>}
+              </span>
+              {input.type === 'choice' && input.options?.length ? (
+                <select
+                  value={values[input.name] ?? ''}
+                  onChange={(e) => setValues((v) => ({ ...v, [input.name]: e.target.value }))}
+                >
+                  {input.options.map((o) => (
+                    <option key={o} value={o}>
+                      {o}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  className="modal-input"
+                  type={input.type === 'number' ? 'number' : 'text'}
+                  value={values[input.name] ?? ''}
+                  onChange={(e) => setValues((v) => ({ ...v, [input.name]: e.target.value }))}
+                />
+              )}
+            </label>
+          )
+        )}
         <div className="cis-dialog-actions">
           <button className="cis-btn" onClick={onClose}>
             {t('common.cancel')}
           </button>
-          <button className="cis-btn primary" onClick={() => void startWorkflow()} disabled={busy || !workflowId || !ref.trim()}>
+          <button className="cis-btn primary" onClick={() => void startWorkflow()} disabled={busy || !workflowId || !ref.trim() || missing}>
             {busy ? <Loader2 size={13} className="spin" /> : <Play size={12} fill="currentColor" />} {t('ciRuns.start')}
           </button>
         </div>

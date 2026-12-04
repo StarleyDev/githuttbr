@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { MissionPrInbox } from './MissionPrInbox'
 import {
   AlertTriangle,
   ArrowDownToLine,
@@ -127,7 +128,8 @@ async function fetchHosting(p: RepoPulse): Promise<HostingSummary> {
       ci = fresh?.[sha]?.state ?? null
     }
   }
-  return prs ? { ...base, hasHost: true, ...summarizePrs(prs), ci } : { ...base, ci }
+  const page = /bitbucket\.org[:/]/i.test(p.remoteUrl) ? 50 : undefined
+  return prs ? { ...base, hasHost: true, ...summarizePrs(prs, page), remoteUrl: p.remoteUrl, ci } : { ...base, ci }
 }
 
 interface Row {
@@ -264,6 +266,8 @@ export function MissionControlPage(): React.JSX.Element {
   const [level, setLevel] = useState<PulseLevel | null>(null)
   const [hostFilter, setHostFilter] = useState<'prs' | 'ci' | 'review' | null>(null)
   const [hosting, setHosting] = useState<Record<string, HostingSummary>>({})
+  // Repositories, or their pull requests in one inbox — the same rows' data.
+  const [view, setView] = useState<'repos' | 'prs'>('repos')
   const hostingBusy = useRef(false)
   // A Refresh clicked while a pass is running: run once more when it ends.
   const hostingAgain = useRef<RepoPulse[] | null>(null)
@@ -614,6 +618,14 @@ export function MissionControlPage(): React.JSX.Element {
       </div>
 
       <div className="mc-stats">
+        <span className="cis-seg" role="group" aria-label={t('mission.view')}>
+          <button className={`cis-seg-btn${view === 'repos' ? ' active' : ''}`} aria-pressed={view === 'repos'} onClick={() => setView('repos')}>
+            {t('mission.viewRepos')}
+          </button>
+          <button className={`cis-seg-btn${view === 'prs' ? ' active' : ''}`} aria-pressed={view === 'prs'} onClick={() => setView('prs')}>
+            <GitPullRequest size={11} /> {interp(t('mission.viewPrs'), { n: String(hostTotals.prs) })}
+          </button>
+        </span>
         <span className="mc-stat">
           <ArrowUpFromLine size={11} /> {interp(t('mission.totalAhead'), { n: String(grand.ahead) })}
         </span>
@@ -684,7 +696,9 @@ export function MissionControlPage(): React.JSX.Element {
         </div>
       )}
 
-      {loading && ordered.length === 0 ? (
+      {view === 'prs' ? (
+        <MissionPrInbox repos={scopedRows.map((r) => ({ path: r.path, hosting: hosting[r.path] }))} query={filter} />
+      ) : loading && ordered.length === 0 ? (
         <div className="mc-loading">
           <Loader2 size={22} className="spin" />
         </div>

@@ -4,7 +4,7 @@ category: IA
 order: 80
 summary: Opcionais, agnósticos de provedor, e ancorados no seu código de verdade.
 keywords: ia ai openai anthropic ollama llm local mensagem de commit explicar revisão wiki ancorado grounded contas conta chave api assinatura cli claude codex gemini modelos lento timeout demorando continuar aguardando cancelar não está respondendo ollama fechado trocar de conta outra conta
-source: 983c5b6937b653d449037af186f4dabe8f7117ee
+source: 0564c5dda66f011f7e3134be36a57ea94f95e5b4
 ---
 
 # Recursos de IA
@@ -323,7 +323,8 @@ Nenhum provedor publica uma lista ordenada ou curada, então o recorte é do Git
 | **Passar o mouse para explicar** | Segure <kbd>⇧</kbd> e aponte para um identificador para uma explicação de uma linha, mais as linhas em que ela se baseou |
 | **Editar seleção com IA** | Selecione linhas num arquivo, descreva a mudança, e o modelo reescreve só aquelas linhas no rascunho do editor |
 | **Resolução de conflitos** | Propõe um merge na saída editável — nunca aplica sozinha |
-| **Revisão de PR** | Resume um diff e aponta riscos, cada um ancorado num `caminho:linha` real |
+| **Revisão de PR** | Resume um diff e aponta riscos, cada um ancorado num `caminho:linha` real. Também antes de existir o PR: clique com o botão direito numa branch → **Revisar com IA…**, contra a main ou outra branch que você escolher |
+| **Explicar um commit ou uma branch** | Clique com o botão direito num commit → **Explicar com IA**, ou numa branch → **Explicar branch com IA**: o que a mudança faz e onde quem revisa deve olhar, a partir das mensagens e do diff |
 | **Descrição de PR** · **nomes de branch** | Rascunhados a partir dos commits e do diff da branch |
 | **Temas** · **paletas do grafo** | Gerados a partir de um prompt |
 | **Staging inteligente** | Sugestões do que pertence a este commit |

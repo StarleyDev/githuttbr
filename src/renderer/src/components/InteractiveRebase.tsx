@@ -4,13 +4,15 @@ import type { RebaseStep } from '../../../shared/types'
 import { gitApi } from '../infrastructure/api'
 import { useUIStore } from '../stores/ui'
 import { useRepoStore } from '../stores/repo'
-import { useT } from '../i18n'
+import { useT, interp } from '../i18n'
 import { emojifyGitmoji } from '../../../shared/gitmoji'
 
 type ActionKind = RebaseStep['action']
 
 interface StepRow extends RebaseStep {
   id: string
+  /** Other local branches that point at this commit. */
+  branches: string[]
 }
 
 export function InteractiveRebase({
@@ -32,6 +34,9 @@ export function InteractiveRebase({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const dragIdx = useRef<number | null>(null)
+  // A stack of branches on top of each other stays stacked: on by default,
+  // since the branches it moves are listed right above the switch.
+  const [updateRefs, setUpdateRefs] = useState(true)
 
   useEffect(() => {
     setLoading(true)
@@ -69,10 +74,12 @@ export function InteractiveRebase({
 
   const onDragEnd = (): void => { dragIdx.current = null }
 
+  const carried = steps.flatMap((s) => s.branches)
+
   const confirm = async (): Promise<void> => {
     setBusy(true)
     try {
-      await gitApi.runInteractiveRebase(repoPath, base, steps)
+      await gitApi.runInteractiveRebase(repoPath, base, steps, updateRefs ? carried : [])
       // An `edit` step pauses the rebase for amending — say so instead of
       // claiming completion.
       const paused = steps.some((s) => s.action === 'edit')
@@ -154,9 +161,20 @@ export function InteractiveRebase({
             ) : (
               <span className="ir-subject" title={emojifyGitmoji(s.subject)}>{emojifyGitmoji(s.subject)}</span>
             )}
+            {s.branches.map((b) => (
+              <span key={b} className="ref-badge ir-branch" title={b}>
+                {b}
+              </span>
+            ))}
           </div>
         ))}
       </div>
+      {carried.length > 0 && (
+        <label className="ir-update-refs">
+          <input type="checkbox" checked={updateRefs} onChange={(e) => setUpdateRefs(e.target.checked)} />
+          <span>{interp(t('rebase.updateRefs'), { branches: carried.join(', ') })}</span>
+        </label>
+      )}
       <p className="ir-hint">{t('rebase.hint')}</p>
       <div className="modal-actions">
         <button className="btn ghost" onClick={closeModal} disabled={busy}>{t('rebase.cancel')}</button>

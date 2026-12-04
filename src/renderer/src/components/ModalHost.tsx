@@ -35,6 +35,8 @@ import { WorkItemBranchModal } from './WorkItemBranchModal'
 import { RemoteAuthModal } from './RemoteAuthModal'
 import { KeychainConsentModal } from './KeychainConsentModal'
 import { AbsorbModal } from './AbsorbModal'
+import { LineHistoryModal } from './LineHistoryModal'
+import { AiExplainChangeModal } from './AiExplainChangeModal'
 import { CliEditModal } from './CliEditModal'
 import { ImportSettingsDialog } from './ImportSettingsDialog'
 import { ExportSettingsDialog } from './ExportSettingsDialog'
@@ -2530,13 +2532,14 @@ export function ModalHost(): React.JSX.Element {
                   ? 'modal-wide modal-settings'
                   : modal.kind === 'settings-import' || modal.kind === 'settings-export'
                   ? 'modal-settings-import'
-                  : modal.kind === 'ai-config-wizard' || modal.kind === 'radar-simulate'
+                  : modal.kind === 'ai-config-wizard' || modal.kind === 'radar-simulate' || modal.kind === 'line-history'
                   ? 'modal-wide'
                   : modal.kind === 'scanned-repos'
                   ? 'modal-launcher'
                   : modal.kind === 'interactive-rebase' ||
                       modal.kind === 'timelapse' ||
                       modal.kind === 'ai-pr-review' ||
+                      modal.kind === 'ai-explain-change' ||
                       modal.kind === 'hooks' ||
                       modal.kind === 'lfs' ||
                       modal.kind === 'sparse' ||
@@ -2605,6 +2608,16 @@ export function ModalHost(): React.JSX.Element {
                 <KeychainConsentModal reason={modal.reason} adopted={modal.adopted} />
               )}
               {modal.kind === 'absorb' && <AbsorbModal repoPath={modal.repoPath} />}
+              {modal.kind === 'ai-explain-change' && <AiExplainChangeModal spec={modal} />}
+              {modal.kind === 'line-history' && (
+                <LineHistoryModal
+                  repoPath={modal.repoPath}
+                  file={modal.file}
+                  start={modal.start}
+                  end={modal.end}
+                  rev={modal.rev}
+                />
+              )}
               {modal.kind === 'cli-edit' && (
                 <CliEditModal file={modal.file} sentinel={modal.sentinel} content={modal.content} />
               )}
@@ -2619,7 +2632,7 @@ export function ModalHost(): React.JSX.Element {
                 />
               )}
               {modal.kind === 'ai-pr-review' && (
-                <AIPRReview repoPath={modal.repoPath} prTitle={modal.prTitle} sourceBranch={modal.sourceBranch} targetBranch={modal.targetBranch} diff={modal.diff} />
+                <AIPRReview repoPath={modal.repoPath} prTitle={modal.prTitle} sourceBranch={modal.sourceBranch} targetBranch={modal.targetBranch} targets={modal.targets} diff={modal.diff} />
               )}
               {modal.kind === 'group-color' && <GroupColorModal spec={modal} />}
               {modal.kind === 'new-group' && <NewGroupModal spec={modal} />}

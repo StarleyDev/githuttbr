@@ -141,6 +141,17 @@ export interface SparseCheckoutInfo {
   topLevelDirs: string[] // all top-level directories in HEAD (toggle candidates)
 }
 
+/** A file locked on the LFS server, so only its owner pushes changes to it. */
+export interface LfsLock {
+  id: string
+  path: string
+  owner: string
+  /** ISO time the lock was taken. */
+  lockedAt: string
+  /** Held by you — the server says so, when it can (`--verify`). */
+  ours: boolean
+}
+
 /** Git LFS state for a repo. */
 export interface LfsInfo {
   installed: boolean // the git-lfs binary is available
@@ -291,6 +302,12 @@ export interface RadarFileContent {
 }
 
 /** Replaying the source's commits onto the target, one merge-tree at a time. */
+/** What a cherry-pick or revert would meet, before it runs. A failed
+ *  prediction is no conflict: the real command still reports its own. */
+export interface ApplyPrediction {
+  conflict: { sha: string; subject: string; files: string[] } | null
+}
+
 export interface RadarRebaseResult {
   status: 'ok' | 'error'
   message: string
@@ -620,6 +637,8 @@ export interface TimelineSources {
   more: boolean
   /** The full sha HEAD points at now; '' in an empty repository. */
   head: string
+  /** File mode: the file's name at each commit where it differs (before a rename). */
+  paths?: Record<string, string>
 }
 
 /** A file a Time Machine snapshot changed against its first parent. */
@@ -1781,6 +1800,11 @@ export interface FileHistoryEntry {
   subject: string
 }
 
+/** One commit in a line range's history, with the diff of that range only. */
+export interface LineHistoryEntry extends FileHistoryEntry {
+  patch: string
+}
+
 export interface RebaseStep {
   action: 'pick' | 'squash' | 'fixup' | 'drop' | 'reword' | 'edit'
   hash: string
@@ -1902,6 +1926,18 @@ export interface CiRunList {
 }
 
 /** A workflow / pipeline definition that can be started by hand. */
+/** One typed input a workflow asks for when started by hand. */
+export interface CiDispatchInput {
+  name: string
+  type: 'string' | 'boolean' | 'choice' | 'number' | 'environment'
+  required: boolean
+  description?: string
+  /** As text: what GitHub sends is always a string. */
+  default?: string
+  /** A choice's options. */
+  options?: string[]
+}
+
 export interface CiWorkflow {
   id: string
   name: string

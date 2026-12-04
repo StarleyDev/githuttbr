@@ -215,12 +215,12 @@ export function githubCiRuns(deps: GithubCiDeps): CiRunsAdapter {
         .map((w): CiWorkflow => ({ id: String(w.id), name: w.name, path: w.path }))
     },
 
-    async dispatchWorkflow(workflowId, ref) {
+    async dispatchWorkflow(workflowId, ref, inputs) {
       // GitHub refuses (422) a workflow without a `workflow_dispatch` trigger, and
       // says so in its message — shown as it is rather than guessed in advance.
       await sendRequest(`${api}/actions/workflows/${numericId(workflowId)}/dispatches`, {
         method: 'POST',
-        body: JSON.stringify({ ref })
+        body: JSON.stringify(inputs ? { ref, inputs } : { ref })
       })
     }
   }

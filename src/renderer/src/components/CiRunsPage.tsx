@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Filter, GitBranch, Layers, Loader2, Play, RefreshCw, Search, Workflow, X } from 'lucide-react'
+import { ChevronDown, Cloud, Filter, GitBranch, Layers, Loader2, Play, RefreshCw, Search, Workflow, X } from 'lucide-react'
 import type { CiRun, CiRunAction, CiRunJob, CiRunList as CiRunListData, PageContent } from '../../../shared/types'
 import { gitApi, hostingApi } from '../infrastructure/api'
 import { repoActions, useRepoStore } from '../stores/repo'
@@ -57,7 +57,9 @@ export function CiRunsPage({ page }: { page: CiRunsPageContent }): React.JSX.Ele
   const toast = useUIStore((s) => s.toast)
   const openModal = useUIStore((s) => s.openModal)
   const { repoPath } = page
-  const { repoLoaded, remoteUrl, tokens } = useCiHost(repoPath)
+  // Which remote's CI: origin unless picked — a fork's runs live on `upstream`.
+  const [remoteName, setRemoteName] = useState<string | null>(null)
+  const { repoLoaded, remoteUrl, remoteNames, tokens } = useCiHost(repoPath, remoteName)
   const commits = useRepoStore((s) => s.repos[repoPath]?.commits)
   const currentBranch = useRepoStore((s) => s.repos[repoPath]?.branches.current) ?? ''
 
@@ -414,6 +416,37 @@ export function CiRunsPage({ page }: { page: CiRunsPageContent }): React.JSX.Ele
           {list && <span className="cis-count">{runs.length}</span>}
         </div>
         <span className="ci-runs-spacer" />
+        {remoteNames.length > 1 && (
+          // The app's own menu, as on the radar's sort.
+          <button
+            type="button"
+            className="btn ghost tiny"
+            aria-haspopup="menu"
+            title={t('ciRuns.remote')}
+            onClick={(e) => {
+              const r = e.currentTarget.getBoundingClientRect()
+              const current = remoteName ?? (remoteNames.includes('origin') ? 'origin' : remoteNames[0])
+              useUIStore.getState().openContextMenu(
+                r.left,
+                r.bottom + 4,
+                remoteNames.map((n) => ({
+                  label: n,
+                  checked: n === current,
+                  onClick: () => {
+                    // Another host's runs: what was selected belongs to the old one.
+                    setSelectedRun(null)
+                    setSelectedJob(null)
+                    setRemoteName(n)
+                  }
+                }))
+              )
+            }}
+          >
+            <Cloud size={11} aria-hidden="true" />
+            {remoteName ?? (remoteNames.includes('origin') ? 'origin' : remoteNames[0])}
+            <ChevronDown size={11} aria-hidden="true" />
+          </button>
+        )}
         {ready && (
           <>
             <label className="cis-search">

@@ -137,6 +137,12 @@ publicados num remoto github.com.
 Selecione vários commits primeiro e o cherry-pick aplica a seleção inteira, em
 ordem.
 
+Antes de um cherry-pick, revert ou rebase começar, o app o reproduz em memória
+(`git merge-tree`). Se ele fosse parar num conflito, você é avisado antes, com o
+commit em que ele para e os arquivos que entrariam em conflito; um limpo roda
+sem perguntar. Commits de merge não entram na previsão, e a checagem lê o que
+está commitado, não suas edições não commitadas.
+
 ## Antes de fazer merge de qualquer coisa
 
 O [radar de conflitos](conflict-radar.md) varre cada branch contra uma base e diz

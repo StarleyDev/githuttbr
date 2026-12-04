@@ -323,7 +323,7 @@ describe('every formerly hardcoded call site uses the resolver', () => {
     expect(res.provider).toBe('github')
     expect(res.prs).toHaveLength(1)
     expectOnlyGhes()
-    expect(calls.some((c) => c.url === `${GHES}/api/v3/repos/team/app/pulls?state=open&per_page=30`)).toBe(true)
+    expect(calls.some((c) => c.url === `${GHES}/api/v3/repos/team/app/pulls?state=open&per_page=100`)).toBe(true)
     expect(calls.some((c) => c.url.startsWith(`${GHES}/api/v3/repos/team/app/commits/abc/check-runs`))).toBe(true)
   })
 

@@ -1,4 +1,5 @@
 import { Fragment, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
+import { aiBranchMenuItems } from './aiBranchMenu'
 import { repoParentAndName } from '../lib/branchMenu'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
@@ -1238,6 +1239,8 @@ export function Sidebar({ repo }: { repo: RepoData }): React.JSX.Element {
       label: t('sidebar.createPRFromBranch'),
       onClick: () => createPrFromBranch(b)
     },
+    // The same review a pull request gets, before there is one, and a summary of it.
+    ...aiBranchMenuItems(path, b.name, repo.branches.locals.map((l) => l.name)),
     { separator: true },
     {
       ...menuActionIcon(isPinned(b.name) ? 'unpin' : 'pin'),

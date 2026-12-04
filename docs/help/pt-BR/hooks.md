@@ -23,6 +23,11 @@ roda.
 > Os hooks rodam nos commits do GitHuttBr exatamente como rodam no `git commit`. Um
 > hook que falha bloqueia o commit, e a saída dele volta dentro do erro.
 
+Quando um hook `pre-commit`, `prepare-commit-msg` ou `commit-msg` barra um
+commit, o app mostra o que o hook disse e oferece **Commitar sem hooks**
+(`--no-verify`) só para aquele commit. Num repositório sem esses hooks a opção
+não aparece, porque pular não mudaria nada.
+
 ## .gitignore inteligente
 
 Clique com o botão direito num arquivo → **Ignorar**, e escolha:

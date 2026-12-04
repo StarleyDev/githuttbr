@@ -958,8 +958,8 @@ What it does not do:
 ## Limits
 
 - **Open pull requests are the sidebar's list.** GitHub, GitLab and
-  bitbucket.org read the first 30; a repository with more shows only those, and
-  the Open count reads **30+**. Azure DevOps, Bitbucket Data Center and Forgejo
+  bitbucket.org read the first 100 (bitbucket.org: 50, its largest page); a
+  repository with more shows only those, and the Open count reads **100+**. Azure DevOps, Bitbucket Data Center and Forgejo
   read them all.
 - **Merged and closed are bounded**, and the tab shows **+** when the host has
   more (its website lists them all):

@@ -15,6 +15,10 @@ import type {
   RadarFileContent,
   RadarPairResult,
   RadarRebaseResult,
+  ApplyPrediction,
+  LineHistoryEntry,
+  LfsLock,
+  CiDispatchInput,
   DoctorCheck,
   EnvCheck,
   DoctorFix,
@@ -561,7 +565,8 @@ export const gitApi = {
     call<void>('fsMove', path, froms, destDir, mode),
   fsImport: (path: string, srcPaths: string[], destDir: string, mode?: FsDropMode) =>
     call<void>('fsImport', path, srcPaths, destDir, mode),
-  commit: (path: string, message: string, amend?: boolean) => call<void>('commit', path, message, amend),
+  commit: (path: string, message: string, amend?: boolean, skipHooks?: boolean) =>
+    call<void>('commit', path, message, amend, skipHooks),
   getCommitMessage: (path: string, hash: string) => call<string>('getCommitMessage', path, hash),
   resolveRev: (path: string, rev: string) => call<string | null>('resolveRev', path, rev),
   commitTemplate: (path: string) => call<string>('commitTemplate', path),
@@ -707,6 +712,9 @@ export const gitApi = {
   lfsUntrack: (path: string, pattern: string) => call<void>('lfsUntrack', path, pattern),
   lfsPull: (path: string) => call<void>('lfsPull', path),
   lfsPrune: (path: string) => call<void>('lfsPrune', path),
+  lfsLocks: (path: string) => call<LfsLock[]>('lfsLocks', path),
+  lfsLock: (path: string, file: string) => call<void>('lfsLock', path, file),
+  lfsUnlock: (path: string, file: string, force?: boolean) => call<void>('lfsUnlock', path, file, force),
 
   sparseCheckoutInfo: (path: string) => call<SparseCheckoutInfo>('sparseCheckoutInfo', path),
   sparseCheckoutSet: (path: string, dirs: string[]) => call<void>('sparseCheckoutSet', path, dirs),
@@ -749,9 +757,9 @@ export const gitApi = {
     call<void>('conflictResolvePaths', path, keep, drop),
 
   interactiveRebaseSteps: (path: string, base: string) =>
-    call<{ hash: string; subject: string }[]>('interactiveRebaseSteps', path, base),
-  runInteractiveRebase: (path: string, base: string, steps: RebaseStep[]) =>
-    call<void>('runInteractiveRebase', path, base, steps),
+    call<{ hash: string; subject: string; branches: string[] }[]>('interactiveRebaseSteps', path, base),
+  runInteractiveRebase: (path: string, base: string, steps: RebaseStep[], updateRefs?: string[]) =>
+    call<void>('runInteractiveRebase', path, base, steps, updateRefs),
   stagePatch: (path: string, patch: string) => call<void>('stagePatch', path, patch),
   applyHunkPatch: (
     path: string,
@@ -776,6 +784,12 @@ export const gitApi = {
     call<RadarFileContent>('getConflictPairFile', path, blobs),
   simulateRebase: (path: string, source: string, target: string) =>
     call<RadarRebaseResult>('simulateRebase', path, source, target),
+  predictApplyConflicts: (path: string, commits: string[], mode: 'pick' | 'revert') =>
+    call<ApplyPrediction>('predictApplyConflicts', path, commits, mode),
+  workflowDispatchInputs: (path: string, ref: string, file: string) =>
+    call<CiDispatchInput[]>('workflowDispatchInputs', path, ref, file),
+  lineHistory: (path: string, file: string, start: number, end: number, rev?: string) =>
+    call<LineHistoryEntry[]>('lineHistory', path, file, start, end, rev),
   teammateRadar: (path: string, opts?: TeammateRadarOptions) =>
     call<TeammateRadarResult>('teammateRadar', path, opts),
   getTeammateRadarBranch: (path: string, base: string, ref: string) =>
@@ -935,6 +949,10 @@ export const aiApi = {
   detectCli: (opts?: { versions?: boolean }) => window.api.ai.detectCli(opts) as Promise<DetectedCli[]>,
   explainCode: (code: string, lang: string, cfg: AIConfig) =>
     guarded(cfg, (c) => window.api.ai.explainCode(code, lang, c) as Promise<string>),
+  explainChange: (
+    req: { kind: 'commit' | 'branch'; title: string; subjects: string[]; diff: string },
+    cfg: AIConfig
+  ) => guarded(cfg, (c) => window.api.ai.explainChange(req, c) as Promise<string>),
   editSelection: (req: EditSelectionRequest, cfg: AIConfig) =>
     guarded(cfg, (c) => window.api.ai.editSelection(req, c) as Promise<string>),
   hoverExplain: (req: HoverExplainRequest, cfg: AIConfig) =>
@@ -1392,8 +1410,14 @@ export const hostingApi = {
     window.api.hosting.ciRunAction(repoPath, remoteUrl, tokens, runId, action) as Promise<void>,
   ciWorkflows: (repoPath: string, remoteUrl: string, tokens: PrTokens) =>
     window.api.hosting.ciWorkflows(repoPath, remoteUrl, tokens) as Promise<import('../../../shared/types').CiWorkflow[]>,
-  ciDispatch: (repoPath: string, remoteUrl: string, tokens: PrTokens, workflowId: string, ref: string) =>
-    window.api.hosting.ciDispatch(repoPath, remoteUrl, tokens, workflowId, ref) as Promise<void>,
+  ciDispatch: (
+    repoPath: string,
+    remoteUrl: string,
+    tokens: PrTokens,
+    workflowId: string,
+    ref: string,
+    inputs?: Record<string, string>
+  ) => window.api.hosting.ciDispatch(repoPath, remoteUrl, tokens, workflowId, ref, inputs) as Promise<void>,
   /** The merge base and head a pull request's Files tab compares — what its image preview reads at. */
   prDiffCommits: (repoPath: string, remoteUrl: string, tokens: PrTokens, number: number) =>
     window.api.hosting.prDiffCommits(repoPath, remoteUrl, tokens, number) as Promise<

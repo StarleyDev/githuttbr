@@ -401,6 +401,33 @@ Tone: ${tone}`
   ], 'explainCode')).trim()
 }
 
+export interface ExplainChangeRequest {
+  kind: 'commit' | 'branch'
+  /** The commit's subject, or the branch name. */
+  title: string
+  /** Commit subjects the change is made of, oldest first. */
+  subjects: string[]
+  diff: string
+}
+
+/** What a commit or a whole branch does, for someone who did not write it. */
+async function explainChange(req: ExplainChangeRequest, cfg: AIConfig): Promise<string> {
+  const tone = explainStyleGuidance(cfg.explainStyle)
+  const what = req.kind === 'commit' ? 'a single commit' : 'a branch (every commit it adds over its base)'
+  const system = `You are an expert software engineer helping a colleague get oriented in ${what} they did not write.
+From the commit messages and the diff, explain what the change does and why it seems to do it.
+Lead with a one-sentence summary, then short bullet points: the main parts of the change, the
+files or areas that matter most, and anything a reviewer should look at closely (risky spots,
+behaviour changes, missing tests). Only claim what the diff shows. Be concise. Use markdown,
+but no code fences unless quoting a short identifier.
+Tone: ${tone}`
+  const user = `Title: ${req.title}\n\nCommits:\n${req.subjects.map((s) => `- ${s}`).join('\n') || '- (none)'}\n\nDiff:\n${clip(req.diff, 48000)}`
+  return (await chatComplete(cfg, [
+    { role: 'system', content: system },
+    { role: 'user', content: user }
+  ], 'explainChange')).trim()
+}
+
 export interface HoverExplainRequest {
   path: string
   lang: string
@@ -1172,6 +1199,7 @@ export function registerAiHandlers(): void {
     detectCliBinaries({ versions: !!opts && typeof opts === 'object' && (opts as { versions?: unknown }).versions === true })
   )
   ipcMain.handle('ai:explainCode', (_e, code: string, lang: string, cfg: AIConfig) => explainCode(code, lang, cfg))
+  ipcMain.handle('ai:explainChange', (_e, req: ExplainChangeRequest, cfg: AIConfig) => explainChange(req, cfg))
   ipcMain.handle('ai:editSelection', (_e, req: EditSelectionRequest, cfg: AIConfig) => editSelection(req, cfg))
   ipcMain.handle('ai:hoverExplain', (_e, req: HoverExplainRequest, cfg: AIConfig) => hoverExplain(req, cfg))
   ipcMain.handle('ai:resolveConflict', (_e, file: string, content: string, cfg: AIConfig) =>

@@ -192,7 +192,12 @@ export function TimeMachinePage({ repoPath, view: openOn }: { repoPath: string; 
 
   // Which file the inspector shows: the tracked one in File history; otherwise
   // the one picked, as long as this point changed it — else its first file.
-  const shownFile = fileMode ? trackedFile : file && files?.some((f) => f.path === file) ? file : (files?.[0]?.path ?? null)
+  // In File history, the name the file had at that point: before a rename, the old one.
+  const shownFile = fileMode
+    ? (sources?.paths?.[settledSha] ?? trackedFile)
+    : file && files?.some((f) => f.path === file)
+      ? file
+      : (files?.[0]?.path ?? null)
 
   // That file as it stood at the point — the raw view, Copy and Restore all need it.
   const [blob, setBlob] = useState<TimelineBlob | null>(null)

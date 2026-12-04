@@ -144,3 +144,61 @@ describe('simulateRebase (conflict-radar-pair playground)', () => {
     expect(stopped).toBe(sim.stoppedAt?.sha)
   })
 })
+
+describe('predictApplyConflicts (conflict-radar-pair playground)', () => {
+  let R = ''
+  const stopSha = (): string => git(R, 'log', '--format=%H', '--grep=quantity guard in addItem', SOURCE).trim()
+
+  beforeAll(() => {
+    R = cloneFixture('conflict-radar-pair')
+    git(R, 'reset', '-q', '--hard')
+    git(R, 'checkout', '-q', 'main')
+  })
+
+  it('foresees a cherry-pick that would conflict, and on which files', async () => {
+    const r = await gitService.predictApplyConflicts(R, [stopSha()], 'pick')
+    expect(r.conflict?.subject).toBe('cart: quantity guard in addItem')
+    expect(r.conflict?.files).toEqual(['src/cart.ts'])
+  })
+
+  it('lets a clean pick and a clean revert through', async () => {
+    expect((await gitService.predictApplyConflicts(R, ['feature/receipts'], 'pick')).conflict).toBeNull()
+    expect((await gitService.predictApplyConflicts(R, ['HEAD'], 'revert')).conflict).toBeNull()
+  })
+
+  it('agrees with a real cherry-pick and leaves the repository untouched', async () => {
+    const head = git(R, 'rev-parse', 'HEAD')
+    await gitService.predictApplyConflicts(R, [stopSha()], 'pick')
+    expect(git(R, 'rev-parse', 'HEAD')).toBe(head)
+    expect(git(R, 'status', '--porcelain')).toBe('')
+    let conflicted = ''
+    try {
+      execFileSync('git', ['-C', R, '-c', 'user.name=T', '-c', 'user.email=t@example.com', 'cherry-pick', stopSha()], { stdio: 'pipe' })
+    } catch {
+      conflicted = git(R, 'diff', '--name-only', '--diff-filter=U').trim()
+    }
+    expect(conflicted).toBe('src/cart.ts')
+  })
+
+  it('refuses an option smuggled in as a commit', async () => {
+    await expect(gitService.predictApplyConflicts(R, ['--output=/tmp/x'], 'pick')).rejects.toThrow()
+  })
+})
+
+describe('lineHistory (conflict-radar-pair playground)', () => {
+  const R = repoPath('conflict-radar-pair')
+
+  it('lists the commits that touched a block, each with that block’s diff only', async () => {
+    const entries = await gitService.lineHistory(R, 'src/cart.ts', 1, 3, 'main')
+    expect(entries.length).toBeGreaterThan(0)
+    const oldest = entries[entries.length - 1]
+    expect(oldest.hash).toMatch(/^[0-9a-f]{40}$/)
+    expect(oldest.patch).toContain('@@')
+    expect(oldest.patch).toContain('src/cart.ts')
+  })
+
+  it('refuses a range that is not one, and an option as the revision', async () => {
+    await expect(gitService.lineHistory(R, 'src/cart.ts', 3, 1)).rejects.toThrow()
+    await expect(gitService.lineHistory(R, 'src/cart.ts', 1, 2, '--output=/tmp/x')).rejects.toThrow()
+  })
+})

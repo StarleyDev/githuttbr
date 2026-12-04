@@ -1203,6 +1203,60 @@ function saveCommitIdentity(path: string, target: 'repo' | 'profile', who: { nam
  * A merge commit picked or reverted on its own: say what `-m 1` means before
  * doing it — the change the merge brought into the branch it landed on.
  */
+/**
+ * Run `proceed` unless `predict` foresees a conflict; then ask first, saying
+ * which commit stops and on which files. A prediction that fails is no answer:
+ * the command runs, and git reports its own conflict as before.
+ */
+async function confirmIfConflictPredicted(
+  predict: () => Promise<{ sha: string; subject: string; files: string[] } | null>,
+  kind: 'pick' | 'revert' | 'rebase',
+  proceed: () => Promise<boolean>
+): Promise<boolean> {
+  const stop = await predict().catch(() => null)
+  if (!stop) return proceed()
+  const shown = stop.files.slice(0, 5).join(', ')
+  const files = stop.files.length > 5 ? interp(t('predictConflict.filesMore'), { files: shown, n: stop.files.length - 5 }) : shown
+  useUIStore.getState().openModal({
+    kind: 'confirm',
+    title: t('predictConflict.title'),
+    message: interp(t(`predictConflict.message.${kind}`), { sha: stop.sha.slice(0, 7), subject: stop.subject, files }),
+    confirmLabel: t('predictConflict.confirm'),
+    onConfirm: () => void proceed()
+  })
+  return false
+}
+
+/**
+ * A commit failed in a repository that runs hooks before committing: offer
+ * `--no-verify`, once, next to the hook's own complaint. Never offered where
+ * no such hook exists — there the failure is git's, and skipping changes nothing.
+ */
+async function offerCommitWithoutHooks(
+  path: string,
+  message: string,
+  amend: boolean,
+  error: string,
+  onCommitted?: () => void
+): Promise<void> {
+  // git's own refusals, which no hook caused and skipping hooks cannot fix.
+  if (/nothing to commit|no changes added|tell me who you are|auto-detect email|index\.lock|not a git repository/i.test(error)) return
+  const info = await gitApi.hooksInfo(path).catch(() => null)
+  const names = ['pre-commit', 'prepare-commit-msg', 'commit-msg']
+  const active = info?.hooks.filter((h) => names.includes(h.name) && h.exists && h.executable).map((h) => h.name) ?? []
+  if (!active.length) return
+  useUIStore.getState().openModal({
+    kind: 'confirm',
+    title: t('commitHooks.skipTitle'),
+    message: interp(t('commitHooks.skipMessage'), { hooks: active.join(', ') }),
+    confirmLabel: t('commitHooks.skipConfirm'),
+    onConfirm: () =>
+      void repoActions.commit(path, message, amend, true).then((ok) => {
+        if (ok) onCommitted?.()
+      })
+  })
+}
+
 function confirmMergeMainline(path: string, sha: string, kind: 'pick' | 'revert', retry: () => void): void {
   useUIStore.getState().openModal({
     kind: 'confirm',
@@ -2305,19 +2359,31 @@ export const repoActions = {
     )
   },
 
-  rebase: (path: string, onto: string) =>
-    useRepoStore.getState().run(path, interp(t('act.rebased'), { onto }), () => gitApi.rebase(path, onto), {
-      label: interp(t('undoLabel.rebase'), { onto }),
-      undo: () => gitApi.reset(path, 'ORIG_HEAD', 'hard'),
-      redo: () => gitApi.rebase(path, onto)
-    }),
+  // `simulated`: the caller already showed what the rebase meets (the radar's
+  // simulation), so it is not predicted and asked about a second time.
+  rebase: (path: string, onto: string, simulated = false) =>
+    confirmIfConflictPredicted(
+      async () => (simulated ? null : (await gitApi.simulateRebase(path, 'HEAD', onto)).stoppedAt),
+      'rebase',
+      () =>
+        useRepoStore.getState().run(path, interp(t('act.rebased'), { onto }), () => gitApi.rebase(path, onto), {
+          label: interp(t('undoLabel.rebase'), { onto }),
+          undo: () => gitApi.reset(path, 'ORIG_HEAD', 'hard'),
+          redo: () => gitApi.rebase(path, onto)
+        })
+    ),
 
-  rebaseOnto: (path: string, branch: string, onto: string) =>
-    useRepoStore.getState().run(path, interp(t('act.rebasedOnto'), { branch, onto }), () => gitApi.rebaseOnto(path, branch, onto), {
-      label: interp(t('undoLabel.rebaseOnto'), { branch, onto }),
-      undo: () => gitApi.reset(path, 'ORIG_HEAD', 'hard'),
-      redo: () => gitApi.rebaseOnto(path, branch, onto)
-    }),
+  rebaseOnto: (path: string, branch: string, onto: string, simulated = false) =>
+    confirmIfConflictPredicted(
+      async () => (simulated ? null : (await gitApi.simulateRebase(path, branch, onto)).stoppedAt),
+      'rebase',
+      () =>
+        useRepoStore.getState().run(path, interp(t('act.rebasedOnto'), { branch, onto }), () => gitApi.rebaseOnto(path, branch, onto), {
+          label: interp(t('undoLabel.rebaseOnto'), { branch, onto }),
+          undo: () => gitApi.reset(path, 'ORIG_HEAD', 'hard'),
+          redo: () => gitApi.rebaseOnto(path, branch, onto)
+        })
+    ),
 
   commitFixup: (path: string, targetSha: string) =>
     useRepoStore.getState().run(path, interp(t('act.createdFixup'), { sha: targetSha.slice(0, 7) }), () => gitApi.commitFixup(path, targetSha), {
@@ -3207,18 +3273,27 @@ export const repoActions = {
   renameStash: (path: string, index: number, message: string) =>
     useRepoStore.getState().run(path, t('act.renamedStash'), () => gitApi.renameStash(path, index, message), undefined, null, undefined, ['stashes']),
 
-  commit: (path: string, message: string, amend = false) =>
+  /** `onCommittedWithoutHooks`: the composer clearing itself when the commit
+   *  lands later, through the "Commit without hooks" offer. */
+  commit: (
+    path: string,
+    message: string,
+    amend = false,
+    skipHooks = false,
+    onCommittedWithoutHooks?: () => void
+  ): Promise<boolean> =>
     useRepoStore.getState().run(
       path,
       amend ? t('act.amendedCommit') : t('act.committed'),
-      () => applyCommitIdentity(path).then(() => gitApi.commit(path, message, amend)),
+      () => applyCommitIdentity(path).then(() => gitApi.commit(path, message, amend, skipHooks)),
       {
         label: t('undoLabel.commit'),
         undo: () => gitApi.reset(path, 'HEAD~1', 'soft'),
-        redo: () => gitApi.commit(path, message)
+        redo: () => gitApi.commit(path, message, false, skipHooks)
       },
       null,
       (error) => {
+        if (!skipHooks) void offerCommitWithoutHooks(path, message, amend, error, onCommittedWithoutHooks)
         const hint = commitHookFailureHint(error)
         if (!hint) return false
         toast('error', t(hint))
@@ -3251,7 +3326,9 @@ export const repoActions = {
       confirmMergeMainline(path, sha, 'pick', () => void repoActions.cherryPick(path, hash, noCommit, 1))
       return true
     }
-    return noCommit
+    const predict = async (): Promise<{ sha: string; subject: string; files: string[] } | null> =>
+      (await gitApi.predictApplyConflicts(path, [hash], 'pick')).conflict
+    const apply = (): Promise<boolean> => noCommit
       ? useRepoStore
           .getState()
           .run(path, interp(t('act.appliedNoCommit'), { sha }), () => gitApi.cherryPick(path, hash, true, mainline), undefined, null, onError)
@@ -3267,6 +3344,8 @@ export const repoActions = {
           null,
           onError
         )
+    // A retry with a mainline already passed the check (merges are not predicted).
+    return mainline ? apply() : confirmIfConflictPredicted(predict, 'pick', apply)
   },
 
   // A commit dropped on another branch's badge: check that branch out, then
@@ -3321,7 +3400,7 @@ export const repoActions = {
   cherryPickMany: (path: string, hashes: string[]) => {
     const ordered = [...hashes].reverse()
     let result = { previousHead: '', applied: 0, skippedMerges: [] as string[] }
-    return useRepoStore.getState().run(
+    const apply = (): Promise<boolean> => useRepoStore.getState().run(
       path,
       {
         busy: interp(t('act.cherryPickedMany'), { count: hashes.length }),
@@ -3342,6 +3421,11 @@ export const repoActions = {
           result = await gitApi.cherryPickMany(path, ordered)
         }
       }
+    )
+    return confirmIfConflictPredicted(
+      async () => (await gitApi.predictApplyConflicts(path, ordered, 'pick')).conflict,
+      'pick',
+      apply
     )
   },
 
@@ -3391,8 +3475,8 @@ export const repoActions = {
   conflictResolvePaths: (path: string, label: string, keep: string[], drop: string[]) =>
     runConflictResolution(path, label, [...keep, ...drop], () => gitApi.conflictResolvePaths(path, keep, drop)),
 
-  revertCommit: (path: string, hash: string, mainline?: number): Promise<boolean> =>
-    useRepoStore.getState().run(
+  revertCommit: (path: string, hash: string, mainline?: number): Promise<boolean> => {
+    const apply = (): Promise<boolean> => useRepoStore.getState().run(
       path,
       interp(t('act.reverted'), { sha: hash.slice(0, 7) }),
       () => applyCommitIdentity(path).then(() => gitApi.revertCommit(path, hash, mainline)),
@@ -3407,7 +3491,14 @@ export const repoActions = {
         confirmMergeMainline(path, hash.slice(0, 7), 'revert', () => void repoActions.revertCommit(path, hash, 1))
         return true
       }
-    ),
+    )
+    if (mainline) return apply()
+    return confirmIfConflictPredicted(
+      async () => (await gitApi.predictApplyConflicts(path, [hash], 'revert')).conflict,
+      'revert',
+      apply
+    )
+  },
 
   undoCommit: (path: string) => {
     const current = useRepoStore.getState().repos[path]?.branches.locals.find((b) => b.isCurrent)

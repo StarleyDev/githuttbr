@@ -161,8 +161,10 @@ export function filterPrList(items: PrListItem[], tab: PrListTab, f: PrListFilte
 }
 
 /** The page size of the open list on the hosts that read only one page (see
- *  main's listPullRequestsOf). Azure DevOps, Data Center and Forgejo read all. */
-export const OPEN_PAGE = 30
+ *  main's listPullRequestsOf): each host's largest. Azure DevOps, Data Center
+ *  and Forgejo read all. */
+export const OPEN_PAGE = 100
+export const OPEN_PAGE_BITBUCKET_CLOUD = 50
 
 /** The open list may be cut short: a one-page host answered a full page. */
 export function openListCapped(
@@ -170,9 +172,9 @@ export function openListCapped(
   remoteUrl: string | undefined,
   prs: PullRequest[]
 ): boolean {
-  const onePage =
-    provider === 'github' || provider === 'gitlab' || (provider === 'bitbucket' && /bitbucket\.org[:/]/i.test(remoteUrl ?? ''))
-  return onePage && prs.filter((p) => (p.state ?? 'open') === 'open').length >= OPEN_PAGE
+  const cloud = provider === 'bitbucket' && /bitbucket\.org[:/]/i.test(remoteUrl ?? '')
+  const page = provider === 'github' || provider === 'gitlab' ? OPEN_PAGE : cloud ? OPEN_PAGE_BITBUCKET_CLOUD : 0
+  return page > 0 && prs.filter((p) => (p.state ?? 'open') === 'open').length >= page
 }
 
 /** How many PRs each tab holds. A tab not read yet (merged/closed) is null. */

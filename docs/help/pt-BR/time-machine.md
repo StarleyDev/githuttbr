@@ -139,8 +139,10 @@ para o ponto com HEAD destacado — nenhuma branch se move, e o desfazer volta.
   máquina nunca aparece aqui.
 - **Só o histórico do HEAD.** Os commits são os alcançáveis a partir do HEAD;
   outros branches aparecem só onde o reflog passou por eles.
-- **O Histórico do arquivo não segue renomeações.** Ele acompanha um caminho;
-  antes de uma renomeação, o histórico do arquivo está sob o nome antigo.
+- **O Histórico do arquivo segue renomeações** (`git log --follow`): os commits
+  de antes de uma renomeação aparecem, e cada um mostra o arquivo com o nome que
+  ele tinha então. O git detecta a renomeação por semelhança, então um arquivo
+  renomeado *e* quase todo reescrito no mesmo commit começa o histórico ali.
 - **Arquivos grandes e binários** não têm pré-visualização: acima de 2 MB, ou
   binários para o git, a visão bruta avisa em vez de mostrar.
 

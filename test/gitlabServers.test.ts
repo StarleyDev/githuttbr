@@ -249,13 +249,13 @@ describe('each GitLab gets only its own token', () => {
     const res = (await call('hosting:listPRs', UNBOUND, `${A}/team/app.git`, tokens)) as { provider: string }
     expect(res.provider).toBe('gitlab')
     expectOnly(A, A_TOKEN)
-    expect(calls[0].url).toBe(`${A}/api/v4/projects/team%2Fapp/merge_requests?state=opened&per_page=30`)
+    expect(calls[0].url).toBe(`${A}/api/v4/projects/team%2Fapp/merge_requests?state=opened&per_page=100`)
   })
 
   it('server B under a path: the API under that path, its token — over https and ssh', async () => {
     await call('hosting:listPRs', UNBOUND, 'https://git.example.org/gitlab/team/sub/app.git', tokens)
     expectOnly(B, B_TOKEN)
-    expect(calls[0].url).toBe(`${B}/api/v4/projects/team%2Fsub%2Fapp/merge_requests?state=opened&per_page=30`)
+    expect(calls[0].url).toBe(`${B}/api/v4/projects/team%2Fsub%2Fapp/merge_requests?state=opened&per_page=100`)
     calls.length = 0
     await call('hosting:listPRs', UNBOUND, 'git@git.example.org:team/app.git', tokens)
     expectOnly(B, B_TOKEN)

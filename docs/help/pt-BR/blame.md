@@ -35,6 +35,19 @@ cresceu.
 Para o repositório inteiro em vez de um arquivo só, use a
 [máquina do tempo](time-machine.md).
 
+## Histórico de algumas linhas
+
+Quando a pergunta é sobre uma função e não sobre o arquivo inteiro, selecione as
+linhas (ou clique com o botão direito numa só) e escolha **Histórico destas
+linhas**. A lista traz cada commit que alterou aquele trecho (`git log -L`), do
+mais novo ao mais antigo, e mostra o diff de cada um **só daquelas linhas**. O
+git acompanha o trecho quando ele muda de lugar no arquivo e quando o arquivo é
+renomeado.
+
+Limites: num arquivo com edições não commitadas, os números de linha são lidos
+no HEAD, então selecione linhas que suas edições não deslocaram; a lista para em
+100 commits.
+
 ## Passe o mouse para explicar
 
 Com a IA ligada, segurar <kbd>⇧</kbd> (configurável, ou tecla nenhuma) e apontar

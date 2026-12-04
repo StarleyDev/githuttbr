@@ -9,6 +9,7 @@ import { interp, useT } from '../i18n'
 import { repoActions, type RepoData } from '../stores/repo'
 import { useSettingsStore } from '../stores/settings'
 import { useUIStore, type MenuItem } from '../stores/ui'
+import { aiBranchMenuItems } from './aiBranchMenu'
 
 type BranchTarget =
   | { kind: 'local'; branch: BranchInfo }
@@ -245,6 +246,10 @@ export function BranchStatusPicker({ repo }: { repo: RepoData }): React.JSX.Elem
           })
           break
       }
+    }
+    if (target.kind === 'local') {
+      const ai = aiBranchMenuItems(path, branchName, repo.branches.locals.map((l) => l.name), close)
+      if (ai.length) items.push({ separator: true }, ...ai)
     }
     return items
   }

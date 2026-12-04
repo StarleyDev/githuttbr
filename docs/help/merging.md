@@ -133,6 +133,12 @@ github.com remote.
 Multi-select commits first and cherry-pick applies the whole selection, in
 order.
 
+Before a cherry-pick, a revert or a rebase starts, the app replays it in memory
+(`git merge-tree`). If it would stop on a conflict, you are asked first, with
+the commit it stops on and the files that would conflict; a clean one runs
+without asking. Merge commits are not predicted, and the check reads what is
+committed, not your uncommitted edits.
+
 ## Before you merge anything
 
 [Conflict radar](conflict-radar.md) scans every branch against a base and tells

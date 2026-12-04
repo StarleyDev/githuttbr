@@ -70,8 +70,8 @@ export function RadarSimulateModal({
       message: interp(t(current === source ? 'radar.sim.rebaseConfirm' : 'radar.sim.rebaseConfirmSwitch'), { source, target }),
       confirmLabel: t('radar.sim.startRebase'),
       onConfirm: () => {
-        if (current === source) void repoActions.rebase(repoPath, target)
-        else void repoActions.rebaseOnto(repoPath, source, target)
+        if (current === source) void repoActions.rebase(repoPath, target, true)
+        else void repoActions.rebaseOnto(repoPath, source, target, true)
       }
     })
 

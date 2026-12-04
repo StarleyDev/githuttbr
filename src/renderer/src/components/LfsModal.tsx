@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Boxes, Loader2, Plus, CircleMinus, Download, Trash, FileDown, AlertTriangle, MoreVertical } from 'lucide-react'
-import type { LfsInfo, LfsFile } from '../../../shared/types'
+import { Boxes, Loader2, Plus, CircleMinus, Download, Trash, FileDown, AlertTriangle, MoreVertical, Lock, Unlock } from 'lucide-react'
+import type { LfsInfo, LfsFile, LfsLock } from '../../../shared/types'
 import { gitApi, shellApi } from '../infrastructure/api'
 import { useUIStore } from '../stores/ui'
+import { timeAgo } from '../lib/timeAgo'
 import { useT, interp } from '../i18n'
 
 export function LfsModal({ repoPath }: { repoPath: string }): React.JSX.Element {
@@ -15,10 +16,51 @@ export function LfsModal({ repoPath }: { repoPath: string }): React.JSX.Element 
     e.stopPropagation()
     const full = `${repoPath}/${f.path}`
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
+    const lock = locks?.find((l) => l.path === f.path)
     openContextMenu(rect.right, rect.bottom + 4, [
       { label: t(shellApi.revealLabelKey), icon: <FileDown size={15} />, onClick: () => void shellApi.revealInFolder(full) },
-      { label: t('lfs.openDefaultApp'), icon: <Download size={15} />, onClick: () => void shellApi.openPath(full) }
+      { label: t('lfs.openDefaultApp'), icon: <Download size={15} />, onClick: () => void shellApi.openPath(full) },
+      { separator: true },
+      lock
+        ? { label: t('lfs.unlock'), icon: <Unlock size={15} />, onClick: () => unlockFile(lock) }
+        : { label: t('lfs.lock'), icon: <Lock size={15} />, onClick: () => lockFile(f.path) }
     ])
+  }
+
+  // Locks live on the server: asked for on demand, never polled.
+  const [locks, setLocks] = useState<LfsLock[] | null>(null)
+  const [locksLoading, setLocksLoading] = useState(false)
+  const loadLocks = async (): Promise<void> => {
+    setLocksLoading(true)
+    try {
+      setLocks(await gitApi.lfsLocks(repoPath))
+    } catch (err) {
+      toast('error', err instanceof Error ? err.message : String(err))
+    } finally {
+      setLocksLoading(false)
+    }
+  }
+  const lockFile = (path: string): void =>
+    void run(async () => {
+      await gitApi.lfsLock(repoPath, path)
+      setLocks(await gitApi.lfsLocks(repoPath))
+    }, interp(t('lfs.locked'), { path }))
+  const unlockFile = (lock: LfsLock): void => {
+    const release = (force: boolean): void =>
+      void run(async () => {
+        await gitApi.lfsUnlock(repoPath, lock.path, force)
+        setLocks(await gitApi.lfsLocks(repoPath))
+      }, interp(t('lfs.unlocked'), { path: lock.path }))
+    if (lock.ours) return release(false)
+    // Someone else's lock: breaking it lets their unpushed work be overwritten.
+    useUIStore.getState().openModal({
+      kind: 'confirm',
+      title: t('lfs.forceUnlockTitle'),
+      message: interp(t('lfs.forceUnlockMessage'), { path: lock.path, owner: lock.owner || '?' }),
+      confirmLabel: t('lfs.forceUnlock'),
+      danger: true,
+      onConfirm: () => release(true)
+    })
   }
 
   const [info, setInfo] = useState<LfsInfo | null>(null)
@@ -150,6 +192,41 @@ export function LfsModal({ repoPath }: { repoPath: string }): React.JSX.Element 
                 ))}
               </div>
             </>
+          )}
+
+          <div className="lfs-section-title">
+            {t('lfs.locks')} {locks && <span className="lfs-count">{locks.length}</span>}
+            <span className="crp-gap" />
+            <button className="btn ghost tiny" onClick={() => void loadLocks()} disabled={locksLoading || busy}>
+              {locksLoading ? <Loader2 size={12} className="spin" /> : <Lock size={12} />}{' '}
+              {t(locks ? 'lfs.refreshLocks' : 'lfs.checkLocks')}
+            </button>
+          </div>
+          {locks === null ? (
+            <p className="lfs-hint">{t('lfs.locksHint')}</p>
+          ) : locks.length === 0 ? (
+            <p className="lfs-hint">{t('lfs.noLocks')}</p>
+          ) : (
+            <div className="lfs-list">
+              {locks.map((l) => {
+                const ago = timeAgo(l.lockedAt ? Date.parse(l.lockedAt) || null : null, Date.now())
+                return (
+                  <div key={l.id} className="lfs-row">
+                    <Lock size={12} className={l.ours ? 'lfs-lock-ours' : 'lfs-lock-theirs'} />
+                    <code className="lfs-file" title={l.path}>
+                      {l.path}
+                    </code>
+                    <span className="lfs-lock-owner">
+                      {l.ours ? t('lfs.lockYours') : l.owner}
+                      {ago && ` · ${interp(t(ago.key), { n: ago.n })}`}
+                    </span>
+                    <button className="icon-btn" title={t('lfs.unlock')} onClick={() => unlockFile(l)} disabled={busy}>
+                      <Unlock size={14} />
+                    </button>
+                  </div>
+                )
+              })}
+            </div>
           )}
 
           <div className="modal-actions lfs-actions">

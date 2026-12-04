@@ -1177,7 +1177,7 @@ describe('call sites, through the real IPC handlers', () => {
     await call('hosting:listPRs', UNBOUND, 'https://bitbucket.org/team/app.git', tokens)
     // The list, then who the token is — the PR list page's "Me" — both as the Cloud account.
     expect(calls.map((c) => c.url)).toEqual([
-      'https://api.bitbucket.org/2.0/repositories/team/app/pullrequests?state=OPEN&pagelen=30',
+      'https://api.bitbucket.org/2.0/repositories/team/app/pullrequests?state=OPEN&pagelen=50',
       'https://api.bitbucket.org/2.0/user'
     ])
     for (const c of calls) expect(c.auth).toBe(`Bearer ${CLOUD_TOKEN}`)

@@ -80,6 +80,20 @@ commits estão esperando para ser enviados e quais arquivos estão sujos.
 | <kbd>espaço</kbd> | Expandir |
 | <kbd>/</kbd> | Pular para o filtro |
 
+## Todos os pull requests, numa caixa de entrada
+
+**Pull requests**, ao lado de **Repositórios**, transforma a mesma tela numa
+caixa de entrada: os pull requests abertos de todos os repositórios listados —
+de todos os serviços — em três pilhas: **aguardando sua revisão**, **seus** e
+os demais, da atividade mais recente para a mais antiga, cada linha com o nome
+do repositório. Um clique abre a página do pull request, com um caminho de volta
+para cá. Os chips de grupo e a busca filtram como filtram os repositórios.
+
+Nada novo é consultado: os pull requests são os que as linhas dos repositórios
+já pediram aos serviços. Então um serviço que ainda não respondeu não acrescenta
+nada, e só a primeira página de cada serviço aparece (100 no GitHub e no GitLab,
+50 no bitbucket.org).
+
 ## É uma visão, não uma aba
 
 O medidor ao lado do nome do workspace a liga e desliga; clicar em qualquer aba te

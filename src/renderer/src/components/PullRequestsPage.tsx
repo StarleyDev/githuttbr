@@ -213,6 +213,21 @@ export function PullRequestsPage({
     return () => window.clearInterval(id)
   }, [])
 
+  // Opened before any list was read here — from Mission control, or on a
+  // repository whose sidebar never asked — the page asks itself, instead of
+  // reading "no pull requests" off an empty store. Errors are shown, not swallowed.
+  const [reading, setReading] = useState(false)
+  useEffect(() => {
+    if (!repoLoaded || provider) return
+    let live = true
+    setReading(true)
+    void refreshPRs(repoPath).finally(() => live && setReading(false))
+    return () => {
+      live = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [repoLoaded, repoPath])
+
   const refresh = (): void => {
     void refreshPRs(repoPath)
     if (finishedTab) void loadFinished(repoPath, true)
@@ -458,6 +473,10 @@ export function PullRequestsPage({
             {finishedTab && !finishedHere?.data && finishedHere?.status !== 'error' ? (
               <div className="ci-runs-empty">
                 <Loader2 size={15} className="spin" /> {t('prList.loadingFinished')}
+              </div>
+            ) : !finishedTab && !provider && (reading || !repoLoaded) ? (
+              <div className="ci-runs-empty">
+                <Loader2 size={15} className="spin" /> {t('prList.loadingOpen')}
               </div>
             ) : rows.length === 0 ? (
               <p className="ci-runs-empty">

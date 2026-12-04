@@ -219,6 +219,10 @@ export interface HostingSummary {
   capped: boolean
   /** Of those, how many ask for your review. */
   awaiting: number
+  /** The open pull requests themselves, for the inbox across repositories. */
+  prs?: PullRequest[]
+  /** The remote they were read from: what opening one asks. */
+  remoteUrl?: string
   /** HEAD's CI, null when the host reports none. */
   ci: CiState | null
   /** The HEAD the CI was asked for, and when. */
@@ -226,12 +230,41 @@ export interface HostingSummary {
   at: number
 }
 
-/** The host's first page of pull requests: GitHub's holds 30. */
-const PR_PAGE = 30
+/** The host's first page of pull requests: 100 on GitHub and GitLab (see prList's OPEN_PAGE). */
+const PR_PAGE = 100
 
-export function summarizePrs(prs: PullRequest[]): Pick<HostingSummary, 'open' | 'capped' | 'awaiting'> {
+export function summarizePrs(
+  prs: PullRequest[],
+  page = PR_PAGE
+): Pick<HostingSummary, 'open' | 'capped' | 'awaiting' | 'prs'> {
   const open = prs.filter((p) => (p.state ?? 'open') === 'open')
-  return { open: open.length, capped: prs.length >= PR_PAGE, awaiting: open.filter((p) => p.awaitingYou).length }
+  return { open: open.length, capped: prs.length >= page, awaiting: open.filter((p) => p.awaitingYou).length, prs: open }
+}
+
+export interface InboxEntry {
+  repoPath: string
+  remoteUrl: string
+  pr: PullRequest
+}
+
+/**
+ * Every open pull request across the repositories on screen, in three piles:
+ * the ones waiting for your review, yours, and the rest — newest activity
+ * first in each. "Yours" and "waiting for you" are main's own marks, made per
+ * host with that host's account, so no single login has to match them all.
+ */
+export function getInboxSections(
+  repos: { repoPath: string; remoteUrl?: string; prs?: PullRequest[] }[]
+): { awaiting: InboxEntry[]; mine: InboxEntry[]; others: InboxEntry[] } {
+  const all: InboxEntry[] = repos.flatMap((r) =>
+    r.remoteUrl ? (r.prs ?? []).map((pr) => ({ repoPath: r.repoPath, remoteUrl: r.remoteUrl as string, pr })) : []
+  )
+  const at = (e: InboxEntry): number => (e.pr.updatedAt ? Date.parse(e.pr.updatedAt) || 0 : 0)
+  all.sort((a, b) => at(b) - at(a))
+  const awaiting = all.filter((e) => e.pr.awaitingYou)
+  const mine = all.filter((e) => !e.pr.awaitingYou && e.pr.byYou)
+  const others = all.filter((e) => !e.pr.awaitingYou && !e.pr.byYou)
+  return { awaiting, mine, others }
 }
 
 /**

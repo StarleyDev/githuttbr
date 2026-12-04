@@ -1,5 +1,6 @@
 import { ipcMain, shell } from 'electron'
 import { getLandedSubjects, withoutLanded } from '../shared/prCommits'
+import { parseDispatchInputs } from './ciDispatchInputs'
 import { simpleGit, SimpleGit, type StatusResult } from 'simple-git'
 import { isGuardedEnvKey } from '@simple-git/argv-parser'
 import { basename, dirname, isAbsolute, join, relative, resolve as resolvePath, sep } from 'path'
@@ -29,6 +30,10 @@ import type {
   RadarFileContent,
   RadarPairResult,
   RadarRebaseResult,
+  ApplyPrediction,
+  LineHistoryEntry,
+  LfsLock,
+  CiDispatchInput,
   RadarSide,
   PrFile,
   PrCommitStats,
@@ -2686,6 +2691,22 @@ async function radarCommit(repoPath: string, ref: string): Promise<string> {
   return (await runGit(repoPath, ['rev-parse', '--verify', '--quiet', '--end-of-options', `${ref}^{commit}`])).trim()
 }
 
+/**
+ * Local branches a rebase can carry along, by the commit they point at: not
+ * the checked-out one, and not one checked out in another worktree — git
+ * refuses to move that, and would stop the rebase halfway to say so.
+ */
+async function branchTipsInRange(repoPath: string): Promise<Map<string, string[]>> {
+  const out = await runGit(repoPath, ['for-each-ref', `--format=%(objectname)${SEP}%(HEAD)${SEP}%(worktreepath)${SEP}%(refname:short)`, 'refs/heads']).catch(() => '')
+  const tips = new Map<string, string[]>()
+  for (const line of out.split('\n')) {
+    const [sha, head, worktree, name] = line.split(SEP)
+    if (!/^[0-9a-f]{40}$/.test(sha ?? '') || head === '*' || worktree || !name) continue
+    tips.set(sha, [...(tips.get(sha) ?? []), name])
+  }
+  return tips
+}
+
 /** One merge-tree with `-z`; exit 1 (conflicts) is a result, not an error. */
 async function mergeTreeZ(repoPath: string, args: string[]): Promise<MergeTreeZ> {
   const argv = ['-C', repoPath, '-c', 'core.quotePath=false', 'merge-tree', '--write-tree', '-z', '--name-only', '--messages', ...args]
@@ -3915,6 +3936,47 @@ export const gitService = {
       result.applied++
     }
     return result
+  },
+
+  /**
+   * The inputs a GitHub workflow asks for when started by hand, read from the
+   * workflow file as it is on `ref` (falling back to HEAD when that ref is not
+   * here). Only files under `.github/workflows/` are read.
+   */
+  async workflowDispatchInputs(repoPath: string, ref: string, path: string): Promise<CiDispatchInput[]> {
+    if (typeof path !== 'string' || !/^\.github\/workflows\/[^/]+\.ya?ml$/.test(path)) return []
+    assertNotOption(ref, 'the ref')
+    const read = (rev: string): Promise<string> => runGit(repoPath, ['show', '--end-of-options', `${rev}:${path}`])
+    const text = await read(ref).catch(() => read('HEAD')).catch(() => '')
+    return parseDispatchInputs(text)
+  },
+
+  /**
+   * Would cherry-picking (or reverting) these commits onto HEAD conflict?
+   * Replays them in order with merge-tree, in memory — a pick uses the
+   * commit's parent as the base, a revert swaps the sides. Merge commits are
+   * skipped: which parent counts is only known once the user says so. Stops
+   * at the first conflict, where the real command would stop.
+   */
+  async predictApplyConflicts(repoPath: string, commits: string[], mode: 'pick' | 'revert'): Promise<ApplyPrediction> {
+    let tree = (await runGit(repoPath, ['rev-parse', 'HEAD^{tree}'])).trim()
+    for (const ref of commits.slice(0, RADAR_REBASE_LIMIT)) {
+      const sha = await radarCommit(repoPath, ref)
+      const parents = (await runGit(repoPath, ['rev-list', '--parents', '-n', '1', sha])).trim().split(' ').slice(1)
+      if (parents.length > 1) continue
+      const parent = parents[0] || (await gitWithStdin(repoPath, ['hash-object', '-t', 'tree', '--stdin'], '')).trim()
+      const rec =
+        mode === 'pick'
+          ? await mergeTreeZ(repoPath, [`--merge-base=${parent}`, tree, sha])
+          : await mergeTreeZ(repoPath, [`--merge-base=${sha}`, tree, parent])
+      if (rec.status === 'error') return { conflict: null }
+      if (rec.status === 'conflict') {
+        const subject = (await commitSubjects(repoPath, [sha])).get(sha) ?? ''
+        return { conflict: { sha, subject, files: rec.files } }
+      }
+      tree = rec.tree
+    }
+    return { conflict: null }
   },
 
   /**
@@ -8804,9 +8866,10 @@ export const gitService = {
     }
   },
 
-  async commit(repoPath: string, message: string, amend = false): Promise<void> {
+  /** `skipHooks` is `--no-verify`: offered only after a hook has stopped a commit. */
+  async commit(repoPath: string, message: string, amend = false, skipHooks = false): Promise<void> {
     const git = gitFor(repoPath)
-    await git.commit(message, amend ? ['--amend'] : [])
+    await git.commit(message, [...(amend ? ['--amend'] : []), ...(skipHooks ? ['--no-verify'] : [])])
   },
 
   async getCommitMessage(repoPath: string, hash: string): Promise<string> {
@@ -8978,6 +9041,39 @@ export const gitService = {
   /** Stop tracking a pattern with LFS. */
   async lfsUntrack(repoPath: string, pattern: string): Promise<void> {
     await gitFor(repoPath).raw(['lfs', 'untrack', pattern])
+  },
+
+  /**
+   * The locks the LFS server holds for this repository. Asks the server, so it
+   * runs only when the user asks. `--verify` also says which locks are yours;
+   * a server that cannot answer that gets the plain list, none marked as yours.
+   */
+  async lfsLocks(repoPath: string): Promise<LfsLock[]> {
+    type Raw = { id: string; path: string; owner?: { name?: string }; locked_at?: string }
+    const map = (list: Raw[] | undefined, ours: boolean): LfsLock[] =>
+      (list ?? []).map((l) => ({ id: String(l.id), path: l.path, owner: l.owner?.name ?? '', lockedAt: l.locked_at ?? '', ours }))
+    const git = gitFor(repoPath)
+    try {
+      const v = JSON.parse(await git.raw(['lfs', 'locks', '--verify', '--json'])) as { ours?: Raw[]; theirs?: Raw[] }
+      return [...map(v.ours, true), ...map(v.theirs, false)]
+    } catch {
+      return map(JSON.parse((await git.raw(['lfs', 'locks', '--json'])) || '[]') as Raw[], false)
+    }
+  },
+
+  /** Lock a file on the LFS server. */
+  async lfsLock(repoPath: string, path: string): Promise<void> {
+    assertNotOption(path, 'the path')
+    await gitFor(repoPath).raw(['lfs', 'lock', '--', path])
+  },
+
+  /**
+   * Release a lock. `force` breaks somebody else's — the UI confirms that
+   * first, since their unpushed work on the file can then be overwritten.
+   */
+  async lfsUnlock(repoPath: string, path: string, force = false): Promise<void> {
+    assertNotOption(path, 'the path')
+    await gitFor(repoPath).raw(['lfs', 'unlock', ...(force ? ['--force'] : []), '--', path])
   },
 
   /** Download LFS content for pointers in the working tree. */
@@ -9375,8 +9471,11 @@ export const gitService = {
     const spec = path ? ['--', literalPath(path)] : []
     // One past the cap: if it comes back, there is older history to offer.
     const n = `--max-count=${max + 1}`
+    // A file's history follows it through renames (`--follow`): each commit
+    // then also says the name the file had there, read from --name-only.
+    const follow = path ? ['--follow', '--name-only'] : []
     const [logOut, reflogOut, stashOut, tagOut, headOut] = await Promise.all([
-      runGit(repoPath, ['log', n, `--format=%H${SEP}%P${SEP}%an${SEP}%ct${SEP}%s`, 'HEAD', ...spec]).catch(() => ''),
+      runGit(repoPath, ['log', n, ...follow, `--format=%x1e%H${SEP}%P${SEP}%an${SEP}%ct${SEP}%s`, 'HEAD', ...spec]).catch(() => ''),
       // --date=unix turns %gd into HEAD@{<when>}: the entry's own time. Its
       // position in the list is its HEAD@{n}.
       runGit(repoPath, ['reflog', 'show', '--date=unix', n, `--format=%H${SEP}%gd${SEP}%gs${SEP}%gn${SEP}%s`, reflogRef]).catch(() => ''),
@@ -9398,7 +9497,20 @@ export const gitService = {
     }
     const whenOf = (selector: string | undefined): number => Number(/@\{(\d+)\}$/.exec(selector ?? '')?.[1]) || 0
     const entries: TimelineSourceEntry[] = []
-    for (const [sha, parents, author, date, subject] of rows(logOut)) {
+    // Each record is the format line, then (in file mode) the file's name there.
+    const paths: Record<string, string> = {}
+    const logRows = logOut
+      .split('\x1e')
+      .filter((r) => r.trim())
+      .map((r) => {
+        const [line, ...names] = r.split('\n').filter(Boolean)
+        const fields = line.split(SEP)
+        const name = names[names.length - 1]
+        if (path && name && name !== path && fields[0]) paths[fields[0]] = name
+        return fields.join(SEP)
+      })
+      .join('\n')
+    for (const [sha, parents, author, date, subject] of rows(logRows)) {
       if (!sha) continue
       const merge = (parents ?? '').split(' ').filter(Boolean).length > 1
       entries.push({ kind: 'commit', sha, ref: '', action: merge ? 'merge' : 'commit', note: '', subject: subject ?? '', author: author ?? '', date: Number(date) || 0 })
@@ -9440,12 +9552,12 @@ export const gitService = {
     const statsOut = shas.length
       ? await gitWithStdin(
           repoPath,
-          ['-c', 'core.quotePath=false', 'diff-tree', '--stdin', '-r', '-z', '--numstat', '--root', '--no-renames', '--no-ext-diff', '--no-textconv', '--diff-merges=first-parent', ...spec],
+          ['-c', 'core.quotePath=false', 'diff-tree', '--stdin', '-r', '-z', '--numstat', '--root', '--no-renames', '--no-ext-diff', '--no-textconv', '--diff-merges=first-parent', ...spec, ...[...new Set(Object.values(paths))].map(literalPath)],
           shas.join('\n') + '\n',
           { GIT_NO_LAZY_FETCH: '1' }
         )
       : ''
-    return { entries, stats: parseDiffTreeNumstatZ(statsOut), more, head: headOut.trim() }
+    return { entries, stats: parseDiffTreeNumstatZ(statsOut), more, head: headOut.trim(), ...(Object.keys(paths).length ? { paths } : {}) }
   },
 
   /** The files one Time Machine point changed against its first parent, with counts. */
@@ -9926,6 +10038,30 @@ export const gitService = {
       .map((line) => {
         const [hash, author, date, subject] = line.split(SEP)
         return { hash, author, date: +date, subject }
+      })
+  },
+
+  /**
+   * Every commit that changed lines `start`–`end` of `file` as they read at
+   * `rev` (`git log -L`), newest first, each with the diff of that range only.
+   * git follows the range as it moves through the file, and through renames.
+   */
+  async lineHistory(repoPath: string, file: string, start: number, end: number, rev = 'HEAD'): Promise<LineHistoryEntry[]> {
+    if (!Number.isInteger(start) || !Number.isInteger(end) || start < 1 || end < start) throw new Error('Not a line range')
+    assertNotOption(rev, 'the revision')
+    const out = await runGit(
+      repoPath,
+      ['-c', 'core.quotePath=false', 'log', '--no-color', '--max-count=100', '--format=%x1e%H%x1f%an%x1f%at%x1f%s', `-L${start},${end}:${file}`, rev, '--'],
+      undefined,
+      64 * 1024 * 1024
+    )
+    return out
+      .split('\x1e')
+      .filter((chunk) => chunk.trim())
+      .map((chunk) => {
+        const nl = chunk.indexOf('\n')
+        const [hash, author, date, subject] = chunk.slice(0, nl < 0 ? undefined : nl).split('\x1f')
+        return { hash, author, date: +date, subject, patch: nl < 0 ? '' : chunk.slice(nl + 1).trim() }
       })
   },
 
@@ -10489,22 +10625,32 @@ export const gitService = {
 
   // ─── Interactive rebase ────────────────────────────────────────────────────
 
-  async interactiveRebaseSteps(repoPath: string, base: string): Promise<{ hash: string; subject: string }[]> {
+  async interactiveRebaseSteps(repoPath: string, base: string): Promise<{ hash: string; subject: string; branches: string[] }[]> {
     const out = await gitFor(repoPath)
       .raw(['log', '--reverse', `${base}..HEAD`, `--format=%H${SEP}%s`])
       .catch(() => '')
+    const tips = await branchTipsInRange(repoPath)
     return out
       .split('\n')
       .filter(Boolean)
       .map((line) => {
         const idx = line.indexOf(SEP)
-        return { hash: line.slice(0, idx), subject: line.slice(idx + 1) }
+        const hash = line.slice(0, idx)
+        return { hash, subject: line.slice(idx + 1), branches: tips.get(hash) ?? [] }
       })
   },
 
-  async runInteractiveRebase(repoPath: string, base: string, steps: RebaseStep[]): Promise<void> {
+  /**
+   * `updateRefs` names the other branches to carry along (`--update-refs`):
+   * each gets an `update-ref` line right after the commit it points at, so a
+   * stack of branches stays stacked. The names are matched against the
+   * repository's own branch tips here, never trusted as refs.
+   */
+  async runInteractiveRebase(repoPath: string, base: string, steps: RebaseStep[], updateRefs: string[] = []): Promise<void> {
     const tmpTodo = join(tmpdir(), `githuttbr-rebase-${Date.now()}.txt`)
     const lines: string[] = []
+    const tips = updateRefs.length ? await branchTipsInRange(repoPath) : new Map<string, string[]>()
+    const wanted = new Set(updateRefs)
     for (const s of steps) {
       if (s.action === 'drop') {
         lines.push(`drop ${s.hash.slice(0, 7)} ${s.subject}`)
@@ -10515,6 +10661,7 @@ export const gitService = {
       } else {
         lines.push(`${s.action} ${s.hash.slice(0, 7)} ${s.subject}`)
       }
+      for (const b of tips.get(s.hash) ?? []) if (wanted.has(b)) lines.push(`update-ref refs/heads/${b}`)
     }
     await writeFile(tmpTodo, lines.join('\n') + '\n', 'utf-8')
     try {
@@ -11772,6 +11919,7 @@ const READ_METHODS = new Set<string>([
   'hooksInfo',
   'readHook',
   'lfsInfo',
+  'lfsLocks',
   'sparseCheckoutInfo',
   'getUser',
   'listUnpushedCommits',
@@ -11789,6 +11937,9 @@ const READ_METHODS = new Set<string>([
   'scanConflictPair',
   'getConflictPairFile',
   'simulateRebase',
+  'predictApplyConflicts',
+  'lineHistory',
+  'workflowDispatchInputs',
   'teammateRadar',
   'getTeammateRadarBranch',
   'commitEditInfo',

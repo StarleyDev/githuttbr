@@ -80,6 +80,20 @@ waiting to be pushed and which files are dirty.
 | <kbd>space</kbd> | Expand it |
 | <kbd>/</kbd> | Jump to the filter |
 
+## Every pull request, in one inbox
+
+**Pull requests** beside **Repositories** turns the same screen into an inbox:
+the open pull requests of every repository listed — across hosts — in three
+piles: **waiting for your review**, **yours**, and the rest, newest activity
+first, each row naming its repository. A click opens the pull request's page,
+with a way back here. The group chips and the search narrow it as they narrow
+the repositories.
+
+It reads nothing new: the pull requests are the ones the repository rows
+already asked their hosts for. So a host that has not answered yet adds
+nothing, and a host's first page is all that is shown (100 on GitHub and
+GitLab, 50 on bitbucket.org).
+
 ## It is a view, not a tab
 
 The gauge next to the workspace name toggles it; clicking any tab returns you to

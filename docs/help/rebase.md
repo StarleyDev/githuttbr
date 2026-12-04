@@ -24,6 +24,14 @@ The `git rebase -i` todo list, as a list you can drag.
 Drag rows to reorder. The editor never opens in a terminal — GitHuttBr writes the
 todo for you.
 
+## Branches stacked on the commits
+
+When another local branch points at one of the commits you are rebasing — a
+stack, where `feature-b` was started from `feature-a` — its name shows on that
+step, and **Move the branches stacked on these commits** (on by default)
+carries it to the rewritten commit (`--update-refs`). Turn it off and the
+branch stays on the old commits, as plain git does.
+
 ## Autosquash, one click
 
 - **Fixup staged changes into this commit** creates the `fixup!` for you.

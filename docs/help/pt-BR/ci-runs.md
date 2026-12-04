@@ -4,7 +4,7 @@ category: Sincronização e vários repositórios
 order: 59
 summary: Acompanhe GitHub Actions, pipelines do GitLab, Azure Pipelines e Forgejo Actions pelo app — as execuções à esquerda, os jobs da execução escolhida e o log passo a passo à direita, com reexecutar, cancelar e disparar workflow.
 keywords: execuções de ci ci runs actions workflow pipeline build github actions gitlab pipelines azure pipelines forgejo actions jobs passos steps logs log do ci log do job log de build trace console buscar erros avisos acompanhar ao vivo live tail log bruto raw baixar código de saída exit code reexecutar re-run cancelar dispatch disparar workflow_dispatch selo badge status grafo
-source: d8b7a2d08a7604b870cd179b200bc19f331ba5aa
+source: 3c01629649addf53974a1c3b3f09bb397ee9323d
 ---
 
 # Execuções de CI
@@ -27,7 +27,9 @@ GitHuttBr. Nada roda na sua máquina — para isso, veja [CI local](local-ci.md)
 
 **Ferramentas → Execuções de CI…**, ou *Execuções de CI* na paleta de comandos
 (⌘K). A página fica na aba do repositório, como a wiki e os insights, e lê o
-remoto chamado `origin` — ou o primeiro remoto, quando não há `origin`.
+remoto chamado `origin` — ou o primeiro remoto, quando não há `origin`. Com
+mais de um remoto, um botão ao lado da busca troca para outro (o `upstream` de
+um fork, por exemplo).
 
 Ela abre na execução mais nova que falhou, no job que falhou, com o passo que
 falhou aberto no primeiro erro — saber qual teste quebrou é o motivo de você
@@ -39,7 +41,7 @@ estar ali. Sem falha, abre na execução mais nova.
 |---|---|
 | **Filtro** | Restringe as execuções pelo título do commit, SHA, workflow, branch, autor ou evento; `#147` acha a execução 147. **×** ou Esc limpa |
 | **Todas · Executando · Sucesso · Falhou · Cancelada** | Só as execuções nesse estado |
-| **Branch** | As execuções de uma branch. Esse filtro pergunta ao serviço, então acha execuções mais antigas dessa branch do que as 50 últimas do remoto |
+| **Branch** | As execuções de uma branch. Esse filtro pergunta ao serviço, então acha execuções mais antigas dessa branch do que as 100 últimas do remoto |
 | **Workflow · Evento** | Só as execuções de um workflow, ou só as que um push, um pull request, um agendamento ou um início manual dispararam |
 | **Disparar workflow** | Inicia um workflow numa branch ou tag — veja abaixo |
 | **Workflows** | Uma faixa na largura toda da página, acima das execuções e dos checks: um cartão por workflow: a taxa de aprovação nas 10 últimas execuções terminadas (verde a partir de 90 %, âmbar a partir de 70 %, vermelho abaixo), essas execuções como quadradinhos coloridos — a mais nova à direita —, o tempo médio e o job mais lento ou como foi a última execução. Clique num cartão para ligar o filtro de Workflow, de novo para limpar. Quando os cartões não cabem, arraste a faixa, gire a roda do mouse ou pare o ponteiro perto de uma borda para trazer os escondidos. A seção se recolhe pelo cabeçalho |
@@ -196,13 +198,14 @@ dentro da cota por hora do serviço.
 - **Três escolhas de propósito.** Os testes que falharam aparecem acima dos
   passos, porque o arquivo e a linha a um clique do editor são o motivo de abrir
   uma execução que falhou. *Primeiro erro*, só erros, quebrar linhas, copiar e
-  *Baixar log* ficam na barra do log, ao lado da busca. *Disparar workflow* pede só o workflow e a ref: sistema
-  do runner ou limpeza de cache não são parâmetros que o dispatch de todo
-  serviço aceita — um workflow que queira um declara como entrada, no serviço.
+  *Baixar log* ficam na barra do log, ao lado da busca. *Disparar workflow* pede o workflow, a ref e — num
+  workflow do GitHub — as entradas que o `workflow_dispatch` dele declara, lidas
+  do arquivo do workflow naquela ref no seu clone: uma caixa de seleção, uma
+  lista ou um campo de texto cada, com as obrigatórias marcadas.
 - **Os cartões de workflow só conhecem as execuções que a página listou** — as
-  50 últimas, do filtro de branch em vigor — e apontam o job mais lento depois
+  100 últimas, do filtro de branch em vigor — e apontam o job mais lento depois
   que a página leu os jobs de alguma execução terminada.
-- **A lista guarda as 50 últimas execuções.** Os filtros de estado, workflow e
+- **A lista guarda as 100 últimas execuções** (servidores Forgejo costumam limitar a 50). Os filtros de estado, workflow e
   evento restringem essas; só o filtro de branch pede mais ao serviço.
 - **GitHub e Forgejo só entregam o log de um job quando ele termina.** Enquanto
   um job desses roda, os passos andam nos cabeçalhos do log e a página avisa que
@@ -244,9 +247,10 @@ dentro da cota por hora do serviço.
 - **O reexecutar do Azure é "tentar de novo o que falhou".** Funciona em
   pipelines YAML com estágios; um pipeline clássico pode recusar, e a página
   mostra a resposta do serviço.
-- **Disparar um workflow não pede as entradas dele.** Um workflow do GitHub ou
-  um pipeline do GitLab com entradas obrigatórias sem valor padrão é recusado
-  pelo serviço, com a mensagem dele.
+- **As entradas só são pedidas no GitHub**, e só como o arquivo do workflow no
+  seu clone as declara — faça fetch antes se a cópia do remoto mudou. Um
+  pipeline do GitLab com entradas obrigatórias sem valor padrão é recusado pelo
+  serviço, com a mensagem dele.
 - **O Forgejo é só leitura, e só em servidores recentes.** Servidores Forgejo e
   Gitea mais antigos não têm API para listar execuções; a página diz que o
   serviço não é suportado, e os selos do grafo continuam funcionando pelos
@@ -255,7 +259,7 @@ dentro da cota por hora do serviço.
 - **O Bitbucket não tem página de execuções.** No Data Center, a CI é um
   sistema externo (Jenkins, Bamboo…) que só reporta um status — esse status é
   o selo do grafo. O Pipelines do bitbucket.org não é suportado.
-- **Um remoto.** A página lê o `origin`; execuções em outro remoto, de um fork,
-  não são listadas.
+- **Um remoto por vez.** A página lê o remoto escolhido na barra dela; execuções
+  de dois remotos nunca aparecem juntas.
 
 **Veja também:** [CI local](local-ci.md) · [Hosting e pull requests](hosting.md)

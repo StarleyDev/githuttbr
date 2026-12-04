@@ -1077,7 +1077,7 @@ async function listPullRequestsOf(
     if (!auth) return { provider: 'gitlab', prs: [] }
     const pid = encodeURIComponent(`${parsed.owner}/${parsed.repo}`)
     const res = await fetch(
-      `${glApi(parsed.base)}/projects/${pid}/merge_requests?state=opened&per_page=30`,
+      `${glApi(parsed.base)}/projects/${pid}/merge_requests?state=opened&per_page=100`,
       { redirect: 'error', headers: gitlabAuth(auth) }
     )
     if (!res.ok) throw new Error(`GitLab API error (${res.status})`)
@@ -1130,7 +1130,7 @@ async function listPullRequestsOf(
     refuseUnreadableDataCenter(remoteUrl)
     if (!auth) return { provider: 'bitbucket', prs: [] }
     const res = await fetch(
-      `https://api.bitbucket.org/2.0/repositories/${parsed.owner}/${parsed.repo}/pullrequests?state=OPEN&pagelen=30`,
+      `https://api.bitbucket.org/2.0/repositories/${parsed.owner}/${parsed.repo}/pullrequests?state=OPEN&pagelen=50`,
       { headers: { Authorization: bitbucketAuthFor(auth) } }
     )
     if (!res.ok) throw new Error(`Bitbucket API error (${res.status})`)
@@ -1142,7 +1142,7 @@ async function listPullRequestsOf(
     const headers: Record<string, string> = { Accept: 'application/vnd.github+json' }
     if (auth) headers['Authorization'] = `Bearer ${auth.token}`
     const ep = ghEndpointsOf(parsed)
-    const res = await fetch(`${ep.apiBase}/repos/${parsed.owner}/${parsed.repo}/pulls?state=open&per_page=30`, {
+    const res = await fetch(`${ep.apiBase}/repos/${parsed.owner}/${parsed.repo}/pulls?state=open&per_page=100`, {
       headers
     })
     if (!res.ok) {
@@ -5455,6 +5455,16 @@ const CI_RUN_ACTIONS: readonly CiRunAction[] = ['rerun', 'rerun-failed', 'cancel
  * profile the repository is bound to (`hostingRepo`). An unbound repository, or
  * no path, falls back to the active profile.
  */
+/** Workflow inputs from the renderer: names to text, nothing else let through. */
+function asDispatchInputs(value: unknown): Record<string, string> | undefined {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined
+  const out: Record<string, string> = {}
+  for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+    if (/^[A-Za-z_][\w-]{0,99}$/.test(k) && typeof v === 'string') out[k] = v.slice(0, 10_000)
+  }
+  return Object.keys(out).length ? out : undefined
+}
+
 function handleForRepo<A extends unknown[]>(channel: string, run: (...args: A) => unknown): void {
   ipcMain.handle(channel, (_e, repoPath: unknown, ...args: unknown[]) =>
     hostingRepo.run(asRepoPath(repoPath), () => run(...(args as A)))
@@ -5638,10 +5648,13 @@ export function registerHostingHandlers(): void {
   handleForRepo('hosting:ciWorkflows', async (remoteUrl: string, tokens: HostTokens) =>
     (await requireCiRuns(remoteUrl, tokens)).listWorkflows()
   )
-  handleForRepo('hosting:ciDispatch', async (remoteUrl: string, tokens: HostTokens, workflowId: string, ref: string) => {
-    if (typeof ref !== 'string' || !ref.trim()) throw new Error('A branch is required to start a workflow.')
-    await (await requireCiRuns(remoteUrl, tokens)).dispatchWorkflow(String(workflowId), ref.trim())
-  })
+  handleForRepo(
+    'hosting:ciDispatch',
+    async (remoteUrl: string, tokens: HostTokens, workflowId: string, ref: string, inputs?: unknown) => {
+      if (typeof ref !== 'string' || !ref.trim()) throw new Error('A branch is required to start a workflow.')
+      await (await requireCiRuns(remoteUrl, tokens)).dispatchWorkflow(String(workflowId), ref.trim(), asDispatchInputs(inputs))
+    }
+  )
   handleForRepo('hosting:prChecks', (remoteUrl: string, tokens: HostTokens, number: number) =>
     pullRequestChecks(remoteUrl, tokens, number)
   )

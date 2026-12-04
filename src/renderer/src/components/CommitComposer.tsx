@@ -637,14 +637,17 @@ export function CommitComposer({ repo }: { repo: RepoData }): React.JSX.Element 
   }
 
   const runCommit = async (message: string): Promise<void> => {
-    const ok = await repoActions.commit(path, message, amend)
-    if (ok) {
+    const clear = (): void => {
       generation.dismissGenerationBanner()
       setSummary('')
       setDescription('')
       setAmend(false)
       setFileView(null)
     }
+    // A hook that stops the commit leads to "Commit without hooks": landing
+    // that way clears the composer just as a plain commit does.
+    const ok = await repoActions.commit(path, message, amend, false, clear)
+    if (ok) clear()
   }
 
   const doCommit = async (): Promise<void> => {

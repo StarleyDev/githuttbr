@@ -24,6 +24,14 @@ A lista de tarefas do `git rebase -i`, como uma lista que você pode arrastar.
 Arraste as linhas para reordenar. O editor nunca abre num terminal — o GitHuttBr
 escreve o todo por você.
 
+## Branches empilhadas nos commits
+
+Quando outra branch local aponta para um dos commits do rebase — uma pilha, em
+que `feature-b` saiu de `feature-a` — o nome dela aparece naquele passo, e
+**Mover junto as branches empilhadas nestes commits** (ligado por padrão) a
+leva para o commit reescrito (`--update-refs`). Desligado, a branch fica nos
+commits antigos, como no git puro.
+
 ## Autosquash, em um clique
 
 - **Fixup das mudanças preparadas neste commit** cria o `fixup!` para você.

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Loader2, Sparkles, AlertTriangle, Lightbulb } from 'lucide-react'
+import { Loader2, Sparkles, AlertTriangle, Lightbulb, ChevronDown } from 'lucide-react'
 import { gitApi, aiApi } from '../infrastructure/api'
 import { useUIStore } from '../stores/ui'
 import { useSettingsStore } from '../stores/settings'
@@ -31,13 +31,17 @@ export function AIPRReview({
   repoPath,
   prTitle,
   sourceBranch,
-  targetBranch,
+  targetBranch: initialTarget,
+  targets,
   diff: givenDiff
 }: {
   repoPath: string
   prTitle: string
   sourceBranch: string
   targetBranch: string
+  /** A local review, before any PR exists: the branches the target can be
+   *  switched to. Absent for a real PR, whose target the host fixed. */
+  targets?: string[]
   /** The PR's diff as the host reports it. Used as-is when given, so a PR whose
    *  branches were never fetched (a fork, someone else's) can still be reviewed. */
   diff?: string
@@ -47,6 +51,7 @@ export function AIPRReview({
   const toast = useUIStore((s) => s.toast)
   const aiFor = useSettingsStore((s) => s.aiFor)
 
+  const [targetBranch, setTargetBranch] = useState(initialTarget)
   const [loading, setLoading] = useState(true)
   const [summary, setSummary] = useState('')
   const [risks, setRisks] = useState('')
@@ -88,7 +93,30 @@ export function AIPRReview({
         <span className="ai-pr-title">{prTitle}</span>
       </div>
       <p className="ai-pr-branches">
-        <code>{sourceBranch}</code> → <code>{targetBranch}</code>
+        <code>{sourceBranch}</code> →{' '}
+        {targets && targets.length > 1 ? (
+          // The app's own menu, as on the radar: the target is one click to change.
+          <button
+            type="button"
+            className="btn ghost tiny"
+            aria-haspopup="menu"
+            title={t('aiPrReview.changeTarget')}
+            disabled={loading}
+            onClick={(e) => {
+              const r = e.currentTarget.getBoundingClientRect()
+              useUIStore.getState().openContextMenu(
+                r.left,
+                r.bottom + 4,
+                targets.map((b) => ({ label: b, checked: b === targetBranch, onClick: () => setTargetBranch(b) }))
+              )
+            }}
+          >
+            <code>{targetBranch}</code>
+            <ChevronDown size={11} aria-hidden="true" />
+          </button>
+        ) : (
+          <code>{targetBranch}</code>
+        )}
       </p>
 
       {loading ? (

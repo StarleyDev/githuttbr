@@ -25,7 +25,9 @@ runs on your machine — for that, see [Local CI](local-ci.md).
 
 **Tools → CI runs…**, or *CI runs* in the command palette (⌘K). The page rides
 on the repository's tab, like the wiki and insights, and reads the remote
-called `origin` — or the first remote, when there is no `origin`.
+called `origin` — or the first remote, when there is no `origin`. With more
+than one remote, a button beside the search switches to another (a fork's
+`upstream`, say).
 
 It opens on the newest failed run, on its failed job, with the failed step
 open at its first error — which test broke is what you came for. With no
@@ -37,7 +39,7 @@ failure it opens on the newest run.
 |---|---|
 | **Filter** | Narrows the runs by commit title, SHA, workflow, branch, author or event; `#147` finds run 147. **×** or Esc clears it |
 | **All · Running · Success · Failed · Canceled** | Only the runs in that state |
-| **Branch** | One branch's runs. This one asks the host, so it finds older runs of that branch than the last 50 of the remote |
+| **Branch** | One branch's runs. This one asks the host, so it finds older runs of that branch than the last 100 of the remote |
 | **Workflow · Event** | Only one workflow's runs, or only the runs a push, a pull request, a schedule or a manual start began |
 | **Trigger workflow** | Starts a workflow on a branch or tag — see below |
 | **Workflows** | A band across the whole page, above the runs and their checks: one card per workflow: its pass rate over its last 10 finished runs (green from 90 %, amber from 70 %, red below), those runs as coloured squares — the newest on the right — its average time, and its slowest job or how its last run went. Click a card to set the Workflow filter, again to clear it. When the cards do not fit, drag the strip, turn the mouse wheel, or rest the pointer near an edge to bring the hidden ones in. The section folds away with its header |
@@ -188,13 +190,14 @@ that never had CI. That keeps a busy graph inside the host's hourly allowance.
 - **Three choices on purpose.** The failed tests are listed above the steps,
   because the file and line one click from the editor is what a failed run is
   opened for. *First error*, errors only, wrap, copy and *Download log* sit in
-  the log's toolbar beside the search. *Trigger workflow* asks only for the workflow and the ref: a
-  runner OS or a cache switch is not a parameter every host's dispatch takes —
-  a workflow that wants one declares it as an input, on the host.
-- **The workflow cards only know the runs the page listed** — the last 50, of
+  the log's toolbar beside the search. *Trigger workflow* asks for the workflow, the ref and — for a
+  GitHub workflow — the inputs its `workflow_dispatch` declares, read from the
+  workflow file on that ref in your clone: a checkbox, a list or a text box
+  each, required ones marked.
+- **The workflow cards only know the runs the page listed** — the last 100, of
   the branch filter in force — and name a slowest job once the page has read
   some finished run's jobs.
-- **The list holds the last 50 runs.** The status, workflow and event filters
+- **The list holds the last 100 runs** (Forgejo servers usually cap it at 50). The status, workflow and event filters
   narrow those; only the branch filter asks the host for more.
 - **GitHub and Forgejo hand out a job's log only once it finishes.** While
   such a job runs, its steps move in the log's headers and the page says the
@@ -232,9 +235,10 @@ that never had CI. That keeps a busy graph inside the host's hourly allowance.
   though the CI runs page still lists its build.
 - **Azure's re-run is "retry failed".** It works on YAML pipelines with stages;
   a classic pipeline may refuse it, and the page shows the host's answer.
-- **Triggering a workflow does not ask for its inputs.** A GitHub workflow or a
-  GitLab pipeline with required inputs without a default is refused by the
-  host, with its own message.
+- **Inputs are asked for only on GitHub**, and only as the workflow file in your
+  clone declares them — fetch first if the remote's copy changed. A GitLab
+  pipeline with required inputs without a default is refused by the host, with
+  its own message.
 - **Forgejo is read-only, and only on recent servers.** Older Forgejo and Gitea
   servers have no API to list runs; the page says the host is not supported,
   and the graph badges still work through commit statuses. A repository the
@@ -242,7 +246,7 @@ that never had CI. That keeps a busy graph inside the host's hourly allowance.
 - **Bitbucket has no runs page.** On Data Center, CI is an outside system
   (Jenkins, Bamboo…) that only reports a status — that status is the graph
   badge. bitbucket.org Pipelines is not supported.
-- **One remote.** The page reads `origin`; runs on a fork's other remote are
-  not listed.
+- **One remote at a time.** The page reads the remote picked in its bar; runs
+  on two remotes are never listed together.
 
 **See also:** [Local CI](local-ci.md) · [Hosting & pull requests](hosting.md)

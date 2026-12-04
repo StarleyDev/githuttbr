@@ -171,6 +171,7 @@ const api = {
     detectCli: (opts?: { versions?: boolean }): Promise<unknown> => ipcRenderer.invoke('ai:detectCli', opts),
     explainCode: (code: string, lang: string, cfg: unknown): Promise<unknown> =>
       ipcRenderer.invoke('ai:explainCode', code, lang, cfg),
+    explainChange: (req: unknown, cfg: unknown): Promise<unknown> => ipcRenderer.invoke('ai:explainChange', req, cfg),
     editSelection: (req: unknown, cfg: unknown): Promise<unknown> =>
       ipcRenderer.invoke('ai:editSelection', req, cfg),
     hoverExplain: (req: unknown, cfg: unknown): Promise<unknown> =>
@@ -423,8 +424,14 @@ const api = {
       ipcRenderer.invoke('hosting:ciRunAction', repoPath, remoteUrl, tokens, runId, action),
     ciWorkflows: (repoPath: string, remoteUrl: string, tokens: unknown): Promise<unknown> =>
       ipcRenderer.invoke('hosting:ciWorkflows', repoPath, remoteUrl, tokens),
-    ciDispatch: (repoPath: string, remoteUrl: string, tokens: unknown, workflowId: string, ref: string): Promise<unknown> =>
-      ipcRenderer.invoke('hosting:ciDispatch', repoPath, remoteUrl, tokens, workflowId, ref),
+    ciDispatch: (
+      repoPath: string,
+      remoteUrl: string,
+      tokens: unknown,
+      workflowId: string,
+      ref: string,
+      inputs?: unknown
+    ): Promise<unknown> => ipcRenderer.invoke('hosting:ciDispatch', repoPath, remoteUrl, tokens, workflowId, ref, inputs),
     prDiffCommits: (repoPath: string, remoteUrl: string, tokens: unknown, number: number): Promise<unknown> =>
       ipcRenderer.invoke('hosting:prDiffCommits', repoPath, remoteUrl, tokens, number),
     prFileContent: (repoPath: string, remoteUrl: string, tokens: unknown, sha: string, path: string): Promise<unknown> =>

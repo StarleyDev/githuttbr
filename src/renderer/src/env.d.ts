@@ -154,6 +154,7 @@ interface PreloadApi {
     testSubscription(binary: string, path: string): Promise<unknown>
     detectCli(opts?: { versions?: boolean }): Promise<unknown>
     explainCode(code: string, lang: string, cfg: unknown): Promise<unknown>
+    explainChange(req: unknown, cfg: unknown): Promise<unknown>
     editSelection(req: unknown, cfg: unknown): Promise<unknown>
     hoverExplain(req: unknown, cfg: unknown): Promise<unknown>
     resolveConflict(file: string, content: string, cfg: unknown): Promise<unknown>
@@ -319,7 +320,7 @@ interface PreloadApi {
     ciJobLogFull(repoPath: string, remoteUrl: string, tokens: unknown, runId: string, jobId: string, startLine?: number): Promise<unknown>
     ciRunAction(repoPath: string, remoteUrl: string, tokens: unknown, runId: string, action: string): Promise<unknown>
     ciWorkflows(repoPath: string, remoteUrl: string, tokens: unknown): Promise<unknown>
-    ciDispatch(repoPath: string, remoteUrl: string, tokens: unknown, workflowId: string, ref: string): Promise<unknown>
+    ciDispatch(repoPath: string, remoteUrl: string, tokens: unknown, workflowId: string, ref: string, inputs?: unknown): Promise<unknown>
     prDiffCommits(repoPath: string, remoteUrl: string, tokens: unknown, number: number): Promise<unknown>
     prFileContent(repoPath: string, remoteUrl: string, tokens: unknown, sha: string, path: string): Promise<unknown>
     prCheckLog(repoPath: string, remoteUrl: string, tokens: unknown, url: string): Promise<unknown>

@@ -21,8 +21,8 @@ export interface CiRunsAdapter {
   getJobLogFrom?(runId: string, jobId: string, startLine: number): Promise<string | null>
   runAction(runId: string, action: CiRunAction): Promise<void>
   listWorkflows(): Promise<CiWorkflow[]>
-  /** Start `workflowId` on `ref` (a branch name). */
-  dispatchWorkflow(workflowId: string, ref: string): Promise<void>
+  /** Start `workflowId` on `ref` (a branch name), with its typed inputs where the host takes them. */
+  dispatchWorkflow(workflowId: string, ref: string, inputs?: Record<string, string>): Promise<void>
 }
 
 /** How much of a job log the page shows: the end, where a failure is. */
@@ -36,7 +36,7 @@ export const CI_LOG_TAIL_BYTES = 512 * 1024
 export const CI_LOG_FULL_BYTES = 64 * 1024 * 1024
 
 /** How many runs a page load asks for. One request on every host. */
-export const CI_RUNS_PAGE = 50
+export const CI_RUNS_PAGE = 100
 
 export const NO_CI_CAPABILITIES: CiRunCapabilities = { rerun: false, rerunFailed: false, cancel: false, dispatch: false }
 

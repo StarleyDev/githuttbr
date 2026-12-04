@@ -8,6 +8,8 @@
     "covered": {
       "cli-edit": "cli",
       "absorb": "absorb",
+      "line-history": "blame",
+      "ai-explain-change": "ai",
       "attributes": "attributes",
       "ai-config-wizard": "ai",
       "ai-accounts-notice": "ai",

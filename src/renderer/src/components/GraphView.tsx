@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Archive, GitCommitHorizontal, Tag, Laptop, Cloud, Check, Star, Settings2, Pencil, Plus, Minus, CheckCircle2, XCircle, Clock, MinusCircle, StickyNote, FlaskConical } from 'lucide-react'
+import { Archive, GitCommitHorizontal, Tag, Laptop, Cloud, Check, Star, Settings2, Pencil, Plus, Minus, CheckCircle2, XCircle, Clock, MinusCircle, StickyNote, FlaskConical, Sparkles } from 'lucide-react'
 import { ciIcon, CI_STATE_KEY } from './CiIcon'
 import type { CiState, CiStatus, GraphCommit, StashInfo, GraphColumnId, GraphFlowColumnId, GraphColumns, FileEntry, CommitMenuProbe, GraphFocus } from '../../../shared/types'
 import { defaultGraphColumns, defaultGraphColumnOrder, defaultGraphStyle } from '../../../shared/types'
@@ -485,6 +485,7 @@ export function GraphView({ repo }: { repo: RepoData }): React.JSX.Element {
   const scrollToHash = useUIStore((s) => s.scrollToHash)
   const requestScrollTo = useUIStore((s) => s.requestScrollTo)
   const relativeDates = useSettingsStore((s) => s.settings.relativeDates ?? true)
+  const aiEnabled = useSettingsStore((s) => s.activeAI().enabled !== false)
   const autoLoadOnScroll = useSettingsStore((s) => s.settings.autoLoadOnScroll ?? true)
   // The defaults are built outside the selectors: zustand 5 compares a selector's
   // result by identity, so a fresh default object per call would re-render forever.
@@ -1275,6 +1276,16 @@ export function GraphView({ repo }: { repo: RepoData }): React.JSX.Element {
       }
     },
     { ...menuActionIcon('copy'), label: t('commit.copyMessage'), onClick: () => void navigator.clipboard.writeText(c.subject) },
+    ...(aiEnabled
+      ? [
+          {
+            label: t('aiExplain.menuCommit'),
+            icon: <Sparkles size={15} />,
+            onClick: () =>
+              openModal({ kind: 'ai-explain-change', repoPath: repo.path, changeKind: 'commit', ref: c.hash, title: c.subject })
+          } satisfies MenuItem
+        ]
+      : []),
     ...(copyBranch
       ? [{ ...menuActionIcon('copy'), label: t('branch.copyBranchName'), onClick: () => void navigator.clipboard.writeText(copyBranch) } satisfies MenuItem]
       : []),
