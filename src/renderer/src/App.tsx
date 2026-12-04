@@ -1298,7 +1298,10 @@ export default function App(): React.JSX.Element {
 
           const selectedDetailsAvailable = !!repo.selected || forceConflictPanel
           const hideDetailsWhileEditing = settings.hideDetailsWhileEditing !== false
-          const editingCommitHere = splitView?.repoPath === repo.path || commitEditRepo === repo.path
+          // Only while one of them is what the centre pane shows: the conflict
+          // resolver goes first and needs its panel.
+          const editingCommitHere =
+            conflictView?.repoPath !== repo.path && (splitView?.repoPath === repo.path || commitEditRepo === repo.path)
           const detailsState = rightPanelDetailsState(!!repo.selected, forceConflictPanel, repo.status)
           const detailsAvailable = detailsState.available
           const chatAvailable = repoChatAvailable(activeAI)

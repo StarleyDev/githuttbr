@@ -3233,9 +3233,9 @@ export const shots = [
   {
     // Edit any commit — pick the README commit mid-history, reword it, edit its
     // file and run the cascade preview, so the shot shows the whole promise:
-    // the "edited" message card, the changed file, the "What will happen"
-    // panel with a verdict per commit and the force-push warning (the branch
-    // is pushed to a throwaway bare remote first).
+    // the edited message, the changed file and the preview's two actions
+    // (the branch is pushed to a throwaway bare remote first, so the apply
+    // confirm would name the force push).
     out: 'commit-edit',
     repos: ['bisect-bug'],
     themes: ['light'],
