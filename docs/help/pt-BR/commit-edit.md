@@ -121,8 +121,8 @@ um [rebase interativo](rebase.md).
 
 Um commit que faz duas coisas — um fix e uma feature, um refactor e uma mudança
 de comportamento — fica mais fácil de revisar, reverter e dar cherry-pick como
-dois. Clique com o botão direito nele → **Dividir commit…**: abre uma página com
-os arquivos do commit à esquerda (em lista ou árvore, como no compositor de
+dois. Clique com o botão direito nele → **Dividir commit…**: abre no lugar do grafo,
+como o **Editar este commit**, com os arquivos do commit à esquerda (em lista ou árvore, como no compositor de
 commit), as mudanças do arquivo escolhido à direita e o compositor de commit
 embaixo. Marque os hunks que merecem um commit próprio — um a um, ou o arquivo
 inteiro pela caixa dele na lista — e escreva a mensagem desse commit com tipo,

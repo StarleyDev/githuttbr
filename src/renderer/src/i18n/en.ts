@@ -6012,7 +6012,6 @@ export const en = {
   'split.pickAll': 'Tick all',
   'split.pickNone': 'Untick all',
   'split.pickFileHint': 'Pick a file on the left to see its changes.',
-  'tab.splitCommit': 'Split {sha}',
   'split.menu': 'Split commit…',
   'split.title': 'Split commit',
   'split.intro': 'Tick the changes of {sha} “{subject}” that belong in a commit of their own. They become a new commit right before it; the rest stays in {sha}. Later commits keep their contents and only get new hashes.',

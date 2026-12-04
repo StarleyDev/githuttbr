@@ -6014,7 +6014,6 @@ export const ptBR: Dict = {
   'split.pickAll': 'Marcar todas',
   'split.pickNone': 'Desmarcar todas',
   'split.pickFileHint': 'Escolha um arquivo à esquerda para ver as mudanças dele.',
-  'tab.splitCommit': 'Dividir {sha}',
   'split.menu': 'Dividir commit…',
   'split.title': 'Dividir commit',
   'split.intro': 'Marque as mudanças de {sha} “{subject}” que merecem um commit próprio. Elas viram um commit novo logo antes dele; o resto fica em {sha}. Os commits seguintes mantêm o conteúdo e só ganham hashes novos.',

@@ -90,7 +90,6 @@
       "teammate-radar": "teammate-radar",
       "range-diff": "range-diff",
       "time-machine": "time-machine",
-      "split-commit": "commit-edit",
       "pull-requests": "pull-requests",
       "branch-cleanup": "branch-cleanup",
       "conflict-radar": "conflict-radar",

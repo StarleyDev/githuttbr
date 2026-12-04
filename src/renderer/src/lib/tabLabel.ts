@@ -63,8 +63,6 @@ export function pageTabLabel(page: PageContent, t: (key: TranslationKey) => stri
       return interp(t('tab.repoTool'), { tool: t(TOOL_TITLES[page.type]), repo: basename(page.repoPath) })
     case 'time-machine':
       return interp(t('tab.timeMachine'), { repo: basename(page.repoPath) })
-    case 'split-commit':
-      return interp(t('tab.splitCommit'), { sha: page.sha.slice(0, 7) })
     case 'pull-requests':
       return interp(t('tab.pullRequests'), { repo: basename(page.repoPath) })
     case 'branch-cleanup':
@@ -113,8 +111,6 @@ export function pageChipLabel(page: PageContent, t: (key: TranslationKey) => str
       return t('chip.rangeDiff')
     case 'time-machine':
       return t('timeMachine.title')
-    case 'split-commit':
-      return t('split.title')
     case 'pull-requests':
       return t('chip.pullRequests')
     case 'conflict-radar':

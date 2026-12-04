@@ -4421,7 +4421,6 @@ export type PageContent =
   // Scrub a repository's past: commits, reflog, stashes and tags on one track. `view: 'reflog'`
   // opens it on the reflog (what the old Reflog dialog was for).
   | { type: 'time-machine'; repoPath: string; view?: 'reflog' }
-  | { type: 'split-commit'; repoPath: string; sha: string; subject: string }
   | { type: 'vault' }
   | { type: 'repositories' }
   | { type: 'licenses' }

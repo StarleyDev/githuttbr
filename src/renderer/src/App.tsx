@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
-import { SplitCommitPage } from './components/SplitCommitPage'
+import { SplitCommitView } from './components/SplitCommitView'
 import { VerticalTabsColumn } from './components/VerticalTabsColumn'
 import { CODE_FONTS, UI_FONTS, getFontOption, getFontStack } from './lib/appFonts'
 import { AnimatePresence, motion } from 'framer-motion'
@@ -298,8 +298,6 @@ function PageBody({ page }: { page: PageContent }): React.JSX.Element | null {
       return <ToolPageView page={page} />
     case 'time-machine':
       return <TimeMachinePage key={page.repoPath} repoPath={page.repoPath} view={page.view} />
-    case 'split-commit':
-      return <SplitCommitPage key={`${page.repoPath}:${page.sha}`} repoPath={page.repoPath} sha={page.sha} subject={page.subject} />
     case 'pull-requests':
       return <PullRequestsPage repoPath={page.repoPath} fromMission={page.from === 'mission'} />
     case 'branch-cleanup':
@@ -363,8 +361,6 @@ function PageView({ tab }: { tab: PageTab }): React.JSX.Element {
       return <ToolPageView page={tab.page} />
     case 'time-machine':
       return <TimeMachinePage key={tab.page.repoPath} repoPath={tab.page.repoPath} view={tab.page.view} />
-    case 'split-commit':
-      return <SplitCommitPage key={`${tab.page.repoPath}:${tab.page.sha}`} repoPath={tab.page.repoPath} sha={tab.page.sha} subject={tab.page.subject} />
     case 'pull-requests':
       return <PullRequestsPage repoPath={tab.page.repoPath} fromMission={tab.page.from === 'mission'} />
     case 'branch-cleanup':
@@ -622,6 +618,7 @@ export default function App(): React.JSX.Element {
   // The open commit editor by identity only — its draft is saved on every
   // keystroke, and the whole app must not re-render with it.
   const commitEditRepo = useUIStore((s) => s.commitEditView?.repoPath ?? null)
+  const splitView = useUIStore((s) => s.splitCommitView)
   const commitEditSha = useUIStore((s) => s.commitEditView?.sha ?? null)
   const conflictView = useUIStore((s) => s.conflictView)
   const layout = useUIStore((s) => s.layout)
@@ -1285,6 +1282,8 @@ export default function App(): React.JSX.Element {
                   <ConflictWorkspace view={conflictView} />
                 ) : commitEditSha && commitEditRepo === repo.path ? (
                   <CommitEditView key={commitEditSha} repoPath={repo.path} sha={commitEditSha} />
+                ) : splitView && splitView.repoPath === repo.path ? (
+                  <SplitCommitView key={splitView.sha} repoPath={repo.path} sha={splitView.sha} subject={splitView.subject} />
                 ) : fileView && fileView.repoPath === repo.path ? (
                   <FileViewer key={`${fileView.file}`} view={fileView} />
                 ) : (

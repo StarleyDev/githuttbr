@@ -14,7 +14,7 @@ import type { PageContent, TabState } from '../../../shared/types'
  *  A pull request rides too — on the repo's tab, or its chip inside a group —
  *  unless it is explicitly opened in a tab of its own. */
 export const ATTACHED_PAGES = new Set([
-  'devtools', 'wiki', 'insights', 'ci-runs', 'pr', 'pull-requests', 'range-diff', 'compare', 'branch-cleanup', 'time-machine', 'split-commit',
+  'devtools', 'wiki', 'insights', 'ci-runs', 'pr', 'pull-requests', 'range-diff', 'compare', 'branch-cleanup', 'time-machine',
   'conflict-radar', 'local-ci', 'pr-preview',
   'bisect', 'todos', 'objects', 'code-search', 'snapshots', 'teammate-radar'
 ])

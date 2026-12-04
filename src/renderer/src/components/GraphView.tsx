@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { openSplitCommit } from './SplitCommitView'
 import { createPortal } from 'react-dom'
 import { Archive, GitCommitHorizontal, Tag, Laptop, Cloud, Check, Star, Settings2, Pencil, Plus, Minus, CheckCircle2, XCircle, Clock, MinusCircle, StickyNote, FlaskConical, Sparkles } from 'lucide-react'
 import { ciIcon, CI_STATE_KEY } from './CiIcon'
@@ -1428,7 +1429,7 @@ export function GraphView({ repo }: { repo: RepoData }): React.JSX.Element {
       label: t('split.menu'),
       // One parent only: a merge or the first commit has no single diff to cut.
       disabled: c.parents.length !== 1,
-      onClick: () => useSettingsStore.getState().openPageTab({ type: 'split-commit', repoPath: repo.path, sha: c.hash, subject: c.subject })
+      onClick: () => openSplitCommit({ repoPath: repo.path, sha: c.hash, subject: c.subject })
     },
     {
       ...menuActionIcon('interactiveRebase'),

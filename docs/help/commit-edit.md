@@ -114,7 +114,7 @@ differently, or take the conflict head-on with an
 
 A commit that does two things — a fix and a feature, a refactor and a
 behaviour change — is easier to review, revert and cherry-pick as two. Right-click
-it → **Split commit…**: a page opens with the commit's files on the left (as a
+it → **Split commit…**: it opens in place of the graph, like **Edit this commit**, with the commit's files on the left (as a
 list or a tree, like the commit composer), the changes of the file you pick on
 the right, and the commit composer below. Tick the hunks that belong in a commit
 of their own — one by one, or a whole file from its checkbox in the list — and

@@ -594,6 +594,8 @@ interface UIState {
   fileView: FileViewState | null
   conflictView: ConflictViewState | null
   commitEditView: CommitEditViewState | null
+  /** Split commit, open in the centre pane like the commit editor. */
+  splitCommitView: { repoPath: string; sha: string; subject: string } | null
   compareView: CompareViewState | null
   /** File whose "why this conflicts" strip is open. Lives here rather than in
    *  the resolver so a background refresh, which remounts it, does not close it. */
@@ -665,6 +667,7 @@ interface UIState {
   trackConflictFiles(repoPath: string, key: string, files: ConflictFileInfo[], listed: string[]): void
   recordConflictChoices(repoPath: string, file: string, counts: ConflictChoiceCounts): void
   setCommitEditView(view: CommitEditViewState | null): void
+  setSplitCommitView(view: { repoPath: string; sha: string; subject: string } | null): void
   /** Store the open commit editor's draft; ignored if that editor was closed meanwhile. */
   saveCommitEditDraft(repoPath: string, sha: string, draft: CommitEditDraft): void
   setCompareView(view: CompareViewState | null): void
@@ -727,6 +730,7 @@ export const useUIStore = create<UIState>((set, get) => ({
   fileView: null,
   conflictView: null,
   commitEditView: null,
+  splitCommitView: null,
   compareView: null,
   conflictWhy: null,
   // Tests run without a DOM: no localStorage there means 100%.
@@ -859,6 +863,7 @@ export const useUIStore = create<UIState>((set, get) => ({
       }
     }),
   setCommitEditView: (commitEditView) => set({ commitEditView }),
+  setSplitCommitView: (splitCommitView) => set({ splitCommitView }),
   saveCommitEditDraft: (repoPath, sha, draft) =>
     set((s) =>
       s.commitEditView && s.commitEditView.repoPath === repoPath && s.commitEditView.sha === sha

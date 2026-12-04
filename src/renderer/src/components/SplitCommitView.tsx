@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Loader2, Scissors } from 'lucide-react'
+import { Loader2, Scissors, X } from 'lucide-react'
 import type { FileChangeKind, FileEntry } from '../../../shared/types'
 import { gitApi } from '../infrastructure/api'
 import { repoActions, useRepoStore } from '../stores/repo'
 import { useSettingsStore } from '../stores/settings'
+import { useUIStore } from '../stores/ui'
+import { emojifyGitmoji } from '../../../shared/gitmoji'
 import { useT, interp } from '../i18n'
 import { buildPartialPatch, parsePatchFiles, type PatchFile } from '../lib/splitPatch'
 import { CommitMessageEditor } from './CommitMessageEditor'
@@ -24,14 +26,26 @@ function getPatchFileStatus(f: PatchFile): FileChangeKind {
 }
 
 /**
- * Split a commit, as a page: the commit's files on the left (list or tree),
- * the hunks of the one picked on the right — tick the ones that belong in a
- * commit of their own — and the commit composer below, with the type, the
+ * Open "Split commit" in the centre pane, where the graph is: the same place
+ * and shape as "Edit this commit", so splitting never leaves the repository.
+ */
+export function openSplitCommit(target: { repoPath: string; sha: string; subject: string }): void {
+  const ui = useUIStore.getState()
+  // The centre pane shows one thing: a file or a clean commit editor gives way.
+  if (ui.fileView) ui.setFileView(null)
+  if (ui.commitEditView && !ui.commitEditView.draft?.dirty) ui.setCommitEditView(null)
+  ui.setSplitCommitView(target)
+}
+
+/**
+ * Split a commit, in the centre pane: the commit's files on the left (list or
+ * tree), the hunks of the one picked on the right (tick the ones that belong
+ * in a commit of their own), and the commit composer below, with the type, the
  * co-authors, the description and the AI, for the new commit's message. The
  * new commit goes right before the original, which keeps the rest; later
  * commits keep their contents and only get new hashes.
  */
-export function SplitCommitPage({ repoPath, sha, subject }: { repoPath: string; sha: string; subject: string }): React.JSX.Element {
+export function SplitCommitView({ repoPath, sha, subject }: { repoPath: string; sha: string; subject: string }): React.JSX.Element {
   const t = useT()
   const listWidth = useSidePaneWidth('splitCommitFiles')
   const branch = useRepoStore((s) => s.repos[repoPath]?.branches.current) ?? ''
@@ -93,14 +107,20 @@ export function SplitCommitPage({ repoPath, sha, subject }: { repoPath: string; 
   const message = description.trim() ? `${summary.trim()}\n\n${description.trim()}` : summary.trim()
   const canSplit = picked.size > 0 && picked.size < total && !!summary.trim() && !busy
 
-  const closeSelf = (): void => {
-    const st = useSettingsStore.getState()
-    for (const tab of st.settings.tabs) {
-      if (tab.kind === 'page') continue
-      const i = (tab.pages ?? []).findIndex((p) => p.type === 'split-commit' && p.repoPath === repoPath)
-      if (i >= 0) return st.closeRepoPage(tab.id, i)
+  const close = (): void => useUIStore.getState().setSplitCommitView(null)
+
+  // Escape closes it, as it closes "Edit this commit", unless a dialog or a
+  // field already has the key.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key !== 'Escape' || e.defaultPrevented || useUIStore.getState().modal) return
+      const el = document.activeElement
+      if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) return
+      useUIStore.getState().setSplitCommitView(null)
     }
-  }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   const split = (): void => {
     if (!canSplit) return
@@ -108,20 +128,27 @@ export function SplitCommitPage({ repoPath, sha, subject }: { repoPath: string; 
     void repoActions
       .splitCommit(repoPath, sha, patch, message)
       .then((ok) => {
-        if (ok) closeSelf()
+        if (ok) close()
       })
       .finally(() => setBusy(false))
   }
 
   return (
-    <div className="split-page">
-      <header className="split-page-head">
-        <Scissors size={18} className="gf-head-icon" />
-        <div className="split-page-title">
-          <h1>{t('split.title')}</h1>
-          <span className="settings-hint">{interp(t('split.intro'), { sha: sha.slice(0, 7), subject })}</span>
-        </div>
-      </header>
+    <div className="file-viewer commitedit-view split-view">
+      <div className="fv-header commitedit-header">
+        <span className="commitedit-title">
+          <Scissors size={16} aria-hidden="true" />
+          <h1 className="commitedit-heading">{t('split.title')}</h1>
+          <span className="commitedit-sha">{sha.slice(0, 7)}</span>
+          <span className="commitedit-subject" title={subject}>
+            {emojifyGitmoji(subject)}
+          </span>
+        </span>
+        <button className="icon-btn" title={t('common.close')} aria-label={t('common.close')} onClick={close}>
+          <X size={15} />
+        </button>
+      </div>
+      <p className="settings-hint split-view-intro">{interp(t('split.intro'), { sha: sha.slice(0, 7), subject })}</p>
 
       {error ? (
         <p className="line-history-empty line-history-error">{error}</p>
@@ -209,7 +236,7 @@ export function SplitCommitPage({ repoPath, sha, subject }: { repoPath: string; 
         </div>
       )}
 
-      <div className="commit-box split-page-composer">
+      <div className="commit-box split-view-composer">
         <span className="gf-overline">{t('split.messageLabel')}</span>
         <CommitMessageEditor
           repoPath={repoPath}
