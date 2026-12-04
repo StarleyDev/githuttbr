@@ -43,7 +43,7 @@ exibidos** para levar tudo o que o filtro encontra. Clicar em qualquer ponto
 da linha marca ou desmarca aquele repositório e deixa os outros como estão.
 
 Quando a lista tem mais de uma conta ou organização — os seus repositórios e os
-das organizações de que você participa —, o seletor **Organização** mostra só
+das organizações de que você participa —, um seletor ao lado da busca mostra só
 uma delas, e **Selecionar todos os exibidos** passa a levar só os repositórios
 dela. No Azure DevOps, o mesmo seletor filtra por projeto. A lista lê até mil
 repositórios.

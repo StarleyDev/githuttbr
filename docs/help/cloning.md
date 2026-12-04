@@ -85,8 +85,8 @@ filter matches. Clicking anywhere on a row ticks or unticks that repository
 and leaves the others as they are.
 
 When the list holds more than one account or organization — your own
-repositories and those of the organizations you belong to — an
-**Organization** picker narrows it to one of them, and **Select all shown**
+repositories and those of the organizations you belong to — a picker beside
+the search narrows it to one of them, and **Select all shown**
 then takes only that organization's repositories. On Azure DevOps the same
 picker narrows to a project. The list reads up to a thousand repositories.
 

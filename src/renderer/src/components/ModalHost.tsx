@@ -790,8 +790,9 @@ function RepoPicker({
   const allShownSelected = bulk.length > 0 && bulk.every(isSelected)
 
   const profileSelector = profiles.length > 1 && (
+    // The app's profile the list signs in as — not an account on the host.
     <label className="repo-profile">
-      <span>{t('modal.account')}</span>
+      <span>{t('modal.profile')}</span>
       <select value={profileId} onChange={(e) => onProfile(e.target.value)}>
         {profiles.map((p) => (
           <option key={p.id} value={p.id}>
@@ -839,24 +840,29 @@ function RepoPicker({
         </div>
       )}
 
-      {owners.length > 1 && (
-        <label className="repo-profile">
-          <span>{t('clone.ownerFilter')}</span>
-          <select value={ownerShown} onChange={(e) => setOwner(e.target.value)}>
-            <option value="">{interp(t('clone.ownerAll'), { n: repos?.length ?? 0 })}</option>
-            {owners.map((o) => (
-              <option key={o.owner} value={o.owner}>
-                {`${o.owner} (${o.count})`}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-
       {repos && repos.length > 0 && (
-        <div className="repo-search">
-          <Search size={13} />
-          <input value={search} placeholder={t('modal.repoFilterPlaceholder')} onChange={(e) => setSearch(e.target.value)} />
+        // The search and the organization side by side: one row instead of two.
+        <div className="repo-filter-row">
+          <div className="repo-search">
+            <Search size={13} />
+            <input value={search} placeholder={t('modal.repoFilterPlaceholder')} onChange={(e) => setSearch(e.target.value)} />
+          </div>
+          {owners.length > 1 && (
+            <select
+              className="repo-owner-select"
+              aria-label={t('clone.ownerFilter')}
+              title={t('clone.ownerFilter')}
+              value={ownerShown}
+              onChange={(e) => setOwner(e.target.value)}
+            >
+              <option value="">{interp(t('clone.ownerAll'), { n: repos.length })}</option>
+              {owners.map((o) => (
+                <option key={o.owner} value={o.owner}>
+                  {`${o.owner} (${o.count})`}
+                </option>
+              ))}
+            </select>
+          )}
         </div>
       )}
 
