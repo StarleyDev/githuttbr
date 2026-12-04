@@ -123,7 +123,7 @@ export function LfsPatternsTab({
 
   return (
     <div className="lfs-pane">
-      {!enabled && <p className="lfs-hint">{t('lfs.noTracking')}</p>}
+      {!enabled && <p className="lfs-hint">{t('lfs.patternsEmpty')}</p>}
       <div className="lfs-track-add">
         <input
           className="modal-input"
@@ -178,7 +178,20 @@ export function LfsPatternsTab({
         ) : (
           <>
             <p className="lfs-muted">{t('lfs.suggestHint')}</p>
-            <div className="lfs-suggestion-list">{suggestions.map(row)}</div>
+            <div className="lfs-suggestion-list">
+              <label className="lfs-suggestion lfs-suggestion-all">
+                <input
+                  type="checkbox"
+                  checked={chosen.length === suggestions.length}
+                  ref={(el) => {
+                    if (el) el.indeterminate = chosen.length > 0 && chosen.length < suggestions.length
+                  }}
+                  onChange={(e) => setPicked(e.target.checked ? new Set(suggestions.map((s) => s.pattern)) : new Set())}
+                />
+                <span>{t('lfs.suggestAll')}</span>
+              </label>
+              {suggestions.map(row)}
+            </div>
             <span className="lfs-card-actions">
               <button type="button" className="btn primary small" disabled={busy || !chosen.length} onClick={trackChosen}>
                 <Plus size={13} /> {interp(t('lfs.suggestTrack'), { n: chosen.length })}

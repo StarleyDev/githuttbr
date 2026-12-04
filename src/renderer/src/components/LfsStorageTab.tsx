@@ -16,19 +16,22 @@ export function LfsStorageTab({ repoPath, onChanged }: { repoPath: string; onCha
   const t = useT()
   const toast = useUIStore((s) => s.toast)
   const [st, setSt] = useState<LfsStorage | null>(null)
+  const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [exclude, setExclude] = useState('')
   const [skipSmudge, setSkipSmudge] = useState(false)
 
   const load = useCallback(async (): Promise<void> => {
+    setError(null)
     const next = await gitApi.lfsStorage(repoPath)
     setSt(next)
     setExclude(next.fetchExclude)
     setSkipSmudge(next.skipSmudge)
   }, [repoPath])
   useEffect(() => {
-    void load().catch((err) => toast('error', err instanceof Error ? err.message : String(err)))
-  }, [load, toast])
+    // A failed read says so, with a retry: never a spinner that does not end.
+    void load().catch((err) => setError(err instanceof Error ? err.message : String(err)))
+  }, [load])
 
   const run = async (fn: () => Promise<void>, ok: string): Promise<void> => {
     setBusy(true)
@@ -42,6 +45,23 @@ export function LfsStorageTab({ repoPath, onChanged }: { repoPath: string; onCha
     } finally {
       setBusy(false)
     }
+  }
+
+  if (error && !st) {
+    return (
+      <div className="lfs-pane">
+        <div className="lfs-banner warn">{interp(t('lfs.storageError'), { error })}</div>
+        <span className="lfs-card-actions">
+          <button
+            type="button"
+            className="btn ghost small"
+            onClick={() => void load().catch((err) => setError(err instanceof Error ? err.message : String(err)))}
+          >
+            {t('lfs.retry')}
+          </button>
+        </span>
+      </div>
+    )
   }
 
   if (!st) {

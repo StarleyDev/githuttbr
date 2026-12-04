@@ -27193,3 +27193,10 @@ button.teamradar-person-head:hover { background: var(--bg-3); }
 .lfs-suggestion { display: flex; align-items: center; gap: 9px; font-size: 12.5px; cursor: pointer; min-width: 0; }
 .lfs-suggestion code { flex-shrink: 0; color: var(--text-0); }
 .lfs-suggestion .lfs-muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.lfs-suggestion-all { padding-bottom: 4px; margin-bottom: 2px; border-bottom: 1px solid var(--border-soft); font-weight: 600; color: var(--text-0); }
+
+/* An empty LFS: what it is for and where to start. */
+.lfs-empty-state { margin: auto; max-width: 520px; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 32px 20px; text-align: center; color: var(--text-2); }
+.lfs-empty-state strong { font-size: 15px; color: var(--text-0); }
+.lfs-empty-state p { margin: 0; font-size: 13px; line-height: 1.55; }

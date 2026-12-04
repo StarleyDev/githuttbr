@@ -3555,6 +3555,35 @@ async function lfsListFiles(git: SimpleGit): Promise<LfsFile[]> {
   }
 }
 
+/**
+ * The LFS locks for a check nobody clicked (the commit composer): 20 s at most
+ * and never a prompt — Git Credential Manager fails instead of opening its
+ * sign-in window, as for the quiet fetch. Any failure is an empty list.
+ */
+async function lfsLocksQuietly(repoPath: string): Promise<LfsLock[]> {
+  type Raw = { id: string; path: string; owner?: { name?: string }; locked_at?: string }
+  const map = (list: Raw[] | undefined, ours: boolean): LfsLock[] =>
+    (list ?? []).map((l) => ({ id: String(l.id), path: l.path, owner: l.owner?.name ?? '', lockedAt: l.locked_at ?? '', ours }))
+  const opts = {
+    cwd: repoPath,
+    timeout: QUIET_FETCH_TIMEOUT_MS,
+    maxBuffer: 16 * 1024 * 1024,
+    env: { ...process.env, GCM_INTERACTIVE: 'never', GIT_TERMINAL_PROMPT: '0', SSH_ASKPASS_REQUIRE: 'never' }
+  }
+  try {
+    const { stdout } = await pexecFile('git', ['lfs', 'locks', '--verify', '--json'], opts)
+    const v = JSON.parse(stdout) as { ours?: Raw[]; theirs?: Raw[] }
+    return [...map(v.ours, true), ...map(v.theirs, false)]
+  } catch {
+    try {
+      const { stdout } = await pexecFile('git', ['lfs', 'locks', '--json'], opts)
+      return map(JSON.parse(stdout || '[]') as Raw[], false)
+    } catch {
+      return []
+    }
+  }
+}
+
 /** Patterns for git-lfs's comma-separated --include, which has no escape for a comma. */
 function lfsIncludeList(patterns: string[]): string {
   if (!patterns.length) throw new Error('Pick at least one pattern.')
@@ -9273,7 +9302,7 @@ export const gitService = {
         .filter((p): p is string => !!p)
     )
     if (!lfs.size) return []
-    const locks = await gitService.lfsLocks(repoPath).catch(() => [] as LfsLock[])
+    const locks = await lfsLocksQuietly(repoPath)
     return locks.filter((l) => !l.ours && lfs.has(l.path))
   },
 
@@ -9344,18 +9373,21 @@ export const gitService = {
     let prunableBytes = 0
     for (const oid of prunableOids) prunableBytes += await sizeOf(oid)
 
-    const branch = (await git.raw(['branch', '--show-current']).catch(() => '')).trim()
-    const configured = branch ? (await git.raw(['config', '--get', `branch.${branch}.remote`]).catch(() => '')).trim() : ''
-    const remotes = (await git.raw(['remote']).catch(() => '')).split('\n').map((r) => r.trim()).filter(Boolean)
-    const remote = configured || (remotes.includes('origin') ? 'origin' : remotes[0]) || null
+    // What the next push uploads: the LFS files changed between the branch's
+    // upstream and HEAD. Local only — `lfs push --dry-run` would first ask the
+    // server about locks, and with a credential manager that call can wait
+    // for a sign-in nobody sees.
+    const upstream = (await git.raw(['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}']).catch(() => '')).trim()
+    const remote = upstream ? upstream.slice(0, upstream.indexOf('/')) || null : null
     let pending: LfsStorage['pending'] = null
-    if (remote && branch) {
-      const out = await git.raw(['lfs', 'push', '--dry-run', remote, branch]).catch(() => null)
-      if (out !== null) {
+    if (upstream) {
+      type Raw = { name: string; oid: string; size?: number }
+      const out = await git.raw(['lfs', 'ls-files', '--json', upstream, 'HEAD']).catch(() => '')
+      try {
+        const v = JSON.parse(out || '{}') as { files?: Raw[] | null }
+        pending = (v.files ?? []).map((f) => ({ path: f.name, oid: f.oid, bytes: f.size ?? 0 }))
+      } catch {
         pending = []
-        for (const m of out.matchAll(/^push ([0-9a-f]{64}) => (.+)$/gm)) {
-          pending.push({ oid: m[1], path: m[2], bytes: await sizeOf(m[1]) })
-        }
       }
     }
 

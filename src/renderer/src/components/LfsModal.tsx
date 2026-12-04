@@ -172,6 +172,8 @@ export function LfsModal({ repoPath, initialTab }: { repoPath: string; initialTa
   return (
     <div className="lfs-manager">
       {header}
+      {/* Nothing in LFS yet: zeros and dashes would only crowd the explanation. */}
+      {files.length > 0 && (
       <div className="lfs-summary">
         <div className="lfs-card">
           <span className="lfs-card-label">{t('lfs.sumRepo')}</span>
@@ -196,6 +198,7 @@ export function LfsModal({ repoPath, initialTab }: { repoPath: string; initialTa
           </span>
         </div>
       </div>
+      )}
 
       <nav className="lfs-tabs" role="tablist" aria-label={t('lfs.title')}>
         {TABS.map((x) => (
@@ -215,7 +218,15 @@ export function LfsModal({ repoPath, initialTab }: { repoPath: string; initialTa
       <div className="lfs-body">
         {tab === 'files' &&
           (files.length === 0 ? (
-            <p className="lfs-hint">{t('lfs.noTracking')}</p>
+            // An empty LFS: say what it is for and where to start, not just that it is empty.
+            <div className="lfs-empty-state">
+              <Boxes size={28} aria-hidden="true" />
+              <strong>{t('lfs.emptyTitle')}</strong>
+              <p>{t('lfs.emptyBody')}</p>
+              <button type="button" className="btn primary small" onClick={() => setTab('patterns')}>
+                {t('lfs.emptyAction')}
+              </button>
+            </div>
           ) : (
             <LfsFilesTab
               repoPath={repoPath}
