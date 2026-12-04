@@ -27077,3 +27077,13 @@ button.teamradar-person-head:hover { background: var(--bg-3); }
 .split-view { display: flex; flex-direction: column; min-height: 0; }
 .split-view-intro { margin: 0; padding: 6px 14px 8px; border-bottom: 1px solid var(--border-soft); }
 .split-view-composer { border-top: 1px solid var(--border-soft); padding: 10px 14px 12px; flex: none; }
+
+/* Git flow fits one screen: the map and the open branches scroll inside their
+   cards, so the finish card stays in view however many branches are open. */
+.gf-map-lanes { max-height: 330px; overflow-y: auto; }
+.gf-open-list { max-height: 200px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+.gf-lane { padding: 2px 6px; }
+.gf-open { padding: 3px 6px; }
+.gf-open-info { gap: 0; }
+.gf-card { padding: 10px 12px; gap: 6px; }
+.gf-kind { padding: 6px 8px; }
