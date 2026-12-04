@@ -1649,6 +1649,36 @@ export const shots = [
     }
   },
   {
+    // A GitHub pull request blocked by unmet requirements, seen by someone
+    // allowed to bypass them: the box ticked, Merge turned into the override.
+    // Faked detail — a fictional repository, no network.
+    out: 'pr-bypass-rules',
+    repos: ['octopus-merge'],
+    themes: ['light'],
+    drive: async (page, repos, app) => {
+      await app.evaluate(({ ipcMain }) => {
+        for (const method of ['prDetail', 'prChecks', 'prFiles']) ipcMain.removeHandler('hosting:' + method)
+        ipcMain.handle('hosting:prDetail', () => ({
+          number: 87, title: 'Hotfix: expire stale sessions', author: 'sam', source: 'hotfix/sessions', target: 'main',
+          body: 'Sessions older than a day are dropped on the next request.', state: 'open', draft: false, merged: false,
+          mergeable: true, requirementsUnmet: true, canBypassRules: true,
+          url: 'https://github.com/example/workspace/pull/87',
+          comments: [], reviews: [], reviewThreads: [], requestedReviewers: [{ login: 'jordan' }],
+          commits: 1, changedFiles: 2, additions: 18, deletions: 3
+        }))
+        ipcMain.handle('hosting:prChecks', () => [])
+        ipcMain.handle('hosting:prFiles', () => ({ files: [], revision: null }))
+      })
+      await page.evaluate((repoPath) => window.__shot.settings.getState().openPageTab({
+        type: 'pr', repoPath, remoteUrl: 'https://github.com/example/workspace.git', number: 87,
+        title: 'Hotfix: expire stale sessions'
+      }), repos['octopus-merge'])
+      await page.locator('.prp-head h2').waitFor()
+      await page.locator('.prp-bypass input[type=checkbox]').check()
+      await page.waitForTimeout(300)
+    }
+  },
+  {
     // The Files tab with a comment being written on a changed line: the
     // composer open under it, and an earlier thread drawn under its own line.
     // Faked detail and diff — a fictional GitHub repository, no network.

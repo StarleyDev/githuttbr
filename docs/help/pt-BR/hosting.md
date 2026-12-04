@@ -3,7 +3,7 @@ title: Hosting e pull requests
 category: Sincronização e vários repositórios
 order: 56
 summary: Crie PRs em qualquer lugar; revise e faça merge deles no GitHub e no GitLab.
-keywords: fechar pull request reabrir abandonar recusar rascunho pronto para revisão marcar como pronto mover para rascunho pull request PR merge request revisores responsáveis labels pedir revisão GitHub GitLab Bitbucket Azure DevOps revisão review aprovar merge issues GitHub Enterprise Server GHES self-hosted on-premises self-managed servidores GitLab várias instâncias do GitLab Data Center Stash HTTP access token
+keywords: ignorar regras bypass rules contornar proteção de branch merge sem esperar os requisitos sobrepor políticas de branch bypass policy force merge forçar merge merge de admin fechar pull request reabrir abandonar recusar rascunho pronto para revisão marcar como pronto mover para rascunho pull request PR merge request revisores responsáveis labels pedir revisão GitHub GitLab Bitbucket Azure DevOps revisão review aprovar merge issues GitHub Enterprise Server GHES self-hosted on-premises self-managed servidores GitLab várias instâncias do GitLab Data Center Stash HTTP access token
 source: eac4cc7ddcc7022edd096f72429e98fe52fc9b31
 ---
 
@@ -410,6 +410,43 @@ vezes, ao longo de uns dez segundos, até o host concordar.
 Limites: quem pode fazer isso é o host que decide — em geral o autor e os
 mantenedores do repositório — e a recusa aparece com as palavras dele. Fechar
 não apaga a branch; a [limpeza de branches](branch-cleanup.md) faz isso.
+
+### Merge sem esperar os requisitos
+
+Um hotfix que não pode esperar a segunda aprovação, uma verificação obrigatória
+quebrada por motivo alheio à mudança: os hosts deixam algumas pessoas de
+confiança fazer o merge assim mesmo. Quando o host diz que os requisitos não
+foram atendidos, a caixa de merge mostra **Merge bloqueado — requisitos não
+atendidos** e o **Merge** fica desligado. Se você tem permissão para passar por
+cima, aparece uma caixa embaixo: **Fazer merge sem esperar os requisitos serem
+atendidos (ignorar regras)**. Marcada, o botão vira **Ignorar regras e fazer
+merge**. A escolha vale só para aquele pull request; ao abrir outro, ela começa
+desmarcada.
+
+| Host | Quando a caixa aparece | O que é enviado |
+|---|---|---|
+| GitHub, GitHub Enterprise | O GitHub diz que o PR está *bloqueado* e que você pode ignorar as regras (`viewerCanMergeAsAdmin`) | O merge comum — o GitHub deixa passar para quem pode ignorar as regras |
+| Azure DevOps | Uma política **obrigatória** ainda não passou (revisores, build, work items vinculados, comentários…) | `bypassPolicy`, com o motivo opcional que você digitar, que o Azure registra |
+| Forgejo | Você administra o repositório e o PR está aberto — o Forgejo não diz se a proteção foi atendida | `force_merge` |
+| GitLab | Nunca — a API dele não tem como passar por cima | — |
+| Bitbucket Data Center | Nunca — um veto de merge check não pode ser ignorado pela API | — |
+
+Limites, ditos com clareza:
+
+- **Não resolve conflitos.** Um PR com conflito, ou que um merge check do
+  Bitbucket veta, mantém o **Merge** desligado, com a caixa marcada ou não.
+- **No Azure DevOps não dá para perguntar antes** se você tem a permissão
+  *Bypass policies when completing pull requests*, então a caixa aparece para
+  qualquer pessoa num PR bloqueado. Sem essa permissão o Azure recusa o merge,
+  e a recusa aparece com as palavras dele.
+- **O Forgejo mostra a caixa a todo admin**, bloqueado ou não, porque não
+  informa o estado da proteção. Marcar num PR que já atende os requisitos não
+  muda nada.
+- **Servidores GitHub Enterprise mais antigos**, que não conhecem o campo, não
+  mostram nem o bloqueio nem a caixa; o **Merge** se comporta como antes e o
+  servidor responde.
+- O host registra quem fez o merge e, no Azure DevOps, o motivo. O app não
+  pergunta de novo: marcar a caixa é a confirmação.
 
 As diferenças do GitLab, ditas com clareza: o GitLab não tem uma chamada única
 de "enviar revisão", então **aprovar** usa o endpoint de aprovação dele e

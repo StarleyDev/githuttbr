@@ -10,6 +10,7 @@ import type {
   PrDiffRevision,
   PrLineAnchor,
   PrMergeMethod,
+  PrMergeOptions,
   PrReview,
   PrReviewEvent,
   PrReviewThread,
@@ -217,7 +218,41 @@ export async function azurePrDetail(ado: Ado, r: AzureRepo, id: number, optional
     // A token without Work Items (Read) cannot list them: the row is left out, the PR still opens.
     azurePrWorkItems(optional, r, id).catch(() => undefined)
   ])
-  return { ...mapAzurePr(r, pr, threads.value ?? []), ...(workItems ? { workItems } : {}) }
+  // Only an open PR can be blocked; reading policies may need more scope, so
+  // a refusal there only leaves the override out.
+  const policies = pr.status === 'active' ? await getAzurePolicyEvaluations(optional, r, pr, id).catch(() => null) : null
+  const unmet = !!policies && hasAzureUnmetRequirements(policies)
+  return {
+    ...mapAzurePr(r, pr, threads.value ?? []),
+    ...(workItems ? { workItems } : {}),
+    // Whether this credential holds "Bypass policies when completing" is not
+    // readable without the security API: Azure refuses the override in its own words.
+    ...(unmet ? { requirementsUnmet: true, canBypassRules: true } : {})
+  }
+}
+
+/** The PR's policy evaluations. Policies are listed by the project's id, which only the PR carries. */
+async function getAzurePolicyEvaluations(ado: Ado, r: AzureRepo, pr: AzPr, id: number): Promise<AzPolicyEvaluation[]> {
+  const projectId = pr.repository?.project?.id
+  if (!projectId) return []
+  const ev = await ado<{ value?: AzPolicyEvaluation[] }>(
+    `https://dev.azure.com/${encodeURIComponent(r.org)}/${encodeURIComponent(r.project)}/_apis/policy/evaluations` +
+      `?artifactId=${encodeURIComponent(`vstfs:///CodeReview/CodeReviewId/${projectId}/${id}`)}&api-version=7.1-preview.1`
+  )
+  return ev.value ?? []
+}
+
+/**
+ * Whether a required policy still stands between the PR and completing it: a
+ * blocking one that has not passed (queued, running, rejected, broken), or a
+ * build that passed but expired. Optional policies never block.
+ */
+export function hasAzureUnmetRequirements(evaluations: readonly AzPolicyEvaluation[]): boolean {
+  return evaluations.some((e) => {
+    if (!e.configuration?.isBlocking) return false
+    if (e.status === 'notApplicable') return false
+    return e.status !== 'approved' || !!e.context?.isExpired
+  })
 }
 
 interface AzWorkItem {
@@ -264,7 +299,7 @@ export async function azurePrWorkItems(ado: Ado, r: AzureRepo, id: number): Prom
 /** The policy type Azure gives a branch's build validation. */
 const BUILD_POLICY = '0609b952-1397-4640-95ec-e00a01b2c241'
 
-interface AzPolicyEvaluation {
+export interface AzPolicyEvaluation {
   status?: string
   configuration?: {
     isBlocking?: boolean
@@ -365,15 +400,8 @@ export async function azurePrChecks(ado: Ado, r: AzureRepo, id: number, optional
     ado<AzPr>(`${repoApi(r)}/pullrequests/${id}?${V}`).catch(() => null)
   ])
   const statuses = (st.value ?? []).map((s) => statusCheck(r, s))
-  // Policies are listed by the project's id, which only the PR carries.
-  const projectId = pr?.repository?.project?.id
-  const ev = projectId
-    ? await optional<{ value?: AzPolicyEvaluation[] }>(
-        `https://dev.azure.com/${encodeURIComponent(r.org)}/${encodeURIComponent(r.project)}/_apis/policy/evaluations` +
-          `?artifactId=${encodeURIComponent(`vstfs:///CodeReview/CodeReviewId/${projectId}/${id}`)}&api-version=7.1-preview.1`
-      ).catch(() => ({ value: [] as AzPolicyEvaluation[] }))
-    : { value: [] as AzPolicyEvaluation[] }
-  const builds = mapAzureBuildPolicies(r, ev.value ?? [])
+  const ev = pr ? await getAzurePolicyEvaluations(optional, r, pr, id).catch(() => [] as AzPolicyEvaluation[]) : []
+  const builds = mapAzureBuildPolicies(r, ev)
   // A pipeline that also posts a status would show twice; keep the policy row.
   const seen = new Set(builds.map((b) => b.url.toLowerCase()).filter(Boolean))
   return [...builds, ...statuses.filter((check) => {
@@ -830,7 +858,24 @@ export async function azureReview(ado: Ado, r: AzureRepo, id: number, event: PrR
 
 const STRATEGY: Record<PrMergeMethod, string> = { merge: 'noFastForward', squash: 'squash', rebase: 'rebase' }
 
-export async function azureMerge(ado: Ado, r: AzureRepo, id: number, method: PrMergeMethod): Promise<void> {
+/**
+ * How the PR is completed. An override needs the "Bypass policies when
+ * completing pull requests" permission; without it Azure refuses the whole
+ * completion, never completes it with the policies quietly applied.
+ */
+export function getAzureCompletionOptions(method: PrMergeMethod, options: PrMergeOptions = {}): Record<string, unknown> {
+  if (!options.bypassRules) return { mergeStrategy: STRATEGY[method] }
+  const reason = options.bypassReason?.trim()
+  return { mergeStrategy: STRATEGY[method], bypassPolicy: true, ...(reason ? { bypassReason: reason } : {}) }
+}
+
+export async function azureMerge(
+  ado: Ado,
+  r: AzureRepo,
+  id: number,
+  method: PrMergeMethod,
+  options: PrMergeOptions = {}
+): Promise<void> {
   const pr = await ado<AzPr>(`${repoApi(r)}/pullrequests/${id}?${V}`)
   // Completing names the source commit it saw, so a push in between is not merged unseen.
   await ado(`${repoApi(r)}/pullrequests/${id}?${V}`, {
@@ -838,7 +883,7 @@ export async function azureMerge(ado: Ado, r: AzureRepo, id: number, method: PrM
     body: JSON.stringify({
       status: 'completed',
       lastMergeSourceCommit: pr.lastMergeSourceCommit,
-      completionOptions: { mergeStrategy: STRATEGY[method] }
+      completionOptions: getAzureCompletionOptions(method, options)
     })
   })
 }

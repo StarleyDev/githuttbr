@@ -20,6 +20,7 @@ import type {
   PrDiffRevision,
   PrLineAnchor,
   PrMergeMethod,
+  PrMergeOptions,
   PrReview,
   PrReviewEvent,
   PrReviewThread,
@@ -533,13 +534,15 @@ export async function forgejoPullDetail(
   number: number
 ): Promise<PrDetail> {
   const r = repoApi(base, owner, repo)
-  const [pr, comments, reviews] = await Promise.all([
+  const [pr, comments, reviews, repoInfo] = await Promise.all([
     fjJson<FjDetail>(`${r}/pulls/${number}`, token),
     fjJson<FjIssueComment[]>(
       `${r}/issues/${number}/comments?limit=50`,
       token
     ).catch(() => []),
-    fjJson<FjReview[]>(`${r}/pulls/${number}/reviews?limit=50`, token).catch(() => [] as FjReview[])
+    fjJson<FjReview[]>(`${r}/pulls/${number}/reviews?limit=50`, token).catch(() => [] as FjReview[]),
+    // Only a repository admin may force a merge past the branch protection.
+    fjJson<{ permissions?: { admin?: boolean } }>(r, token).catch(() => null)
   ])
   // Line comments hang off each review; one request per review that has any.
   const reviewThreads: PrReviewThread[] = []
@@ -583,6 +586,9 @@ export async function forgejoPullDetail(
     state: pr.state === 'closed' ? 'closed' : 'open',
     merged: !!pr.merged,
     mergeable: pr.state === 'open' ? !!pr.mergeable : null,
+    // Forgejo does not say whether the protection's requirements are met, so
+    // the force merge is offered to an admin whenever the PR is open.
+    ...(pr.state === 'open' && !pr.merged && repoInfo?.permissions?.admin ? { canBypassRules: true } : {}),
     url: pr.html_url,
     comments: comments.map(mapForgejoComment),
     reviews: reviews.flatMap((rv) => {
@@ -842,12 +848,14 @@ export async function forgejoMerge(
   repo: string,
   token: string,
   number: number,
-  method: PrMergeMethod
+  method: PrMergeMethod,
+  options: PrMergeOptions = {}
 ): Promise<void> {
   // Forgejo spells the method "Do"; rebase is a real per-request option here.
+  // `force_merge` skips the branch protection's checks, for a repository admin only.
   await fjJson(`${repoApi(base, owner, repo)}/pulls/${number}/merge`, token, {
     method: 'POST',
-    body: JSON.stringify({ Do: method })
+    body: JSON.stringify({ Do: method, ...(options.bypassRules ? { force_merge: true } : {}) })
   })
 }
 

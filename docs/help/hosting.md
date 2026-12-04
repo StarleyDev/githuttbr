@@ -3,7 +3,7 @@ title: Hosting & pull requests
 category: Sync & many repos
 order: 56
 summary: Create PRs anywhere; review and merge them on GitHub and GitLab.
-keywords: close pull request reopen abandon decline draft ready for review mark ready move to draft pull request PR merge request reviewers assignees labels request review GitHub GitLab Bitbucket Azure DevOps review approve merge issues GitHub Enterprise Server GHES self-hosted on-premises self-managed GitLab servers several GitLab instances Data Center Stash HTTP access token
+keywords: bypass rules bypass branch protection merge without waiting for requirements override branch policies bypass policy force merge admin merge close pull request reopen abandon decline draft ready for review mark ready move to draft pull request PR merge request reviewers assignees labels request review GitHub GitLab Bitbucket Azure DevOps review approve merge issues GitHub Enterprise Server GHES self-hosted on-premises self-managed GitLab servers several GitLab instances Data Center Stash HTTP access token
 ---
 
 # Hosting & pull requests
@@ -404,6 +404,41 @@ seconds, until the host agrees.
 Limits: the host decides who may do it — usually the author and the
 repository's maintainers — and its refusal is shown as it words it. Closing
 does not delete the branch; [branch cleanup](branch-cleanup.md) does that.
+
+### Merging past unmet requirements
+
+A hotfix that cannot wait for the second approval, a required check that is
+broken for reasons unrelated to the change: hosts let a few trusted people
+merge anyway. When the host says the requirements are not met, the merge box
+reads **Merging is blocked — requirements not met** and **Merge** stays off.
+If you are allowed to override them, a box appears under it:
+**Merge without waiting for requirements to be met (bypass rules)**. Ticking it
+turns the button into **Bypass rules and merge**. The choice is for that pull
+request only; opening another one starts unticked.
+
+| Host | When the box shows | What is sent |
+|---|---|---|
+| GitHub, GitHub Enterprise | GitHub reports the PR as *blocked* and says you may bypass (`viewerCanMergeAsAdmin`) | The ordinary merge — GitHub lets it through for someone allowed to bypass |
+| Azure DevOps | A **blocking** policy has not passed (reviewers, build, linked work items, comments…) | `bypassPolicy`, with the optional reason you type, which Azure records |
+| Forgejo | You administer the repository and the PR is open — Forgejo does not say whether its protection is met | `force_merge` |
+| GitLab | Never — its API has no override | — |
+| Bitbucket Data Center | Never — a merge-check veto cannot be overridden over the API | — |
+
+Limits, stated plainly:
+
+- **It does not resolve conflicts.** A PR that conflicts, or a Bitbucket merge
+  check that vetoes it, keeps **Merge** off whatever the box says.
+- **Azure DevOps cannot be asked beforehand** whether you hold *Bypass policies
+  when completing pull requests*, so the box shows to anyone on a blocked PR.
+  Without that permission Azure refuses the merge, and its words are shown.
+- **Forgejo shows the box to every admin**, blocked or not, because it does
+  not report the protection's state. Ticking it on a PR that meets its
+  requirements changes nothing.
+- **Older GitHub Enterprise servers** that do not know the field show neither
+  the block nor the box; **Merge** then behaves as before and the server
+  answers.
+- The host records who merged and, on Azure DevOps, the reason. The app does
+  not ask a second time: the tick is the confirmation.
 
 
 GitLab differences, stated plainly: GitLab has no single "submit review" call,

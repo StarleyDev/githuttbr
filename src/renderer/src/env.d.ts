@@ -335,7 +335,7 @@ interface PreloadApi {
     prListUpdates(repoPath: string, remoteUrl: string, tokens: unknown, number: number): Promise<unknown>
     prUpdateFiles(repoPath: string, remoteUrl: string, tokens: unknown, number: number, from: unknown, to: unknown): Promise<unknown>
     prReview(repoPath: string, remoteUrl: string, tokens: unknown, number: number, event: string, body: string): Promise<unknown>
-    prMerge(repoPath: string, remoteUrl: string, tokens: unknown, number: number, method: string): Promise<unknown>
+    prMerge(repoPath: string, remoteUrl: string, tokens: unknown, number: number, method: string, options?: unknown): Promise<unknown>
     prSetState(repoPath: string, remoteUrl: string, tokens: unknown, number: number, state: string): Promise<unknown>
     prSetDraft(repoPath: string, remoteUrl: string, tokens: unknown, number: number, draft: boolean): Promise<unknown>
     listNotifications(token: string, all?: boolean): Promise<unknown>

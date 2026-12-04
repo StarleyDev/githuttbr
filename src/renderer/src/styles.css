@@ -24189,6 +24189,10 @@ button.pck-chip:hover { color: var(--text-0); }
   background: color-mix(in srgb, var(--danger, #d1242f) 7%, var(--bg-2));
 }
 .prp-merge-text { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-1); }
+/* The bypass box takes a row of its own under the merge actions. */
+.prp-bypass { flex-basis: 100%; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12px; }
+.prp-bypass label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; color: var(--text-1); }
+.prp-bypass input[type='text'] { flex: 1; min-width: 200px; }
 .prp-files, .prp-checks { max-height: none; }
 /* Files: the list to pick from beside the selected file's diff. */
 .prp-files-split { display: flex; gap: 14px; min-height: 0; height: 100%; }

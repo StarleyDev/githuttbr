@@ -1,5 +1,15 @@
 import { describe, it, expect } from 'vitest'
-import { azureChangeStatus, azureVoteState, mapAzurePr, mapAzureWorkItems, azurePrWorkItems, type Ado } from '../src/main/azurePr'
+import {
+  azureChangeStatus,
+  getAzureCompletionOptions,
+  azureMerge,
+  hasAzureUnmetRequirements,
+  azureVoteState,
+  mapAzurePr,
+  mapAzureWorkItems,
+  azurePrWorkItems,
+  type Ado
+} from '../src/main/azurePr'
 import { isReviewableRemote } from '../src/renderer/src/lib/hosting'
 
 const R = { org: 'example-org', project: 'My Project', repo: 'app' }
@@ -124,5 +134,53 @@ describe('work items linked to a pull request', () => {
     }) as Ado
     expect(await azurePrWorkItems(ado, R, 5)).toEqual([])
     expect(calls).toHaveLength(1)
+  })
+})
+
+describe('Azure DevOps merge past unmet policies', () => {
+  const blocking = (status: string, isExpired = false) => ({
+    status,
+    configuration: { isBlocking: true },
+    context: { isExpired }
+  })
+
+  it('counts only blocking policies that have not passed', () => {
+    expect(hasAzureUnmetRequirements([])).toBe(false)
+    expect(hasAzureUnmetRequirements([blocking('approved'), blocking('notApplicable')])).toBe(false)
+    expect(hasAzureUnmetRequirements([blocking('rejected')])).toBe(true)
+    expect(hasAzureUnmetRequirements([blocking('queued')])).toBe(true)
+    expect(hasAzureUnmetRequirements([blocking('running')])).toBe(true)
+    // A build that passed but expired must run again before the PR completes.
+    expect(hasAzureUnmetRequirements([blocking('approved', true)])).toBe(true)
+    // An optional policy never blocks, whatever its result.
+    expect(hasAzureUnmetRequirements([{ status: 'rejected', configuration: { isBlocking: false } }])).toBe(false)
+  })
+
+  it('asks for the override only when told to, with the reason trimmed', () => {
+    expect(getAzureCompletionOptions('squash')).toEqual({ mergeStrategy: 'squash' })
+    expect(getAzureCompletionOptions('merge', { bypassRules: false, bypassReason: 'x' })).toEqual({ mergeStrategy: 'noFastForward' })
+    expect(getAzureCompletionOptions('merge', { bypassRules: true, bypassReason: '  hotfix  ' })).toEqual({
+      mergeStrategy: 'noFastForward',
+      bypassPolicy: true,
+      bypassReason: 'hotfix'
+    })
+    expect(getAzureCompletionOptions('rebase', { bypassRules: true, bypassReason: ' ' })).toEqual({
+      mergeStrategy: 'rebase',
+      bypassPolicy: true
+    })
+  })
+
+  it('sends the override in the completing PATCH', async () => {
+    const sent: Array<{ url: string; body?: unknown }> = []
+    const ado = (async (url: string, init?: RequestInit) => {
+      sent.push({ url, ...(init?.body ? { body: JSON.parse(String(init.body)) } : {}) })
+      return { pullRequestId: 7, lastMergeSourceCommit: { commitId: 'abc' } }
+    }) as Ado
+    await azureMerge(ado, R, 7, 'merge', { bypassRules: true, bypassReason: 'release' })
+    expect(sent[1].body).toEqual({
+      status: 'completed',
+      lastMergeSourceCommit: { commitId: 'abc' },
+      completionOptions: { mergeStrategy: 'noFastForward', bypassPolicy: true, bypassReason: 'release' }
+    })
   })
 })

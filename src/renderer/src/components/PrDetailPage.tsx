@@ -194,6 +194,14 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
   const [comment, setComment] = useState(view.comment)
   const [busy, setBusy] = useState(false)
   const [mergeMethod, setMergeMethod] = useState<PrMergeMethod>('merge')
+  // Merging past unmet requirements is a choice made for one pull request:
+  // it never carries over to the next one opened in this page.
+  const [bypassRules, setBypassRules] = useState(false)
+  const [bypassReason, setBypassReason] = useState('')
+  useEffect(() => {
+    setBypassRules(false)
+    setBypassReason('')
+  }, [repoPath, number])
   // Per-thread reply drafts, keyed by the thread root id (GitHub comment id or
   // GitLab discussion id). Text being typed lives in the box itself; these refs
   // only remember it — for the unsent-draft check, and for the same thread's box
@@ -412,7 +420,19 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
       t('prDetail.reviewSubmitted')
     )
   const merge = (): void =>
-    void act(() => hostingApi.prMerge(repoPath, remoteUrl, tokens, number, mergeMethod), t('prDetail.prMerged'), 'merged')
+    void act(
+      () =>
+        hostingApi.prMerge(
+          repoPath,
+          remoteUrl,
+          tokens,
+          number,
+          mergeMethod,
+          bypassing ? { bypassRules: true, bypassReason } : {}
+        ),
+      t('prDetail.prMerged'),
+      'merged'
+    )
   /**
    * Closes without merging — for a pull request opened by mistake or no longer
    * wanted. It asks first and says what stays: the branch, the commits and the
@@ -651,7 +671,12 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
   // A merge-check veto blocks the merge without being a conflict (Bitbucket Data Center).
   const blockers = pr?.mergeBlockers ?? []
   const refused = !!pr?.mergeRefused
-  const mergeBlocked = pr?.mergeable === false || blockers.length > 0 || refused
+  // Unmet requirements (reviews, checks, rules) block like a veto, unless the
+  // viewer ticks the bypass box. A conflict or a merge-check veto is never bypassed.
+  const unmet = !!pr?.requirementsUnmet
+  const canBypass = !!pr?.canBypassRules && pr?.mergeable !== false && !blockers.length && !refused
+  const bypassing = canBypass && bypassRules
+  const mergeBlocked = pr?.mergeable === false || blockers.length > 0 || refused || (unmet && !bypassing)
   const counts = checks ? checkCounts(checks) : null
   // The Checks tab (PrChecksSection.tsx): a failed test's file opens in the Files tab, whole-PR diff.
   const prFileNames = useMemo(() => files?.map((f) => f.filename) ?? null, [files])
@@ -1061,6 +1086,8 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
                           ? t('prPage.mergeBlocked')
                           : refused
                           ? t('prPage.mergeRefusedShort')
+                          : unmet
+                          ? t('prPage.requirementsUnmet')
                           : pr.mergeable === true
                           ? t('prPage.mergeable')
                           : t('prPage.mergeUnknown')}
@@ -1073,8 +1100,13 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
                       {/* GitLab's merge API has no per-request rebase; the project setting decides. */}
                       {provider !== 'gitlab' && <option value="rebase">{t('prDetail.rebase')}</option>}
                     </select>
-                    <button className="btn primary small" onClick={merge} disabled={busy || mergeBlocked}>
-                      {busy ? <Loader2 size={13} className="spin" /> : <GitMerge size={13} />} {t('prDetail.merge')}
+                    <button
+                      className={`btn small ${bypassing ? 'danger' : 'primary'}`}
+                      onClick={merge}
+                      disabled={busy || mergeBlocked}
+                    >
+                      {busy ? <Loader2 size={13} className="spin" /> : <GitMerge size={13} />}{' '}
+                      {t(bypassing ? 'prDetail.bypassMerge' : 'prDetail.merge')}
                     </button>
                     <button
                       className="btn ghost small"
@@ -1094,6 +1126,30 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
                       <GitPullRequestClosed size={13} /> {t('prDetail.closePr')}
                     </button>
                   </div>
+                  {canBypass && (
+                    <div className="prp-bypass">
+                      <label title={t('prDetail.bypassRulesHint')}>
+                        <input
+                          type="checkbox"
+                          checked={bypassRules}
+                          onChange={(e) => setBypassRules(e.target.checked)}
+                          disabled={busy}
+                        />
+                        {t('prDetail.bypassRules')}
+                      </label>
+                      {/* Azure DevOps records a reason with the override; the other hosts take none. */}
+                      {bypassing && provider === 'azure' && (
+                        <input
+                          type="text"
+                          value={bypassReason}
+                          onChange={(e) => setBypassReason(e.target.value)}
+                          placeholder={t('prDetail.bypassReason')}
+                          maxLength={500}
+                          disabled={busy}
+                        />
+                      )}
+                    </div>
+                  )}
                 </section>
               )}
             </footer>
@@ -1138,6 +1194,7 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
                     </div>
                   ))}
                 {canMerge && refused && <div className="prp-side-note prp-warn">{t('prPage.mergeRefused')}</div>}
+                {canMerge && unmet && <div className="prp-side-note prp-warn">{t('prPage.requirementsUnmetLong')}</div>}
               </Field>
 
               <Field label={t('prPage.reviewers')}>

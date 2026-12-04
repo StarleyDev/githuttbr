@@ -1471,6 +1471,19 @@ export interface PrDetail {
   /** The host refuses the merge without saying why (Data Center's `canMerge: false`
    *  with no veto and no conflict). Absent elsewhere. */
   mergeRefused?: boolean
+  /**
+   * The host refuses a plain merge for unmet requirements — required reviews,
+   * required checks, branch rules or policies (GitHub's `blocked` state, Azure
+   * DevOps' blocking policies not yet passed). Absent when met or unknown.
+   */
+  requirementsUnmet?: boolean
+  /**
+   * The merge may be sent past unmet requirements: GitHub's "bypass rules"
+   * (the viewer is allowed to), Azure DevOps' policy override, Forgejo's force
+   * merge (the viewer administers the repository). Absent on a host that has no
+   * such override — GitLab, Bitbucket — or when the viewer may not use it.
+   */
+  canBypassRules?: boolean
   url: string
   comments: PrComment[]
   reviews: PrReview[]
@@ -1651,6 +1664,13 @@ export interface IssueDetail {
 
 export type PrReviewEvent = 'APPROVE' | 'REQUEST_CHANGES' | 'COMMENT'
 export type PrMergeMethod = 'merge' | 'squash' | 'rebase'
+
+/** A merge sent past unmet requirements (`PrDetail.canBypassRules`). */
+export interface PrMergeOptions {
+  bypassRules?: boolean
+  /** Why — Azure DevOps records it with the override. Ignored elsewhere. */
+  bypassReason?: string
+}
 
 /** A release published on the hosting platform (GitHub). Most map 1:1 to a
  *  tag; only draft releases can be tagless until they are published. */

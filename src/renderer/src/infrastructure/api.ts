@@ -1499,8 +1499,15 @@ export const hostingApi = {
     >,
   prReview: (repoPath: string, remoteUrl: string, tokens: PrTokens, number: number, event: PrReviewEvent, body: string) =>
     window.api.hosting.prReview(repoPath, remoteUrl, tokens, number, event, body) as Promise<void>,
-  prMerge: (repoPath: string, remoteUrl: string, tokens: PrTokens, number: number, method: PrMergeMethod) =>
-    window.api.hosting.prMerge(repoPath, remoteUrl, tokens, number, method) as Promise<void>,
+  /** `options.bypassRules` merges past unmet requirements where the host allows it (`PrDetail.canBypassRules`). */
+  prMerge: (
+    repoPath: string,
+    remoteUrl: string,
+    tokens: PrTokens,
+    number: number,
+    method: PrMergeMethod,
+    options: import('../../../shared/types').PrMergeOptions = {}
+  ) => window.api.hosting.prMerge(repoPath, remoteUrl, tokens, number, method, options) as Promise<void>,
   /** Closes a pull request without merging it, or reopens a closed one. */
   prSetState: (repoPath: string, remoteUrl: string, tokens: PrTokens, number: number, state: 'open' | 'closed') =>
     window.api.hosting.prSetState(repoPath, remoteUrl, tokens, number, state) as Promise<void>,

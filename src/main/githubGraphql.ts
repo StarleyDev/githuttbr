@@ -225,6 +225,35 @@ export async function getReviewThreadResolution(
   return out
 }
 
+// ── Merging past unmet requirements ──────────────────────────────────────────
+
+const MERGE_OVERRIDE_QUERY = `query($owner:String!,$repo:String!,$number:Int!){
+  repository(owner:$owner,name:$repo){ pullRequest(number:$number){ mergeStateStatus viewerCanMergeAsAdmin } }
+}`
+
+interface MergeOverrideAnswer {
+  repository?: { pullRequest?: { mergeStateStatus?: string | null; viewerCanMergeAsAdmin?: boolean | null } | null } | null
+}
+
+/**
+ * Whether GitHub blocks the merge for unmet requirements (required reviews,
+ * checks, rulesets) and whether the viewer may bypass them — the "Merge without
+ * waiting for requirements to be met" box. REST says neither. A server without
+ * the field (an older GitHub Enterprise) fails the query; the caller then
+ * leaves both out and the page behaves as it did.
+ */
+export async function getMergeOverride(
+  post: GithubGraphqlPost,
+  owner: string,
+  repo: string,
+  number: number
+): Promise<{ requirementsUnmet: boolean; canBypassRules: boolean }> {
+  const data = await post<MergeOverrideAnswer>(MERGE_OVERRIDE_QUERY, { owner, repo, number })
+  const pr = data.repository?.pullRequest
+  const blocked = pr?.mergeStateStatus === 'BLOCKED'
+  return { requirementsUnmet: blocked, canBypassRules: blocked && pr?.viewerCanMergeAsAdmin === true }
+}
+
 // ── What the pull request list shows beyond REST ─────────────────────────────
 
 /** The fields a list row reads, per pull request. */

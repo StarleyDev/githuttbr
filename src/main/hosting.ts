@@ -20,6 +20,7 @@ import {
   createGithubGraphqlPost,
   createGithubGraphqlRawPost,
   findReviewThread,
+  getMergeOverride,
   getPullRequestListExtras,
   getReviewThreadResolution,
   type PrListExtras
@@ -32,6 +33,7 @@ import {
   LINE_COMMENT_STALE,
   validRevision
 } from '../shared/prLineAnchor'
+import { readMergeOptions } from '../shared/prMergeOptions'
 import { tokenCheckFailure, type TokenCheckResult } from '../shared/tokenCheck'
 import { finishPrCommits, PR_COMMITS_MAX, type RawPrCommit } from '../shared/prCommits'
 import { finishPrUpdates, groupGithubTimeline, groupUpdatesByHeads, type GithubTimelineItem } from '../shared/prUpdates'
@@ -230,6 +232,7 @@ import type {
   ProjectFieldGroup,
   PrReviewEvent,
   PrMergeMethod,
+  PrMergeOptions,
   PrMetaField,
   PrPickerOptions,
   ReferenceQuery,
@@ -2421,7 +2424,8 @@ async function pullRequestDetail(
     return azurePrDetail(a.ado, a.repo, number, a.optional)
   }
   const { owner, repo, token, api, ep } = await ghRepoOf(remoteUrl, tokens.github)
-  const [pr, comments, reviews, reviewComments, resolution] = await Promise.all([
+  const graphql = createGithubGraphqlPost(ep.graphqlUrl, token)
+  const [pr, comments, reviews, reviewComments, resolution, override] = await Promise.all([
     ghJson<{
       number: number
       title: string
@@ -2469,9 +2473,9 @@ async function pullRequestDetail(
     ).catch(() => [] as GhReviewComment[]),
     // Resolved or not is GraphQL only. A failure (a token without GraphQL, a
     // limit) leaves every thread unknown: the page shows no pill, nothing breaks.
-    getReviewThreadResolution(createGithubGraphqlPost(ep.graphqlUrl, token), owner, repo, number).catch(
-      () => new Map<number, boolean>()
-    )
+    getReviewThreadResolution(graphql, owner, repo, number).catch(() => new Map<number, boolean>()),
+    // Same: a failure leaves the bypass box out, and Merge behaves as before.
+    getMergeOverride(graphql, owner, repo, number).catch(() => null)
   ])
 
   // Group inline review comments into threads. Replies (in_reply_to_id) attach to
@@ -2550,6 +2554,8 @@ async function pullRequestDetail(
     state: pr.state === 'closed' ? 'closed' : 'open',
     merged: pr.merged,
     mergeable: pr.mergeable,
+    ...(pr.state === 'open' && override?.requirementsUnmet ? { requirementsUnmet: true } : {}),
+    ...(pr.state === 'open' && override?.canBypassRules ? { canBypassRules: true } : {}),
     url: pr.html_url,
     comments: comments.map(mapGhIssueComment),
     reviews: reviews
@@ -3839,11 +3845,19 @@ async function reviewPr(
   })
 }
 
+/**
+ * Merges a pull request. `options.bypassRules` sends it past unmet requirements
+ * where the host has such an override (`PrDetail.canBypassRules`): Azure
+ * DevOps and Forgejo take a flag; GitHub takes none — a viewer allowed to
+ * bypass has the same call go through — so there the box only lifts the
+ * page's own block. GitLab and Bitbucket have no override and never get one.
+ */
 async function mergePr(
   remoteUrl: string,
   tokens: HostTokens,
   number: number,
-  method: PrMergeMethod
+  method: PrMergeMethod,
+  options: PrMergeOptions = {}
 ): Promise<void> {
   if (parseRemoteUrl(remoteUrl)?.provider === 'gitlab') return glMergeMr(remoteUrl, tokens.gitlab, number, method)
   if (isBbs(remoteUrl)) {
@@ -3852,11 +3866,11 @@ async function mergePr(
   }
   if (parseRemoteUrl(remoteUrl)?.provider === 'forgejo') {
     const f = await fjRepoOf(remoteUrl, tokens.forgejo)
-    return forgejoMerge(f.base, f.owner, f.repo, f.token, number, method)
+    return forgejoMerge(f.base, f.owner, f.repo, f.token, number, method, options)
   }
   if (parseRemoteUrl(remoteUrl)?.provider === 'azure') {
     const a = await azRepoOf(remoteUrl, tokens.azure)
-    return azureMerge(a.ado, a.repo, number, method)
+    return azureMerge(a.ado, a.repo, number, method, options)
   }
   const { owner, repo, token, api } = await ghRepoOf(remoteUrl, tokens.github)
   await ghJson(`${api}/pulls/${number}/merge`, token, {
@@ -5697,8 +5711,10 @@ export function registerHostingHandlers(): void {
     if (typeof draft !== 'boolean') throw new Error('Invalid draft flag.')
     return setPullRequestDraft(remoteUrl, tokens, number, draft)
   })
-  handleForRepo('hosting:prMerge', (remoteUrl: string, tokens: HostTokens, number: number, method: PrMergeMethod) =>
-    mergePr(remoteUrl, tokens, number, method)
+  handleForRepo(
+    'hosting:prMerge',
+    (remoteUrl: string, tokens: HostTokens, number: number, method: PrMergeMethod, options: unknown) =>
+      mergePr(remoteUrl, tokens, number, method, readMergeOptions(options))
   )
   handleForRepo('hosting:mergedPrHeads', (remoteUrl: string, tokens: { github?: string }, branches: string[]) =>
     mergedPrHeads(remoteUrl, tokens, branches)
