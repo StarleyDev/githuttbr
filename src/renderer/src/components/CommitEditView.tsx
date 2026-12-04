@@ -277,51 +277,68 @@ export function CommitEditView({ repoPath, sha }: { repoPath: string; sha: strin
 
       <div className="commitedit-body">
         <div className="commitedit-main">
-          <section className="commitedit-card commitedit-message-card">
-            <header className="commitedit-card-head">
-              <label htmlFor="commitedit-summary">{t('commitEdit.messageCard')}</label>
-              {messageChanged && <span className="commitedit-edited">{t('commitEdit.edited')}</span>}
-              <span className="commitedit-card-spacer" />
-              {messageChanged && (
-                <button type="button" className="commitedit-link" onClick={restoreOriginalMessage} disabled={!editable}>
-                  {t('commitEdit.backToOriginal')}
-                </button>
-              )}
-            </header>
-            <div className="commitedit-message">
-              {/* Keyed on the load: the ticket field reads its key from the summary
-                  once, when it mounts, and the summary only arrives with the commit. */}
-              <CommitMessageEditor
-                key={parts ? 'loaded' : 'loading'}
-                repoPath={repoPath}
-                branch={branch}
-                scopes={scopes}
-                summary={summary}
-                description={description}
-                setSummary={setSummary}
-                setDescription={setDescription}
-                disabled={!editable}
-                readOnly={generation.state.phase === 'generating'}
-                summaryId="commitedit-summary"
-                summaryMaxLength={summaryMaxLength}
-                afterDescription={
-                  showAIRow && (
-                    <div className="commitedit-ai-row">
-                      {aiEnabled && <CommitAIGenerate gen={generation} disabled={!editable} />}
-                      <span className="commitedit-card-spacer" />
-                      {messageChanged && loaded && (
-                        <span className="commitedit-before" title={loaded.summary}>
-                          {beforeLabel}
-                          <span className="commitedit-before-subject">{emojifyGitmoji(loaded.summary)}</span>
-                          {beforeRest}
-                        </span>
-                      )}
-                    </div>
-                  )
-                }
-              />
-            </div>
-          </section>
+          {/* The message and what the rewrite will do, side by side: both are
+              short, and the files below get the full width. */}
+          <div className="commitedit-top">
+            <section className="commitedit-card commitedit-message-card">
+              <header className="commitedit-card-head">
+                <label htmlFor="commitedit-summary">{t('commitEdit.messageCard')}</label>
+                {messageChanged && <span className="commitedit-edited">{t('commitEdit.edited')}</span>}
+                <span className="commitedit-card-spacer" />
+                {messageChanged && (
+                  <button type="button" className="commitedit-link" onClick={restoreOriginalMessage} disabled={!editable}>
+                    {t('commitEdit.backToOriginal')}
+                  </button>
+                )}
+              </header>
+              <div className="commitedit-message">
+                {/* Keyed on the load: the ticket field reads its key from the summary
+                    once, when it mounts, and the summary only arrives with the commit. */}
+                <CommitMessageEditor
+                  key={parts ? 'loaded' : 'loading'}
+                  repoPath={repoPath}
+                  branch={branch}
+                  scopes={scopes}
+                  summary={summary}
+                  description={description}
+                  setSummary={setSummary}
+                  setDescription={setDescription}
+                  disabled={!editable}
+                  readOnly={generation.state.phase === 'generating'}
+                  summaryId="commitedit-summary"
+                  summaryMaxLength={summaryMaxLength}
+                  afterDescription={
+                    showAIRow && (
+                      <div className="commitedit-ai-row">
+                        {aiEnabled && <CommitAIGenerate gen={generation} disabled={!editable} />}
+                        <span className="commitedit-card-spacer" />
+                        {messageChanged && loaded && (
+                          <span className="commitedit-before" title={loaded.summary}>
+                            {beforeLabel}
+                            <span className="commitedit-before-subject">{emojifyGitmoji(loaded.summary)}</span>
+                            {beforeRest}
+                          </span>
+                        )}
+                      </div>
+                    )
+                  }
+                />
+              </div>
+            </section>
+            <CommitEditImpactPanel
+              info={info}
+              subject={loaded?.summary || subject}
+              preview={preview}
+              messageChanged={messageChanged}
+              changedFiles={changedFiles}
+              upstream={upstream}
+              canPreview={editable && dirty && !busy}
+              canApply={editable && dirty && !busy && !(preview !== null && preview.newTip === null)}
+              busy={busy}
+              onPreview={() => void runPreview()}
+              onApply={apply}
+            />
+          </div>
 
           <CommitEditFilesCard
             repoPath={repoPath}
@@ -335,20 +352,6 @@ export function CommitEditView({ repoPath, sha }: { repoPath: string; sha: strin
             onChangeDraft={setDraft}
           />
         </div>
-
-        <CommitEditImpactPanel
-          info={info}
-          subject={loaded?.summary || subject}
-          preview={preview}
-          messageChanged={messageChanged}
-          changedFiles={changedFiles}
-          upstream={upstream}
-          canPreview={editable && dirty && !busy}
-          canApply={editable && dirty && !busy && !(preview !== null && preview.newTip === null)}
-          busy={busy}
-          onPreview={() => void runPreview()}
-          onApply={apply}
-        />
       </div>
     </div>
   )

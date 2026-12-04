@@ -1316,7 +1316,9 @@ export default function App(): React.JSX.Element {
           }
           const rightPanelNode = (
             <AnimatePresence>
-              {(selectedDetailsAvailable || chatOpen) && (
+              {/* Split commit brings its own files and message on the right: the
+                  details of the same commit beside it would only repeat them. */}
+              {(selectedDetailsAvailable || chatOpen) && !(splitView && splitView.repoPath === repo.path) && (
                 <motion.section
                   className="right-panel"
                   aria-label={t('chat.panelTabs')}

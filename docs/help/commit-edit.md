@@ -114,9 +114,10 @@ differently, or take the conflict head-on with an
 
 A commit that does two things — a fix and a feature, a refactor and a
 behaviour change — is easier to review, revert and cherry-pick as two. Right-click
-it → **Split commit…**: it opens in place of the graph, like **Edit this commit**, with the commit's files on the left (as a
-list or a tree, like the commit composer), the changes of the file you pick on
-the right, and the commit composer below. Tick the hunks that belong in a commit
+it → **Split commit…**: it opens in place of the graph, like **Edit this commit**, with the changes of the file you pick across the view and, on the right, the
+commit's files (as a list or a tree, like the commit composer) above a compact
+commit composer. The details panel steps aside while it is open, since it
+would only list the same files. Tick the hunks that belong in a commit
 of their own — one by one, or a whole file from its checkbox in the list — and
 write that commit's message with the type, co-authors and description as
 always, or let the AI write it from the ticked changes alone. It is placed

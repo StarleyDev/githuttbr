@@ -27043,7 +27043,7 @@ button.teamradar-person-head:hover { background: var(--bg-3); }
 
 /* Split commit, as a page: files | hunks, the composer below. */
 .split-page-body { display: flex; flex: 1; min-height: 0; }
-.split-page-files { flex: none; display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--border-soft); }
+.split-page-files { flex: none; display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--border-soft); background: var(--bg-2); }
 .split-page-list { flex: 1; min-height: 0; overflow-y: auto; }
 .split-file-mark { display: inline-flex; align-items: center; gap: 6px; }
 .split-page-hunks { flex: 1; min-width: 0; overflow-y: auto; padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; }
@@ -27076,7 +27076,8 @@ button.teamradar-person-head:hover { background: var(--bg-3); }
 /* Split commit in the centre pane, shaped like "Edit this commit". */
 .split-view { display: flex; flex-direction: column; min-height: 0; }
 .split-view-intro { margin: 0; padding: 6px 14px 8px; border-bottom: 1px solid var(--border-soft); }
-.split-view-composer { border-top: 1px solid var(--border-soft); padding: 10px 14px 12px; flex: none; }
+.split-view-composer { border-top: 1px solid var(--border-soft); padding: 8px 10px 10px; flex: none; }
+.split-view-composer textarea { min-height: 0; height: 64px; }
 
 /* Git flow fits one screen: the map and the open branches scroll inside their
    cards, so the finish card stays in view however many branches are open. */
@@ -27090,3 +27091,22 @@ button.teamradar-person-head:hover { background: var(--bg-3); }
 
 /* Edit this commit: the list/tree switch above its files. */
 .commitedit-files-head { display: flex; justify-content: flex-end; padding: 4px 6px; border-bottom: 1px solid var(--border-soft); }
+
+/* Edit this commit: the message and "What will happen" share the top row, the
+   files take the full width below. */
+.commitedit-top { display: flex; gap: 16px; align-items: stretch; min-width: 0; }
+.commitedit-top > .commitedit-message-card { flex: 1 1 0; min-width: 0; }
+.commitedit-top > .commitedit-impact {
+  flex: 0 0 300px;
+  max-width: 340px;
+  max-height: none;
+  padding: 12px 14px;
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  gap: 10px;
+}
+.commitedit-message-card textarea { min-height: 0; height: 64px; }
+@container (max-width: 900px) {
+  .commitedit-top { flex-direction: column; }
+  .commitedit-top > .commitedit-impact { flex: none; max-width: none; }
+}
