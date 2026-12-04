@@ -13,7 +13,7 @@ import { CommitAIGenerate } from './CommitAIGenerate'
 import { useCommitGeneration } from './useCommitGeneration'
 import { FileListView } from './FileListView'
 import { ViewToggle } from './CommitComposer'
-import { SidePaneHandle, useSidePaneWidth } from './SidePaneHandle'
+import { DetailsPanelHandle, useDetailsPanelWidth } from './SidePaneHandle'
 import { DiffViewer } from './DiffViewer'
 import { guessLanguage } from '../lib/highlight'
 
@@ -50,7 +50,8 @@ export function openSplitCommit(target: { repoPath: string; sha: string; subject
  */
 export function SplitCommitView({ repoPath, sha, subject }: { repoPath: string; sha: string; subject: string }): React.JSX.Element {
   const t = useT()
-  const listWidth = useSidePaneWidth('splitCommitFiles')
+  // As wide as the details panel it replaces, so the layout does not jump.
+  const listWidth = useDetailsPanelWidth()
   const branch = useRepoStore((s) => s.repos[repoPath]?.branches.current) ?? ''
   // The repository's declared commit scopes (.githuttbr.json), as the composer offers them.
   const scopes = useRepoStore((s) => s.repos[repoPath]?.config?.config?.commit?.scopes) ?? NO_SCOPES
@@ -217,7 +218,7 @@ export function SplitCommitView({ repoPath, sha, subject }: { repoPath: string; 
               <p className="settings-hint">{t('split.pickFileHint')}</p>
             )}
           </main>
-          <SidePaneHandle pane="splitCommitFiles" />
+          <DetailsPanelHandle />
           <aside className="split-page-files" style={{ width: listWidth }}>
             <div className="crp-list-head">
               <span>{interp(t('split.filesCount'), { n: files.length })}</span>

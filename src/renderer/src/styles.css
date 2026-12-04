@@ -27066,7 +27066,7 @@ button.teamradar-person-head:hover { background: var(--bg-3); }
   min-height: 0;
   overflow-y: auto;
   border-left: 1px solid var(--border);
-  background: var(--bg-1);
+  background: var(--bg-2);
 }
 .commitedit-side .commitedit-files {
   /* The list takes the height left over, so the message and the buttons sit
@@ -27091,4 +27091,6 @@ button.teamradar-person-head:hover { background: var(--bg-3); }
 }
 .commitedit-side .commitedit-impact .btn { flex: 1 1 0; min-width: 0; }
 .commitedit-side .commitedit-impact-hint { flex-basis: 100%; }
-.commitedit-main { padding: 12px 16px; }
+/* No frame and no margin, as in Split commit: the files take the pane edge to edge. */
+.commitedit-main { padding: 0; gap: 0; }
+.commitedit-main > .commitedit-files-card { border: none; border-radius: 0; background: var(--bg-1); }

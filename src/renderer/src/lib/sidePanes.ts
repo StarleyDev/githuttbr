@@ -12,8 +12,6 @@ export type SidePaneId =
   | 'conflictRadar'
   | 'conflictRadarBranches'
   | 'verticalTabs'
-  | 'splitCommitFiles'
-  | 'commitEditSide'
   | 'localCi'
   | 'prPreview'
   | 'bisect'
@@ -50,8 +48,6 @@ export const SIDE_PANES: Record<SidePaneId, SidePaneSize> = {
   // The branch list beside a pair, to switch branch without going back.
   conflictRadarBranches: { def: 300, min: 300, max: 560 },
   verticalTabs: { def: 200, min: 200, max: 420 },
-  splitCommitFiles: { def: 340, min: 340, max: 600, end: true },
-  commitEditSide: { def: 360, min: 360, max: 620, end: true },
   localCi: { def: 320, min: 240, max: 520 },
   prPreview: { def: 340, min: 260, max: 540 },
   bisect: { def: 340, min: 240, max: 540 },
@@ -70,6 +66,13 @@ export const SIDE_PANES: Record<SidePaneId, SidePaneSize> = {
   objects: { def: 220, min: 180, max: 400 },
   wiki: { def: 200, min: 160, max: 360 }
 }
+
+/**
+ * The bounds of the right panel (details, chat). "Split commit" and "Edit this
+ * commit" draw their right column at the same stored width, so it matches the
+ * panel it stands in for and a drag in any of them resizes all three.
+ */
+export const DETAILS_PANEL_BOUNDS = { min: 300, max: 720 } as const
 
 /**
  * The width to draw `id` at: the stored one when it is a usable number, held

@@ -98,6 +98,7 @@ import { APP_ISSUES_NEW_URL } from '../../shared/appRepo'
 import { effectiveProfileId } from './lib/repoProfile'
 import { RepoPagesBar } from './components/RepoPagesBar'
 import { openToolPage } from './lib/toolPages'
+import { DETAILS_PANEL_BOUNDS } from './lib/sidePanes'
 
 /**
  * Carry out what a `githuttbr <verb>` invocation asked for, once its repository
@@ -1334,8 +1335,8 @@ export default function App(): React.JSX.Element {
                   <ResizeHandle
                     axis="x"
                     value={layout.panelWidth}
-                    min={300}
-                    max={720}
+                    min={DETAILS_PANEL_BOUNDS.min}
+                    max={DETAILS_PANEL_BOUNDS.max}
                     invert
                     onChange={(v) => setLayout({ panelWidth: v })}
                     onDragging={setResizing}

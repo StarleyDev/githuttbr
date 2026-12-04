@@ -1,6 +1,6 @@
 import { useUIStore } from '../stores/ui'
 import { useT } from '../i18n'
-import { SIDE_PANES, getSidePaneWidth, type SidePaneId } from '../lib/sidePanes'
+import { DETAILS_PANEL_BOUNDS, SIDE_PANES, getSidePaneWidth, type SidePaneId } from '../lib/sidePanes'
 import { ResizeHandle } from './ResizeHandle'
 
 /** The width a page's side column is drawn at, as last dragged (lib/sidePanes.ts). */
@@ -37,6 +37,30 @@ export function SidePaneHandle({ pane }: { pane: SidePaneId }): React.JSX.Elemen
       label={t('sidePane.resize')}
       onChange={setWidth}
       onReset={() => setWidth(undefined)}
+    />
+  )
+}
+
+/** The right panel's width (details, chat), shared with the columns that stand in for it. */
+export function useDetailsPanelWidth(): number {
+  return useUIStore((s) => s.layout.panelWidth)
+}
+
+/** The bar beside a column drawn at the right panel's width: dragging it resizes that panel too. */
+export function DetailsPanelHandle(): React.JSX.Element {
+  const t = useT()
+  const width = useDetailsPanelWidth()
+  return (
+    <ResizeHandle
+      axis="x"
+      className="side-pane-handle"
+      value={width}
+      min={DETAILS_PANEL_BOUNDS.min}
+      max={DETAILS_PANEL_BOUNDS.max}
+      invert
+      measure
+      label={t('sidePane.resize')}
+      onChange={(v) => useUIStore.getState().setLayout({ panelWidth: v })}
     />
   )
 }

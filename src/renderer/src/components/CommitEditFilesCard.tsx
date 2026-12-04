@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { FileListView } from './FileListView'
 import { ViewToggle } from './CommitComposer'
-import { SidePaneHandle, useSidePaneWidth } from './SidePaneHandle'
+import { DetailsPanelHandle, useDetailsPanelWidth } from './SidePaneHandle'
 import { Plus } from 'lucide-react'
 import type { FileEntry } from '../../../shared/types'
 import { unifiedDiff } from '../../../shared/lineDiff'
@@ -54,7 +54,8 @@ export function CommitEditFilesCard({
   side?: React.ReactNode
 }): React.JSX.Element {
   const t = useT()
-  const sideWidth = useSidePaneWidth('commitEditSide')
+  // As wide as the details panel it replaces, so the layout does not jump.
+  const sideWidth = useDetailsPanelWidth()
   const [mode, setMode] = useState<EditorMode>('edit')
   const [adding, setAdding] = useState(false)
   const [query, setQuery] = useState('')
@@ -207,7 +208,7 @@ export function CommitEditFilesCard({
             />
           )}
         </div>
-        <SidePaneHandle pane="commitEditSide" />
+        <DetailsPanelHandle />
         {/* The files, the message and what the rewrite will do, in one column on
             the right — the same shape as "Split commit" — so the file gets the
             room. */}
