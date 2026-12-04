@@ -177,6 +177,7 @@ export const SETTINGS_INDEX: readonly SettingsEntry[] = [
   e('layout', 'settings.terminalShell', 'settings.terminalShellHint'),
   e('layout', 'settings.openTerminalOnRepoOpen', 'settings.openTerminalOnRepoOpenHint'),
   e('layout', 'settings.tabsPosition', 'settings.tabsPositionHint'),
+  e('layout', 'settings.hideDetailsWhileEditing', 'settings.hideDetailsWhileEditingHint'),
   e('layout', 'settings.tabSizing', 'settings.tabSizingHint'),
   e('layout', 'settings.groupTabStyle', 'settings.groupTabStyleHint'),
   e('layout', 'settings.groupVisibleRepos', 'settings.groupVisibleReposHint'),

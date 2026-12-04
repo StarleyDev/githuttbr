@@ -122,7 +122,9 @@ tela e, à direita, os arquivos do commit (em lista ou árvore, como no composit
 de commit) acima de um compositor de commit compacto. Cada arquivo e pasta tem
 uma caixa no começo da linha, como na árvore de arquivos de um pull request; a
 de uma pasta marca todas as mudanças de todos os arquivos dentro dela. O painel de detalhes some
-enquanto ele está aberto, porque só listaria os mesmos arquivos. Marque os hunks que merecem um commit próprio — um a um, ou o arquivo
+enquanto ele está aberto, porque só listaria os mesmos arquivos — como no
+**Editar este commit** — e volta como estava quando você fecha. **Configurações →
+Layout e terminal → Ocultar o painel lateral ao dividir ou editar um commit** desliga isso. Marque os hunks que merecem um commit próprio — um a um, ou o arquivo
 inteiro pela caixa dele na lista — e escreva a mensagem desse commit com tipo,
 coautores e descrição como sempre, ou deixe a IA escrevê-la só a partir das
 mudanças marcadas. O commit novo fica logo antes do original, que mantém o resto

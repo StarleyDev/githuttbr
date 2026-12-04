@@ -3192,6 +3192,21 @@ function LayoutPage(): React.JSX.Element {
         </div>
       </label>
 
+      <label className="settings-toggle-card compact">
+        <input
+          type="checkbox"
+          checked={settings.hideDetailsWhileEditing !== false}
+          onChange={(e) => update((s) => ({ ...s, hideDetailsWhileEditing: e.target.checked }))}
+        />
+        <span className="settings-toggle-control" aria-hidden="true">
+          <span className="settings-toggle-thumb" />
+        </span>
+        <span className="settings-toggle-copy">
+          <strong>{t('settings.hideDetailsWhileEditing')}</strong>
+          <span className="settings-hint">{t('settings.hideDetailsWhileEditingHint')}</span>
+        </span>
+      </label>
+
       <label className="settings-field">
         <span className="settings-field-label">{t('settings.tabSizing')}</span>
         <span className="settings-hint">{t('settings.tabSizingHint')}</span>

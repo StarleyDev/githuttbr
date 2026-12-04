@@ -1296,6 +1296,8 @@ export default function App(): React.JSX.Element {
           )
 
           const selectedDetailsAvailable = !!repo.selected || forceConflictPanel
+          const hideDetailsWhileEditing = settings.hideDetailsWhileEditing !== false
+          const editingCommitHere = splitView?.repoPath === repo.path || commitEditRepo === repo.path
           const detailsState = rightPanelDetailsState(!!repo.selected, forceConflictPanel, repo.status)
           const detailsAvailable = detailsState.available
           const chatAvailable = repoChatAvailable(activeAI)
@@ -1316,9 +1318,11 @@ export default function App(): React.JSX.Element {
           }
           const rightPanelNode = (
             <AnimatePresence>
-              {/* Split commit brings its own files and message on the right: the
-                  details of the same commit beside it would only repeat them. */}
-              {(selectedDetailsAvailable || chatOpen) && !(splitView && splitView.repoPath === repo.path) && (
+              {/* Split commit and Edit this commit bring their own files and
+                  message on the right: the details of the same commit beside
+                  them would only repeat them. Not drawing the panel — rather
+                  than closing it — is what brings it back as it was. */}
+              {(selectedDetailsAvailable || chatOpen) && !(hideDetailsWhileEditing && editingCommitHere) && (
                 <motion.section
                   className="right-panel"
                   aria-label={t('chat.panelTabs')}

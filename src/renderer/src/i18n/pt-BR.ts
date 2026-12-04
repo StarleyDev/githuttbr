@@ -2429,7 +2429,10 @@ export const ptBR: Dict = {
     'settings.terminalPoshCustomPlaceholder': 'C:\\caminho\\para\\theme.omp.json',
     'settings.terminalPoshNotInstalled': 'oh-my-posh não encontrado — sem pré-visualização',
     'settings.terminalPoshPreviewLoading': 'Renderizando pré-visualização…',
-    'settings.tabsPosition': 'Posição das abas',
+    'settings.hideDetailsWhileEditing': 'Ocultar o painel lateral ao dividir ou editar um commit',
+  'settings.hideDetailsWhileEditingHint':
+    'O painel de detalhes e chat sai do caminho enquanto o Dividir commit ou o Editar commit está aberto, e volta como estava quando você fecha.',
+  'settings.tabsPosition': 'Posição das abas',
   'settings.tabsPositionHint': 'Onde ficam as abas de repositório.',
   'settings.tabsPositionTop': 'Em cima',
   'settings.tabsPositionTopHint': 'Na barra de título, como sempre',

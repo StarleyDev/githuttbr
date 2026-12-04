@@ -148,6 +148,7 @@ const KNOWN_SETTINGS: { [K in keyof Required<AppSettings>]: true } = {
   terminalPoshTheme: true,
   tabSizing: true,
   tabsPosition: true,
+  hideDetailsWhileEditing: true,
   groupTabStyle: true,
   groupVisibleRepos: true,
   sidebarSide: true,

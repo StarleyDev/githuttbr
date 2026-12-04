@@ -2424,7 +2424,10 @@ export const en = {
     'settings.terminalPoshCustomPlaceholder': 'C:\\path\\to\\theme.omp.json',
     'settings.terminalPoshNotInstalled': 'oh-my-posh not found — preview unavailable',
     'settings.terminalPoshPreviewLoading': 'Rendering preview…',
-    'settings.tabsPosition': 'Tab position',
+    'settings.hideDetailsWhileEditing': 'Hide the side panel while splitting or editing a commit',
+  'settings.hideDetailsWhileEditingHint':
+    'The details and chat panel steps aside while Split commit or Edit this commit is open, and comes back as it was when you close them.',
+  'settings.tabsPosition': 'Tab position',
   'settings.tabsPositionHint': 'Where the repository tabs sit.',
   'settings.tabsPositionTop': 'On top',
   'settings.tabsPositionTopHint': 'Across the title bar, as always',

@@ -188,6 +188,7 @@ const PART_OF_KEY: Record<keyof AppSettings, ImportPart> = {
   terminalFontFamily: 'prefs',
   tabSizing: 'prefs',
   tabsPosition: 'prefs',
+  hideDetailsWhileEditing: 'prefs',
   sidebarSide: 'prefs',
   rightPanelFullHeight: 'prefs',
   lastSeenVersion: 'prefs',

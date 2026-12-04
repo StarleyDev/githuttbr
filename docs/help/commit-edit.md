@@ -114,7 +114,9 @@ the file you pick across the view and, on the right, the commit's files (as a
 list or a tree, like the commit composer) above a compact commit composer. Each
 file and folder has a checkbox at the start of its row, as on a pull request's
 file tree; a folder's ticks every change of every file under it. The details panel steps aside while it is open, since it
-would only list the same files. Tick the hunks that belong in a commit
+would only list the same files — as it does for **Edit this commit**; it comes
+back as it was when you close them. **Settings → Layout & terminal → Hide the side panel
+while splitting or editing a commit** turns that off. Tick the hunks that belong in a commit
 of their own — one by one, or a whole file from its checkbox in the list — and
 write that commit's message with the type, co-authors and description as
 always, or let the AI write it from the ticked changes alone. It is placed

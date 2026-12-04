@@ -4817,6 +4817,10 @@ export interface AppSettings {
   tabSizing: 'fixed' | 'fit'
   /** Where the tab strip sits: across the title bar, or as a column on the left. */
   tabsPosition?: 'top' | 'left'
+  /** Hide the right panel (details, chat) while "Split commit" or "Edit this
+   *  commit" holds the centre pane; it comes back as it was when they close.
+   *  Absent means on. */
+  hideDetailsWhileEditing?: boolean
   /** How a tab group's repositories show in the strip: as they always were, with the name they
    *  share left out plus a "+N" for the tabs out of sight, or with a picker on resting over the
    *  group's chip. Absent means 'default'. */
