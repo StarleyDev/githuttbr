@@ -50,8 +50,20 @@ linha, ou o commit que a introduziu.
 
 ## Filtrando o grafo
 
-A caixa de busca acima do grafo filtra commits por mensagem, autor, SHA ou status
-de deploy. Para "só os commits que tocaram neste arquivo", use o filtro por caminho
-— veja [o grafo de commits](graph.md).
+A caixa de busca acima do grafo filtra commits por mensagem, autor ou SHA, e
+aceita campos para refinar — todos precisam bater:
+
+| Campo | Encontra |
+|---|---|
+| `author:ana` (`a:`) | O nome do autor contém o texto |
+| `message:"fix login"` (`msg:`, `m:`) | A mensagem do commit contém o texto |
+| `sha:abc12` | O hash começa com o texto |
+| `path:src/app` (`file:`, `p:`) | O commit tocou naquele caminho |
+| `contents:addItem` (`code:`, `c:`) | O commit adicionou ou removeu aquele texto (`git log -S`) |
+
+Palavras soltas continuam buscando na mensagem, no autor ou no começo do hash.
+`path:` e `contents:` perguntam ao git quando você para de digitar, e olham os
+últimos 1.000 commits que batem no histórico do HEAD. Passar o mouse na caixa
+mostra a lista.
 
 **Veja também:** [O grafo de commits](graph.md) · [Teclado e atalhos](keyboard.md)

@@ -8817,6 +8817,17 @@ export const gitService = {
     return raw.split('\n').filter(Boolean)
   },
 
+  /**
+   * Commits on HEAD's history that added or removed `text` (`git log -S`):
+   * the toolbar search's `contents:`. The text rides glued to `-S`, so it can
+   * never be read as an option of its own.
+   */
+  async commitsWithContent(repoPath: string, text: string, max = 1000): Promise<string[]> {
+    if (typeof text !== 'string' || !text) return []
+    const raw = await runGit(repoPath, ['log', '--format=%H', `--max-count=${max}`, `-S${text}`, 'HEAD', '--']).catch(() => '')
+    return raw.split('\n').filter(Boolean)
+  },
+
   /** Byte size + binary-ness of working-tree files — for the large-file commit guard. */
   async fileSizes(repoPath: string, files: string[]): Promise<Record<string, { size: number; binary: boolean }>> {
     const out: Record<string, { size: number; binary: boolean }> = {}
@@ -12061,6 +12072,7 @@ const READ_METHODS = new Set<string>([
   'workflowDispatchInputs',
   'historyPurgeTextPreview',
   'renamedPathOf',
+  'commitsWithContent',
   'teammateRadar',
   'getTeammateRadarBranch',
   'commitEditInfo',

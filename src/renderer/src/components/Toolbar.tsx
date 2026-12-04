@@ -705,6 +705,7 @@ export function Toolbar({ repo }: { repo: RepoData }): React.JSX.Element {
           <Search size={13} />
           <input
             placeholder={t('toolbar.searchPlaceholder')}
+            title={t('toolbar.searchSyntax')}
             value={graphFilter}
             onChange={(e) => {
               setGraphFilter(e.target.value)

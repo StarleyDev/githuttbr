@@ -2538,6 +2538,7 @@ export const ptBR: Dict = {
   'toolbar.sidebarTitle': 'Alternar a barra lateral',
   'toolbar.services': 'Ferramentas e páginas',
   'toolbar.servicesHint': '↓ para escolher · Enter para abrir · digitar continua filtrando o grafo',
+  'toolbar.searchSyntax': 'Palavras buscam na mensagem, no autor ou no hash. Refine com author:ana, message:"fix login", path:src/app, contents:addItem (código adicionado ou removido), sha:abc12 — combinados, todos precisam bater.',
   'toolbar.searchPlaceholder': 'Buscar commits, autores, SHAs…',
 
   // Menus de pull / push

@@ -2534,6 +2534,7 @@ export const en = {
   'toolbar.sidebarTitle': 'Toggle sidebar',
   'toolbar.services': 'Tools and pages',
   'toolbar.servicesHint': '↓ to pick · Enter to open · typing still filters the graph',
+  'toolbar.searchSyntax': 'Words match the message, author or hash. Narrow with author:ana, message:"fix login", path:src/app, contents:addItem (code added or removed), sha:abc12 — combined, all must match.',
   'toolbar.searchPlaceholder': 'Search commits, authors, SHAs…',
 
   // Pull / push menus

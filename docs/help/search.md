@@ -49,8 +49,19 @@ commit that introduced it.
 
 ## Filtering the graph
 
-The search box above the graph filters commits by message, author, SHA or
-deployment status. For "only commits that touched this file", use the path
-filter — see [the commit graph](graph.md).
+The search box above the graph filters commits by message, author or SHA, and
+takes fields to narrow it — all of them must match:
+
+| Field | Matches |
+|---|---|
+| `author:ana` (`a:`) | The author's name holds it |
+| `message:"fix login"` (`msg:`, `m:`) | The commit message holds it |
+| `sha:abc12` | The hash starts with it |
+| `path:src/app` (`file:`, `p:`) | The commit touched that path |
+| `contents:addItem` (`code:`, `c:`) | The commit added or removed that text (`git log -S`) |
+
+Plain words still match the message, the author or the start of the hash.
+`path:` and `contents:` ask git, once you stop typing, and look at the last
+1,000 matching commits on HEAD's history. Hovering the box shows the list.
 
 **See also:** [The commit graph](graph.md) · [Keyboard & shortcuts](keyboard.md)

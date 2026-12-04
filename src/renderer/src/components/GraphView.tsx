@@ -18,6 +18,7 @@ import { Avatar } from './Avatar'
 import { RemoteIcon } from './RemoteIcon'
 import { SignatureBadge } from './SignatureBadge'
 import { diffToolApi, gitApi, localCiApi, shellApi } from '../infrastructure/api'
+import { matchesHistoryQuery, parseHistoryQuery } from '../lib/historyQuery'
 import { repoIsGitHub, githubCommitUrl, githubTagUrl, enterpriseBasesOf } from '../lib/hosting'
 import {
   commitMenuCapabilities,
@@ -831,6 +832,34 @@ export function GraphView({ repo }: { repo: RepoData }): React.JSX.Element {
     return vis.sort((a, b) => Math.max(b.fromLane, b.toLane) - Math.max(a.fromLane, a.toLane))
   }, [layout, firstRow, lastRow])
   const filter = graphFilter.trim().toLowerCase()
+  // The search box's fields (lib/historyQuery.ts): `author:`, `message:`,
+  // `sha:` answered from the rows; `path:` and `contents:` asked of git.
+  const query = useMemo(() => parseHistoryQuery(graphFilter), [graphFilter])
+  const [queryHashes, setQueryHashes] = useState<Set<string> | null>(null)
+  useEffect(() => {
+    if (!query.path && !query.contents) {
+      setQueryHashes(null)
+      return
+    }
+    let cancelled = false
+    // Typing pauses before git is asked: `contents:` walks the whole history.
+    const timer = window.setTimeout(() => {
+      void Promise.all([
+        query.path ? gitApi.commitsTouchingPath(repo.path, query.path) : Promise.resolve(null),
+        query.contents ? gitApi.commitsWithContent(repo.path, query.contents) : Promise.resolve(null)
+      ])
+        .then(([byPath, byContent]) => {
+          if (cancelled) return
+          const sets = [byPath, byContent].filter((x): x is string[] => !!x).map((x) => new Set(x))
+          setQueryHashes(new Set([...sets[0]].filter((h) => sets.every((st) => st.has(h)))))
+        })
+        .catch(() => !cancelled && setQueryHashes(new Set()))
+    }, 300)
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+  }, [query.path, query.contents, repo.path])
   const branchCol = columns.branch.visible ? columns.branch.width : 0
   const graphCol = columns.graph.visible ? (columns.graph.width > 0 ? columns.graph.width : graphAuto) : 0
 
@@ -2053,9 +2082,10 @@ export function GraphView({ repo }: { repo: RepoData }): React.JSX.Element {
           const groups = buildRefGroups(c.refs, remoteNames)
           const matches =
             filter.length > 0 &&
-            (c.subject.toLowerCase().includes(filter) ||
-              c.author.toLowerCase().includes(filter) ||
-              c.hash.startsWith(filter))
+            matchesHistoryQuery(c, query) &&
+            (queryHashes == null || queryHashes.has(c.hash)) &&
+            // `path:`/`contents:` still being asked: nothing matches yet.
+            !((query.path || query.contents) && queryHashes == null)
           const ci = isWip || stash ? undefined : repo.ciStatuses[c.hash]
           const ciDimmed = ciFilter !== 'all' && !isWip && ci?.state !== ciFilter
           const authorDimmed = authorFilter != null && !isWip && !stash && c.author !== authorFilter

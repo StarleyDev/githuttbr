@@ -233,3 +233,15 @@ describe('where a renamed file went', () => {
     expect(await gitService.renamedPathOf(dir, 'never.txt')).toBeNull()
   })
 })
+
+describe('history search by contents', () => {
+  it('finds the commits that added or removed a piece of code', async () => {
+    const dir = stack()
+    writeFileSync(join(dir, 'f1'), 'function addItem() {}\n')
+    git(dir, 'commit', '-qam', 'add addItem')
+    const hits = await gitService.commitsWithContent(dir, 'addItem')
+    expect(hits).toHaveLength(1)
+    expect(git(dir, 'log', '-1', '--format=%s', hits[0])).toBe('add addItem')
+    expect(await gitService.commitsWithContent(dir, '--output=/tmp/x')).toEqual([])
+  })
+})

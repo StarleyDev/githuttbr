@@ -9419,3 +9419,27 @@ describe('insights treemap', () => {
     }
   })
 })
+
+describe('toolbar history query', () => {
+  it('reads fields, quotes and plain words', async () => {
+    const { parseHistoryQuery } = await import('../src/renderer/src/lib/historyQuery')
+    const q = parseHistoryQuery('author:Ana msg:"fix login" path:src/cart.ts contents:addItem retry http://x')
+    expect(q).toEqual({
+      words: ['retry', 'http://x'],
+      author: ['ana'],
+      message: ['fix login'],
+      sha: [],
+      path: 'src/cart.ts',
+      contents: 'addItem'
+    })
+  })
+
+  it('combines every condition on a commit', async () => {
+    const { parseHistoryQuery, matchesHistoryQuery } = await import('../src/renderer/src/lib/historyQuery')
+    const c = { subject: 'fix: login retries', author: 'Ana Souza', hash: 'abc1234' }
+    expect(matchesHistoryQuery(c, parseHistoryQuery('author:ana login'))).toBe(true)
+    expect(matchesHistoryQuery(c, parseHistoryQuery('author:bruno login'))).toBe(false)
+    expect(matchesHistoryQuery(c, parseHistoryQuery('sha:abc'))).toBe(true)
+    expect(matchesHistoryQuery(c, parseHistoryQuery('abc12'))).toBe(true)
+  })
+})

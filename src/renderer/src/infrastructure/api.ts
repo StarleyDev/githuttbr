@@ -788,6 +788,7 @@ export const gitApi = {
     call<RadarRebaseResult>('simulateRebase', path, source, target),
   predictApplyConflicts: (path: string, commits: string[], mode: 'pick' | 'revert') =>
     call<ApplyPrediction>('predictApplyConflicts', path, commits, mode),
+  commitsWithContent: (path: string, text: string) => call<string[]>('commitsWithContent', path, text),
   renamedPathOf: (path: string, file: string) => call<string | null>('renamedPathOf', path, file),
   workflowDispatchInputs: (path: string, ref: string, file: string) =>
     call<CiDispatchInput[]>('workflowDispatchInputs', path, ref, file),
