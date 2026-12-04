@@ -84,6 +84,12 @@ on each repository you want, or **Select all shown** to take everything the
 filter matches. Clicking anywhere on a row ticks or unticks that repository
 and leaves the others as they are.
 
+When the list holds more than one account or organization — your own
+repositories and those of the organizations you belong to — an
+**Organization** picker narrows it to one of them, and **Select all shown**
+then takes only that organization's repositories. On Azure DevOps the same
+picker narrows to a project. The list reads up to a thousand repositories.
+
 With more than one ticked, the dialog clones them all into the same parent
 folder, each in a folder named after the repository. The paths are listed before
 you start. If two have the same name (`org-a/app` and `org-b/app`), both get

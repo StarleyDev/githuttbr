@@ -1220,6 +1220,8 @@ export const ptBR: Dict = {
   'clone.background': 'Continuar em segundo plano',
   'clone.backgroundHint': 'Fechar esta janela — o clone continua e aparece no canto',
   'clone.trayTitle': 'Clonando {name}',
+  'clone.ownerFilter': 'Organização',
+  'clone.ownerAll': 'Todas as organizações ({n})',
   'clone.selectAll': 'Selecionar todos os exibidos',
   'clone.alreadyCloned': 'Já clonado',
   'clone.alreadyClonedWarn': 'Já clonado em {path} — clonar cria uma segunda cópia.',

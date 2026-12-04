@@ -1213,6 +1213,8 @@ export const en = {
   'clone.background': 'Run in background',
   'clone.backgroundHint': 'Close this dialog — the clone keeps going and shows in the corner',
   'clone.trayTitle': 'Cloning {name}',
+  'clone.ownerFilter': 'Organization',
+  'clone.ownerAll': 'All organizations ({n})',
   'clone.selectAll': 'Select all shown',
   'clone.alreadyCloned': 'Already cloned',
   'clone.alreadyClonedWarn': 'Already cloned at {path} — cloning makes a second copy.',

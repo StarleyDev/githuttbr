@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { sortMenuByLabel } from '../src/renderer/src/lib/menuSort'
+import { filterReposByOwner, getRepoOwners } from '../src/renderer/src/lib/repoOwners'
 import { readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
@@ -9510,5 +9511,28 @@ describe('sortMenuByLabel', () => {
     const out = sortMenuByLabel(menu, 'pt-BR')
     expect(out.map((i) => i.label ?? '—')).toEqual(['Bisect', 'Time machine', '—', 'Abrir', 'Notes', 'Órfãos'])
     expect(out[4].submenu?.map((i) => i.label)).toEqual(['Fetch', 'Push'])
+  })
+})
+
+describe('repository owners in the clone list', () => {
+  const repos = [
+    { name: 'acme/api', url: 'a' },
+    { name: 'Zeta-Org/site', url: 'b' },
+    { name: 'acme/web', url: 'c' },
+    { name: 'me/dotfiles', url: 'd' },
+    { name: 'group/sub/deep', url: 'e' }
+  ]
+  it('lists every owner once with its count, A to Z', () => {
+    expect(getRepoOwners(repos, 'en')).toEqual([
+      { owner: 'acme', count: 2 },
+      { owner: 'group', count: 1 },
+      { owner: 'me', count: 1 },
+      { owner: 'Zeta-Org', count: 1 }
+    ])
+  })
+  it('keeps one owner, or everything without one', () => {
+    expect(filterReposByOwner(repos, 'acme').map((r) => r.url)).toEqual(['a', 'c'])
+    expect(filterReposByOwner(repos, 'group').map((r) => r.url)).toEqual(['e'])
+    expect(filterReposByOwner(repos, '')).toHaveLength(5)
   })
 })

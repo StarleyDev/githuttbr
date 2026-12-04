@@ -4431,6 +4431,24 @@ async function ensureGithubStack(
 /** Browsing and creating repositories is Bitbucket Cloud's only; a Data Center token never goes to bitbucket.org. */
 export const BBS_NO_BROWSE = 'Browsing and creating repositories is not supported for Bitbucket Data Center yet — clone by URL instead.'
 
+/** A repository list stops after this many pages of 100 — a thousand repositories. */
+const REPO_LIST_MAX_PAGES = 10
+
+/**
+ * Every page of a `page=N` list of 100: the clone dialog lists an account's
+ * repositories, and one page cut an account in three organizations short.
+ * A page under 100 is the last; the cap keeps a huge account bounded.
+ */
+export async function fetchNumberedPages<T>(getPage: (page: number) => Promise<T[]>): Promise<T[]> {
+  const all: T[] = []
+  for (let page = 1; page <= REPO_LIST_MAX_PAGES; page++) {
+    const items = await getPage(page)
+    all.push(...items)
+    if (items.length < 100) break
+  }
+  return all
+}
+
 async function listRepositories(
   provider: RepoHost,
   token: string,
@@ -4441,18 +4459,15 @@ async function listRepositories(
   if (!auth) throw await noCredential(provider, await providerBase(provider, org, profileId))
 
   if (provider === 'github') {
-    const res = await fetch(
-      `${githubEndpoints(auth.base).apiBase}/user/repos?per_page=100&sort=updated&affiliation=owner,collaborator,organization_member`,
-      { headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${auth.token}` } }
-    )
-    if (!res.ok) throw new Error(`GitHub API error (${res.status})`)
-    const data = (await res.json()) as Array<{
-      full_name: string
-      clone_url: string
-      private: boolean
-      description: string | null
-      owner: { avatar_url: string } | null
-    }>
+    type GhRepo = { full_name: string; clone_url: string; private: boolean; description: string | null; owner: { avatar_url: string } | null }
+    const data = await fetchNumberedPages<GhRepo>(async (page) => {
+      const res = await fetch(
+        `${githubEndpoints(auth.base).apiBase}/user/repos?per_page=100&page=${page}&sort=updated&affiliation=owner,collaborator,organization_member`,
+        { headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${auth.token}` } }
+      )
+      if (!res.ok) throw new Error(`GitHub API error (${res.status})`)
+      return (await res.json()) as GhRepo[]
+    })
     return data.map((r) => ({
       name: r.full_name,
       url: r.clone_url,
@@ -4463,19 +4478,22 @@ async function listRepositories(
   }
 
   if (provider === 'gitlab') {
-    const res = await fetch(
-      `${glApi(auth.base)}/projects?membership=true&per_page=100&order_by=last_activity_at&simple=true`,
-      { redirect: 'error', headers: gitlabAuth(auth) }
-    )
-    if (!res.ok) throw new Error(`GitLab API error (${res.status})`)
-    const data = (await res.json()) as Array<{
+    type GlRepo = {
       path_with_namespace: string
       http_url_to_repo: string
       visibility: string
       description: string | null
       avatar_url: string | null
       namespace?: { avatar_url: string | null }
-    }>
+    }
+    const data = await fetchNumberedPages<GlRepo>(async (page) => {
+      const res = await fetch(
+        `${glApi(auth.base)}/projects?membership=true&per_page=100&page=${page}&order_by=last_activity_at&simple=true`,
+        { redirect: 'error', headers: gitlabAuth(auth) }
+      )
+      if (!res.ok) throw new Error(`GitLab API error (${res.status})`)
+      return (await res.json()) as GlRepo[]
+    })
     return data.map((r) => ({
       name: r.path_with_namespace,
       url: r.http_url_to_repo,
@@ -4489,18 +4507,23 @@ async function listRepositories(
 
   if (provider === 'bitbucket') {
     if (auth.base !== BITBUCKET_CLOUD) throw new Error(BBS_NO_BROWSE)
-    const res = await fetch('https://api.bitbucket.org/2.0/repositories?role=member&pagelen=100&sort=-updated_on', {
-      headers: { Authorization: bitbucketAuthFor(auth) }
-    })
-    if (!res.ok) throw new Error(`Bitbucket API error (${res.status})`)
-    const data = (await res.json()) as {
-      values: Array<{
-        full_name: string
-        is_private: boolean
-        description: string
-        links: { clone: Array<{ name: string; href: string }>; avatar?: { href: string } }
-      }>
+    type BbRepo = {
+      full_name: string
+      is_private: boolean
+      description: string
+      links: { clone: Array<{ name: string; href: string }>; avatar?: { href: string } }
     }
+    // Bitbucket hands back the next page's address: follow it, up to the same cap.
+    const values: BbRepo[] = []
+    let next: string | undefined = 'https://api.bitbucket.org/2.0/repositories?role=member&pagelen=100&sort=-updated_on'
+    for (let page = 0; next && page < REPO_LIST_MAX_PAGES; page++) {
+      const res = await fetch(next, { headers: { Authorization: bitbucketAuthFor(auth) } })
+      if (!res.ok) throw new Error(`Bitbucket API error (${res.status})`)
+      const body = (await res.json()) as { values: BbRepo[]; next?: string }
+      values.push(...body.values)
+      next = body.next
+    }
+    const data = { values }
     return data.values.map((r) => ({
       name: r.full_name,
       url: r.links.clone.find((c) => c.name === 'https')?.href ?? r.links.clone[0]?.href ?? '',

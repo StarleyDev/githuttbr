@@ -1,5 +1,6 @@
 import { getRemoteKey } from '../lib/remoteKey'
 import { isIntegrationLinked } from '../lib/integrationLinked'
+import { filterReposByOwner, getRepoOwners } from '../lib/repoOwners'
 import { getAzureOrgChoices } from '../lib/azureOrgs'
 import { resolveWorktreeDir } from '../lib/branchMenu'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -72,7 +73,7 @@ import { CheatsheetModal } from './CheatsheetModal'
 import { CreateIssueModal } from './CreateIssueModal'
 import { RepoSettingsModal } from './RepoSettingsModal'
 import { BranchFieldPicker } from './BranchFieldPicker'
-import { useT, interp } from '../i18n'
+import { useT, useUiLanguage, interp } from '../i18n'
 import { readableError } from '../lib/gitErrorHint'
 import { GitlabServerSelect } from './GitlabServerSelect'
 import { GITLAB_COM, preferredGitlabBase } from '../../../shared/gitlabInstance'
@@ -721,6 +722,12 @@ function RepoPicker({
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
+  // One organization of the list, or '' for all of them.
+  const [owner, setOwner] = useState('')
+  const language = useUiLanguage()
+  const owners = useMemo(() => getRepoOwners(repos ?? [], language), [repos, language])
+  // A reload (another profile or server) may not have the organization picked before.
+  const ownerShown = owners.some((o) => o.owner === owner) ? owner : ''
   // Only the latest request may answer: a list for the profile picked a moment
   // ago must not land under the one picked now.
   const latestLoad = useRef(0)
@@ -761,7 +768,8 @@ function RepoPicker({
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
     if (!repos) return []
-    const list = q ? repos.filter((r) => r.name.toLowerCase().includes(q)) : [...repos]
+    const mine = filterReposByOwner(repos, ownerShown)
+    const list = q ? mine.filter((r) => r.name.toLowerCase().includes(q)) : [...mine]
     const m = matchName?.trim().toLowerCase()
     if (!m) return list
     // Surface repos matching the local folder name without hiding the rest.
@@ -772,7 +780,7 @@ function RepoPicker({
       return 2
     }
     return list.sort((a, b) => rank(a) - rank(b))
-  }, [repos, search, matchName])
+  }, [repos, search, matchName, ownerShown])
 
   const isSelected = (repo: RemoteRepo): boolean =>
     selectedUrls ? selectedUrls.includes(repo.url) : selectedUrl === repo.url
@@ -829,6 +837,20 @@ function RepoPicker({
             {t('modal.load')}
           </button>
         </div>
+      )}
+
+      {owners.length > 1 && (
+        <label className="repo-profile">
+          <span>{t('clone.ownerFilter')}</span>
+          <select value={ownerShown} onChange={(e) => setOwner(e.target.value)}>
+            <option value="">{interp(t('clone.ownerAll'), { n: repos?.length ?? 0 })}</option>
+            {owners.map((o) => (
+              <option key={o.owner} value={o.owner}>
+                {`${o.owner} (${o.count})`}
+              </option>
+            ))}
+          </select>
+        </label>
       )}
 
       {repos && repos.length > 0 && (
