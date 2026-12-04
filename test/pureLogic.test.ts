@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { sortMenuByLabel } from '../src/renderer/src/lib/menuSort'
 import { readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
@@ -9493,5 +9494,21 @@ describe('git flow view', () => {
     expect(getGitflowTargets(config, 'release')).toEqual(['main', 'develop'])
     expect(getGitflowTargets(config, 'feature')).toEqual(['develop'])
     expect(getGitflowPreview(config).tag).toBe('v1.2.0')
+  })
+})
+
+describe('sortMenuByLabel', () => {
+  it('sorts each block between separators and every submenu, by the reader language', () => {
+    const menu = [
+      { label: 'Time machine' },
+      { label: 'Bisect' },
+      { separator: true },
+      { label: 'Órfãos' },
+      { label: 'Notes', submenu: [{ label: 'Push' }, { label: 'Fetch' }] },
+      { label: 'Abrir' }
+    ]
+    const out = sortMenuByLabel(menu, 'pt-BR')
+    expect(out.map((i) => i.label ?? '—')).toEqual(['Bisect', 'Time machine', '—', 'Abrir', 'Notes', 'Órfãos'])
+    expect(out[4].submenu?.map((i) => i.label)).toEqual(['Fetch', 'Push'])
   })
 })

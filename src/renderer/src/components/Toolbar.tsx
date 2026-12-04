@@ -64,6 +64,7 @@ import {
 import type { MenuItem } from '../stores/ui'
 import { withTone, type IconTone } from '../lib/iconTone'
 import { menuActionIcon } from '../lib/menuActionIcons'
+import { sortMenuByLabel } from '../lib/menuSort'
 import { useRepoStore, repoActions, type RepoData } from '../stores/repo'
 import { useUIStore } from '../stores/ui'
 import { openBranchCompare } from '../lib/branchCompare'
@@ -285,7 +286,8 @@ export function Toolbar({ repo }: { repo: RepoData }): React.JSX.Element {
     // folded into groups so the list stays readable.
     // Each block and group of the menu takes one tone (Settings → Themes → Icon
     // colours): going back in time, working across branches, then one per group.
-    return [
+    // Every block and every group reads in alphabetical order, in the UI language.
+    return sortMenuByLabel([
       ...withTone<MenuItem>('shelf', [
         { label: t('tools.reflog'), icon: <History size={15} />, onClick: () => useSettingsStore.getState().openPageTab({ type: 'time-machine', repoPath: path, view: 'reflog' }) },
         { label: t('tools.snapshots'), icon: <Camera size={15} />, onClick: () => openToolPage({ type: 'snapshots', repoPath: path }) },
@@ -411,7 +413,7 @@ export function Toolbar({ repo }: { repo: RepoData }): React.JSX.Element {
           { label: t('cmd.secureImport'), icon: <Lock size={15} />, onClick: () => openModal({ kind: 'secure-share', repoPath: path, initialMode: 'import' }) }
         ])
       }
-    ]
+    ], language)
   }
 
   const items: BarItem[] = [
