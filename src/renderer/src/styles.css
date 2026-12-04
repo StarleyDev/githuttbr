@@ -27092,8 +27092,6 @@ button.teamradar-person-head:hover { background: var(--bg-3); }
 /* Edit this commit: the list/tree switch above its files. */
 .commitedit-files-head { display: flex; justify-content: flex-end; padding: 4px 6px; border-bottom: 1px solid var(--border-soft); }
 
-}
-
 /* Edit this commit, shaped like Split commit: the file being edited takes the
    card, and a column on the right holds the files, the message and what the
    rewrite will do. */
