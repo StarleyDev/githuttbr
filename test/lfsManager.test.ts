@@ -1,0 +1,129 @@
+import { describe, it, expect, afterAll } from 'vitest'
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, rmSync, writeFileSync, mkdirSync, readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { gitService } from '../src/main/git'
+import {
+  filterLfsFiles,
+  getLfsFilesUnder,
+  getLfsSelection,
+  getLfsSummary,
+  getTrackingPattern
+} from '../src/renderer/src/lib/lfsView'
+import type { LfsFile } from '../src/shared/types'
+
+const files: LfsFile[] = [
+  { path: 'art/hero.psd', oid: 'a', downloaded: true, size: 100 },
+  { path: 'art/sheet.psd', oid: 'b', downloaded: false, size: 300 },
+  { path: 'video/intro.mp4', oid: 'c', downloaded: true, size: 1000 }
+]
+
+describe('LFS manager logic', () => {
+  it('sums what is in the repository, downloaded and pointer only', () => {
+    expect(getLfsSummary(files)).toEqual({
+      count: 3,
+      bytes: 1400,
+      downloadedCount: 2,
+      downloadedBytes: 1100,
+      pointerCount: 1,
+      pointerBytes: 300,
+      hasSizes: true
+    })
+    expect(getLfsSummary([{ path: 'x', oid: 'x', downloaded: true }]).hasSizes).toBe(false)
+  })
+
+  it('filters by state, by lock and by text', () => {
+    expect(filterLfsFiles(files, 'pointer', '', null).map((f) => f.path)).toEqual(['art/sheet.psd'])
+    expect(filterLfsFiles(files, 'downloaded', 'MP4', null).map((f) => f.path)).toEqual(['video/intro.mp4'])
+    const locks = [{ id: '1', path: 'art/hero.psd', owner: 'R', lockedAt: '', ours: false }]
+    expect(filterLfsFiles(files, 'locked', '', locks).map((f) => f.path)).toEqual(['art/hero.psd'])
+    expect(filterLfsFiles(files, 'locked', '', null)).toEqual([])
+  })
+
+  it('names the pattern that tracks a file, the last match winning', () => {
+    const patterns = ['*.psd', 'video/**', 'art/sheet.psd', '/root.bin']
+    expect(getTrackingPattern(patterns, 'deep/a/x.psd')).toBe('*.psd')
+    expect(getTrackingPattern(patterns, 'art/sheet.psd')).toBe('art/sheet.psd')
+    expect(getTrackingPattern(patterns, 'video/a/b.mp4')).toBe('video/**')
+    expect(getTrackingPattern(patterns, 'root.bin')).toBe('/root.bin')
+    expect(getTrackingPattern(patterns, 'sub/root.bin')).toBeNull()
+  })
+
+  it('says what a selection holds and what still has to be downloaded', () => {
+    const sel = getLfsSelection(files, new Set(['art/hero.psd', 'art/sheet.psd']))
+    expect(sel).toEqual({ count: 2, bytes: 400, pointerPaths: ['art/sheet.psd'], pointerBytes: 300 })
+    expect(getLfsFilesUnder(files, 'art').length).toBe(2)
+    expect(getLfsFilesUnder(files, 'ar').length).toBe(0)
+  })
+})
+
+// git-lfs is on every CI runner; a machine without it skips the git half.
+const hasLfs = (() => {
+  try {
+    execFileSync('git', ['lfs', 'version'], { stdio: 'ignore' })
+    return true
+  } catch {
+    return false
+  }
+})()
+
+const dirs: string[] = []
+afterAll(() => dirs.forEach((d) => rmSync(d, { recursive: true, force: true })))
+const git = (dir: string, ...args: string[]): string =>
+  execFileSync('git', ['-C', dir, '-c', 'user.name=T', '-c', 'user.email=t@example.com', ...args], {
+    encoding: 'utf8'
+  }).trim()
+
+/**
+ * A repository whose LFS content lives on a file:// remote and is only a
+ * pointer here, as after a clone with GIT_LFS_SKIP_SMUDGE=1.
+ */
+function pointerClone(): string {
+  const base = mkdtempSync(join(tmpdir(), 'githuttbr-lfs-'))
+  dirs.push(base)
+  const src = join(base, 'src')
+  const origin = join(base, 'origin.git')
+  const clone = join(base, 'clone')
+  execFileSync('git', ['init', '-q', '--bare', '-b', 'main', origin])
+  execFileSync('git', ['init', '-q', '-b', 'main', src])
+  git(src, 'lfs', 'install', '--local')
+  git(src, 'lfs', 'track', '*.bin')
+  mkdirSync(join(src, 'art'))
+  writeFileSync(join(src, 'art', 'a.bin'), 'A'.repeat(4096))
+  writeFileSync(join(src, 'art', 'b.bin'), 'B'.repeat(2048))
+  writeFileSync(join(src, 'c.bin'), 'C'.repeat(1024))
+  git(src, 'add', '.')
+  git(src, 'commit', '-qm', 'assets')
+  git(src, 'remote', 'add', 'origin', `file://${origin}`)
+  git(src, 'push', '-q', 'origin', 'main')
+  execFileSync('git', ['clone', '-q', `file://${origin}`, clone], { env: { ...process.env, GIT_LFS_SKIP_SMUDGE: '1' } })
+  git(clone, 'lfs', 'install', '--local')
+  return clone
+}
+
+describe.skipIf(!hasLfs)('LFS manager with real git-lfs', () => {
+  it('lists sizes and which files are only pointers', async () => {
+    const dir = pointerClone()
+    const info = await gitService.lfsInfo(dir)
+    const byPath = Object.fromEntries(info.files.map((f) => [f.path, f]))
+    expect(info.patterns).toEqual(['*.bin'])
+    expect(byPath['art/a.bin']).toMatchObject({ size: 4096, downloaded: false })
+    expect(byPath['c.bin']).toMatchObject({ size: 1024, downloaded: false })
+  })
+
+  it('downloads only the picked files', async () => {
+    const dir = pointerClone()
+    await gitService.lfsPullPaths(dir, ['art/a.bin', 'c.bin'])
+    const info = await gitService.lfsInfo(dir)
+    const state = Object.fromEntries(info.files.map((f) => [f.path, f.downloaded]))
+    expect(state).toEqual({ 'art/a.bin': true, 'art/b.bin': false, 'c.bin': true })
+    expect(readFileSync(join(dir, 'art', 'a.bin'), 'utf8')).toBe('A'.repeat(4096))
+    expect(git(dir, 'status', '--porcelain')).toBe('')
+  })
+
+  it('refuses a path it cannot pass through the include list', async () => {
+    const dir = pointerClone()
+    await expect(gitService.lfsPullPaths(dir, ['a,b.bin'])).rejects.toThrow(/comma/)
+  })
+})

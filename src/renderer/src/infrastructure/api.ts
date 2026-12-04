@@ -715,6 +715,7 @@ export const gitApi = {
   lfsTrack: (path: string, pattern: string) => call<void>('lfsTrack', path, pattern),
   lfsUntrack: (path: string, pattern: string) => call<void>('lfsUntrack', path, pattern),
   lfsPull: (path: string) => call<void>('lfsPull', path),
+  lfsPullPaths: (path: string, files: string[]) => call<void>('lfsPullPaths', path, files),
   lfsPrune: (path: string) => call<void>('lfsPrune', path),
   lfsLocks: (path: string) => call<LfsLock[]>('lfsLocks', path),
   lfsLock: (path: string, file: string) => call<void>('lfsLock', path, file),

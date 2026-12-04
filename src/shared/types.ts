@@ -131,6 +131,8 @@ export interface LfsFile {
   path: string
   oid: string // short object id
   downloaded: boolean // true = real content present, false = pointer only
+  /** Size of the real content in bytes — absent when git-lfs is too old to say (no `ls-files --json`). */
+  size?: number
 }
 
 /** Cone-mode sparse-checkout state for a repo. */

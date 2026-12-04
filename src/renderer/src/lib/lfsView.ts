@@ -1,0 +1,119 @@
+import type { LfsFile, LfsLock } from '../../../shared/types'
+
+/**
+ * Pure pieces of the LFS manager: the summary over the files, the filters, the
+ * pattern that tracks a file and what a selection holds.
+ */
+
+export interface LfsSummary {
+  count: number
+  bytes: number
+  downloadedCount: number
+  downloadedBytes: number
+  pointerCount: number
+  pointerBytes: number
+  /** False when git-lfs gave no sizes (too old for `ls-files --json`). */
+  hasSizes: boolean
+}
+
+export function getLfsSummary(files: LfsFile[]): LfsSummary {
+  const s: LfsSummary = {
+    count: files.length,
+    bytes: 0,
+    downloadedCount: 0,
+    downloadedBytes: 0,
+    pointerCount: 0,
+    pointerBytes: 0,
+    hasSizes: files.length > 0 && files.every((f) => typeof f.size === 'number')
+  }
+  for (const f of files) {
+    const n = f.size ?? 0
+    s.bytes += n
+    if (f.downloaded) {
+      s.downloadedCount++
+      s.downloadedBytes += n
+    } else {
+      s.pointerCount++
+      s.pointerBytes += n
+    }
+  }
+  return s
+}
+
+export type LfsFileFilter = 'all' | 'downloaded' | 'pointer' | 'locked'
+
+/** The files a chip and the search box leave. `locked` needs the locks read. */
+export function filterLfsFiles(
+  files: LfsFile[],
+  filter: LfsFileFilter,
+  query: string,
+  locks: LfsLock[] | null
+): LfsFile[] {
+  const q = query.trim().toLowerCase()
+  const locked = new Set((locks ?? []).map((l) => l.path))
+  return files.filter((f) => {
+    if (filter === 'downloaded' && !f.downloaded) return false
+    if (filter === 'pointer' && f.downloaded) return false
+    if (filter === 'locked' && !locked.has(f.path)) return false
+    return !q || f.path.toLowerCase().includes(q)
+  })
+}
+
+/** A .gitattributes glob as a RegExp: `*` stays in a segment, `**` crosses them. */
+function globToRegExp(glob: string): RegExp {
+  let re = ''
+  for (let i = 0; i < glob.length; i++) {
+    const c = glob[i]
+    if (c === '*' && glob[i + 1] === '*') {
+      re += '.*'
+      i++
+      if (glob[i + 1] === '/') i++
+    } else if (c === '*') re += '[^/]*'
+    else if (c === '?') re += '[^/]'
+    else re += c.replace(/[.+^${}()|[\]\\]/g, '\\$&')
+  }
+  return new RegExp(`^${re}$`)
+}
+
+/**
+ * The tracked pattern that covers `path`, as git reads .gitattributes: the last
+ * matching line wins; a pattern without a slash matches the file name at any
+ * depth, one with a slash matches from the repository root.
+ */
+export function getTrackingPattern(patterns: string[], path: string): string | null {
+  const name = path.slice(path.lastIndexOf('/') + 1)
+  for (let i = patterns.length - 1; i >= 0; i--) {
+    const p = patterns[i]
+    const anchored = p.includes('/')
+    const re = globToRegExp(anchored ? p.replace(/^\//, '') : p)
+    if (re.test(anchored ? path : name)) return p
+  }
+  return null
+}
+
+export interface LfsSelection {
+  count: number
+  bytes: number
+  /** The picked files still only pointers: what "Download selected" fetches. */
+  pointerPaths: string[]
+  pointerBytes: number
+}
+
+export function getLfsSelection(files: LfsFile[], picked: Set<string>): LfsSelection {
+  const sel: LfsSelection = { count: 0, bytes: 0, pointerPaths: [], pointerBytes: 0 }
+  for (const f of files) {
+    if (!picked.has(f.path)) continue
+    sel.count++
+    sel.bytes += f.size ?? 0
+    if (!f.downloaded) {
+      sel.pointerPaths.push(f.path)
+      sel.pointerBytes += f.size ?? 0
+    }
+  }
+  return sel
+}
+
+/** The files under a folder of the tree, for its checkbox and its size. */
+export function getLfsFilesUnder(files: LfsFile[], folder: string): LfsFile[] {
+  return files.filter((f) => f.path.startsWith(`${folder}/`))
+}

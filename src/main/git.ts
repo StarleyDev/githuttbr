@@ -3532,6 +3532,27 @@ async function pulseRelease(repoPath: string, sha: string | null): Promise<{ tag
   return value
 }
 
+/**
+ * The LFS files of HEAD. `ls-files --json` (git-lfs 3.3+) gives sizes; an older
+ * git-lfs gets the plain listing, without them.
+ */
+async function lfsListFiles(git: SimpleGit): Promise<LfsFile[]> {
+  type Raw = { name: string; size?: number; downloaded?: boolean; oid: string }
+  try {
+    const v = JSON.parse(await git.raw(['lfs', 'ls-files', '--json'])) as { files?: Raw[] | null }
+    return (v.files ?? []).map((f) => ({ path: f.name, oid: f.oid, downloaded: f.downloaded !== false, size: f.size }))
+  } catch {
+    const out = await git.raw(['lfs', 'ls-files']).catch(() => '')
+    const files: LfsFile[] = []
+    for (const line of out.split('\n').map((l) => l.trim()).filter(Boolean)) {
+      // Format: "<oid> <* or -> <path>"  (* = downloaded, - = pointer only)
+      const m = line.match(/^(\S+)\s+([*-])\s+(.+)$/)
+      if (m) files.push({ oid: m[1], downloaded: m[2] === '*', path: m[3] })
+    }
+    return files
+  }
+}
+
 export const gitService = {
   /** A folder picked alongside others is skipped, not opened, when this is false. */
   async isRepository(repoPath: string): Promise<boolean> {
@@ -9190,13 +9211,7 @@ export const gitService = {
       .filter((l) => l && !l.startsWith('#') && /filter=lfs/.test(l))
       .map((l) => l.split(/\s+/)[0])
 
-    const out = await git.raw(['lfs', 'ls-files']).catch(() => '')
-    const files: LfsFile[] = []
-    for (const line of out.split('\n').map((l) => l.trim()).filter(Boolean)) {
-      // Format: "<oid> <* or -> <path>"  (* = downloaded, - = pointer only)
-      const m = line.match(/^(\S+)\s+([*-])\s+(.+)$/)
-      if (m) files.push({ oid: m[1], downloaded: m[2] === '*', path: m[3] })
-    }
+    const files = await lfsListFiles(git)
     return { installed: true, enabled: patterns.length > 0 || files.length > 0, patterns, files }
   },
 
@@ -9246,6 +9261,22 @@ export const gitService = {
   /** Download LFS content for pointers in the working tree. */
   async lfsPull(repoPath: string): Promise<void> {
     await gitFor(repoPath).raw(['lfs', 'pull'])
+  },
+
+  /**
+   * Download the LFS content of the given files only (`lfs pull --include`),
+   * for a repository where pulling everything would fetch gigabytes nobody
+   * asked for. Paths are matched literally: glob characters are escaped.
+   */
+  async lfsPullPaths(repoPath: string, paths: string[]): Promise<void> {
+    if (!paths.length) return
+    for (const p of paths) {
+      assertNotOption(p, 'the path')
+      // The include list is comma-separated, with no way to escape a comma.
+      if (p.includes(',')) throw new Error(`LFS cannot download a path with a comma on its own: ${p}`)
+    }
+    const include = paths.map((p) => p.replace(/[\\*?[\]]/g, (c) => `\\${c}`)).join(',')
+    await gitFor(repoPath).raw(['lfs', 'pull', '--include', include, '--exclude', ''])
   },
 
   /** Prune old/unreferenced LFS objects from local storage. */
