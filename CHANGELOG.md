@@ -1,5 +1,53 @@
 
 
+## [4.85.0](https://github.com/StarleyDev/githuttbr/compare/v4.84.1...v4.85.0) (2026-12-04)
+
+### Features
+
+* **commit-edit:** files, message and impact in a right column, like split commit ([efd8f55](https://github.com/StarleyDev/githuttbr/commit/efd8f550663caeec3922f5c091a6c4495f17f2f9))
+* **commit-edit:** list and tree views for the commit's files ([afa6bae](https://github.com/StarleyDev/githuttbr/commit/afa6bae7703b2681b5d2694ef220795c52d8d8a5))
+* **commit:** changelists to keep unrelated uncommitted changes apart ([f5fe98f](https://github.com/StarleyDev/githuttbr/commit/f5fe98f3787816bfed73ba4ea843c34489e2c6bf))
+* **commit:** compose uncommitted work into a series of commits with AI ([e449359](https://github.com/StarleyDev/githuttbr/commit/e449359c9c41ebb59d9781846bbcd328ae767ffb))
+* conflict warnings, line history, AI branch review, LFS locks and a PR inbox ([6fd2ded](https://github.com/StarleyDev/githuttbr/commit/6fd2dedcb8528307463f7b13363d7e2b34ec5b65))
+  - Predict cherry-pick, revert and rebase conflicts in memory and ask first
+  - History of selected lines (git log -L) from the file view
+  - Review a branch with AI before a PR exists; explain a commit or branch with AI
+  - LFS file locks: check, lock, unlock, break with a confirm
+  - Interactive rebase carries stacked branches along (--update-refs)
+  - Offer committing without hooks when a hook stops the commit
+  - Open PR list up to 100 (bitbucket.org 50); the list page reads its own PRs
+  - CI runs: 100 runs, workflow_dispatch inputs, pick the remote
+  - Mission control pull request inbox across repositories
+  - Time machine file history follows renames
+  - Feature survey and backlog notes
+* **difftool:** open a commit, or two commits, in the external diff tool ([7a7834a](https://github.com/StarleyDev/githuttbr/commit/7a7834a0119cf6ddd87c48f28041ab8d602dc280))
+* **gitflow:** flow map, risk per kind, in progress, four-step finish, finish by PRs ([63be1f6](https://github.com/StarleyDev/githuttbr/commit/63be1f68ab96b1434d3542aaf0f8fc0d299d46e7))
+* **graph:** a WIP row for every other worktree with uncommitted work ([a99b049](https://github.com/StarleyDev/githuttbr/commit/a99b049aa5bc38d1a297b708117004ac383523f6))
+* **history,gitflow:** split commit as a page with the commit composer; wider git flow dialog ([890fc3d](https://github.com/StarleyDev/githuttbr/commit/890fc3dbc7e46f2b4adceb0dca418ebe4abea0c6))
+* **history:** split a commit by picking its hunks ([b8b1ba1](https://github.com/StarleyDev/githuttbr/commit/b8b1ba1f04ace3e1722fa6611fb1a87accdd100d))
+* **history:** split commit opens in place of the graph, like editing a commit ([d8a02ea](https://github.com/StarleyDev/githuttbr/commit/d8a02ea9d24885d865a9b31bf283b12bb1a135e6))
+* **insights:** treemap of where change concentrates ([b6e8fb9](https://github.com/StarleyDev/githuttbr/commit/b6e8fb964a654bd36622b0d85a625bbc91dacc53))
+* **layout:** hide the side panel while splitting or editing a commit ([d673782](https://github.com/StarleyDev/githuttbr/commit/d67378203d64b0ae57595a4449bf746297663419))
+* **merge:** remember the merge-with-options switches per repository ([9be8677](https://github.com/StarleyDev/githuttbr/commit/9be86779d88edbf02f978ce050e72a72b281b756))
+* **purge:** remove a piece of text from every version of every file ([bb0c81a](https://github.com/StarleyDev/githuttbr/commit/bb0c81a1d4bb3c04967c3cbbcd90a9daba6b09d9))
+* **radar,bookmarks:** follow renamed files ([80acf70](https://github.com/StarleyDev/githuttbr/commit/80acf701da07fda56f998f746bba40df7f5706c3))
+* **search:** author:, message:, path:, contents: and sha: fields in the graph search ([3c0def2](https://github.com/StarleyDev/githuttbr/commit/3c0def2f5aa1948ae57796edc5a769c8f865ed29))
+* **search:** find tools and pages from the toolbar search box ([a81a1ad](https://github.com/StarleyDev/githuttbr/commit/a81a1aded28c15b035d5a7ec71aa1ebbabfdc7a3))
+* **split,commit-edit:** checkbox at the row start, slimmer side column, icons in the file menu ([950d63b](https://github.com/StarleyDev/githuttbr/commit/950d63b323eb18c678323a7df7fb2473a0af19b5))
+* **split,commit-edit:** files and a compact composer on the right; message beside the impact panel ([018fb1b](https://github.com/StarleyDev/githuttbr/commit/018fb1bd34f8a6c3752b2b12cdb31449da1e63e2))
+* **split,commit-edit:** side column as wide as the details panel; no card frame ([faca933](https://github.com/StarleyDev/githuttbr/commit/faca933feb8979e499145dcaa1b721202e2c2488))
+* **split:** files on the left like the PR page; a folder checkbox ticks everything under it ([4bbc82a](https://github.com/StarleyDev/githuttbr/commit/4bbc82ad66b804a91d6ef664e933297d90b7aad6))
+* **split:** show hunks in the shared diff viewer; icons in the commit file menu ([5747e28](https://github.com/StarleyDev/githuttbr/commit/5747e284952d675e9cee9cdc745bdc82a1249b4a))
+* **tabs:** optionally show the tab strip as a column on the left ([1fd6d76](https://github.com/StarleyDev/githuttbr/commit/1fd6d76c483b9b1674efff0ae387dc2f7d4c8351))
+
+### Bug Fixes
+
+* **gitflow:** fit one screen — the map and the open branches scroll in their cards ([1fa93be](https://github.com/StarleyDev/githuttbr/commit/1fa93be2bc7009a96a70a45fd7aab62a74463021))
+* **gitflow:** standard large dialog width and a layout that folds on narrow windows ([9c74ac3](https://github.com/StarleyDev/githuttbr/commit/9c74ac349c56be1a0f3e2f9a98ae924eb3bef630))
+* **graph,commit:** no WIP row for this checkout via a symlink; hide create until a plan exists ([74f463d](https://github.com/StarleyDev/githuttbr/commit/74f463d41f0323ea1e39d75b143efb356e85799e))
+* **layout:** keep the side panel while the conflict resolver is in front; fresh commit-edit shots ([6ee8927](https://github.com/StarleyDev/githuttbr/commit/6ee8927100068304b6339ded67f2e70dd15b219b))
+* **styles:** drop a stray brace left by the commit edit layout change ([9b2ed3b](https://github.com/StarleyDev/githuttbr/commit/9b2ed3b8d1e64b08f4bfe23deb8753eb7e5598d5))
+
 ## [4.84.1](https://github.com/StarleyDev/githuttbr/compare/v4.84.0...v4.84.1) (2026-12-03)
 
 ### Bug Fixes
