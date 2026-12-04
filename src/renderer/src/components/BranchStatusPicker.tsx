@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Check, ChevronDown, GitBranch, GitBranchPlus, Search } from 'lucide-react'
+import { Check, ChevronDown, GitBranch, GitBranchPlus, Search, Cloud } from 'lucide-react'
 import type { BranchInfo, RemoteBranchInfo } from '../../../shared/types'
 import { branchContextActionIds, branchMergeWouldChange, branchWorktreePlan } from '../lib/branchMenu'
 import { canonicalRepoName } from '../lib/repoAlias'
@@ -313,7 +313,9 @@ export function BranchStatusPicker({ repo }: { repo: RepoData }): React.JSX.Elem
               )}
               {locals.length > 0 && (
                 <>
-                  <div className="branch-picker-heading">{t('sidebar.local')}</div>
+                  <div className="branch-picker-heading branch-picker-heading-toned" data-tone="ref">
+                    <GitBranch size={13} aria-hidden="true" /> {t('sidebar.local')}
+                  </div>
                   {locals.map((branch, i) => (
                     <button
                       key={`local:${branch.name}`}
@@ -338,7 +340,9 @@ export function BranchStatusPicker({ repo }: { repo: RepoData }): React.JSX.Elem
               {remotes.length > 0 && (
                 <>
                   <div className="branch-picker-separator" />
-                  <div className="branch-picker-heading">{t('sidebar.remotes')}</div>
+                  <div className="branch-picker-heading branch-picker-heading-toned" data-tone="incoming">
+                    <Cloud size={13} aria-hidden="true" /> {t('sidebar.remotes')}
+                  </div>
                   {remotes.map((branch, j) => {
                     const idx = locals.length + j
                     return (
