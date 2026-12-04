@@ -27150,3 +27150,12 @@ button.teamradar-person-head:hover { background: var(--bg-3); }
 .repo-picker-group { display: flex; align-items: center; gap: 7px; color: var(--group-color); }
 .repo-picker-group-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--group-color); flex-shrink: 0; }
 .repo-picker-grouped > .branch-picker-item { box-shadow: inset 3px 0 0 color-mix(in srgb, var(--group-color) 70%, transparent); }
+
+/* The composer's warning for a changed LFS file somebody else has locked. */
+.lfs-lock-warning { display: flex; gap: 8px; margin: 6px 10px; padding: 9px 11px; border-radius: 8px; font-size: 12px; line-height: 1.45; color: var(--text-1); background: color-mix(in srgb, var(--yellow) 12%, transparent); border: 1px solid color-mix(in srgb, var(--yellow) 40%, transparent); }
+.lfs-lock-warning > svg { color: var(--yellow); flex-shrink: 0; margin-top: 2px; }
+.lfs-lock-warning-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.lfs-lock-warning-text strong { color: var(--yellow); word-break: break-all; }
+.lfs-lock-warning-actions { display: flex; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
+.lfs-toolbar-flat { padding: 0; border: none; }
+.lfs-row-stale { background: color-mix(in srgb, var(--yellow) 8%, transparent); }

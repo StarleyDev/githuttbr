@@ -9243,6 +9243,28 @@ export const gitService = {
     }
   },
 
+  /**
+   * Of the given changed files, the LFS ones somebody else has locked: a commit
+   * with them is refused on push. Asks git which paths are LFS first (local
+   * and cheap) and the server only when there is one; a server without the
+   * locking API, or no network, gives an empty list rather than an error.
+   */
+  async lfsLockConflicts(repoPath: string, paths: string[]): Promise<LfsLock[]> {
+    if (!paths.length) return []
+    const git = gitFor(repoPath)
+    // A huge change set is cut short rather than overflowing the command line.
+    const attrs = await git.raw(['check-attr', 'filter', '--', ...paths.slice(0, 2000)]).catch(() => '')
+    const lfs = new Set(
+      attrs
+        .split('\n')
+        .map((l) => /^(.*): filter: lfs$/.exec(l)?.[1])
+        .filter((p): p is string => !!p)
+    )
+    if (!lfs.size) return []
+    const locks = await gitService.lfsLocks(repoPath).catch(() => [] as LfsLock[])
+    return locks.filter((l) => !l.ours && lfs.has(l.path))
+  },
+
   /** Lock a file on the LFS server. */
   async lfsLock(repoPath: string, path: string): Promise<void> {
     assertNotOption(path, 'the path')
@@ -12177,6 +12199,7 @@ const READ_METHODS = new Set<string>([
   'readHook',
   'lfsInfo',
   'lfsLocks',
+  'lfsLockConflicts',
   'sparseCheckoutInfo',
   'getUser',
   'listUnpushedCommits',

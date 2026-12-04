@@ -2704,7 +2704,7 @@ export function ModalHost(): React.JSX.Element {
               {modal.kind === 'create-issue' && <CreateIssueModal repoPath={modal.repoPath} remoteUrl={modal.remoteUrl} />}
               {modal.kind === 'repo-settings' && <RepoSettingsModal repoPath={modal.repoPath} initialTab={modal.tab} />}
               {modal.kind === 'hooks' && <HooksModal repoPath={modal.repoPath} />}
-              {modal.kind === 'lfs' && <LfsModal repoPath={modal.repoPath} />}
+              {modal.kind === 'lfs' && <LfsModal repoPath={modal.repoPath} initialTab={modal.tab} />}
               {modal.kind === 'sparse' && <SparseCheckoutModal repoPath={modal.repoPath} />}
               {modal.kind === 'create-pr' && <CreatePRModal spec={modal} />}
               {modal.kind === 'ignore' && <IgnoreModal spec={modal} />}

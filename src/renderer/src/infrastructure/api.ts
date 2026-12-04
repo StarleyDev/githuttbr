@@ -718,6 +718,7 @@ export const gitApi = {
   lfsPullPaths: (path: string, files: string[]) => call<void>('lfsPullPaths', path, files),
   lfsPrune: (path: string) => call<void>('lfsPrune', path),
   lfsLocks: (path: string) => call<LfsLock[]>('lfsLocks', path),
+  lfsLockConflicts: (path: string, files: string[]) => call<LfsLock[]>('lfsLockConflicts', path, files),
   lfsLock: (path: string, file: string) => call<void>('lfsLock', path, file),
   lfsUnlock: (path: string, file: string, force?: boolean) => call<void>('lfsUnlock', path, file, force),
 

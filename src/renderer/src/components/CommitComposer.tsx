@@ -30,6 +30,7 @@ import { buildFilePathClipboardPayload } from '../lib/filePathClipboard'
 import { stepRange, claimRangeKeys, ownsRangeKeys, rangeKeysBlocked, domOrder } from '../lib/rangeSelect'
 import { ChangeSummary } from './ChangeSummary'
 import { CommitAIGenerate } from './CommitAIGenerate'
+import { LfsLockWarning } from './LfsLockWarning'
 import { useCommitGeneration } from './useCommitGeneration'
 
 type ListName = 'staged' | 'unstaged'
@@ -819,6 +820,12 @@ export function CommitComposer({ repo }: { repo: RepoData }): React.JSX.Element 
       {contentHits && (
         <MatchSummary hits={contentHits} label={(n, files) => interp(t('search.summary'), { n, files })} />
       )}
+
+      <LfsLockWarning
+        repoPath={path}
+        changed={[...staged, ...unstaged].map((f) => f.path)}
+        staged={staged.map((f) => f.path)}
+      />
 
       <div className={`composer-lists${splitDragging ? ' dragging' : ''}`}>
         {conflicted.length > 0 && (

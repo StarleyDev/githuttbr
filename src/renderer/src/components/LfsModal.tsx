@@ -5,7 +5,7 @@ import { gitApi } from '../infrastructure/api'
 import { useUIStore } from '../stores/ui'
 import { timeAgo } from '../lib/timeAgo'
 import { formatBytes } from '../lib/fileSize'
-import { getLfsSummary, getTrackingPattern } from '../lib/lfsView'
+import { getLfsSummary, getTrackingPattern, isStaleLock } from '../lib/lfsView'
 import { useT, interp, type TranslationKey } from '../i18n'
 import { LfsFilesTab } from './LfsFilesTab'
 
@@ -23,10 +23,10 @@ const TABS: { id: LfsTab; labelKey: TranslationKey }[] = [
  * only a pointer, and the patterns, locks and local storage behind it — one tab
  * each, in the large dialog the Git flow uses.
  */
-export function LfsModal({ repoPath }: { repoPath: string }): React.JSX.Element {
+export function LfsModal({ repoPath, initialTab }: { repoPath: string; initialTab?: LfsTab }): React.JSX.Element {
   const toast = useUIStore((s) => s.toast)
   const t = useT()
-  const [tab, setTab] = useState<LfsTab>('files')
+  const [tab, setTab] = useState<LfsTab>(initialTab ?? 'files')
   const [info, setInfo] = useState<LfsInfo | null>(null)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -91,6 +91,20 @@ export function LfsModal({ repoPath }: { repoPath: string }): React.JSX.Element 
       danger: true,
       onConfirm: () => release(true)
     })
+  }
+
+  // Opened from the composer's lock warning: the locks are what was asked for.
+  useEffect(() => {
+    if (initialTab === 'locks') void loadLocks()
+    // Once, on open.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const [lockFilter, setLockFilter] = useState<'all' | 'mine' | 'theirs'>('all')
+  const shownLocks = (locks ?? []).filter((l) => (lockFilter === 'all' ? true : lockFilter === 'mine' ? l.ours : !l.ours))
+  const askToRelease = (lock: LfsLock): void => {
+    void navigator.clipboard.writeText(interp(t('lfs.askReleaseText'), { owner: lock.owner || '', path: lock.path }))
+    toast('success', t('lfs.askReleaseCopied'))
   }
 
   const track = (): void => {
@@ -277,16 +291,29 @@ export function LfsModal({ repoPath }: { repoPath: string }): React.JSX.Element 
                 {t(locks ? 'lfs.refreshLocks' : 'lfs.checkLocks')}
               </button>
             </div>
+            {locks && locks.length > 0 && (
+              <div className="lfs-toolbar lfs-toolbar-flat">
+                {(['all', 'mine', 'theirs'] as const).map((f) => (
+                  <button key={f} type="button" className={`crp-pill${lockFilter === f ? ' active' : ''}`} onClick={() => setLockFilter(f)}>
+                    {t(f === 'all' ? 'lfs.locksAll' : f === 'mine' ? 'lfs.locksMine' : 'lfs.locksTheirs')}{' '}
+                    <span className="crp-pill-count">
+                      {f === 'all' ? locks.length : locks.filter((l) => (f === 'mine' ? l.ours : !l.ours)).length}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
             {locks === null ? (
               <p className="lfs-hint">{t('lfs.locksHint')}</p>
             ) : locks.length === 0 ? (
               <p className="lfs-hint">{t('lfs.noLocks')}</p>
             ) : (
               <div className="lfs-list">
-                {locks.map((l) => {
+                {shownLocks.map((l) => {
                   const ago = timeAgo(l.lockedAt ? Date.parse(l.lockedAt) || null : null, Date.now())
+                  const stale = isStaleLock(l.lockedAt, Date.now())
                   return (
-                    <div key={l.id} className="lfs-row">
+                    <div key={l.id} className={`lfs-row${stale ? ' lfs-row-stale' : ''}`}>
                       <Lock size={12} className={l.ours ? 'lfs-lock-ours' : 'lfs-lock-theirs'} />
                       <code className="lfs-file" title={l.path}>
                         {l.path}
@@ -295,6 +322,12 @@ export function LfsModal({ repoPath }: { repoPath: string }): React.JSX.Element 
                         {l.ours ? t('lfs.lockYours') : l.owner}
                         {ago && ` · ${interp(t(ago.key), { n: ago.n })}`}
                       </span>
+                      {stale && <span className="lfs-badge lfs-badge-lock" title={t('lfs.staleLockTitle')}>{t('lfs.staleLock')}</span>}
+                      {!l.ours && (
+                        <button type="button" className="btn ghost tiny" onClick={() => askToRelease(l)}>
+                          {t('lfs.askRelease')}
+                        </button>
+                      )}
                       <button className="icon-btn" title={t('lfs.unlock')} aria-label={t('lfs.unlock')} onClick={() => unlockFile(l)} disabled={busy}>
                         <Unlock size={14} />
                       </button>

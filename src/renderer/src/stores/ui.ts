@@ -354,7 +354,7 @@ export type ModalSpec =
   | { kind: 'secure-share'; repoPath: string; initialMode?: 'export' | 'import' }
   | { kind: 'secure-workspace'; initialMode?: 'export' | 'import' }
   | { kind: 'hooks'; repoPath: string }
-  | { kind: 'lfs'; repoPath: string }
+  | { kind: 'lfs'; repoPath: string; tab?: 'files' | 'patterns' | 'locks' | 'storage' }
   | { kind: 'sparse'; repoPath: string }
   | { kind: 'ignore'; repoPath: string; targetPath: string; isFolder: boolean }
   | {

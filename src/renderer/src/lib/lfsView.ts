@@ -117,3 +117,11 @@ export function getLfsSelection(files: LfsFile[], picked: Set<string>): LfsSelec
 export function getLfsFilesUnder(files: LfsFile[], folder: string): LfsFile[] {
   return files.filter((f) => f.path.startsWith(`${folder}/`))
 }
+
+/** A lock older than this is probably forgotten: the list marks it. */
+export const STALE_LOCK_DAYS = 14
+
+export function isStaleLock(lockedAt: string, now: number): boolean {
+  const at = Date.parse(lockedAt)
+  return Number.isFinite(at) && now - at > STALE_LOCK_DAYS * 24 * 60 * 60 * 1000
+}

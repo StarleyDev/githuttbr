@@ -9,7 +9,8 @@ import {
   getLfsFilesUnder,
   getLfsSelection,
   getLfsSummary,
-  getTrackingPattern
+  getTrackingPattern,
+  isStaleLock
 } from '../src/renderer/src/lib/lfsView'
 import type { LfsFile } from '../src/shared/types'
 
@@ -48,6 +49,13 @@ describe('LFS manager logic', () => {
     expect(getTrackingPattern(patterns, 'video/a/b.mp4')).toBe('video/**')
     expect(getTrackingPattern(patterns, 'root.bin')).toBe('/root.bin')
     expect(getTrackingPattern(patterns, 'sub/root.bin')).toBeNull()
+  })
+
+  it('marks a lock older than two weeks as stale', () => {
+    const now = Date.parse('2026-12-20T00:00:00Z')
+    expect(isStaleLock('2026-12-01T00:00:00Z', now)).toBe(true)
+    expect(isStaleLock('2026-12-10T00:00:00Z', now)).toBe(false)
+    expect(isStaleLock('', now)).toBe(false)
   })
 
   it('says what a selection holds and what still has to be downloaded', () => {
@@ -120,6 +128,14 @@ describe.skipIf(!hasLfs)('LFS manager with real git-lfs', () => {
     expect(state).toEqual({ 'art/a.bin': true, 'art/b.bin': false, 'c.bin': true })
     expect(readFileSync(join(dir, 'art', 'a.bin'), 'utf8')).toBe('A'.repeat(4096))
     expect(git(dir, 'status', '--porcelain')).toBe('')
+  })
+
+  it('finds no lock conflict without LFS files or a locking server, and does not throw', async () => {
+    const dir = pointerClone()
+    writeFileSync(join(dir, 'notes.txt'), 'x')
+    expect(await gitService.lfsLockConflicts(dir, ['notes.txt'])).toEqual([])
+    // file:// remotes have no locking API: the check stays quiet.
+    expect(await gitService.lfsLockConflicts(dir, ['c.bin'])).toEqual([])
   })
 
   it('refuses a path it cannot pass through the include list', async () => {
