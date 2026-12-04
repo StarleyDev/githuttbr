@@ -1,5 +1,23 @@
 
 
+## [4.89.0](https://github.com/StarleyDev/githuttbr/compare/v4.88.0...v4.89.0) (2026-12-04)
+
+### Features
+
+* **pr:** merge past unmet requirements (bypass rules) ([40a765d](https://github.com/StarleyDev/githuttbr/commit/40a765de090810640a9ab001dd96b4e2b56a84b7))
+  - GitHub: blocked state and viewerCanMergeAsAdmin read over GraphQL; the plain merge goes through for someone allowed to bypass
+  - Azure DevOps: blocking policies not passed; completes with bypassPolicy and an optional reason
+  - Forgejo: offered to repository admins; merges with force_merge
+  - GitLab and Bitbucket Data Center have no override in their API
+* **themes:** move Capivara to WebHuttBr's stone and orange ([b3c50a8](https://github.com/StarleyDev/githuttbr/commit/b3c50a80331c94e9d677f773f7274aff9fdd5200))
+  - text2 sits between stone-400 and stone-500: stone-500 falls under 4.5:1 on the background
+  - bg4, the hover and scrollbar step, is WebHuttBr's thumb, a visible step above bg3
+  - the dark accent is orange-600, on which the buttons' white text reads better than on orange-500
+
+### Bug Fixes
+
+* **styles:** derive the scrollbar thumb hover from the theme ([813d800](https://github.com/StarleyDev/githuttbr/commit/813d80095dd41746e95a931d2fd3298b428427a0))
+
 ## [4.88.0](https://github.com/StarleyDev/githuttbr/compare/v4.87.0...v4.88.0) (2026-12-04)
 
 ### Features
