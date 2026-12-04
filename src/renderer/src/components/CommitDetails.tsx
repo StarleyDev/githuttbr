@@ -24,6 +24,7 @@ import { SignatureBadge } from './SignatureBadge'
 import type { RepoData } from '../stores/repo'
 import { useT, interp } from '../i18n'
 import { openWithMenuItems } from '../lib/openWith'
+import { menuActionIcon } from '../lib/menuActionIcons'
 import { stepRange, claimRangeKeys, ownsRangeKeys, rangeKeysBlocked, domOrder } from '../lib/rangeSelect'
 import { ChangeSummary } from './ChangeSummary'
 import { emojifyGitmoji } from '../../../shared/gitmoji'
@@ -621,6 +622,7 @@ export function CommitDetails({ repo, hash }: { repo: RepoData; hash: string }):
                 // "Take these changes": overwrite the working copies with this
                 // commit's version of the selected files.
                 {
+                  ...menuActionIcon('restoreFile'),
                   label:
                     targets.length > 1
                       ? interp(t('commitPanel.restoreFiles'), { n: targets.length })
@@ -636,8 +638,8 @@ export function CommitDetails({ repo, hash }: { repo: RepoData; hash: string }):
                     })
                 },
                 { separator: true },
-                { label: t(shellApi.revealLabelKey), onClick: () => void shellApi.revealInFolder(`${repo.path}/${f.path}`) },
-                { label: t('commitPanel.openDefaultApp'), onClick: () => void shellApi.openPath(`${repo.path}/${f.path}`) },
+                { ...menuActionIcon('reveal'), label: t(shellApi.revealLabelKey), onClick: () => void shellApi.revealInFolder(`${repo.path}/${f.path}`) },
+                { ...menuActionIcon('openWith'), label: t('commitPanel.openDefaultApp'), onClick: () => void shellApi.openPath(`${repo.path}/${f.path}`) },
                 ...openWithMenuItems(
                   `${repo.path}/${f.path}`,
                   defaultOpenApp,
@@ -645,12 +647,14 @@ export function CommitDetails({ repo, hash }: { repo: RepoData; hash: string }):
                     openWithDefault: (name) => interp(t('fileTree.openWithApp'), { name }),
                     openWith: t('fileTree.openWith')
                   },
-                  editor
+                  editor,
+                  { icons: true }
                 ),
-                { label: t('common.copyFilePath'), onClick: () => void navigator.clipboard.writeText(`${repo.path}/${f.path}`) },
+                { ...menuActionIcon('copy'), label: t('common.copyFilePath'), onClick: () => void navigator.clipboard.writeText(`${repo.path}/${f.path}`) },
                 // The commit that deleted a file is exactly where someone realises
                 // it is still in history, so the way out belongs in this menu.
                 {
+                  ...menuActionIcon('purgeFromHistory'),
                   label: t('cmd.historyPurge'),
                   danger: true,
                   onClick: () =>
@@ -661,8 +665,8 @@ export function CommitDetails({ repo, hash }: { repo: RepoData; hash: string }):
             onFolderContext={(folderPath, e) => {
               e.preventDefault()
               useUIStore.getState().openContextMenu(e.clientX, e.clientY, [
-                { label: t(shellApi.revealLabelKey), onClick: () => void shellApi.revealInFolder(`${repo.path}/${folderPath}`) },
-                { label: t('commitPanel.openDefaultApp'), onClick: () => void shellApi.openPath(`${repo.path}/${folderPath}`) },
+                { ...menuActionIcon('reveal'), label: t(shellApi.revealLabelKey), onClick: () => void shellApi.revealInFolder(`${repo.path}/${folderPath}`) },
+                { ...menuActionIcon('openWith'), label: t('commitPanel.openDefaultApp'), onClick: () => void shellApi.openPath(`${repo.path}/${folderPath}`) },
                 ...openWithMenuItems(
                   `${repo.path}/${folderPath}`,
                   defaultOpenApp,
@@ -671,9 +675,9 @@ export function CommitDetails({ repo, hash }: { repo: RepoData; hash: string }):
                     openWith: t('fileTree.openWith')
                   },
                   editor,
-                  { isDir: true }
+                  { isDir: true, icons: true }
                 ),
-                { label: t('common.copyFolderPath'), onClick: () => void navigator.clipboard.writeText(`${repo.path}/${folderPath}`) }
+                { ...menuActionIcon('copy'), label: t('common.copyFolderPath'), onClick: () => void navigator.clipboard.writeText(`${repo.path}/${folderPath}`) }
               ])
             }}
           />

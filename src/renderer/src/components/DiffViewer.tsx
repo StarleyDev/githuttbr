@@ -139,7 +139,8 @@ export function DiffViewer({
   onCommentLine,
   lineExtras,
   split,
-  preferSplit = false
+  preferSplit = false,
+  hunkLead
 }: {
   diff: string
   /** Path of the file being diffed — labels the hover-explain card. */
@@ -171,6 +172,9 @@ export function DiffViewer({
   /** Open side by side whatever the saved preference — a view that is a
    *  comparison by nature. Toggling it still saves the preference. */
   preferSplit?: boolean
+  /** Content at the start of each @@ bar, by hunk index — "Split commit"'s
+   *  checkbox, first in the row as on a PR's file tree. */
+  hunkLead?: (hunkIdx: number) => React.ReactNode
 }): React.JSX.Element {
   const t = useT()
   const lines = useMemo(() => parseDiff(diff), [diff])
@@ -453,6 +457,7 @@ export function DiffViewer({
   // bar without either column losing a row.
   const splitHunk = (r: SplitRow, key: number, side?: 'left' | 'right'): React.JSX.Element => (
     <div key={key} className="diff-split-hunk">
+      {side !== 'right' && r.hunkIdx !== undefined && hunkLead?.(r.hunkIdx)}
       <span className="diff-text">{side === 'right' ? '' : r.hunk}</span>
       {side !== 'left' && r.hunkIdx !== undefined && hunkButtons(r.hunkIdx)}
     </div>
@@ -789,6 +794,7 @@ export function DiffViewer({
         if (l.kind === 'hunk') {
           return (
             <div key={i} className="diff-line hunk">
+              {hunkLead?.(l.hunkIdx)}
               <span className="diff-gutter" />
               <span className="diff-gutter" />
               <span className="diff-text">{l.text}</span>

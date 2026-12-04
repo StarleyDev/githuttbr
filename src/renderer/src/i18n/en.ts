@@ -5986,6 +5986,7 @@ export const en = {
   'undoLabel.composed': '{n} composed commits',
   'split.filesCount': '{n} files in the commit',
   'split.binaryShort': 'binary',
+  'split.pickHunk': 'This change ({hunk})',
   'split.pickFolder': 'Every change under {folder}',
   'split.pickFile': 'Every change of {file}',
   'split.pickAll': 'Tick all',

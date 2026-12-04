@@ -16,9 +16,10 @@ export function openWithMenuItems(
   defaultApp: DefaultOpenApp,
   labels: { openWithDefault: (name: string) => string; openWith: string },
   editor?: EditorSetting,
-  opts?: { isDir?: boolean }
+  opts?: { isDir?: boolean; icons?: boolean }
 ): MenuItem[] {
   const items: MenuItem[] = editorMenuItems(editor, { path, isDir: opts?.isDir })
+  const editorCount = items.length
   if (defaultApp?.path) {
     items.push({
       label: labels.openWithDefault(defaultApp.name),
@@ -26,7 +27,11 @@ export function openWithMenuItems(
     })
   }
   items.push({ label: labels.openWith, onClick: () => void shellApi.openWithPicker(path) })
-  return items
+  // A menu whose other rows carry icons wants these to as well: the editor
+  // rows get the editor's, the apps the app window's.
+  return opts?.icons
+    ? items.map((item, i): MenuItem => ({ ...menuActionIcon(i < editorCount ? 'openEditor' : 'openWith'), ...item }))
+    : items
 }
 
 /** Full folder-scope menu: Open Folder, Open with <App> (if set), Open With…,
@@ -45,11 +50,7 @@ export function folderOpenMenuItems(
 ): MenuItem[] {
   // Every row carries an icon here: both callers (the status bar path and the
   // sidebar's repository header) are menus of their own, not mixed lists.
-  // openWithMenuItems lists the editor entries first, then the apps.
-  const editorCount = editorMenuItems(editor, { path, isDir: true }).length
-  const openWith = openWithMenuItems(path, defaultApp, labels, editor, { isDir: true }).map(
-    (item, i): MenuItem => ({ ...menuActionIcon(i < editorCount ? 'openEditor' : 'openWith'), ...item })
-  )
+  const openWith = openWithMenuItems(path, defaultApp, labels, editor, { isDir: true, icons: true })
   return [
     { ...menuActionIcon('reveal'), label: labels.openFolder, onClick: () => void shellApi.openPath(path) },
     ...openWith,

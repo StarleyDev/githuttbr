@@ -40,6 +40,7 @@ describe('menu action icons', () => {
       'purgeFromHistory',
       'removeFromList',
       'reset',
+      'restoreFile',
       'undoCommit'
     ])
   })

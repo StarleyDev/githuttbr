@@ -26,7 +26,6 @@ import {
 import { useT, interp } from '../i18n'
 import { openWithMenuItems } from '../lib/openWith'
 import { menuActionIcon } from '../lib/menuActionIcons'
-import { editorMenuItems } from '../lib/editorOpen'
 import { buildFilePathClipboardPayload } from '../lib/filePathClipboard'
 import { stepRange, claimRangeKeys, ownsRangeKeys, rangeKeysBlocked, domOrder } from '../lib/rangeSelect'
 import { ChangeSummary } from './ChangeSummary'
@@ -546,7 +545,6 @@ export function CommitComposer({ repo }: { repo: RepoData }): React.JSX.Element 
       ...copyPathItems(targetFiles.map((f) => f.path)),
       { ...menuActionIcon('reveal'), label: t(shellApi.revealLabelKey), onClick: () => void shellApi.revealInFolder(`${path}/${file.path}`) },
       { ...menuActionIcon('openWith'), label: t('composer.openDefaultApp'), onClick: () => void shellApi.openPath(`${path}/${file.path}`) },
-      // The editor rows come first, then the apps, as in the folder menus.
       ...openWithMenuItems(
         `${path}/${file.path}`,
         defaultOpenApp,
@@ -554,11 +552,9 @@ export function CommitComposer({ repo }: { repo: RepoData }): React.JSX.Element 
           openWithDefault: (name) => interp(t('fileTree.openWithApp'), { name }),
           openWith: t('fileTree.openWith')
         },
-        editor
-      ).map((item, i): MenuItem => ({
-        ...menuActionIcon(i < editorMenuItems(editor, { path: `${path}/${file.path}` }).length ? 'openEditor' : 'openWith'),
-        ...item
-      })),
+        editor,
+        { icons: true }
+      ),
       ...(diffTool
         ? [
             {

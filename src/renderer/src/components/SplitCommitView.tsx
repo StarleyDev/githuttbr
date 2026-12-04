@@ -14,6 +14,8 @@ import { useCommitGeneration } from './useCommitGeneration'
 import { FileListView } from './FileListView'
 import { ViewToggle } from './CommitComposer'
 import { SidePaneHandle, useSidePaneWidth } from './SidePaneHandle'
+import { DiffViewer } from './DiffViewer'
+import { guessLanguage } from '../lib/highlight'
 
 const NO_SCOPES: string[] = []
 
@@ -80,6 +82,11 @@ export function SplitCommitView({ repoPath, sha, subject }: { repoPath: string; 
   const entries = useMemo<FileEntry[]>(() => (files ?? []).map((f) => ({ path: f.path, status: getPatchFileStatus(f) })), [files])
   const total = useMemo(() => (files ?? []).reduce((n, f) => n + (f.binary ? 0 : f.hunks.length), 0), [files])
   const shown = files?.find((f) => f.path === current) ?? null
+  // The picked file's own patch, for the diff viewer: its header and its hunks.
+  const shownDiff = useMemo(
+    () => (shown ? [...shown.head, ...shown.hunks.flatMap((h) => [h.header, ...h.lines])].join('\n') : ''),
+    [shown]
+  )
   const patch = useMemo(() => (files ? buildPartialPatch(files, picked) : ''), [files, picked])
 
   const toggle = (ids: string[], on: boolean): void =>
@@ -181,19 +188,29 @@ export function SplitCommitView({ repoPath, sha, subject }: { repoPath: string; 
                 {shown.binary ? (
                   <p className="settings-hint">{t('split.binary')}</p>
                 ) : (
-                  shown.hunks.map((h) => (
-                    <label key={h.id} className={`split-hunk${picked.has(h.id) ? ' picked' : ''}`}>
-                      <input type="checkbox" checked={picked.has(h.id)} onChange={(e) => toggle([h.id], e.target.checked)} />
-                      <pre className="split-hunk-body mono">
-                        <span className="split-hunk-header">{h.header}</span>
-                        {h.lines.map((l, i) => (
-                          <span key={i} className={l.startsWith('+') ? 'add' : l.startsWith('-') ? 'del' : ''}>
-                            {l}
-                          </span>
-                        ))}
-                      </pre>
-                    </label>
-                  ))
+                  // The same diff as a pull request's files and "Edit this
+                  // commit", with each hunk's checkbox at the start of its @@ bar.
+                  <div className="split-page-diff">
+                    <DiffViewer
+                      diff={shownDiff}
+                      file={shown.path}
+                      lang={guessLanguage(shown.path)}
+                      repoPath={repoPath}
+                      hunkLead={(idx) => {
+                        const h = shown.hunks[idx]
+                        if (!h) return null
+                        return (
+                          <input
+                            type="checkbox"
+                            className="split-hunk-check"
+                            aria-label={interp(t('split.pickHunk'), { hunk: h.header })}
+                            checked={picked.has(h.id)}
+                            onChange={(e) => toggle([h.id], e.target.checked)}
+                          />
+                        )
+                      }}
+                    />
+                  </div>
                 )}
               </>
             ) : (

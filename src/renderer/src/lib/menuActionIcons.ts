@@ -17,6 +17,7 @@ import {
   ExternalLink,
   FastForward,
   FileMinus,
+  FileDown,
   FileOutput,
   FilePenLine,
   Folder,
@@ -167,6 +168,7 @@ export type MenuActionId =
   | 'ignoreChoose'
   | 'untrackFile'
   | 'purgeFromHistory'
+  | 'restoreFile'
 
 export const MENU_ACTION_ICONS: Record<MenuActionId, { Icon: LucideIcon; tone: IconTone }> = {
   checkout: { Icon: GitBranch, tone: 'ref' },
@@ -239,7 +241,9 @@ export const MENU_ACTION_ICONS: Record<MenuActionId, { Icon: LucideIcon; tone: I
   ignoreFile: { Icon: EyeOff, tone: 'shelf' },
   ignoreChoose: { Icon: ListFilter, tone: 'shelf' },
   untrackFile: { Icon: FileMinus, tone: 'shelf' },
-  purgeFromHistory: { Icon: ShieldX, tone: 'guard' }
+  purgeFromHistory: { Icon: ShieldX, tone: 'guard' },
+  // A commit's file menu: overwrite the working copy with the commit's version.
+  restoreFile: { Icon: FileDown, tone: 'guard' }
 }
 
 /** The `icon` and `tone` of a menu row for `id`, to spread into a `MenuItem`.
