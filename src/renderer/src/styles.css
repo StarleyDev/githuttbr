@@ -27055,6 +27055,25 @@ button.teamradar-person-head:hover { background: var(--bg-3); }
 .split-page-composer { border-top: 1px solid var(--border-soft); padding: 10px 14px 12px; flex: none; }
 .split-page-summary { flex: 1; }
 
-/* Git flow: the map, start, in progress and the four steps need room — near
-   full width on a laptop, scrolling inside when the window is short. */
-.modal-gitflow { width: min(1180px, 94vw); max-height: 92vh; overflow-y: auto; }
+/* Git flow: the map, start, in progress and the four steps need room — the
+   same large width as Settings, scrolling inside when the window is short. */
+.modal-gitflow { width: var(--modal-w-lg); max-height: var(--modal-h-lg); overflow-y: auto; }
+
+/* Git flow on a narrow window (or a narrow dialog): every row folds instead
+   of squeezing — columns stack, fields and cards wrap. Measured on the dialog
+   itself, not the window, so it holds at any zoom. */
+.gitflow-modal.gf { container-type: inline-size; }
+.gf-grid.two { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.gf-grid.four { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+.gf-kinds { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+@container (max-width: 900px) {
+  .gf-top, .gf-setup { grid-template-columns: minmax(0, 1fr); }
+  .gf-head { flex-wrap: wrap; }
+  .gf-layout code { display: none; }
+}
+@container (max-width: 560px) {
+  .gf-open { grid-template-columns: minmax(0, 1fr); }
+  .gf-actions { flex-wrap: wrap; }
+  .gf-lane { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .gf-lane-track { display: none; }
+}
