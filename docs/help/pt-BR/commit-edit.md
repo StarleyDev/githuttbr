@@ -122,9 +122,10 @@ um [rebase interativo](rebase.md).
 Um commit que faz duas coisas — um fix e uma feature, um refactor e uma mudança
 de comportamento — fica mais fácil de revisar, reverter e dar cherry-pick como
 dois. Clique com o botão direito nele → **Dividir commit…**: abre no lugar do grafo,
-como o **Editar este commit**, com as mudanças do arquivo escolhido ocupando a
-tela e, à direita, os arquivos do commit (em lista ou árvore, como no compositor
-de commit) acima de um compositor de commit compacto. O painel de detalhes some
+como o **Editar este commit**, com os arquivos do commit à esquerda (em lista
+ou árvore, como no compositor de commit) acima de um compositor de commit
+compacto, e as mudanças do arquivo escolhido no resto da tela. Na árvore, a caixa
+de uma pasta marca todas as mudanças de todos os arquivos dentro dela. O painel de detalhes some
 enquanto ele está aberto, porque só listaria os mesmos arquivos. Marque os hunks que merecem um commit próprio — um a um, ou o arquivo
 inteiro pela caixa dele na lista — e escreva a mensagem desse commit com tipo,
 coautores e descrição como sempre, ou deixe a IA escrevê-la só a partir das

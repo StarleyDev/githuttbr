@@ -158,48 +158,6 @@ export function SplitCommitView({ repoPath, sha, subject }: { repoPath: string; 
         </div>
       ) : (
         <div className="split-page-body">
-          <main className="split-page-hunks">
-            {shown ? (
-              <>
-                <div className="split-page-file-head">
-                  <span className="mono">{shown.path}</span>
-                  {!shown.binary && (
-                    <span className="gf-gap" />
-                  )}
-                  {!shown.binary && (
-                    <>
-                      <button type="button" className="btn ghost tiny" onClick={() => toggle(shown.hunks.map((h) => h.id), true)}>
-                        {t('split.pickAll')}
-                      </button>
-                      <button type="button" className="btn ghost tiny" onClick={() => toggle(shown.hunks.map((h) => h.id), false)}>
-                        {t('split.pickNone')}
-                      </button>
-                    </>
-                  )}
-                </div>
-                {shown.binary ? (
-                  <p className="settings-hint">{t('split.binary')}</p>
-                ) : (
-                  shown.hunks.map((h) => (
-                    <label key={h.id} className={`split-hunk${picked.has(h.id) ? ' picked' : ''}`}>
-                      <input type="checkbox" checked={picked.has(h.id)} onChange={(e) => toggle([h.id], e.target.checked)} />
-                      <pre className="split-hunk-body mono">
-                        <span className="split-hunk-header">{h.header}</span>
-                        {h.lines.map((l, i) => (
-                          <span key={i} className={l.startsWith('+') ? 'add' : l.startsWith('-') ? 'del' : ''}>
-                            {l}
-                          </span>
-                        ))}
-                      </pre>
-                    </label>
-                  ))
-                )}
-              </>
-            ) : (
-              <p className="settings-hint">{t('split.pickFileHint')}</p>
-            )}
-          </main>
-          <SidePaneHandle pane="splitCommitFiles" />
           <aside className="split-page-files" style={{ width: listWidth }}>
             <div className="crp-list-head">
               <span>{interp(t('split.filesCount'), { n: files.length })}</span>
@@ -210,6 +168,26 @@ export function SplitCommitView({ repoPath, sha, subject }: { repoPath: string; 
                 files={entries}
                 current={current}
                 onFileClick={(f) => setCurrent(f.path)}
+                folderAction={(folder) => {
+                  // A folder ticks every change of every file under it.
+                  const under = files.filter((x) => !x.binary && x.path.startsWith(`${folder}/`))
+                  const ids = under.flatMap((x) => x.hunks.map((h) => h.id))
+                  if (!ids.length) return null
+                  const n = ids.filter((id) => picked.has(id)).length
+                  return (
+                    <span className="split-file-mark" onClick={(e) => e.stopPropagation()}>
+                      <input
+                        type="checkbox"
+                        aria-label={interp(t('split.pickFolder'), { folder })}
+                        checked={n === ids.length}
+                        ref={(el) => {
+                          if (el) el.indeterminate = n > 0 && n < ids.length
+                        }}
+                        onChange={(e) => toggle(ids, e.target.checked)}
+                      />
+                    </span>
+                  )
+                }}
                 action={(f) => {
                   const pf = files.find((x) => x.path === f.path)
                   if (!pf || pf.binary) return <span className="settings-hint">{t('split.binaryShort')}</span>
@@ -253,6 +231,48 @@ export function SplitCommitView({ repoPath, sha, subject }: { repoPath: string; 
             </div>
           </div>
           </aside>
+          <SidePaneHandle pane="splitCommitFiles" />
+          <main className="split-page-hunks">
+            {shown ? (
+              <>
+                <div className="split-page-file-head">
+                  <span className="mono">{shown.path}</span>
+                  {!shown.binary && (
+                    <span className="gf-gap" />
+                  )}
+                  {!shown.binary && (
+                    <>
+                      <button type="button" className="btn ghost tiny" onClick={() => toggle(shown.hunks.map((h) => h.id), true)}>
+                        {t('split.pickAll')}
+                      </button>
+                      <button type="button" className="btn ghost tiny" onClick={() => toggle(shown.hunks.map((h) => h.id), false)}>
+                        {t('split.pickNone')}
+                      </button>
+                    </>
+                  )}
+                </div>
+                {shown.binary ? (
+                  <p className="settings-hint">{t('split.binary')}</p>
+                ) : (
+                  shown.hunks.map((h) => (
+                    <label key={h.id} className={`split-hunk${picked.has(h.id) ? ' picked' : ''}`}>
+                      <input type="checkbox" checked={picked.has(h.id)} onChange={(e) => toggle([h.id], e.target.checked)} />
+                      <pre className="split-hunk-body mono">
+                        <span className="split-hunk-header">{h.header}</span>
+                        {h.lines.map((l, i) => (
+                          <span key={i} className={l.startsWith('+') ? 'add' : l.startsWith('-') ? 'del' : ''}>
+                            {l}
+                          </span>
+                        ))}
+                      </pre>
+                    </label>
+                  ))
+                )}
+              </>
+            ) : (
+              <p className="settings-hint">{t('split.pickFileHint')}</p>
+            )}
+          </main>
         </div>
       )}
     </div>

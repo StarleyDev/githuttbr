@@ -6010,6 +6010,7 @@ export const ptBR: Dict = {
   'undoLabel.composed': '{n} commits compostos',
   'split.filesCount': '{n} arquivos no commit',
   'split.binaryShort': 'binário',
+  'split.pickFolder': 'Todas as mudanças dentro de {folder}',
   'split.pickFile': 'Todas as mudanças de {file}',
   'split.pickAll': 'Marcar todas',
   'split.pickNone': 'Desmarcar todas',
