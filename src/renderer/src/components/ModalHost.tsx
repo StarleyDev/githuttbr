@@ -5,7 +5,7 @@ import { getAzureOrgChoices } from '../lib/azureOrgs'
 import { resolveWorktreeDir } from '../lib/branchMenu'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { X, Globe, Cloud, Loader2, Search, Lock, FolderGit2, Folder, Plus, Check, ChevronDown, ChevronRight, RefreshCw, Sparkles, GitMerge, ArrowUpFromLine, TextCursorInput, FolderPlus, TriangleAlert, CircleHelp } from 'lucide-react'
+import { X, Globe, Cloud, Loader2, Search, Lock, FolderGit2, Folder, Plus, Check, ChevronDown, ChevronRight, RefreshCw, Sparkles, GitMerge, ArrowUpFromLine, TextCursorInput, FolderPlus, TriangleAlert, CircleHelp, UserRound } from 'lucide-react'
 import { AzureLogo, BitbucketLogo, ForgejoLogo, GithubLogo, GitlabLogo } from './HostLogos'
 import { useUIStore, type ModalSpec } from '../stores/ui'
 import { LauncherBack } from './LauncherBack'
@@ -790,10 +790,11 @@ function RepoPicker({
   const allShownSelected = bulk.length > 0 && bulk.every(isSelected)
 
   const profileSelector = profiles.length > 1 && (
-    // The app's profile the list signs in as — not an account on the host.
-    <label className="repo-profile">
-      <span>{t('modal.profile')}</span>
-      <select value={profileId} onChange={(e) => onProfile(e.target.value)}>
+    // The app's profile the list signs in as — not an account on the host. A
+    // person icon instead of a label keeps it apart from an organization's name.
+    <label className="repo-profile-inline" title={t('modal.profile')}>
+      <UserRound size={13} aria-hidden="true" />
+      <select aria-label={t('modal.profile')} value={profileId} onChange={(e) => onProfile(e.target.value)}>
         {profiles.map((p) => (
           <option key={p.id} value={p.id}>
             {p.name}
@@ -805,7 +806,35 @@ function RepoPicker({
 
   return (
     <div className="repo-picker">
-      {profileSelector}
+      {(profileSelector || (repos && repos.length > 0)) && (
+        // Profile, search and organization in one row. The profile stays even
+        // with no list: switching it is how a failed sign-in gets fixed.
+        <div className="repo-filter-row">
+          {profileSelector}
+          {repos && repos.length > 0 && (
+            <div className="repo-search">
+              <Search size={13} />
+              <input value={search} placeholder={t('modal.repoFilterPlaceholder')} onChange={(e) => setSearch(e.target.value)} />
+            </div>
+          )}
+          {repos && owners.length > 1 && (
+            <select
+              className="repo-owner-select"
+              aria-label={t('clone.ownerFilter')}
+              title={t('clone.ownerFilter')}
+              value={ownerShown}
+              onChange={(e) => setOwner(e.target.value)}
+            >
+              <option value="">{interp(t('clone.ownerAll'), { n: repos.length })}</option>
+              {owners.map((o) => (
+                <option key={o.owner} value={o.owner}>
+                  {`${o.owner} (${o.count})`}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+      )}
       {host === 'gitlab' && <GitlabServerSelect profile={profile} value={gitlabBase} onChange={setGitlabBase} />}
       {host === 'azure' && orgChoices.length > 1 && (
         <label className="repo-profile">
@@ -837,32 +866,6 @@ function RepoPicker({
           <button className="btn ghost" type="button" disabled={!org.trim() || loading} onClick={() => void load()}>
             {t('modal.load')}
           </button>
-        </div>
-      )}
-
-      {repos && repos.length > 0 && (
-        // The search and the organization side by side: one row instead of two.
-        <div className="repo-filter-row">
-          <div className="repo-search">
-            <Search size={13} />
-            <input value={search} placeholder={t('modal.repoFilterPlaceholder')} onChange={(e) => setSearch(e.target.value)} />
-          </div>
-          {owners.length > 1 && (
-            <select
-              className="repo-owner-select"
-              aria-label={t('clone.ownerFilter')}
-              title={t('clone.ownerFilter')}
-              value={ownerShown}
-              onChange={(e) => setOwner(e.target.value)}
-            >
-              <option value="">{interp(t('clone.ownerAll'), { n: repos.length })}</option>
-              {owners.map((o) => (
-                <option key={o.owner} value={o.owner}>
-                  {`${o.owner} (${o.count})`}
-                </option>
-              ))}
-            </select>
-          )}
         </div>
       )}
 
