@@ -2447,7 +2447,7 @@ const FIXED_HEIGHT_MODALS: ReadonlySet<string> = new Set([
 ])
 
 /** Not full of information, but varying a lot: Settings' width, the height of their content. */
-const SETTINGS_WIDTH_MODALS: ReadonlySet<string> = new Set(['export', 'gitflow', 'subtree', 'history-purge'])
+const SETTINGS_WIDTH_MODALS: ReadonlySet<string> = new Set(['export', 'subtree', 'history-purge'])
 
 export function ModalHost(): React.JSX.Element {
   const t = useT()
@@ -2534,7 +2534,7 @@ export function ModalHost(): React.JSX.Element {
                   ? 'modal-wide modal-settings'
                   : modal.kind === 'settings-import' || modal.kind === 'settings-export'
                   ? 'modal-settings-import'
-                  : modal.kind === 'ai-config-wizard' || modal.kind === 'radar-simulate' || modal.kind === 'line-history' || modal.kind === 'split-commit' || modal.kind === 'compose-commits'
+                  : modal.kind === 'ai-config-wizard' || modal.kind === 'radar-simulate' || modal.kind === 'line-history' || modal.kind === 'split-commit' || modal.kind === 'compose-commits' || modal.kind === 'gitflow'
                   ? 'modal-wide'
                   : modal.kind === 'scanned-repos'
                   ? 'modal-launcher'

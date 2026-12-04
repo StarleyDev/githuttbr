@@ -9462,3 +9462,36 @@ describe('changelists', () => {
     expect(filterByChangelist(files, lists, null)).toHaveLength(2)
   })
 })
+
+describe('git flow view', () => {
+  const config = { main: 'main', develop: 'develop', featurePrefix: 'feature/', releasePrefix: 'release/', hotfixPrefix: 'hotfix/', versionTagPrefix: 'v' }
+  it('lays the map out main, hotfix, release, develop, feature — empty kinds keep a lane', async () => {
+    const { getFlowLanes } = await import('../src/renderer/src/lib/gitflowView')
+    const lanes = getFlowLanes(
+      config,
+      {
+        branches: [
+          { name: 'release/1.1.0', kind: 'release', base: 'develop', ahead: 3, behind: 0, lastCommitAt: 0 },
+          { name: 'feature/search', kind: 'feature', base: 'develop', ahead: 2, behind: 1, lastCommitAt: 0 }
+        ],
+        developAhead: 5,
+        tags: ['v1.0.1']
+      },
+      'release/1.1.0'
+    )
+    expect(lanes.map((l) => [l.label, l.kind, l.current])).toEqual([
+      ['main', 'main', false],
+      ['hotfix/', 'hotfix', false],
+      ['release/1.1.0', 'release', true],
+      ['develop', 'develop', false],
+      ['feature/search', 'feature', false]
+    ])
+  })
+  it('knows where each kind starts and lands', async () => {
+    const { getGitflowBase, getGitflowTargets, getGitflowPreview } = await import('../src/renderer/src/lib/gitflowView')
+    expect(getGitflowBase(config, 'hotfix')).toBe('main')
+    expect(getGitflowTargets(config, 'release')).toEqual(['main', 'develop'])
+    expect(getGitflowTargets(config, 'feature')).toEqual(['develop'])
+    expect(getGitflowPreview(config).tag).toBe('v1.2.0')
+  })
+})

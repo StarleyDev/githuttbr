@@ -340,3 +340,19 @@ describe('compose commits: the model answer is checked', () => {
     expect(validateComposeCommits({ commits: [{ message: 'a', units: ['9:9', '0:0', '0:1', 'new:x'] }] }, known).join(' ')).toMatch(/not one of/)
   })
 })
+
+describe('git flow overview', () => {
+  it('lists the open flow branches with their distance from their base', async () => {
+    const { cloneFixture } = await import('./fixtures')
+    const dir = cloneFixture('gitflow')
+    const o = await gitService.gitflowOverview(dir)
+    const names = o.branches.map((b) => b.name).sort()
+    expect(names).toEqual(expect.arrayContaining(['feature/search', 'release/1.1.0']))
+    const release = o.branches.find((b) => b.name === 'release/1.1.0')
+    expect(release?.kind).toBe('release')
+    expect(release?.base).toBe('develop')
+    expect(release?.ahead).toBeGreaterThan(0)
+  })
+})
+
+afterAll(async () => (await import('./fixtures')).cleanupFixtures())

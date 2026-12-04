@@ -13,9 +13,19 @@ são cinco regras e um monte de burocracia. As regras são fáceis; a burocracia
 que as pessoas erram às 18h de um dia de release — fazendo merge de um hotfix na
 `main` e esquecendo da `develop`, ou tagueando a branch errada.
 
-`⌘K` → **Git flow** cuida da burocracia.
+`⌘K` → **Git flow** cuida da burocracia, e mostra como tudo está:
 
-![O diálogo do git flow numa branch de release: começar uma branch acima, finalizá-la abaixo](../../screenshots/gitflow.webp)
+- **O mapa do fluxo** — main (com as tags de versão mais recentes), os hotfixes,
+  releases, develop e features abertos, cada um com quanto está à frente e atrás
+  de onde começou. A branch em que você está aparece como *você está aqui*.
+- **Começar uma branch** — feature, release ou hotfix como três cartões, cada um
+  com quanto custa um erro ali (risco baixo, médio, alto) e de onde sai e para
+  onde vai.
+- **Em andamento** — toda branch de fluxo aberta, a idade do último commit, e
+  **Mudar para ela** em todas menos a atual.
+- **Finalizar** — a branch atual, em quatro passos visíveis.
+
+![O diálogo do git flow numa branch de release: mapa, começar e em andamento acima, finalizar abaixo](../../screenshots/gitflow.webp)
 
 ## O layout
 
@@ -34,8 +44,12 @@ um repositório configurado aqui funciona com a CLI depois. O GitHuttBr roda com
 git comuns o tempo todo — a CLI não precisa estar instalada.
 
 **Configurar** escreve essas chaves e, se a branch de integração ainda não existe,
-a cria a partir da branch de release. Nada mais é tocado. Você pode mudar qualquer
-nome ou prefixo depois em **Editar layout**.
+a cria a partir da branch de release. Nada mais é tocado. A primeira visita abre na
+configuração, com uma prévia **Como vai ficar** dos nomes de cada tipo e das
+branches que já batem com um prefixo. Você pode mudar qualquer nome ou prefixo
+depois em **Editar layout**, no cabeçalho do diálogo.
+
+![Configurando o git flow pela primeira vez: as branches permanentes, os prefixos e como os nomes vão ficar](../../screenshots/gitflow-setup.webp)
 
 ## Começando
 
@@ -67,7 +81,21 @@ modelo perde justamente aquilo para que existia.
 
 A tag é `<prefixo da tag de versão><nome>` — `release/1.1.0` vira `v1.1.0` com o
 prefixo padrão. Desmarque **Taguear o release** para pular isso, e escreva uma
-mensagem de tag se quiser mais do que o padrão.
+mensagem de tag se quiser mais do que o padrão. O último passo, **Apagar a
+branch**, pode apagar também a cópia dela no remoto (**também no remoto**, marcado
+quando a branch tem upstream); essa parte acontece depois do finalizar local e é a
+única que o **Desfazer** não traz de volta — a confirmação avisa.
+
+### Finalizando por pull requests
+
+Quando main e develop são protegidas no serviço, nada pode ser mesclado localmente.
+Mude **Finalizar** para **Abrir pull requests**: a branch é enviada e um pull
+request é aberto para cada destino — main e, num release ou hotfix, de volta para
+develop — com o título da branch. Eles aparecem listados, com link, depois de
+abertos. Nada muda nas suas branches locais, e nenhuma tag é criada nesse modo:
+crie a tag do release depois que ele for mesclado no serviço.
+
+![Finalizando um release por dois pull requests](../../screenshots/gitflow-finish-pr.webp)
 
 ### O que ele se recusa a fazer
 
@@ -79,8 +107,9 @@ mensagem de tag se quiser mais do que o padrão.
   toda branch para onde ela estava e reporta o conflito. Faça o merge daquela
   branch manualmente, resolva no [resolvedor de conflitos](conflicts.md), e o fluxo
   é seu para terminar na mão.
-- **Ele nunca dá push.** Finalizar é local. Envie main, develop e a nova tag quando
-  você estiver pronto — veja [sincronização](syncing.md).
+- **Mesclar aqui nunca dá push.** Finalizar é local. Envie main, develop e a nova
+  tag quando você estiver pronto — veja [sincronização](syncing.md). Só **Abrir
+  pull requests** envia, e só a branch do fluxo.
 
 ### Desfazer
 

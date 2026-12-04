@@ -13,9 +13,18 @@ is five rules and a lot of bookkeeping. The rules are easy; the bookkeeping is
 what people get wrong at 6pm on a release day — merging a hotfix into `main` and
 forgetting `develop`, or tagging the wrong branch.
 
-`⌘K` → **Git flow** does the bookkeeping.
+`⌘K` → **Git flow** does the bookkeeping, and shows where everything stands:
 
-![The git flow dialog on a release branch: start a branch above, finish it below](../screenshots/gitflow.webp)
+- **The flow map** — main (with its latest version tags), the open hotfixes,
+  releases, develop and features, each with how far it is ahead of and behind
+  where it started. The branch you are on is marked *you are here*.
+- **Start a branch** — feature, release or hotfix as three cards, each with what
+  a mistake there costs (low, medium, high risk) and where it starts and lands.
+- **In progress** — every open flow branch, how old its last commit is, and
+  **Switch to it** for any but the current one.
+- **Finish** — the current branch, in four visible steps.
+
+![The git flow dialog on a release branch: the flow map, start and in progress above, finish below](../screenshots/gitflow.webp)
 
 ## The layout
 
@@ -34,8 +43,12 @@ repository set up here works with the CLI afterwards. GitHuttBr runs plain git
 commands throughout — the CLI does not need to be installed.
 
 **Set up** writes those keys and, if the integration branch does not exist yet,
-creates it from the released branch. Nothing else is touched. You can change any
-name or prefix later from **Edit layout**.
+creates it from the released branch. Nothing else is touched. The first visit
+opens on the setup, with a **How it will look** preview of the names each kind
+will get and the branches that already match a prefix. You can change any name
+or prefix later from **Edit layout**, in the dialog's header.
+
+![Setting up git flow the first time: the permanent branches, the prefixes, and how the names will look](../screenshots/gitflow-setup.webp)
 
 ## Starting
 
@@ -66,7 +79,21 @@ straight line and the model loses the thing it was for.
 
 The tag is `<version tag prefix><name>` — `release/1.1.0` becomes `v1.1.0` with
 the default prefix. Untick **Tag the release** to skip it, and write a tag
-message if you want more than the default.
+message if you want more than the default. The last step, **Delete the
+branch**, can delete its copy on the remote too (**on the remote too**, ticked
+when the branch has an upstream); that part happens after the local finish and
+is the one thing **Undo** cannot bring back — the confirmation says so.
+
+### Finishing through pull requests
+
+When main and develop are protected on the host, nothing may be merged locally.
+Switch **Finish** to **Open pull requests**: the branch is pushed and a pull
+request is opened for each target — main, then back into develop for a release
+or hotfix — titled after the branch. They are listed with a link once opened.
+Nothing changes in your local branches, and no tag is created in this mode: tag
+the release after it is merged on the host.
+
+![Finishing a release through two pull requests](../screenshots/gitflow-finish-pr.webp)
 
 ### What it refuses to do
 
@@ -78,8 +105,9 @@ message if you want more than the default.
   a half-finished release. GitHuttBr restores every branch to where it was and
   reports the conflict. Merge that branch manually, resolve it in the
   [conflict resolver](conflicts.md), and the flow is yours to finish by hand.
-- **It never pushes.** Finishing is local. Push main, develop and the new tag
-  when you are ready — see [syncing](syncing.md).
+- **Merging here never pushes.** Finishing is local. Push main, develop and the
+  new tag when you are ready — see [syncing](syncing.md). Only **Open pull
+  requests** pushes, the flow branch alone.
 
 ### Undo
 

@@ -5004,7 +5004,7 @@ export const shots = [
     // Git flow: the layout, starting a branch, and finishing the release branch.
     out: 'gitflow',
     repos: ['gitflow'],
-    themes: ['light'],
+    themes: ['dark'],
     prepare: async ({ repoPaths, run }) => {
       // Sit on the release branch, so the dialog shows the finish half too.
       await run('git', ['-C', repoPaths['gitflow'], 'checkout', '-q', 'release/1.1.0'])
@@ -5012,7 +5012,44 @@ export const shots = [
     drive: async (page, repoPaths) => {
       const repo = repoPaths['gitflow']
       await page.evaluate((r) => window.__shot.ui.getState().openModal({ kind: 'gitflow', repoPath: r }), repo)
+      await page.waitForSelector('.gf-map')
       await page.waitForTimeout(800)
+    }
+  },
+  {
+    // The same release finished through the host: push, then two pull requests.
+    out: 'gitflow-finish-pr',
+    repos: ['gitflow'],
+    themes: ['dark'],
+    prepare: async ({ repoPaths, run }) => {
+      await run('git', ['-C', repoPaths['gitflow'], 'checkout', '-q', 'release/1.1.0'])
+    },
+    clipTo: '.gf-finish',
+    clipPad: 16,
+    drive: async (page, repoPaths) => {
+      const repo = repoPaths['gitflow']
+      await page.evaluate((r) => window.__shot.ui.getState().openModal({ kind: 'gitflow', repoPath: r }), repo)
+      await page.waitForSelector('.gf-finish')
+      await page.locator('.gf-finish .cis-seg-btn').nth(1).click()
+      await page.waitForTimeout(500)
+    }
+  },
+  {
+    // First visit: the layout to set up, with the names it will produce.
+    out: 'gitflow-setup',
+    repos: ['gitflow'],
+    themes: ['dark'],
+    prepare: async ({ repoPaths, run }) => {
+      const r = repoPaths['gitflow']
+      for (const key of ['gitflow.branch.master', 'gitflow.branch.develop']) {
+        await run('git', ['-C', r, 'config', '--unset', key], { allowFail: true })
+      }
+    },
+    drive: async (page, repoPaths) => {
+      const repo = repoPaths['gitflow']
+      await page.evaluate((r) => window.__shot.ui.getState().openModal({ kind: 'gitflow', repoPath: r }), repo)
+      await page.waitForSelector('.gf-setup')
+      await page.waitForTimeout(600)
     }
   },
   {

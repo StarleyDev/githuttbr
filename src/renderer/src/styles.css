@@ -26976,3 +26976,70 @@ button.teamradar-person-head:hover { background: var(--bg-3); }
 
 /* Changelists: one chip per named group of uncommitted files. */
 .changelist-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 4px 8px 6px; }
+
+/* ── Git flow (redesign): map, start, in progress, finish ─────────────────── */
+.gf { gap: 10px; }
+.gf-head { display: flex; align-items: center; gap: 8px; padding-right: 36px; }
+.gf-head h3 { margin: 0; }
+.gf-head-icon { color: var(--icon-deco-accent); }
+.gf-gap, .gf-grow { flex: 1; }
+.gf-layout { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.gf-layout code { font-family: var(--mono); font-size: 11px; padding: 2px 6px; border-radius: 5px; background: var(--bg-3); color: var(--text-1); }
+.gf-first { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: var(--bg-3); color: var(--text-2); }
+.gf-card { border: 1px solid var(--border-soft); border-radius: 10px; background: var(--bg-2); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.gf-card h4 { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+.gf-card h4 code { text-transform: none; letter-spacing: 0; }
+.gf-overline { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-2); }
+.gf-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 12px; }
+.gf-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.gf-lane { display: grid; grid-template-columns: minmax(90px, 150px) 32px minmax(0, 1fr); align-items: center; gap: 8px; padding: 5px 6px; border-radius: 6px; font-size: 12px; }
+.gf-lane.current { background: var(--accent-soft); }
+.gf-lane code { font-family: var(--mono); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gf-lane-track { height: 2px; border-radius: 2px; background: var(--border); }
+.gf-lane-main .gf-lane-track { background: color-mix(in srgb, var(--green) 60%, transparent); }
+.gf-lane-develop .gf-lane-track { background: color-mix(in srgb, var(--purple) 60%, transparent); }
+.gf-lane-note { color: var(--text-2); font-size: 11.5px; line-height: 1.35; }
+.gf-tone-main { color: var(--green); }
+.gf-tone-develop { color: var(--purple); }
+.gf-tone-feature { color: var(--accent); }
+.gf-tone-release { color: var(--yellow); }
+.gf-tone-hotfix { color: var(--warn); }
+.gf-kinds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.gf-kind { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 8px 10px; border: 1px solid var(--border-soft); border-radius: 8px; background: var(--bg-1); color: var(--text-1); text-align: left; cursor: pointer; }
+.gf-kind.active { border-color: var(--accent); background: var(--accent-soft); }
+.gf-kind-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.gf-kind-route { font-size: 11px; color: var(--text-2); }
+.gf-risk { font-size: 10px; padding: 1px 6px; border-radius: 999px; }
+.gf-risk.low { background: color-mix(in srgb, var(--green) 18%, transparent); color: var(--green); }
+.gf-risk.medium { background: color-mix(in srgb, var(--yellow) 18%, transparent); color: var(--yellow); }
+.gf-risk.high { background: color-mix(in srgb, var(--red) 18%, transparent); color: var(--red); }
+.gf-field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-2); }
+.gf-name { display: flex; align-items: center; gap: 6px; }
+.gf-name code { font-family: var(--mono); font-size: 12px; }
+.gf-name input { flex: 1; min-width: 0; }
+.gf-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.gf-open { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 6px; border-radius: 6px; }
+.gf-open.current { background: var(--accent-soft); }
+.gf-open-kind { font-size: 11px; font-weight: 700; }
+.gf-open-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.gf-open-info code { font-family: var(--mono); font-size: 12px; color: var(--text-0); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gf-finish-release, .gf-finish-hotfix { border-color: color-mix(in srgb, var(--yellow) 40%, transparent); }
+.gf-steps { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+.gf-steps li { display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 8px; background: var(--bg-3); }
+.gf-step-title { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: var(--text-0); }
+.gf-step-n { width: 20px; height: 20px; display: inline-grid; place-items: center; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: 11px; flex: none; }
+.gf-check { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--text-1); }
+.gf-protected { display: flex; align-items: flex-start; gap: 8px; padding: 9px 12px; border-radius: 8px; background: var(--accent-soft); color: var(--text-1); font-size: 12px; }
+.gf-protected svg { flex: none; color: var(--accent); margin-top: 1px; }
+.gf-opened { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 8px; background: var(--bg-1); border: 1px solid var(--border-soft); }
+.gf-opened-row { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.gf-setup { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 12px; }
+.gf-setup-fields { display: flex; flex-direction: column; gap: 12px; }
+.gf-grid { display: grid; gap: 10px; }
+.gf-grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.gf-grid.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.gf-note { font-size: 11px; color: var(--text-2); }
+.gf-note.warn { color: var(--yellow); }
+.gf-preview-row { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--text-2); }
+.gf-preview-row code { font-family: var(--mono); }
+.gf-foot-note { flex: 1; font-size: 12px; color: var(--text-2); }

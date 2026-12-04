@@ -3397,6 +3397,27 @@ export interface GitflowStatus {
   currentFlow: { kind: GitflowKind; name: string } | null
 }
 
+/** One open flow branch, against the branch it started from. */
+export interface GitflowBranchInfo {
+  name: string
+  kind: GitflowKind
+  /** develop for a feature or release, main for a hotfix. */
+  base: string
+  ahead: number
+  behind: number
+  /** Unix seconds of its last commit. */
+  lastCommitAt: number
+}
+
+/** What the Git flow screen draws: the open branches, develop against main, the latest version tags. */
+export interface GitflowOverview {
+  branches: GitflowBranchInfo[]
+  /** Commits develop has that main does not (0 when either is missing). */
+  developAhead: number
+  /** The newest version tags, newest first (at most 3). */
+  tags: string[]
+}
+
 /** Refs as they stood before a finish, so the whole thing can be undone. */
 export interface GitflowSnapshot {
   refs: { name: string; sha: string }[]

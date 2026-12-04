@@ -36,6 +36,8 @@ import type {
   LineHistoryEntry,
   LfsLock,
   CiDispatchInput,
+  GitflowBranchInfo,
+  GitflowOverview,
   RadarSide,
   PrFile,
   PrCommitStats,
@@ -8607,6 +8609,43 @@ export const gitService = {
     }
   },
 
+  /**
+   * The Git flow screen's map: every local branch under a flow prefix with how
+   * far it is from its base (`rev-list --left-right --count`), how far develop
+   * is ahead of main, and the newest version tags. Read-only.
+   */
+  async gitflowOverview(repoPath: string): Promise<GitflowOverview> {
+    const { config, hasMain, hasDevelop } = await gitService.gitflowStatus(repoPath)
+    const refs = (await runGit(repoPath, ['for-each-ref', '--format=%(refname:short)%00%(committerdate:unix)', 'refs/heads']).catch(() => ''))
+      .split('\n')
+      .map((l) => l.split('\0'))
+      .filter((p) => p.length === 2)
+    const count = async (base: string, tip: string): Promise<[number, number]> => {
+      const out = (await runGit(repoPath, ['rev-list', '--left-right', '--count', `${base}...${tip}`]).catch(() => '0\t0')).trim()
+      const [behind, ahead] = out.split(/\s+/).map((n) => Number(n) || 0)
+      return [ahead, behind]
+    }
+    const branches: GitflowBranchInfo[] = []
+    for (const [name, at] of refs) {
+      const kind = (['feature', 'release', 'hotfix'] as GitflowKind[]).find((k) => {
+        const prefix = prefixFor(config, k)
+        return prefix && name.startsWith(prefix) && name.length > prefix.length
+      })
+      if (!kind) continue
+      const base = kind === 'hotfix' ? config.main : config.develop
+      const [ahead, behind] = (kind === 'hotfix' ? hasMain : hasDevelop) ? await count(base, name) : [0, 0]
+      branches.push({ name, kind, base, ahead, behind, lastCommitAt: Number(at) || 0 })
+    }
+    const developAhead = hasMain && hasDevelop ? (await count(config.main, config.develop))[0] : 0
+    const tagPrefix = config.versionTagPrefix
+    const tags = (await runGit(repoPath, ['for-each-ref', '--sort=-creatordate', '--count=40', '--format=%(refname:short)', 'refs/tags']).catch(() => ''))
+      .split('\n')
+      .map((t) => t.trim())
+      .filter((t) => t && (!tagPrefix || t.startsWith(tagPrefix)))
+      .slice(0, 3)
+    return { branches, developAhead, tags }
+  },
+
   /** Write the layout and create the develop branch if it does not exist yet. */
   async gitflowInit(repoPath: string, config: GitflowConfig): Promise<void> {
     const git = gitFor(repoPath)
@@ -12131,6 +12170,7 @@ const READ_METHODS = new Set<string>([
   'renamedPathOf',
   'commitsWithContent',
   'workingDiffVsHead',
+  'gitflowOverview',
   'teammateRadar',
   'getTeammateRadarBranch',
   'commitEditInfo',

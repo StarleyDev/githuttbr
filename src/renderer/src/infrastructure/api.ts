@@ -19,6 +19,7 @@ import type {
   LineHistoryEntry,
   LfsLock,
   CiDispatchInput,
+  GitflowOverview,
   DoctorCheck,
   EnvCheck,
   DoctorFix,
@@ -545,6 +546,7 @@ export const gitApi = {
   historyPurgeDropBackup: (path: string, prefix: string) => call<void>('historyPurgeDropBackup', path, prefix),
 
   gitflowStatus: (path: string) => call<GitflowStatus>('gitflowStatus', path),
+  gitflowOverview: (path: string) => call<GitflowOverview>('gitflowOverview', path),
   gitflowInit: (path: string, config: GitflowConfig) => call<void>('gitflowInit', path, config),
   gitflowStart: (path: string, kind: GitflowKind, name: string) =>
     call<string>('gitflowStart', path, kind, name),
