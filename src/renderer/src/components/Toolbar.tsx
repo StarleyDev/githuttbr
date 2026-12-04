@@ -1,4 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { getServiceCommands, type ServiceCommand } from '../serviceCommands'
+import { getServiceMatches } from '../lib/serviceSearch'
+import { bumpFrecency } from '../lib/frecency'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   Undo2,
@@ -250,6 +253,20 @@ export function Toolbar({ repo }: { repo: RepoData }): React.JSX.Element {
         submenu: remotes.map((r) => ({ label: r, onClick: () => void repoActions.pushNotes(path, r) }))
       }
     ]
+  }
+
+  // Services matching the search box (see serviceCommands.ts), and which one
+  // the arrow keys are on; -1 leaves Enter to the graph filter.
+  const [searchFocused, setSearchFocused] = useState(false)
+  const [serviceCursor, setServiceCursor] = useState(-1)
+  const serviceMatches = searchFocused ? getServiceMatches(graphFilter, getServiceCommands()) : []
+  const runService = (s: ServiceCommand): void => {
+    bumpFrecency(s.id)
+    setServiceCursor(-1)
+    setSearchFocused(false)
+    setGraphFilter('')
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    s.run()
   }
 
   const toolsItems = (): MenuItem[] => {
@@ -689,8 +706,56 @@ export function Toolbar({ repo }: { repo: RepoData }): React.JSX.Element {
           <input
             placeholder={t('toolbar.searchPlaceholder')}
             value={graphFilter}
-            onChange={(e) => setGraphFilter(e.target.value)}
+            onChange={(e) => {
+              setGraphFilter(e.target.value)
+              setServiceCursor(-1)
+            }}
+            onFocus={() => setSearchFocused(true)}
+            onBlur={() => setSearchFocused(false)}
+            onKeyDown={(e) => {
+              if (!serviceMatches.length) return
+              if (e.key === 'ArrowDown') {
+                e.preventDefault()
+                setServiceCursor((c) => Math.min(c + 1, serviceMatches.length - 1))
+              } else if (e.key === 'ArrowUp') {
+                e.preventDefault()
+                setServiceCursor((c) => Math.max(c - 1, -1))
+              } else if (e.key === 'Enter' && serviceCursor >= 0) {
+                e.preventDefault()
+                runService(serviceMatches[serviceCursor])
+              } else if (e.key === 'Escape') {
+                setServiceCursor(-1)
+                setSearchFocused(false)
+              }
+            }}
+            aria-autocomplete="list"
           />
+          {searchFocused && serviceMatches.length > 0 && (
+            // The same box finds the app's tools and pages: typing "ci run"
+            // offers the CI runs page while the graph keeps filtering.
+            <div className="svc-suggest" role="listbox" aria-label={t('toolbar.services')}>
+              <div className="svc-suggest-head">{t('toolbar.services')}</div>
+              {serviceMatches.map((s, i) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  role="option"
+                  aria-selected={i === serviceCursor}
+                  className={`svc-suggest-item${i === serviceCursor ? ' active' : ''}`}
+                  // mousedown, not click: the input's blur would close the list first.
+                  onMouseDown={(e) => {
+                    e.preventDefault()
+                    runService(s)
+                  }}
+                  onMouseEnter={() => setServiceCursor(i)}
+                >
+                  <span className="svc-suggest-icon">{s.icon}</span>
+                  <span className="svc-suggest-title">{s.title}</span>
+                </button>
+              ))}
+              <div className="svc-suggest-foot">{t('toolbar.servicesHint')}</div>
+            </div>
+          )}
         </div>
         <button
           className="tool-btn icon-only"

@@ -2509,6 +2509,8 @@ export const en = {
   'toolbar.fetchTitle': 'Fetch all remotes & prune — leaves your branch untouched',
   'toolbar.terminalTitle': 'Toggle terminal',
   'toolbar.sidebarTitle': 'Toggle sidebar',
+  'toolbar.services': 'Tools and pages',
+  'toolbar.servicesHint': '↓ to pick · Enter to open · typing still filters the graph',
   'toolbar.searchPlaceholder': 'Search commits, authors, SHAs…',
 
   // Pull / push menus

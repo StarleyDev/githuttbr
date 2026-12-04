@@ -70,6 +70,7 @@ import { enterpriseBasesOf, repoHasIssueTracker } from '../lib/hosting'
 import { openInEditor } from '../lib/editorOpen'
 import { useT, interp, type TranslationKey } from '../i18n'
 import { fuzzyScore } from '../lib/fuzzy'
+import { setServiceCommands } from '../serviceCommands'
 import { baseName } from '../lib/bookmarks'
 import { openPrPreview } from '../lib/prPreviewPage'
 import { openToolPage } from '../lib/toolPages'
@@ -410,6 +411,9 @@ export function CommandPalette(): React.JSX.Element {
 
     return list
   }, [repo, repoPath, tabs, files, setOpen, aiEnabled, t, cliInstalled, cliStale])
+
+  // The actions are also the toolbar search's services (serviceCommands.ts).
+  useEffect(() => setServiceCommands(commands.filter((c) => c.group === 'Actions')), [commands])
 
   // Usage stats, refreshed each time the palette opens.
   const frec = useMemo(() => (open ? getFrecency() : {}), [open])

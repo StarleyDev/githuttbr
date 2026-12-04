@@ -26828,3 +26828,42 @@ button.teamradar-person-head:hover { background: var(--bg-3); }
 .mc-inbox-item { display: flex; flex-direction: column; }
 .mc-inbox-repo { padding: 6px 12px 0; font-size: 11px; color: var(--text-2); }
 .mc-inbox-empty { padding: 32px; text-align: center; color: var(--text-2); }
+
+/* Toolbar search → tools and pages that match, below the field. */
+.graph-search { position: relative; }
+.svc-suggest {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 300px;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+.svc-suggest-head,
+.svc-suggest-foot {
+  padding: 4px 8px;
+  font-size: 11px;
+  color: var(--text-2);
+}
+.svc-suggest-head { text-transform: uppercase; letter-spacing: 0.04em; font-weight: 600; }
+.svc-suggest-foot { border-top: 1px solid var(--border-soft); margin-top: 4px; }
+.svc-suggest-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-0);
+  text-align: left;
+  cursor: pointer;
+}
+.svc-suggest-item.active { background: var(--accent-soft); }
+.svc-suggest-icon { display: inline-flex; color: var(--icon-deco-accent); }

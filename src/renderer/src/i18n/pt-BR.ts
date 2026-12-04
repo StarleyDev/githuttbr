@@ -2513,6 +2513,8 @@ export const ptBR: Dict = {
   'toolbar.fetchTitle': 'Fetch em todos os remotos e prune — não mexe no seu branch',
   'toolbar.terminalTitle': 'Alternar o terminal',
   'toolbar.sidebarTitle': 'Alternar a barra lateral',
+  'toolbar.services': 'Ferramentas e páginas',
+  'toolbar.servicesHint': '↓ para escolher · Enter para abrir · digitar continua filtrando o grafo',
   'toolbar.searchPlaceholder': 'Buscar commits, autores, SHAs…',
 
   // Menus de pull / push

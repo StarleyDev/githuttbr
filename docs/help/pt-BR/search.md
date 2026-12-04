@@ -20,6 +20,17 @@ frequência passa na frente do que você não usa.
 
 ![A paleta de comandos](../../screenshots/command-palette.webp)
 
+### Ferramentas e páginas pela caixa de busca
+
+A caixa de busca da barra também acha as ferramentas e páginas do app. Digite
+algumas palavras — `ci run`, `time machine`, `limpar` — e uma lista
+**Ferramentas e páginas** abre embaixo com o que bate; <kbd>↓</kbd> e
+<kbd>Enter</kbd> (ou um clique) abrem uma. Digitar continua filtrando o grafo: a
+lista só sugere, e Enter sem escolher nada deixa a busca do grafo como está.
+Cada palavra digitada precisa começar uma palavra do nome ou das palavras-chave
+da ferramenta, então uma busca de commit como `fix` quase nunca a abre; a busca
+mais solta da paleta está a um <kbd>⌘K</kbd>.
+
 ## Busca em código — <kbd>⌘⇧F</kbd>
 
 Duas perguntas diferentes, uma página do repositório — os resultados à

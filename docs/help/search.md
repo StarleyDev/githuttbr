@@ -19,6 +19,17 @@ what you don't.
 
 ![The command palette](../screenshots/command-palette.webp)
 
+### Tools and pages from the search box
+
+The search box in the toolbar finds the app's tools and pages too. Type a few
+words — `ci run`, `time machine`, `cleanup` — and a **Tools and pages** list
+opens under it with what matches; <kbd>↓</kbd> and <kbd>Enter</kbd> (or a
+click) open one. Typing still filters the graph: the list only offers, and
+Enter without picking one leaves the graph search alone. Every word you type
+has to start a word of the tool's name or keywords, so a commit search such as
+`fix` rarely brings it up; the palette's looser matching is one <kbd>⌘K</kbd>
+away.
+
 ## Code search — <kbd>⌘⇧F</kbd>
 
 Two different questions, one page of the repository — the results on the left,

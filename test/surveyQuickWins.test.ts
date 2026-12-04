@@ -134,3 +134,20 @@ describe('--update-refs and worktrees', () => {
     expect(steps.flatMap((s) => s.branches)).toEqual([])
   })
 })
+
+describe('service search from the toolbar', () => {
+  it('finds a service by the start of its words, title matches first', async () => {
+    const { getServiceMatches } = await import('../src/renderer/src/lib/serviceSearch')
+    const list = [
+      { title: 'Abrir execuções de CI', keywords: 'ci runs actions workflow pipeline' },
+      { title: 'Rodar CI local', keywords: 'act local ci workflow' },
+      { title: 'Fixup das alterações', keywords: 'fixup commit' },
+      { title: 'Limpar branches', keywords: 'cleanup merged gone' }
+    ]
+    expect(getServiceMatches('ci run', list).map((s) => s.title)).toEqual(['Abrir execuções de CI'])
+    expect(getServiceMatches('execucoes', list).map((s) => s.title)).toEqual(['Abrir execuções de CI'])
+    expect(getServiceMatches('ci', list).map((s) => s.title)).toEqual(['Rodar CI local', 'Abrir execuções de CI'])
+    expect(getServiceMatches('x', list)).toEqual([])
+    expect(getServiceMatches('zzz', list)).toEqual([])
+  })
+})
