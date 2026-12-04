@@ -173,10 +173,12 @@ export function ComposeCommitsModal({ repoPath }: { repoPath: string }): React.J
             {thinking ? <Loader2 size={13} className="spin" /> : <Sparkles size={13} />} {t('compose.again')}
           </button>
         )}
-        <button className="btn primary" disabled={!ready || busy} onClick={create}>
-          {busy ? <Loader2 size={13} className="spin" /> : <Layers size={13} />}{' '}
-          {interp(t('compose.create'), { n: plan?.length ?? 0 })}
-        </button>
+        {plan && (
+          <button className="btn primary" disabled={!ready || busy} onClick={create}>
+            {busy ? <Loader2 size={13} className="spin" /> : <Layers size={13} />}{' '}
+            {interp(t('compose.create'), { n: plan.length })}
+          </button>
+        )}
       </div>
     </div>
   )

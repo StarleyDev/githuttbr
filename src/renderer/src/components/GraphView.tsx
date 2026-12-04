@@ -507,12 +507,16 @@ export function GraphView({ repo }: { repo: RepoData }): React.JSX.Element {
   // Other worktrees with uncommitted work, each drawn as its own WIP row above
   // the commit it sits on. Read when the worktree list changes — not polled.
   const [worktreeWips, setWorktreeWips] = useState<{ path: string; branch: string; head: string; changes: number }[]>([])
+  // Not this checkout: `isCurrent` alone misses it when the repository was
+  // opened through a symlink, and a branch is checked out in one worktree only.
+  const isOtherWorktree = (w: (typeof repo.worktrees)[number]): boolean =>
+    !w.isCurrent && !w.prunable && !!w.head && w.branch !== repo.branches.current
   const worktreeKey = repo.worktrees
-    .filter((w) => !w.isCurrent && !w.prunable)
+    .filter(isOtherWorktree)
     .map((w) => `${w.path}\n${w.head}`)
     .join('\n')
   useEffect(() => {
-    const others = repo.worktrees.filter((w) => !w.isCurrent && !w.prunable && w.head)
+    const others = repo.worktrees.filter(isOtherWorktree)
     if (!others.length) {
       setWorktreeWips([])
       return
@@ -528,7 +532,7 @@ export function GraphView({ repo }: { repo: RepoData }): React.JSX.Element {
       live = false
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [repo.path, worktreeKey])
+  }, [repo.path, worktreeKey, repo.branches.current])
   const worktreeWipByHash = useMemo(
     () => new Map(worktreeWips.map((w) => [WT_WIP_PREFIX + w.path, w])),
     [worktreeWips]

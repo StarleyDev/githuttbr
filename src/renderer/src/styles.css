@@ -26869,7 +26869,7 @@ button.teamradar-person-head:hover { background: var(--bg-3); }
 .svc-suggest-icon { display: inline-flex; color: var(--icon-deco-accent); }
 
 /* History purge: a file, or a piece of text. */
-.purge-mode { margin: 4px 0 10px; }
+.purge-mode { display: inline-flex; width: fit-content; margin: 4px 0 10px; }
 
 /* Radar: a file one side renamed, with its old name. */
 .crp-renamed { font-size: 11px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
