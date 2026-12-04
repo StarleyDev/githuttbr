@@ -3,31 +3,56 @@ title: LFS, sparse-checkout e patches
 category: Sincronização e vários repositórios
 order: 55
 summary: Arquivos grandes, checkouts parciais, e mover mudanças como arquivos.
-keywords: lfs large file storage sparse checkout cone clone parcial partial clone patch am apply
+keywords: lfs large file storage sparse checkout cone clone parcial partial clone patch am apply lock trava travas migrate migrar histórico ponteiro pointer baixar download tamanho prune
 ---
 
 # LFS, sparse-checkout e patches
 
 ## Git LFS
 
-![O gerenciador de LFS](../../screenshots/lfs.webp)
+![O gerenciador de LFS: os arquivos em árvore com tamanhos, uma pasta marcada](../../screenshots/lfs.webp)
 
-Detecta se o `git-lfs` está instalado, se este repositório o usa, e quais padrões
-estão rastreados. A lista de arquivos mostra o que foi **baixado** contra o que
-ainda é um **ponteiro**, e dali você pode dar pull ou podar.
+Um repositório de arte, vídeo ou assets de jogo pode guardar gigabytes no LFS,
+e a maioria das pessoas precisa de uma parte disso. O gerenciador de LFS
+(Ferramentas → Arquivos e patches → Git LFS) mostra o que o repositório guarda
+ali e deixa você baixar só aquilo em que trabalha. Um resumo no topo diz quanto
+está no LFS, quanto está aqui, quanto ainda é só ponteiro e as travas, depois
+que você as verifica.
 
-### Travas de arquivo
+| Aba | Para que serve |
+|-----|----------------|
+| **Arquivos** | Os arquivos LFS em lista ou árvore, cada um com o tamanho e se o conteúdo está aqui ou só o ponteiro. Marque arquivos, ou uma pasta para tudo dentro dela, e **Baixar selecionados** traz só esses (`git lfs pull --include`). Escolher um arquivo mostra o padrão que o rastreia e a trava dele. |
+| **Padrões** | Os padrões rastreados, com quantos arquivos e bytes cada um cobre. Embaixo, os binários grandes da branch que ainda estão fora do LFS, um padrão por tipo de arquivo: rastreie daqui pra frente, ou tire também do histórico da branch. |
+| **Travas** | As travas que o servidor guarda — todas, as suas ou as de outras pessoas. Trava com mais de duas semanas fica em destaque: quase sempre alguém esqueceu. **Pedir para soltar** copia uma mensagem para colar no chat do time; quebrar a trava de outra pessoa pede confirmação. |
+| **Armazenamento** | Quanto disco o armazenamento LFS local ocupa, o que uma limpeza liberaria (mostrado antes de rodar), o que o próximo push ainda precisa enviar — com a opção de enviar só esses objetos — e as preferências de download: caminhos que nunca são baixados e checkout que deixa só os ponteiros. |
 
-Arquivos binários não se mesclam, então times que os compartilham (arte,
-arquivos de design, assets de jogo) travam o arquivo antes de editá-lo. **Ver
-travas** lista as travas que o servidor LFS guarda — as suas marcadas como suas,
-com quem pegou cada uma e quando. Clique com o botão direito num arquivo LFS
-para **Travar** ou **Destravar**. Quebrar a trava de outra pessoa pede
-confirmação, porque o trabalho que ela ainda não enviou pode ser sobrescrito.
+### Arquivos travados no compositor de commit
 
-Limites: as travas ficam no servidor, então a lista só é buscada quando você
-pede e exige que o servidor suporte a API de travas do LFS; saber se uma trava é
-sua depende de o servidor responder ao `--verify`.
+Quando você altera um arquivo LFS que outra pessoa travou, o compositor avisa: o
+commit funciona, mas o push vai ser recusado até a trava sair. **Tirar do
+commit** tira o arquivo do stage. O servidor é consultado quando o conjunto de
+arquivos LFS alterados muda, não a cada atualização.
+
+### Tirar do histórico para o LFS
+
+Rastrear um padrão só muda os commits novos; as versões antigas continuam em
+todo clone. **Tirar também do histórico…** roda `git lfs migrate import` na
+branch atual, depois de uma prévia dos bytes e dos commits que ele reescreve.
+Esses commits ganham hashes novos, então uma branch que já está no remoto
+precisa de push forçado e de um clone novo para todo mundo — a confirmação
+avisa. O Desfazer volta a branch.
+
+Limites:
+
+- **Remoto:** as travas ficam no servidor, então dependem de um servidor com a
+  API de travas do LFS, e saber quais são suas depende de ele responder ao
+  `--verify`.
+- **Arquivos grandes:** as sugestões olham os arquivos do commit atual com mais
+  de 512 KB; tipos de texto (JSON, CSV, SVG…) nunca são sugeridos.
+- **Histórico:** a migração reescreve só a branch atual e recusa mudanças não
+  commitadas.
+- **Downloads:** um caminho com vírgula não pode ser baixado sozinho.
+- **git-lfs antigo:** abaixo da 3.3 não há tamanhos de arquivo.
 
 ## Sparse-checkout
 
