@@ -27094,3 +27094,40 @@ button.teamradar-person-head:hover { background: var(--bg-3); }
 /* No frame and no margin, as in Split commit: the files take the pane edge to edge. */
 .commitedit-main { padding: 0; gap: 0; }
 .commitedit-main > .commitedit-files-card { border: none; border-radius: 0; background: var(--bg-1); }
+
+/* ─── Git LFS manager — large dialog with tabs ─────────────────────────── */
+.modal-lfs { width: var(--modal-w-lg); height: var(--modal-h-lg); display: flex; flex-direction: column; overflow: hidden; }
+.lfs-manager { display: flex; flex-direction: column; gap: 12px; flex: 1; min-height: 0; }
+.lfs-head { display: flex; align-items: center; gap: 8px; }
+.lfs-head h3 { margin: 0; display: flex; align-items: center; gap: 6px; flex: 1; }
+.lfs-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.lfs-card { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-2); }
+.lfs-card strong { font-size: 19px; color: var(--text-0); }
+.lfs-card-label { font-size: 10.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-2); font-weight: 600; }
+.lfs-muted { font-size: 12px; color: var(--text-2); }
+.lfs-ok { color: var(--green) !important; }
+.lfs-warn { color: var(--yellow) !important; }
+.lfs-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); }
+.lfs-body { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.lfs-pane { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+.lfs-storage-actions { display: flex; gap: 8px; }
+.lfs-files { flex: 1; min-height: 0; display: flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.lfs-files-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.lfs-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--border-soft); }
+.lfs-search { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px; width: 200px; border: 1px solid var(--border); border-radius: 7px; background: var(--bg-1); color: var(--text-2); }
+.lfs-search input { flex: 1; min-width: 0; border: none; background: none; color: var(--text-0); font: inherit; font-size: 12px; outline: none; }
+.lfs-tree { flex: 1; min-height: 0; overflow-y: auto; }
+.lfs-pick { display: inline-flex; align-items: center; margin-right: 4px; }
+.lfs-row-meta { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.lfs-badge { font-size: 10.5px; padding: 1px 7px; border-radius: 999px; white-space: nowrap; }
+.lfs-badge-have { background: color-mix(in srgb, var(--green) 18%, transparent); color: var(--green); }
+.lfs-badge-pointer { background: var(--bg-3); color: var(--text-2); }
+.lfs-badge-lock { background: color-mix(in srgb, var(--yellow) 18%, transparent); color: var(--yellow); }
+.lfs-size { min-width: 62px; text-align: right; font-size: 11.5px; color: var(--text-2); font-family: var(--mono); }
+.lfs-selbar { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-top: 1px solid var(--border-soft); background: var(--bg-2); font-size: 12.5px; }
+.lfs-detail { width: 300px; flex-shrink: 0; display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border-left: 1px solid var(--border); background: var(--bg-2); overflow-y: auto; }
+.lfs-detail-pointer { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px; text-align: center; font-size: 12px; color: var(--text-2); border: 1px dashed var(--border); border-radius: 10px; }
+.lfs-detail-path { font-size: 12.5px; color: var(--text-0); word-break: break-all; }
+.lfs-detail-grid { margin: 0; display: grid; grid-template-columns: 100px 1fr; gap: 6px 10px; font-size: 12px; }
+.lfs-detail-grid dt { color: var(--text-2); }
+.lfs-detail-grid dd { margin: 0; color: var(--text-0); word-break: break-all; }

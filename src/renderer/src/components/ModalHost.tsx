@@ -2535,6 +2535,8 @@ export function ModalHost(): React.JSX.Element {
                   ? 'modal-settings-import'
                   : modal.kind === 'gitflow'
                   ? 'modal-gitflow'
+                  : modal.kind === 'lfs'
+                  ? 'modal-lfs'
                   : modal.kind === 'ai-config-wizard' || modal.kind === 'radar-simulate' || modal.kind === 'line-history' || modal.kind === 'compose-commits'
                   ? 'modal-wide'
                   : modal.kind === 'scanned-repos'
@@ -2544,7 +2546,6 @@ export function ModalHost(): React.JSX.Element {
                       modal.kind === 'ai-pr-review' ||
                       modal.kind === 'ai-explain-change' ||
                       modal.kind === 'hooks' ||
-                      modal.kind === 'lfs' ||
                       modal.kind === 'sparse' ||
                       modal.kind === 'clean' ||
                       modal.kind === 'maintenance' ||

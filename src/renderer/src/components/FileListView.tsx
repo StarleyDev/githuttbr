@@ -81,6 +81,8 @@ interface FileListProps {
   activeLine?: number | null
   /** A row's tooltip; the file's path when absent. */
   rowTitle?: (file: FileEntry) => string
+  /** Leave out the change glyph: a list of files that are not changes (the LFS manager). */
+  hideStatus?: boolean
 }
 
 type TreeNode = FileTreeNode<FileEntry>
@@ -180,9 +182,11 @@ function FileRowInner({
             {open ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
           </span>
         )}
-        <span className={`file-status ${statusClass(file.status)}`} title={statusName(file.status)} aria-label={statusName(file.status)}>
-          {file.status === 'R' ? <ChevronRight size={12} strokeWidth={3} aria-hidden="true" /> : statusLabel(file.status)}
-        </span>
+        {!props.hideStatus && (
+          <span className={`file-status ${statusClass(file.status)}`} title={statusName(file.status)} aria-label={statusName(file.status)}>
+            {file.status === 'R' ? <ChevronRight size={12} strokeWidth={3} aria-hidden="true" /> : statusLabel(file.status)}
+          </span>
+        )}
         <FileTypeIcon path={file.path} />
         {/* A tree row shows a name, not a path: it keeps its start and is cut at the end. */}
         <span className={`file-path${label === file.path ? '' : ' is-name'}`}>{label}</span>
