@@ -2168,6 +2168,10 @@ function ConfirmModal({
   const t = useT()
   const storeClose = useUIStore((s) => s.closeModal)
   const closeModal = onClose ?? storeClose
+  // A checklist confirm waits until every item is ticked.
+  const [ticked, setTicked] = useState<Set<number>>(() => new Set())
+  const checklist = spec.checklist ?? []
+  const allTicked = ticked.size === checklist.length
   // Every way out but the two buttons that act (Cancel, Esc, ✕, a click
   // outside, another confirm taking this one's place) ends this effect, so a
   // caller waiting on the answer always gets one. StrictMode also runs this
@@ -2194,6 +2198,29 @@ function ConfirmModal({
         </div>
       </div>
       {spec.body}
+      {checklist.length > 0 && (
+        <ul className="confirm-checklist">
+          {checklist.map((line, i) => (
+            <li key={i}>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={ticked.has(i)}
+                  onChange={(e) =>
+                    setTicked((prev) => {
+                      const next = new Set(prev)
+                      if (e.target.checked) next.add(i)
+                      else next.delete(i)
+                      return next
+                    })
+                  }
+                />
+                <span>{line}</span>
+              </label>
+            </li>
+          ))}
+        </ul>
+      )}
       <div className="modal-actions">
         <button className="btn ghost" onClick={closeModal}>
           {spec.cancelLabel ?? t('common.cancel')}
@@ -2213,6 +2240,8 @@ function ConfirmModal({
         <button
           autoFocus={spec.autoFocusConfirm}
           className={`btn ${spec.danger ? 'danger' : 'primary'}`}
+          disabled={!allTicked}
+          title={allTicked ? undefined : t('confirm.tickAll')}
           onClick={() => {
             answered.current = true
             closeModal()

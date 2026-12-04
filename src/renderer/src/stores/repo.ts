@@ -1170,7 +1170,8 @@ function pushChecklistGuard(path: string, retry: () => void): boolean {
     useUIStore.getState().openModal({
       kind: 'confirm',
       title: t('repoConfig.checklistTitle'),
-      message: `${t('repoConfig.checklistIntro')}\n\n${checklist.map((line) => `☐ ${line}`).join('\n')}`,
+      message: t('repoConfig.checklistIntro'),
+      checklist,
       confirmLabel: t('repoConfig.checklistOk'),
       onConfirm: retry
     })

@@ -6943,6 +6943,7 @@ export const en = {
   'repoConfig.checklistHint': 'Reminders shown once a session, before the first push. Text only — GitHuttBr never checks them for you.',
   'repoConfig.checklistPlaceholder': 'Something worth remembering',
   'repoConfig.addChecklistItem': 'Add reminder',
+  'confirm.tickAll': 'Tick every item first',
   'repoConfig.checklistTitle': 'Before you push',
   'repoConfig.checklistIntro': 'This repository asks you to check:',
   'repoConfig.checklistOk': 'Push',

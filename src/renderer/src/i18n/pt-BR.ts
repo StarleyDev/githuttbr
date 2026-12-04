@@ -6945,6 +6945,7 @@ export const ptBR: Dict = {
   'repoConfig.checklistHint': 'Lembretes exibidos uma vez por sessão, antes do primeiro push. Só texto — o GitHuttBr nunca os verifica por você.',
   'repoConfig.checklistPlaceholder': 'Algo que vale a pena lembrar',
   'repoConfig.addChecklistItem': 'Adicionar lembrete',
+  'confirm.tickAll': 'Marque todos os itens antes',
   'repoConfig.checklistTitle': 'Antes de fazer push',
   'repoConfig.checklistIntro': 'Este repositório pede que você verifique:',
   'repoConfig.checklistOk': 'Fazer push',
