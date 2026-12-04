@@ -171,7 +171,10 @@ describe.skipIf(!hasLfs)('LFS manager with real git-lfs', () => {
 
   it('writes the download preferences to the repository config', async () => {
     const dir = pointerClone()
+    // A pre-push hook of the repository's own must survive.
+    writeFileSync(join(dir, '.git', 'hooks', 'pre-push'), '#!/bin/sh\necho mine\n')
     await gitService.lfsSetFetchSettings(dir, { fetchExclude: 'vendor/**', skipSmudge: true })
+    expect(readFileSync(join(dir, '.git', 'hooks', 'pre-push'), 'utf8')).toContain('echo mine')
     let st = await gitService.lfsStorage(dir)
     expect(st.fetchExclude).toBe('vendor/**')
     expect(st.skipSmudge).toBe(true)

@@ -13290,10 +13290,11 @@ input.is-invalid {
   font-size: 11px;
   color: var(--text-2);
 }
-.theme-font-size-inline /* One checkbox everywhere: the theme's accent, one size, a hand cursor. :where()
+.theme-font-size-inline /* One checkbox everywhere: the theme's accent and a hand cursor. :where()
    keeps it at zero specificity, so a screen that gives a box a meaning of its
-   own (the resolver's green "ours") still wins. */
-:where(input[type='checkbox']) { accent-color: var(--accent); width: 14px; height: 14px; cursor: pointer; }
+   own (the resolver's green "ours") still wins. No size here: an input that
+   covers its card by inset (the Settings toggles) must keep stretching. */
+:where(input[type='checkbox']) { accent-color: var(--accent); cursor: pointer; }
 :where(input[type='checkbox']:disabled) { cursor: default; }
 
 input[type='range'] {

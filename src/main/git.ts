@@ -9392,7 +9392,15 @@ export const gitService = {
     const exclude = settings.fetchExclude.trim()
     if (exclude) await git.raw(['config', '--local', 'lfs.fetchexclude', exclude])
     else await git.raw(['config', '--local', '--unset', 'lfs.fetchexclude']).catch(() => '')
-    await git.raw(['lfs', 'install', '--local', '--force', ...(settings.skipSmudge ? ['--skip-smudge'] : [])])
+    // The filter lines `git lfs install --local [--skip-smudge]` writes, set directly:
+    // install would also (re)write the LFS hooks, and with --force replace a
+    // pre-push hook of the repository's own. Straight to git: simple-git refuses
+    // to set filter.* (a guard against injected filters, which these are not).
+    const skip = settings.skipSmudge ? ' --skip' : ''
+    await gitBytes(repoPath, ['config', '--local', 'filter.lfs.clean', 'git-lfs clean -- %f'])
+    await gitBytes(repoPath, ['config', '--local', 'filter.lfs.smudge', `git-lfs smudge${skip} -- %f`])
+    await gitBytes(repoPath, ['config', '--local', 'filter.lfs.process', `git-lfs filter-process${skip}`])
+    await gitBytes(repoPath, ['config', '--local', 'filter.lfs.required', 'true'])
   },
 
   /**
@@ -9427,7 +9435,7 @@ export const gitService = {
   async lfsMigratePreview(repoPath: string, patterns: string[]): Promise<LfsMigratePreview> {
     const include = lfsIncludeList(patterns)
     const git = gitFor(repoPath)
-    const info = await git.raw(['lfs', 'migrate', 'info', `--include=${include}`, '--unit=b'])
+    const info = await git.raw(['lfs', 'migrate', 'info', '--skip-fetch', `--include=${include}`, '--unit=b'])
     let bytes = 0
     for (const m of info.matchAll(/^\S+\t(\d+)\t/gm)) bytes += Number(m[1])
     const touching = (await git.raw(['log', '--format=%H', 'HEAD', '--', ...patterns.map((p) => `:(glob)${p.includes('/') ? p : `**/${p}`}`)]))
@@ -9453,7 +9461,8 @@ export const gitService = {
       throw new Error('Commit or stash your changes first: moving history into LFS rewrites the checked-out branch.')
     }
     const oldHead = (await git.raw(['rev-parse', 'HEAD'])).trim()
-    await git.raw(['lfs', 'migrate', 'import', `--include=${include}`])
+    // --skip-fetch: the remote-tracking refs we have are enough; no network, no credential prompt.
+    await git.raw(['lfs', 'migrate', 'import', '--skip-fetch', `--include=${include}`])
     const newTip = (await git.raw(['rev-parse', 'HEAD'])).trim()
     return { oldHead, newTip }
   },
@@ -12405,6 +12414,13 @@ const READ_METHODS = new Set<string>([
   'version'
 ])
 
+/**
+ * Repo-scoped methods that take no lock at all: they only read attributes and
+ * then wait on the network, so holding even the shared lock while a slow server
+ * answers would keep a commit or a checkout waiting behind them.
+ */
+const LOCK_FREE_METHODS = new Set<string>(['lfsLockConflicts'])
+
 export function gitMethodIsRead(method: string): boolean {
   return READ_METHODS.has(method)
 }
@@ -12442,7 +12458,7 @@ export function registerGitHandlers(): void {
     // Serialize this call under the repo's read/write lock. The lock key is the
     // repo path for every repo-scoped method (not just logged ones); the
     // app-level ones run before (or without) a local repo, so they take no lock.
-    const lockKey = repoScoped ? (args[0] as string) : null
+    const lockKey = repoScoped && !LOCK_FREE_METHODS.has(method) ? (args[0] as string) : null
     const isWrite = !gitMethodIsRead(method)
     // A superseded search is stopped before the new one queues for the lock, or
     // a write waiting between them would hold both back.
