@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { FileListView } from './FileListView'
+import { ViewToggle } from './CommitComposer'
 import { Plus } from 'lucide-react'
 import type { FileEntry } from '../../../shared/types'
 import { unifiedDiff } from '../../../shared/lineDiff'
@@ -168,22 +170,19 @@ export function CommitEditFilesCard({
 
       <div className="commitedit-split">
         <nav className="commitedit-files">
-          {rows.map((r) => (
-            <div
-              key={r.path}
-              className={`snapshot-file-row ${selFile === r.path ? 'active' : ''}`}
-              onClick={() => onSelectFile({ path: r.path, status: r.extra ? 'M' : (r.status as FileEntry['status']) })}
-            >
-              <span
-                className={`snapshot-file-status st-${r.extra ? 'extra' : r.status.toLowerCase()}`}
-                title={r.extra ? t('commitEdit.addedFile') : undefined}
-              >
-                {r.status}
-              </span>
-              <span className="snapshot-file-path">{r.path}</span>
-              {isFileDraftChanged(drafts[r.path]) && <span className="commitedit-dot" title={t('commitEdit.modified')} />}
-            </div>
-          ))}
+          {/* List or tree, the same switch as the commit composer's. */}
+          <div className="commitedit-files-head">
+            <ViewToggle />
+          </div>
+          <FileListView
+            files={rows.map((r) => ({ path: r.path, status: r.extra ? 'M' : (r.status as FileEntry['status']) }))}
+            current={selFile || null}
+            onFileClick={(f) => onSelectFile(f)}
+            rowTitle={(f) => (rows.find((r) => r.path === f.path)?.extra ? `${f.path} — ${t('commitEdit.addedFile')}` : f.path)}
+            action={(f) =>
+              isFileDraftChanged(drafts[f.path]) ? <span className="commitedit-dot" title={t('commitEdit.modified')} /> : null
+            }
+          />
         </nav>
         <div className="commitedit-editor">
           {!sel ? (

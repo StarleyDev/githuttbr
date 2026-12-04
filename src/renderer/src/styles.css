@@ -27087,3 +27087,6 @@ button.teamradar-person-head:hover { background: var(--bg-3); }
 .gf-open-info { gap: 0; }
 .gf-card { padding: 10px 12px; gap: 6px; }
 .gf-kind { padding: 6px 8px; }
+
+/* Edit this commit: the list/tree switch above its files. */
+.commitedit-files-head { display: flex; justify-content: flex-end; padding: 4px 6px; border-bottom: 1px solid var(--border-soft); }
