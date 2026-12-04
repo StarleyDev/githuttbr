@@ -49,40 +49,46 @@ export const APP_THEMES: AppTheme[] = [
     id: 'capivara',
     name: 'Capivara',
     builtin: true,
-    // The orange of the capybara mascot on warm brown, with the cyan of its
-    // goggles in the purple slot.
+    // The orange of the capybara mascot on warm stone, with the cyan of its
+    // goggles in the purple slot. The dark variant is WebHuttBr's palette —
+    // Tailwind's stone and orange — so the two apps read as one family.
+    // The light variant is the same stone and orange a step lighter: stone-50
+    // to stone-300 surfaces, stone-900 text, orange-700 so white reads on it.
     light: {
-      bg0: '#f6efe7',
+      bg0: '#f5f5f4',
       bg1: '#ffffff',
-      bg2: '#fbf6f0',
-      bg3: '#f1e6da',
-      bg4: '#e7d7c6',
-      border: '#dccbb8',
-      borderSoft: '#eee2d4',
-      text0: '#2a1f16',
-      text1: '#5e4d3e',
-      text2: '#76624f',
+      bg2: '#fafaf9',
+      bg3: '#efedeb',
+      bg4: '#e0ddda',
+      border: '#d6d3d1',
+      borderSoft: '#e7e5e4',
+      text0: '#1c1917',
+      text1: '#44403c',
+      text2: '#6b635d',
       accent: '#c2410c',
       green: '#047857',
-      red: '#d23f54',
+      red: '#b91c1c',
       yellow: '#a16207',
       purple: '#0e7490'
     },
     dark: {
-      bg0: '#13100d',
-      bg1: '#17130f',
-      bg2: '#1c1712',
-      bg3: '#261f18',
-      bg4: '#322820',
-      border: '#3a2e23',
-      borderSoft: '#261f18',
-      text0: '#f1e9e1',
-      text1: '#c9bcae',
-      text2: '#8f8173',
+      bg0: '#121110',
+      bg1: '#151312',
+      bg2: '#1b1917',
+      bg3: '#24211e',
+      // Hover and scrollbar thumb: WebHuttBr's thumb, a clear step above bg3.
+      bg4: '#35302c',
+      border: '#2f2a26',
+      borderSoft: '#24201d',
+      text0: '#e7e5e4',
+      text1: '#a8a29e',
+      // Between stone-400 and stone-500: stone-500 itself falls under 4.5:1 on bg0.
+      text2: '#908984',
+      // orange-600, WebHuttBr's hover: the buttons' white text reads better on it than on orange-500.
       accent: '#ea580c',
-      green: '#3fd0a4',
-      red: '#ff5c7a',
-      yellow: '#facc15',
+      green: '#34d399',
+      red: '#f87171',
+      yellow: '#fbbf24',
       purple: '#22d3ee'
     }
   },
@@ -607,37 +613,37 @@ export const CODE_THEMES: CodeTheme[] = [
     builtin: true,
     light: {
       bg: 'transparent',
-      text: '#2a1f16',
-      comment: '#76624f',
+      text: '#1c1917',
+      comment: '#6b635d',
       keyword: '#c2410c',
       string: '#047857',
       number: '#a16207',
       function: '#0e7490',
       title: '#0e7490',
-      variable: '#2a1f16',
+      variable: '#1c1917',
       type: '#9a3412',
       builtin: '#0e7490',
       attr: '#a16207',
-      tag: '#d23f54',
-      operator: '#5e4d3e',
-      meta: '#76624f'
+      tag: '#b91c1c',
+      operator: '#44403c',
+      meta: '#6b635d'
     },
     dark: {
       bg: 'transparent',
-      text: '#f1e9e1',
-      comment: '#8f8173',
+      text: '#e7e5e4',
+      comment: '#908984',
       keyword: '#f97316',
-      string: '#3fd0a4',
-      number: '#facc15',
+      string: '#34d399',
+      number: '#fbbf24',
       function: '#22d3ee',
       title: '#22d3ee',
-      variable: '#f1e9e1',
+      variable: '#e7e5e4',
       type: '#fdba74',
       builtin: '#22d3ee',
-      attr: '#facc15',
-      tag: '#ff5c7a',
-      operator: '#c9bcae',
-      meta: '#8f8173'
+      attr: '#fbbf24',
+      tag: '#f87171',
+      operator: '#a8a29e',
+      meta: '#908984'
     }
   },
   {
