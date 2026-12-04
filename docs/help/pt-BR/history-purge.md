@@ -107,10 +107,12 @@ encontre.
 - **Ele recusa numa árvore de trabalho suja** ou no meio de um merge/rebase. Uma
   reescrita move o HEAD repetidamente, e fazer isso em volta de trabalho não
   commitado é como ele se perde.
-- **Ele reescreve por caminho, não por conteúdo.** Remover um segredo que foi colado
-  dentro de um arquivo-fonte, em vez de morar num arquivo próprio, exige um filtro
-  de conteúdo — isso é território do `git filter-repo --replace-text`, e o GitHuttBr
-  não o embrulha.
+- **Um texto é procurado de forma exata**, em arquivos de até 8 MB. Mude o
+  diálogo para **Um texto** para remover um segredo colado num arquivo-fonte: em
+  toda versão de todo arquivo que o contém, ele vira `***REMOVED***`, e os
+  arquivos ficam. As mensagens de commit não são reescritas, e uma variação do
+  segredo (outras aspas, quebrado em linhas) não é encontrada. O texto é
+  procurado dentro do app, então nunca aparece numa linha de comando.
 - **O `filter-branch` é lento em históricos muito grandes.** Ele é o que vem com o
   git em todo lugar, que é por isso que é o que o GitHuttBr usa. Num repositório com
   dezenas de milhares de commits, o `git filter-repo` no [terminal](terminal.md) é

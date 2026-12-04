@@ -26867,3 +26867,6 @@ button.teamradar-person-head:hover { background: var(--bg-3); }
 }
 .svc-suggest-item.active { background: var(--accent-soft); }
 .svc-suggest-icon { display: inline-flex; color: var(--icon-deco-accent); }
+
+/* History purge: a file, or a piece of text. */
+.purge-mode { margin: 4px 0 10px; }

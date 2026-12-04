@@ -1,6 +1,7 @@
 import { ipcMain, shell } from 'electron'
 import { getLandedSubjects, withoutLanded } from '../shared/prCommits'
 import { parseDispatchInputs } from './ciDispatchInputs'
+import { PURGE_TEXT_MASK, commitsTouchingBlobs, findBlobsWithText, rewriteBlobs } from './historyPurgeText'
 import { simpleGit, SimpleGit, type StatusResult } from 'simple-git'
 import { isGuardedEnvKey } from '@simple-git/argv-parser'
 import { basename, dirname, isAbsolute, join, relative, resolve as resolvePath, sep } from 'path'
@@ -8370,6 +8371,81 @@ export const gitService = {
     }
   },
 
+  /**
+   * What removing a piece of text (a leaked password, a token) from every
+   * version of every file would touch: the commits that brought a file holding
+   * it, and the branches and tags to rewrite. The text is searched here, in
+   * the app, never passed to git where the process list would show it.
+   */
+  async historyPurgeTextPreview(repoPath: string, text: string): Promise<HistoryPurgePreview> {
+    const needle = typeof text === 'string' ? text : ''
+    // The same gates and refs a path purge reports, without its per-path walk.
+    const git = gitFor(repoPath)
+    const [status, state, refList] = await Promise.all([
+      git.status(),
+      gitService.mergeState(repoPath),
+      git.raw(['for-each-ref', '--format=%(refname)', 'refs/heads', 'refs/tags']).catch(() => '')
+    ])
+    const refs = refList.split('\n').map((r) => r.trim()).filter(Boolean)
+    const base: HistoryPurgePreview = {
+      paths: [],
+      commits: 0,
+      firstCommit: null,
+      branches: refs.filter((r) => r.startsWith('refs/heads/')).map((r) => r.slice('refs/heads/'.length)),
+      tags: refs.filter((r) => r.startsWith('refs/tags/')).map((r) => r.slice('refs/tags/'.length)),
+      bytes: 0,
+      blocked: state ? 'Finish or abort the operation in progress first.' : status.files.length ? 'Commit or stash your changes first.' : ''
+    }
+    if (needle.length < 4) {
+      return { ...base, paths: [], commits: 0, firstCommit: null, bytes: 0, blocked: 'Type at least 4 characters.' }
+    }
+    const blobs = await findBlobsWithText(repoPath, needle)
+    const commits = await commitsTouchingBlobs(repoPath, new Set(blobs.keys()))
+    const oldest = commits[commits.length - 1]
+    const first = oldest
+      ? (await runGit(repoPath, ['log', '-1', '--format=%H%x00%s%x00%at', oldest]).catch(() => '')).trim().split('\0')
+      : null
+    return {
+      ...base,
+      paths: [],
+      commits: commits.length,
+      firstCommit: first && first.length === 3 ? { sha: first[0], subject: first[1], date: Number(first[2]) } : null,
+      bytes: [...blobs.values()].reduce((n, b) => n + b.length, 0)
+    }
+  },
+
+  /**
+   * Replace a piece of text with ***REMOVED*** in every version of every file
+   * on every branch and tag, after the same backup refs a path purge takes —
+   * so it can be undone from the same list. Commit messages are not touched.
+   */
+  async historyPurgeText(repoPath: string, text: string): Promise<HistoryPurgeResult> {
+    const git = gitFor(repoPath)
+    const preview = await gitService.historyPurgeTextPreview(repoPath, text)
+    if (preview.blocked) throw new Error(preview.blocked)
+    if (!preview.commits) throw new Error('No file in the history holds that text — nothing to rewrite.')
+    const blobs = await findBlobsWithText(repoPath, text)
+
+    const at = Math.floor(Date.now() / 1000)
+    const prefix = `${prePurgeRefRoot()}/${at}`
+    const refs = (await git.raw(['for-each-ref', '--format=%(refname) %(objectname)', 'refs/heads', 'refs/tags']))
+      .split('\n')
+      .map((line) => line.trim().split(' '))
+      .filter((parts) => parts.length === 2)
+    for (const [name, sha] of refs) await git.raw(['update-ref', `${prefix}/${name.replace(/^refs\//, '')}`, sha])
+    // The backup is labelled without the secret itself.
+    await git.raw(['config', prePurgeKey(at), PURGE_TEXT_MASK])
+
+    await rewriteBlobs(repoPath, blobs)
+
+    const originals = (await git.raw(['for-each-ref', '--format=%(refname)', 'refs/original']).catch(() => ''))
+      .split('\n')
+      .map((r) => r.trim())
+      .filter(Boolean)
+    for (const ref of originals) await git.raw(['update-ref', '-d', ref]).catch(() => undefined)
+    return { backup: { prefix, at, refs: refs.length, paths: [PURGE_TEXT_MASK] }, rewritten: refs.length }
+  },
+
   /** Every purge backup still in the repository, newest first. */
   async historyPurgeBackups(repoPath: string): Promise<HistoryPurgeBackup[]> {
     const git = gitFor(repoPath)
@@ -11940,6 +12016,7 @@ const READ_METHODS = new Set<string>([
   'predictApplyConflicts',
   'lineHistory',
   'workflowDispatchInputs',
+  'historyPurgeTextPreview',
   'teammateRadar',
   'getTeammateRadarBranch',
   'commitEditInfo',

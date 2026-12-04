@@ -32,6 +32,10 @@ export function HistoryPurgeModal({
   const refresh = useRepoStore((s) => s.refresh)
 
   const [path, setPath] = useState(initialPath ?? '')
+  // A whole file, or one piece of text (a leaked token) wherever it appears.
+  const [mode, setMode] = useState<'path' | 'text'>('path')
+  const [secret, setSecret] = useState('')
+  const [showSecret, setShowSecret] = useState(false)
   const [preview, setPreview] = useState<HistoryPurgePreview | null>(null)
   const [checking, setChecking] = useState(false)
   const [running, setRunning] = useState(false)
@@ -93,7 +97,20 @@ export function HistoryPurgeModal({
     [repoPath, toast]
   )
 
-  const check = (): Promise<void> => measure(path)
+  const measureText = async (): Promise<void> => {
+    if (!secret) return
+    setChecking(true)
+    try {
+      setPreview(await gitApi.historyPurgeTextPreview(repoPath, secret))
+    } catch (err) {
+      toast('error', err instanceof Error ? err.message : String(err))
+      setPreview(null)
+    } finally {
+      setChecking(false)
+    }
+  }
+
+  const check = (): Promise<void> => (mode === 'text' ? measureText() : measure(path))
 
   // Arriving from a file's context menu, the path is already decided — making
   // the user press Measure to learn what they came to learn is a step for
@@ -104,6 +121,33 @@ export function HistoryPurgeModal({
 
   const purge = (): void => {
     if (!preview || preview.blocked || !preview.commits) return
+    if (mode === 'text') {
+      openModal({
+        kind: 'confirm',
+        danger: true,
+        title: t('purge.confirmTitle'),
+        message: interp(t('purge.confirmTextMessage'), {
+          commits: String(preview.commits),
+          refs: String(preview.branches.length + preview.tags.length)
+        }),
+        confirmLabel: t('purge.confirmOk'),
+        onConfirm: () => {
+          setRunning(true)
+          void gitApi
+            .historyPurgeText(repoPath, secret)
+            .then(async (result) => {
+              toast('success', interp(t('purge.done'), { refs: String(result.rewritten) }))
+              setPreview(null)
+              setSecret('')
+              await loadBackups()
+              await refresh(repoPath)
+            })
+            .catch((err) => toast('error', err instanceof Error ? err.message : String(err)))
+            .finally(() => setRunning(false))
+        }
+      })
+      return
+    }
     openModal({
       kind: 'confirm',
       danger: true,
@@ -177,6 +221,54 @@ export function HistoryPurgeModal({
       </h3>
       <p className="settings-hint">{t('purge.intro')}</p>
 
+      <span className="cis-seg purge-mode" role="group" aria-label={t('purge.modeLabel')}>
+        {(['path', 'text'] as const).map((m) => (
+          <button
+            key={m}
+            type="button"
+            className={`cis-seg-btn${mode === m ? ' active' : ''}`}
+            aria-pressed={mode === m}
+            onClick={() => {
+              setMode(m)
+              setPreview(null)
+            }}
+          >
+            {t(m === 'path' ? 'purge.modePath' : 'purge.modeText')}
+          </button>
+        ))}
+      </span>
+
+      {mode === 'text' ? (
+        <>
+          <label className="modal-label">{t('purge.textLabel')}</label>
+          <div className="repo-org-row">
+            <input
+              autoFocus
+              className="modal-input"
+              // A password field: the secret should not sit readable on screen.
+              type={showSecret ? 'text' : 'password'}
+              value={secret}
+              autoComplete="off"
+              spellCheck={false}
+              onChange={(e) => {
+                setSecret(e.target.value)
+                setPreview(null)
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') void check()
+              }}
+            />
+            <button className="btn ghost" type="button" onClick={() => setShowSecret((v) => !v)}>
+              {showSecret ? t('purge.hideText') : t('purge.showText')}
+            </button>
+            <button className="btn ghost" type="button" disabled={secret.length < 4 || checking} onClick={() => void check()}>
+              {checking ? <Loader2 size={14} className="spin" /> : <History size={14} />} {t('purge.check')}
+            </button>
+          </div>
+          <p className="settings-hint">{t('purge.textHint')}</p>
+        </>
+      ) : (
+        <>
       <label className="modal-label">{t('purge.pathLabel')}</label>
       <div className="repo-org-row">
         <input
@@ -227,6 +319,9 @@ export function HistoryPurgeModal({
             ))}
           </div>
         </div>
+      )}
+
+        </>
       )}
 
       {preview && (

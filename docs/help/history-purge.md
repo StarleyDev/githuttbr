@@ -104,10 +104,12 @@ Rotate the key. Then purge, so the next person to clone does not find it.
   the [force-push guard](syncing.md) is where that decision lives.
 - **It refuses on a dirty working tree** or mid-merge/rebase. A rewrite moves
   HEAD repeatedly, and doing that around uncommitted work is how it gets lost.
-- **It rewrites by path, not by content.** Removing a secret that was pasted
-  into a source file, rather than living in its own file, needs a content
-  filter — that is `git filter-repo --replace-text` territory, and GitHuttBr does
-  not wrap it.
+- **A piece of text is matched exactly**, in files up to 8 MB. Switch the
+  dialog to **A piece of text** to remove a secret pasted into a source file:
+  every version of every file that holds it gets it replaced with
+  `***REMOVED***`, and the files stay. Commit messages are not rewritten, and a
+  variant of the secret (other quoting, split across lines) is not found. The
+  text is searched inside the app, so it never appears on a command line.
 - **`filter-branch` is slow on very large histories.** It is what ships with git
   everywhere, which is why it is what GitHuttBr uses. On a repository with tens of
   thousands of commits, `git filter-repo` in the [terminal](terminal.md) is the

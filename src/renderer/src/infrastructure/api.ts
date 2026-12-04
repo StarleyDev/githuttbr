@@ -535,6 +535,8 @@ export const gitApi = {
   pushNotes: (path: string, remote?: string) => call<void>('pushNotes', path, remote),
 
   historyPaths: (path: string, max?: number) => call<HistoryPathEntry[]>('historyPaths', path, max),
+  historyPurgeTextPreview: (path: string, text: string) => call<HistoryPurgePreview>('historyPurgeTextPreview', path, text),
+  historyPurgeText: (path: string, text: string) => call<HistoryPurgeResult>('historyPurgeText', path, text),
   historyPurgePreview: (path: string, paths: string[]) =>
     call<HistoryPurgePreview>('historyPurgePreview', path, paths),
   historyPurge: (path: string, paths: string[]) => call<HistoryPurgeResult>('historyPurge', path, paths),

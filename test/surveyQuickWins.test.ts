@@ -159,3 +159,36 @@ describe('external diff between two commits', () => {
     expect(await openDiffToolRange('/nowhere', 'HEAD', 'a b')).toBe('Not a revision.')
   })
 })
+
+describe('remove a piece of text from the whole history', () => {
+  it('masks the text in every version and keeps a backup to restore', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'githuttbr-purgetext-'))
+    dirs.push(dir)
+    git(dir, 'init', '-q', '-b', 'main')
+    writeFileSync(join(dir, '.env'), 'API_KEY=sk-live-0123456789\nDEBUG=1\n')
+    writeFileSync(join(dir, 'readme.md'), 'hello\n')
+    git(dir, 'add', '.')
+    git(dir, 'commit', '-qm', 'add env')
+    writeFileSync(join(dir, '.env'), 'API_KEY=sk-live-0123456789\nDEBUG=0\n')
+    git(dir, 'commit', '-qam', 'tweak env')
+    git(dir, 'tag', 'v1')
+
+    const preview = await gitService.historyPurgeTextPreview(dir, 'sk-live-0123456789')
+    expect(preview.commits).toBe(2)
+    expect(preview.blocked).toBe('')
+
+    const result = await gitService.historyPurgeText(dir, 'sk-live-0123456789')
+    expect(result.rewritten).toBe(2)
+    for (const rev of ['main', 'main~1', 'v1']) {
+      expect(git(dir, 'show', `${rev}:.env`)).toContain('API_KEY=***REMOVED***')
+    }
+    expect(git(dir, 'log', '--branches', '--tags', '-p')).not.toContain('sk-live-0123456789')
+    expect(git(dir, 'show', 'main:readme.md')).toBe('hello')
+    expect(await gitService.historyPurgeBackups(dir)).toHaveLength(1)
+  })
+
+  it('asks for at least four characters', async () => {
+    const dir = stack()
+    expect((await gitService.historyPurgeTextPreview(dir, 'abc')).blocked).not.toBe('')
+  })
+})
