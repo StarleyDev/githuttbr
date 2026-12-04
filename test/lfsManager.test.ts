@@ -138,6 +138,32 @@ describe.skipIf(!hasLfs)('LFS manager with real git-lfs', () => {
     expect(await gitService.lfsLockConflicts(dir, ['c.bin'])).toEqual([])
   })
 
+  it('measures the local store and what the next push still has to upload', async () => {
+    const dir = pointerClone()
+    await gitService.lfsPullPaths(dir, ['c.bin'])
+    writeFileSync(join(dir, 'new.bin'), 'N'.repeat(3000))
+    git(dir, 'add', 'new.bin')
+    git(dir, 'commit', '-qm', 'new asset')
+    const st = await gitService.lfsStorage(dir)
+    expect(st.remote).toBe('origin')
+    expect(st.pending?.map((p) => p.path)).toEqual(['new.bin'])
+    expect(st.pending?.[0].bytes).toBe(3000)
+    expect(st.localObjects).toBe(2)
+    expect(st.localBytes).toBe(4024)
+  })
+
+  it('writes the download preferences to the repository config', async () => {
+    const dir = pointerClone()
+    await gitService.lfsSetFetchSettings(dir, { fetchExclude: 'vendor/**', skipSmudge: true })
+    let st = await gitService.lfsStorage(dir)
+    expect(st.fetchExclude).toBe('vendor/**')
+    expect(st.skipSmudge).toBe(true)
+    await gitService.lfsSetFetchSettings(dir, { fetchExclude: '', skipSmudge: false })
+    st = await gitService.lfsStorage(dir)
+    expect(st.fetchExclude).toBe('')
+    expect(st.skipSmudge).toBe(false)
+  })
+
   it('refuses a path it cannot pass through the include list', async () => {
     const dir = pointerClone()
     await expect(gitService.lfsPullPaths(dir, ['a,b.bin'])).rejects.toThrow(/comma/)

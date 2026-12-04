@@ -154,6 +154,24 @@ export interface LfsLock {
   ours: boolean
 }
 
+/** Where an LFS repository's local storage goes, and its download preferences. */
+export interface LfsStorage {
+  /** Every object in the local LFS store. */
+  localBytes: number
+  localObjects: number
+  /** What `lfs prune` would remove now: objects the server keeps and no recent commit needs. */
+  prunableBytes: number
+  prunableObjects: number
+  /** Objects of local commits the remote does not have yet; null without a remote. */
+  pending: { path: string; oid: string; bytes: number }[] | null
+  /** The remote `pending` was measured against. */
+  remote: string | null
+  /** `lfs.fetchexclude`: paths never downloaded. */
+  fetchExclude: string
+  /** Checkout leaves pointers (`git lfs install --skip-smudge`). */
+  skipSmudge: boolean
+}
+
 /** Git LFS state for a repo. */
 export interface LfsInfo {
   installed: boolean // the git-lfs binary is available

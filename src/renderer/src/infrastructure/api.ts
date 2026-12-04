@@ -18,6 +18,7 @@ import type {
   ApplyPrediction,
   LineHistoryEntry,
   LfsLock,
+  LfsStorage,
   CiDispatchInput,
   GitflowOverview,
   DoctorCheck,
@@ -719,6 +720,10 @@ export const gitApi = {
   lfsPrune: (path: string) => call<void>('lfsPrune', path),
   lfsLocks: (path: string) => call<LfsLock[]>('lfsLocks', path),
   lfsLockConflicts: (path: string, files: string[]) => call<LfsLock[]>('lfsLockConflicts', path, files),
+  lfsStorage: (path: string) => call<LfsStorage>('lfsStorage', path),
+  lfsPushObjects: (path: string, remote: string) => call<void>('lfsPushObjects', path, remote),
+  lfsSetFetchSettings: (path: string, settings: { fetchExclude: string; skipSmudge: boolean }) =>
+    call<void>('lfsSetFetchSettings', path, settings),
   lfsLock: (path: string, file: string) => call<void>('lfsLock', path, file),
   lfsUnlock: (path: string, file: string, force?: boolean) => call<void>('lfsUnlock', path, file, force),
 

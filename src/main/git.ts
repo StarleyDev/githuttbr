@@ -35,6 +35,7 @@ import type {
   ApplyPrediction,
   LineHistoryEntry,
   LfsLock,
+  LfsStorage,
   CiDispatchInput,
   GitflowBranchInfo,
   GitflowOverview,
@@ -9301,6 +9302,88 @@ export const gitService = {
     await gitFor(repoPath).raw(['lfs', 'pull', '--include', include, '--exclude', ''])
   },
 
+  /**
+   * The local LFS store: its size, what a prune would free, what the next push
+   * still has to upload, and the download preferences. Local commands only —
+   * the push preview compares against the remote-tracking refs.
+   */
+  async lfsStorage(repoPath: string): Promise<LfsStorage> {
+    const git = gitFor(repoPath)
+    const env = await git.raw(['lfs', 'env']).catch(() => '')
+    const mediaDir = /^LocalMediaDir=(.+)$/m.exec(env)?.[1]?.trim() ?? join(repoPath, '.git', 'lfs', 'objects')
+    const objectPath = (oid: string): string => join(mediaDir, oid.slice(0, 2), oid.slice(2, 4), oid)
+    const sizeOf = async (oid: string): Promise<number> => (await stat(objectPath(oid)).catch(() => null))?.size ?? 0
+
+    let localBytes = 0
+    let localObjects = 0
+    const walk = async (dir: string, depth: number): Promise<void> => {
+      for (const e of await readdir(dir, { withFileTypes: true }).catch(() => [])) {
+        const p = join(dir, e.name)
+        if (e.isDirectory() && depth < 2) await walk(p, depth + 1)
+        else if (e.isFile() && depth === 2) {
+          localObjects++
+          localBytes += (await stat(p).catch(() => null))?.size ?? 0
+        }
+      }
+    }
+    await walk(mediaDir, 0)
+
+    const prune = await git.raw(['lfs', 'prune', '--dry-run', '--verbose']).catch(() => '')
+    const prunableOids = [...prune.matchAll(/^\s*\*\s+([0-9a-f]{64})\b/gm)].map((m) => m[1])
+    let prunableBytes = 0
+    for (const oid of prunableOids) prunableBytes += await sizeOf(oid)
+
+    const branch = (await git.raw(['branch', '--show-current']).catch(() => '')).trim()
+    const configured = branch ? (await git.raw(['config', '--get', `branch.${branch}.remote`]).catch(() => '')).trim() : ''
+    const remotes = (await git.raw(['remote']).catch(() => '')).split('\n').map((r) => r.trim()).filter(Boolean)
+    const remote = configured || (remotes.includes('origin') ? 'origin' : remotes[0]) || null
+    let pending: LfsStorage['pending'] = null
+    if (remote && branch) {
+      const out = await git.raw(['lfs', 'push', '--dry-run', remote, branch]).catch(() => null)
+      if (out !== null) {
+        pending = []
+        for (const m of out.matchAll(/^push ([0-9a-f]{64}) => (.+)$/gm)) {
+          pending.push({ oid: m[1], path: m[2], bytes: await sizeOf(m[1]) })
+        }
+      }
+    }
+
+    const fetchExclude = (await git.raw(['config', '--get', 'lfs.fetchexclude']).catch(() => '')).trim()
+    const smudge = (await git.raw(['config', '--get', 'filter.lfs.process']).catch(() => '')).trim()
+    return {
+      localBytes,
+      localObjects,
+      prunableBytes,
+      prunableObjects: prunableOids.length,
+      pending,
+      remote,
+      fetchExclude,
+      skipSmudge: /--skip\b/.test(smudge)
+    }
+  },
+
+  /** Upload the current branch's LFS objects alone — for a big push that kept failing halfway. */
+  async lfsPushObjects(repoPath: string, remote: string): Promise<void> {
+    assertNotOption(remote, 'the remote')
+    const git = gitFor(repoPath)
+    const branch = (await git.raw(['branch', '--show-current'])).trim()
+    if (!branch) throw new Error('No branch is checked out, so there is nothing to push LFS objects for.')
+    await git.raw(['lfs', 'push', remote, branch])
+  },
+
+  /**
+   * The repository's LFS download preferences: paths never downloaded
+   * (`lfs.fetchexclude`), and whether checkout leaves pointers (skip-smudge).
+   * Written to this repository's own config, never the global one.
+   */
+  async lfsSetFetchSettings(repoPath: string, settings: { fetchExclude: string; skipSmudge: boolean }): Promise<void> {
+    const git = gitFor(repoPath)
+    const exclude = settings.fetchExclude.trim()
+    if (exclude) await git.raw(['config', '--local', 'lfs.fetchexclude', exclude])
+    else await git.raw(['config', '--local', '--unset', 'lfs.fetchexclude']).catch(() => '')
+    await git.raw(['lfs', 'install', '--local', '--force', ...(settings.skipSmudge ? ['--skip-smudge'] : [])])
+  },
+
   /** Prune old/unreferenced LFS objects from local storage. */
   async lfsPrune(repoPath: string): Promise<void> {
     await gitFor(repoPath).raw(['lfs', 'prune'])
@@ -12200,6 +12283,7 @@ const READ_METHODS = new Set<string>([
   'lfsInfo',
   'lfsLocks',
   'lfsLockConflicts',
+  'lfsStorage',
   'sparseCheckoutInfo',
   'getUser',
   'listUnpushedCommits',

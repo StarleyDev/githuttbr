@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Boxes, Loader2, Plus, CircleMinus, Download, Trash, AlertTriangle, Lock, Unlock } from 'lucide-react'
+import { Boxes, Loader2, Plus, CircleMinus, AlertTriangle, Lock, Unlock } from 'lucide-react'
 import type { LfsInfo, LfsLock } from '../../../shared/types'
 import { gitApi } from '../infrastructure/api'
 import { useUIStore } from '../stores/ui'
@@ -8,6 +8,7 @@ import { formatBytes } from '../lib/fileSize'
 import { getLfsSummary, getTrackingPattern, isStaleLock } from '../lib/lfsView'
 import { useT, interp, type TranslationKey } from '../i18n'
 import { LfsFilesTab } from './LfsFilesTab'
+import { LfsStorageTab } from './LfsStorageTab'
 
 type LfsTab = 'files' | 'patterns' | 'locks' | 'storage'
 
@@ -339,19 +340,7 @@ export function LfsModal({ repoPath, initialTab }: { repoPath: string; initialTa
           </div>
         )}
 
-        {tab === 'storage' && (
-          <div className="lfs-pane">
-            <p className="lfs-hint">{t('lfs.storageHint')}</p>
-            <div className="lfs-storage-actions">
-              <button className="btn ghost" onClick={() => void run(() => gitApi.lfsPull(repoPath), t('lfs.pulled'))} disabled={busy}>
-                <Download size={14} /> {t('lfs.pullObjects')}
-              </button>
-              <button className="btn ghost" onClick={() => void run(() => gitApi.lfsPrune(repoPath), t('lfs.pruned'))} disabled={busy}>
-                <Trash size={14} /> {t('lfs.prune')}
-              </button>
-            </div>
-          </div>
-        )}
+        {tab === 'storage' && <LfsStorageTab repoPath={repoPath} onChanged={() => void load()} />}
       </div>
     </div>
   )
