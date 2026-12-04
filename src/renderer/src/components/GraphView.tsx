@@ -19,6 +19,7 @@ import { RemoteIcon } from './RemoteIcon'
 import { SignatureBadge } from './SignatureBadge'
 import { diffToolApi, gitApi, localCiApi, shellApi } from '../infrastructure/api'
 import { matchesHistoryQuery, parseHistoryQuery } from '../lib/historyQuery'
+import { canonicalRepoName } from '../lib/repoAlias'
 import { repoIsGitHub, githubCommitUrl, githubTagUrl, enterpriseBasesOf } from '../lib/hosting'
 import {
   commitMenuCapabilities,
@@ -57,6 +58,9 @@ const COL_LABEL_KEY: Record<GraphColumnId, string> = {
 }
 
 const WIP_HASH = '__WIP__'
+/** Rows for another worktree's uncommitted work: this prefix plus its folder. */
+const WT_WIP_PREFIX = '__WIP__:'
+const isWorktreeWip = (hash: string): boolean => hash.startsWith(WT_WIP_PREFIX)
 
 interface RefBadge {
   label: string
@@ -500,6 +504,40 @@ export function GraphView({ repo }: { repo: RepoData }): React.JSX.Element {
       live = false
     }
   }, [repo.path])
+  // Other worktrees with uncommitted work, each drawn as its own WIP row above
+  // the commit it sits on. Read when the worktree list changes — not polled.
+  const [worktreeWips, setWorktreeWips] = useState<{ path: string; branch: string; head: string; changes: number }[]>([])
+  const worktreeKey = repo.worktrees
+    .filter((w) => !w.isCurrent && !w.prunable)
+    .map((w) => `${w.path}\n${w.head}`)
+    .join('\n')
+  useEffect(() => {
+    const others = repo.worktrees.filter((w) => !w.isCurrent && !w.prunable && w.head)
+    if (!others.length) {
+      setWorktreeWips([])
+      return
+    }
+    let live = true
+    void Promise.all(
+      others.map(async (w) => {
+        const st = await gitApi.getWorktreeStatus(repo.path, w.path).catch(() => null)
+        return { path: w.path, branch: w.branch ?? w.head.slice(0, 7), head: w.head, changes: st?.changes ?? 0 }
+      })
+    ).then((list) => live && setWorktreeWips(list.filter((w) => w.changes > 0)))
+    return () => {
+      live = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [repo.path, worktreeKey])
+  const worktreeWipByHash = useMemo(
+    () => new Map(worktreeWips.map((w) => [WT_WIP_PREFIX + w.path, w])),
+    [worktreeWips]
+  )
+  const openWorktreeTab = (w: { path: string; branch: string }): void => {
+    const root = repo.worktrees.find((x) => x.isMain)?.path ?? repo.path
+    useSettingsStore.getState().openWorktreeRepo({ path: w.path, name: `${canonicalRepoName(root)} · ${w.branch}` }, root)
+  }
+
   const openInDiffTool = (from: string, to: string): void =>
     void diffToolApi.range(repo.path, from, to).then((err) => {
       if (err) useUIStore.getState().toast('error', err)
@@ -689,6 +727,20 @@ export function GraphView({ repo }: { repo: RepoData }): React.JSX.Element {
     // Stashes sit directly above the commit they were taken from, so related
     // rows stay adjacent instead of the stash drifting off on its own date.
     const out = withStashRows(commits, focusedStashes(repo.stashes, repo.commits, keep))
+    // Another worktree's WIP sits right above the commit that worktree is on.
+    for (const w of worktreeWips) {
+      const at = out.findIndex((c) => c.hash === w.head)
+      if (at < 0) continue
+      out.splice(at, 0, {
+        hash: WT_WIP_PREFIX + w.path,
+        parents: [w.head],
+        author: '',
+        email: '',
+        date: Math.floor(Date.now() / 1000),
+        refs: [],
+        subject: `// WIP · ${w.branch}`
+      })
+    }
     if (hasWip) {
       out.unshift({
         hash: WIP_HASH,
@@ -705,7 +757,7 @@ export function GraphView({ repo }: { repo: RepoData }): React.JSX.Element {
     // layout only cares whether a WIP row exists, so staging/unstaging while
     // already dirty (status object replaced, hasWip unchanged) no longer forces
     // a full graph relayout. Only a clean↔dirty toggle rebuilds.
-  }, [repo.commits, repo.stashes, hasWip, focus, focusInput])
+  }, [repo.commits, repo.stashes, hasWip, focus, focusInput, worktreeWips])
 
   // Stashes are laid out as right-side spurs so they never displace the trunk.
   const topology = graphStyle.topology ?? 'full'
@@ -987,7 +1039,7 @@ export function GraphView({ repo }: { repo: RepoData }): React.JSX.Element {
 
   const selectRow = (row: number): void => {
     const c = displayCommits[row]
-    if (!c) return
+    if (!c || isWorktreeWip(c.hash)) return
     select(
       repo.path,
       c.hash === WIP_HASH
@@ -1049,11 +1101,17 @@ export function GraphView({ repo }: { repo: RepoData }): React.JSX.Element {
   // ── Multi-selection helpers ──
   // Selected hashes, newest-first (display order). A real commit is one that
   // isn't the WIP placeholder or a stash entry.
-  const isRealCommit = (hash: string): boolean => hash !== WIP_HASH && !stashBySha.has(hash)
+  const isRealCommit = (hash: string): boolean => hash !== WIP_HASH && !isWorktreeWip(hash) && !stashBySha.has(hash)
   const orderedSelection = (): string[] => displayCommits.map((c) => c.hash).filter((h) => multi.has(h))
 
   const rowClick = (e: React.MouseEvent, row: number, c: GraphCommit): void => {
     scrollRef.current?.focus({ preventScroll: true })
+    // Another worktree's work lives in that worktree: open it there.
+    const wt = worktreeWipByHash.get(c.hash)
+    if (wt) {
+      openWorktreeTab(wt)
+      return
+    }
     const isWip = c.hash === WIP_HASH
     const stash = stashBySha.get(c.hash)
     // Modifier-clicks only apply to real commits; fall through otherwise.
@@ -1939,7 +1997,7 @@ export function GraphView({ repo }: { repo: RepoData }): React.JSX.Element {
                 const ghost = preview != null && !preview.rows.has(e.fromRow)
                 // Edges leaving a WIP / stash node are dashed (uncommitted work).
                 const isSpur = e.kind === 'spur'
-                const dashed = isSpur || e.fromHash === WIP_HASH
+                const dashed = isSpur || e.fromHash === WIP_HASH || isWorktreeWip(e.fromHash)
                 const d = isSpur ? spurPath(x1, y1, x2, y2, edgeStyle) : edgePath(x1, y1, x2, y2, edgeStyle)
                 return (
                   <path
@@ -1962,7 +2020,7 @@ export function GraphView({ repo }: { repo: RepoData }): React.JSX.Element {
                 if (!n) return null
                 const cx = clampX(LEFT_PAD + n.lane * LANE_W)
                 const cy = n.row * ROW_H + ROW_H / 2
-                const isWip = c.hash === WIP_HASH
+                const isWip = c.hash === WIP_HASH || isWorktreeWip(c.hash)
                 const isStash = stashBySha.has(c.hash)
                 if (isStash) {
                   const sc = colorFor(n.color)
@@ -2041,7 +2099,7 @@ export function GraphView({ repo }: { repo: RepoData }): React.JSX.Element {
             const c = displayCommits[row]
             const n = layout.nodes.get(c.hash)
             if (!n) return null
-            if (c.hash === WIP_HASH || stashBySha.has(c.hash)) return null
+            if (c.hash === WIP_HASH || isWorktreeWip(c.hash) || stashBySha.has(c.hash)) return null
             // Merge commits render as a small SVG dot (above), not an avatar —
             // but they still get a connector line from their branch label.
             const isMerge = c.parents.length >= 2
@@ -2073,10 +2131,11 @@ export function GraphView({ repo }: { repo: RepoData }): React.JSX.Element {
 
         {visibleRows.map((row) => {
           const c = displayCommits[row]
-          const isWip = c.hash === WIP_HASH
+          const wt = worktreeWipByHash.get(c.hash)
+          const isWip = c.hash === WIP_HASH || !!wt
           const stash = stashBySha.get(c.hash)
           const selected =
-            (isWip && repo.selected?.type === 'wip') ||
+            (c.hash === WIP_HASH && repo.selected?.type === 'wip') ||
             (stash != null && repo.selected?.type === 'stash' && repo.selected.sha === c.hash) ||
             (repo.selected?.type === 'commit' && repo.selected.hash === c.hash)
           const groups = buildRefGroups(c.refs, remoteNames)
@@ -2124,7 +2183,8 @@ export function GraphView({ repo }: { repo: RepoData }): React.JSX.Element {
               onContextMenu={(e) => {
                 e.preventDefault()
                 // A right-click on one of several selected rows acts on the batch.
-                if (multi.size > 1 && multi.has(c.hash)) openContextMenu(e.clientX, e.clientY, multiMenu())
+                if (wt) openContextMenu(e.clientX, e.clientY, [{ ...menuActionIcon('worktree'), label: interp(t('graph.openWorktree'), { branch: wt.branch }), onClick: () => openWorktreeTab(wt) }])
+                else if (multi.size > 1 && multi.has(c.hash)) openContextMenu(e.clientX, e.clientY, multiMenu())
                 else if (stash) openContextMenu(e.clientX, e.clientY, stashMenu(stash))
                 else if (!isWip) openCommitMenu(e.clientX, e.clientY, c)
               }}
@@ -2225,7 +2285,11 @@ export function GraphView({ repo }: { repo: RepoData }): React.JSX.Element {
                 .filter((id) => columns[id].visible)
                 .map((id) => {
                   if (id === 'message')
-                    return isWip ? (
+                    return wt ? (
+                      <span key="message" className="row-subject wip-subject wt-wip-subject" title={wt.path}>
+                        {interp(t(wt.changes === 1 ? 'graph.worktreeWipOne' : 'graph.worktreeWip'), { branch: wt.branch, n: wt.changes })}
+                      </span>
+                    ) : isWip ? (
                       <span key="message" className="row-subject wip-subject">
                         <input
                           className="wip-input"

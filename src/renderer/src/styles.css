@@ -26949,3 +26949,6 @@ button.teamradar-person-head:hover { background: var(--bg-3); }
 .tmap-box:hover { outline: 2px solid var(--accent); outline-offset: -2px; }
 .tmap-name { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tmap-value { font-size: 10px; color: var(--text-1); }
+
+/* Another worktree's uncommitted work, as a row above its commit. */
+.wt-wip-subject { color: var(--text-1); font-style: italic; cursor: pointer; }

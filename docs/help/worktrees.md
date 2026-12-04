@@ -131,6 +131,15 @@ menu open on Open submodules-worktrees, the main repository](../screenshots/work
 
 ![The sidebar's worktree and submodule sections, both populated](../screenshots/worktrees.webp)
 
+### Their uncommitted work, in the graph
+
+Each other worktree with uncommitted changes shows in the commit graph as its
+own WIP row — *Uncommitted work in the feature/search worktree · 3 files* —
+right above the commit it sits on. Click it (or right-click → **Open the …
+worktree**) to open that worktree in a tab. The counts are read when the graph
+loads or the worktree list changes, not on a timer; a commit made there shows
+on the next refresh.
+
 ## Submodules
 
 Add, update (init & checkout), sync URLs and remove submodules, with live status

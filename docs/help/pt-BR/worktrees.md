@@ -134,6 +134,15 @@ principal, com o menu aberto em Abrir submodules-worktrees, o repositório princ
 
 ![As seções de worktree e submódulo da barra lateral, as duas povoadas](../../screenshots/worktrees.webp)
 
+### O trabalho não commitado delas, no grafo
+
+Cada outra worktree com alterações não commitadas aparece no grafo de commits
+como uma linha de WIP própria — *Trabalho não commitado na worktree
+feature/search · 3 arquivos* — logo acima do commit em que ela está. Clique nela
+(ou botão direito → **Abrir a worktree …**) para abrir aquela worktree numa aba.
+As contagens são lidas quando o grafo carrega ou a lista de worktrees muda, não
+num timer; um commit feito lá aparece na próxima atualização.
+
 ## Submódulos
 
 Adicione, atualize (init e checkout), sincronize URLs e remova submódulos, com
