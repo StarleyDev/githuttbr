@@ -1,5 +1,11 @@
 
 
+## [4.88.0](https://github.com/StarleyDev/githuttbr/compare/v4.87.0...v4.88.0) (2026-12-04)
+
+### Features
+
+* **themes:** add Capivara, a warm brown theme with orange and cyan ([a6b24fc](https://github.com/StarleyDev/githuttbr/commit/a6b24fca2feb6c6d80ae5b7a340396bb83d33487))
+
 ## [4.87.0](https://github.com/StarleyDev/githuttbr/compare/v4.86.0...v4.87.0) (2026-12-04)
 
 ### Features
