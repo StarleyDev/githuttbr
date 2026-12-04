@@ -806,35 +806,37 @@ function RepoPicker({
 
   return (
     <div className="repo-picker">
-      {(profileSelector || (repos && repos.length > 0)) && (
-        // Profile, search and organization in one row. The profile stays even
-        // with no list: switching it is how a failed sign-in gets fixed.
-        <div className="repo-filter-row">
-          {profileSelector}
-          {repos && repos.length > 0 && (
-            <div className="repo-search">
-              <Search size={13} />
-              <input value={search} placeholder={t('modal.repoFilterPlaceholder')} onChange={(e) => setSearch(e.target.value)} />
-            </div>
-          )}
-          {repos && owners.length > 1 && (
-            <select
-              className="repo-owner-select"
-              aria-label={t('clone.ownerFilter')}
-              title={t('clone.ownerFilter')}
-              value={ownerShown}
-              onChange={(e) => setOwner(e.target.value)}
-            >
-              <option value="">{interp(t('clone.ownerAll'), { n: repos.length })}</option>
-              {owners.map((o) => (
-                <option key={o.owner} value={o.owner}>
-                  {`${o.owner} (${o.count})`}
-                </option>
-              ))}
-            </select>
-          )}
+      {/* Profile, search and organization in one row, always there so the layout
+          does not jump when the list arrives: search and organization stay
+          disabled until there is a list, and the organization until it has a choice. */}
+      <div className="repo-filter-row">
+        {profileSelector}
+        <div className={`repo-search${repos && repos.length > 0 ? '' : ' disabled'}`}>
+          <Search size={13} />
+          <input
+            value={search}
+            placeholder={t('modal.repoFilterPlaceholder')}
+            aria-label={t('modal.repoFilterPlaceholder')}
+            disabled={!repos || repos.length === 0}
+            onChange={(e) => setSearch(e.target.value)}
+          />
         </div>
-      )}
+        <select
+          className="repo-owner-select"
+          aria-label={t('clone.ownerFilter')}
+          title={t('clone.ownerFilter')}
+          value={ownerShown}
+          disabled={owners.length <= 1}
+          onChange={(e) => setOwner(e.target.value)}
+        >
+          <option value="">{interp(t('clone.ownerAll'), { n: repos?.length ?? 0 })}</option>
+          {owners.map((o) => (
+            <option key={o.owner} value={o.owner}>
+              {`${o.owner} (${o.count})`}
+            </option>
+          ))}
+        </select>
+      </div>
       {host === 'gitlab' && <GitlabServerSelect profile={profile} value={gitlabBase} onChange={setGitlabBase} />}
       {host === 'azure' && orgChoices.length > 1 && (
         <label className="repo-profile">

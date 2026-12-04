@@ -27211,3 +27211,7 @@ button.teamradar-person-head:hover { background: var(--bg-3); }
 .repo-profile-inline { flex: 0 1 200px; min-width: 130px; display: flex; align-items: center; gap: 6px; padding-left: 9px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-1); color: var(--text-2); }
 .repo-profile-inline select { flex: 1; min-width: 0; border: none; background-color: transparent; }
 .repo-profile-inline:focus-within { border-color: var(--accent); }
+
+/* Search and organization wait, visible, until the list is there. */
+.repo-search.disabled { opacity: 0.55; }
+.repo-owner-select:disabled { opacity: 0.55; cursor: default; }
