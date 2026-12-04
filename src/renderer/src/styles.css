@@ -26952,3 +26952,14 @@ button.teamradar-person-head:hover { background: var(--bg-3); }
 
 /* Another worktree's uncommitted work, as a row above its commit. */
 .wt-wip-subject { color: var(--text-1); font-style: italic; cursor: pointer; }
+
+/* Split commit: each hunk with its tick. */
+.split-files { max-height: 50vh; overflow-y: auto; border: 1px solid var(--border-soft); border-radius: 8px; padding: 6px; margin-bottom: 10px; }
+.split-file + .split-file { margin-top: 8px; }
+.split-file-head { display: flex; align-items: center; gap: 8px; padding: 4px; font-size: 12px; color: var(--text-0); }
+.split-hunk { display: flex; align-items: flex-start; gap: 8px; padding: 4px; border-radius: 6px; cursor: pointer; }
+.split-hunk.picked { background: var(--accent-soft); }
+.split-hunk-body { margin: 0; flex: 1; min-width: 0; overflow-x: auto; font-size: 11px; line-height: 1.5; display: flex; flex-direction: column; }
+.split-hunk-header { color: var(--text-2); }
+.split-hunk-body .add { color: var(--green); }
+.split-hunk-body .del { color: var(--red); }

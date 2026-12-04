@@ -1,6 +1,7 @@
 import { ipcMain, shell } from 'electron'
 import { getLandedSubjects, withoutLanded } from '../shared/prCommits'
 import { parseDispatchInputs } from './ciDispatchInputs'
+import { planSplitCommit } from './splitCommit'
 import { PURGE_TEXT_MASK, commitsTouchingBlobs, findBlobsWithText, rewriteBlobs } from './historyPurgeText'
 import { simpleGit, SimpleGit, type StatusResult } from 'simple-git'
 import { isGuardedEnvKey } from '@simple-git/argv-parser'
@@ -11618,6 +11619,25 @@ export const gitService = {
     if (!newTip) throw new Error('The rewrite would conflict — see the preview.')
     await runGit(repoPath, ['reset', '--keep', newTip])
     return { oldHead, newTip, rewritten: steps.length }
+  },
+
+  /**
+   * Split a commit: the picked hunks (`patch`) become a new commit right
+   * before it, the rest stays in it (planSplitCommit). Same guards as editing
+   * a commit — an ancestor of HEAD, a branch checked out, a snapshot first —
+   * and `reset --keep` onto the new tip, whose tree is HEAD's own.
+   */
+  async splitCommit(repoPath: string, sha: string, patch: string, firstMessage: string): Promise<CommitEditResult> {
+    if (!(await commitEditRange(repoPath, sha)).ancestor) throw new Error('Commit is not an ancestor of HEAD.')
+    await runGit(repoPath, ['symbolic-ref', '-q', 'HEAD']).catch(() => {
+      throw new Error('HEAD is detached — check out a branch first.')
+    })
+    await guardSnapshot(repoPath)
+    const oldHead = (await runGit(repoPath, ['rev-parse', 'HEAD'])).trim()
+    const plan = await planSplitCommit(repoPath, sha, patch, firstMessage)
+    await runGit(repoPath, ['reset', '--keep', plan.newTip])
+    const rewritten = Number((await runGit(repoPath, ['rev-list', '--count', `${plan.first}..${plan.newTip}`])).trim()) || 0
+    return { oldHead, newTip: plan.newTip, rewritten }
   },
 
   // ─── WIP snapshots ─────────────────────────────────────────────────────

@@ -245,3 +245,54 @@ describe('history search by contents', () => {
     expect(await gitService.commitsWithContent(dir, '--output=/tmp/x')).toEqual([])
   })
 })
+
+describe('split a commit', () => {
+  it('moves the picked hunks into a new commit before it, the rest stays, later commits keep their trees', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'githuttbr-split-'))
+    dirs.push(dir)
+    git(dir, 'init', '-q', '-b', 'main')
+    git(dir, 'config', 'user.name', 'T')
+    git(dir, 'config', 'user.email', 't@example.com')
+    const lines = Array.from({ length: 30 }, (_, i) => `line ${i}`)
+    writeFileSync(join(dir, 'a.txt'), lines.join('\n') + '\n')
+    writeFileSync(join(dir, 'b.txt'), 'b\n')
+    git(dir, 'add', '.')
+    git(dir, 'commit', '-qm', 'base')
+    const edited = [...lines]
+    edited[2] = 'line two (fix)'
+    edited[25] = 'line 25 (feature)'
+    writeFileSync(join(dir, 'a.txt'), edited.join('\n') + '\n')
+    writeFileSync(join(dir, 'b.txt'), 'b changed\n')
+    git(dir, 'commit', '-qam', 'mixed change')
+    writeFileSync(join(dir, 'c.txt'), 'later\n')
+    git(dir, 'add', '.')
+    git(dir, 'commit', '-qm', 'later commit')
+    const target = git(dir, 'rev-parse', 'HEAD~1')
+    const headTree = git(dir, 'rev-parse', 'HEAD^{tree}')
+
+    const { parsePatchFiles, buildPartialPatch } = await import('../src/renderer/src/lib/splitPatch')
+    const files = parsePatchFiles(await gitService.commitDiff(dir, target))
+    expect(files.map((f) => [f.path, f.hunks.length])).toEqual([['a.txt', 2], ['b.txt', 1]])
+    // Only the first hunk of a.txt goes into the new commit.
+    const patch = buildPartialPatch(files, new Set([files[0].hunks[0].id]))
+    const res = await gitService.splitCommit(dir, target, patch, 'fix: line two')
+
+    expect(git(dir, 'log', '--format=%s', '-4').split('\n')).toEqual(['later commit', 'mixed change', 'fix: line two', 'base'])
+    expect(git(dir, 'rev-parse', 'HEAD^{tree}')).toBe(headTree)
+    expect(git(dir, 'show', 'HEAD~2:a.txt')).toContain('line two (fix)')
+    expect(git(dir, 'show', 'HEAD~2:a.txt')).not.toContain('(feature)')
+    expect(git(dir, 'show', 'HEAD~2:b.txt')).toBe('b')
+    expect(res.oldHead).not.toBe(res.newTip)
+    expect(git(dir, 'status', '--porcelain')).toBe('')
+  })
+
+  it('refuses taking nothing or everything', async () => {
+    const dir = stack()
+    git(dir, 'config', 'user.name', 'T')
+    git(dir, 'config', 'user.email', 't@example.com')
+    const files = (await import('../src/renderer/src/lib/splitPatch')).parsePatchFiles(await gitService.commitDiff(dir, 'HEAD~1'))
+    const { buildPartialPatch } = await import('../src/renderer/src/lib/splitPatch')
+    const all = buildPartialPatch(files, new Set(files.flatMap((f) => f.hunks.map((h) => h.id))))
+    await expect(gitService.splitCommit(dir, 'HEAD~1', all, 'all')).rejects.toThrow(/Leave at least one/)
+  })
+})

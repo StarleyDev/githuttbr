@@ -10,10 +10,15 @@ export const PURGE_TEXT_MASK = '***REMOVED***'
 const MAX_BLOB_BYTES = 8 * 1024 * 1024
 
 /** One git process fed `input` on stdin, its stdout returned as bytes. */
-function gitBytes(repoPath: string, args: string[], input?: Buffer | string): Promise<Buffer> {
+export function gitBytes(
+  repoPath: string,
+  args: string[],
+  input?: Buffer | string,
+  extraEnv?: NodeJS.ProcessEnv
+): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const child = spawn('git', ['-C', repoPath, ...args], {
-      env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_NO_LAZY_FETCH: '1', FILTER_BRANCH_SQUELCH_WARNING: '1' },
+      env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_NO_LAZY_FETCH: '1', FILTER_BRANCH_SQUELCH_WARNING: '1', ...extraEnv },
       stdio: ['pipe', 'pipe', 'pipe']
     })
     const out: Buffer[] = []

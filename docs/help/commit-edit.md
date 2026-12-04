@@ -110,6 +110,24 @@ the editor does not stop midway to let you resolve the conflict: either edit
 differently, or take the conflict head-on with an
 [interactive rebase](rebase.md).
 
+## Split a commit
+
+A commit that does two things — a fix and a feature, a refactor and a
+behaviour change — is easier to review, revert and cherry-pick as two. Right-click
+it → **Split commit…**, tick the hunks that belong in a commit of their own and
+give that commit a message. It is placed right before the original, which keeps
+the rest and its own message.
+
+Nothing after it changes content: the last commit of the pair has exactly the
+original tree, so every later commit is only re-parented — no replay, no
+conflict, no change to your working tree. The usual guards apply: the commit has
+to be an ancestor of the checked-out branch, a WIP snapshot is taken first, and
+**Undo** puts the branch back.
+
+Limits: whole hunks only (not single lines); merge commits and the first commit
+cannot be split; binary files stay in the original; as with any rewrite, a
+pushed branch needs a force push, and commit signatures are not kept.
+
 ## Limits
 
 - **The commit must be an ancestor of `HEAD`.** A commit on an unmerged side

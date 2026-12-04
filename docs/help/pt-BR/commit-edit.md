@@ -117,6 +117,25 @@ metade, nunca. Diferente de um rebase, o editor não para no meio para você
 resolver o conflito: ou edite de outro jeito, ou encare o conflito de frente com
 um [rebase interativo](rebase.md).
 
+## Dividir um commit
+
+Um commit que faz duas coisas — um fix e uma feature, um refactor e uma mudança
+de comportamento — fica mais fácil de revisar, reverter e dar cherry-pick como
+dois. Clique com o botão direito nele → **Dividir commit…**, marque os hunks que
+merecem um commit próprio e dê uma mensagem a ele. O commit novo fica logo antes
+do original, que mantém o resto e a própria mensagem.
+
+Nada depois dele muda de conteúdo: o último commit do par tem exatamente a árvore
+original, então cada commit seguinte só ganha um pai novo — sem replay, sem
+conflito, sem mudar a sua árvore de trabalho. As proteções de sempre valem: o
+commit precisa ser ancestral da branch atual, um snapshot de WIP é tirado antes,
+e o **Desfazer** devolve a branch.
+
+Limites: hunks inteiros (não linhas soltas); commits de merge e o primeiro commit
+não podem ser divididos; arquivos binários ficam no original; como em toda
+reescrita, uma branch já enviada precisa de force push, e as assinaturas dos
+commits não são mantidas.
+
 ## Limites
 
 - **O commit precisa ser ancestral do `HEAD`.** Um commit numa branch lateral

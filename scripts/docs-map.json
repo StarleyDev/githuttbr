@@ -9,6 +9,7 @@
       "cli-edit": "cli",
       "absorb": "absorb",
       "line-history": "blame",
+      "split-commit": "commit-edit",
       "ai-explain-change": "ai",
       "attributes": "attributes",
       "ai-config-wizard": "ai",

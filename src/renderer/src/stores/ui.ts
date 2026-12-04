@@ -309,6 +309,7 @@ export type ModalSpec =
       target?: string
       targets?: string[]
     }
+  | { kind: 'split-commit'; repoPath: string; sha: string; subject: string }
   | { kind: 'line-history'; repoPath: string; file: string; start: number; end: number; rev?: string }
   | { kind: 'timelapse'; repoPath: string }
   | { kind: 'ai-pr-review'; repoPath: string; prTitle: string; sourceBranch: string; targetBranch: string; targets?: string[]; diff?: string }
