@@ -1428,7 +1428,7 @@ export function GraphView({ repo }: { repo: RepoData }): React.JSX.Element {
       label: t('split.menu'),
       // One parent only: a merge or the first commit has no single diff to cut.
       disabled: c.parents.length !== 1,
-      onClick: () => openModal({ kind: 'split-commit', repoPath: repo.path, sha: c.hash, subject: c.subject })
+      onClick: () => useSettingsStore.getState().openPageTab({ type: 'split-commit', repoPath: repo.path, sha: c.hash, subject: c.subject })
     },
     {
       ...menuActionIcon('interactiveRebase'),

@@ -12,6 +12,7 @@ export type SidePaneId =
   | 'conflictRadar'
   | 'conflictRadarBranches'
   | 'verticalTabs'
+  | 'splitCommitFiles'
   | 'localCi'
   | 'prPreview'
   | 'bisect'
@@ -48,6 +49,7 @@ export const SIDE_PANES: Record<SidePaneId, SidePaneSize> = {
   // The branch list beside a pair, to switch branch without going back.
   conflictRadarBranches: { def: 300, min: 300, max: 560 },
   verticalTabs: { def: 200, min: 200, max: 420 },
+  splitCommitFiles: { def: 280, min: 280, max: 560 },
   localCi: { def: 320, min: 240, max: 520 },
   prPreview: { def: 340, min: 260, max: 540 },
   bisect: { def: 340, min: 240, max: 540 },

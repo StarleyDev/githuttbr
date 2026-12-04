@@ -36,7 +36,6 @@ import { RemoteAuthModal } from './RemoteAuthModal'
 import { KeychainConsentModal } from './KeychainConsentModal'
 import { AbsorbModal } from './AbsorbModal'
 import { LineHistoryModal } from './LineHistoryModal'
-import { SplitCommitModal } from './SplitCommitModal'
 import { ComposeCommitsModal } from './ComposeCommitsModal'
 import { AiExplainChangeModal } from './AiExplainChangeModal'
 import { CliEditModal } from './CliEditModal'
@@ -2534,7 +2533,9 @@ export function ModalHost(): React.JSX.Element {
                   ? 'modal-wide modal-settings'
                   : modal.kind === 'settings-import' || modal.kind === 'settings-export'
                   ? 'modal-settings-import'
-                  : modal.kind === 'ai-config-wizard' || modal.kind === 'radar-simulate' || modal.kind === 'line-history' || modal.kind === 'split-commit' || modal.kind === 'compose-commits' || modal.kind === 'gitflow'
+                  : modal.kind === 'gitflow'
+                  ? 'modal-gitflow'
+                  : modal.kind === 'ai-config-wizard' || modal.kind === 'radar-simulate' || modal.kind === 'line-history' || modal.kind === 'compose-commits'
                   ? 'modal-wide'
                   : modal.kind === 'scanned-repos'
                   ? 'modal-launcher'
@@ -2612,7 +2613,6 @@ export function ModalHost(): React.JSX.Element {
               {modal.kind === 'absorb' && <AbsorbModal repoPath={modal.repoPath} />}
               {modal.kind === 'ai-explain-change' && <AiExplainChangeModal spec={modal} />}
               {modal.kind === 'compose-commits' && <ComposeCommitsModal repoPath={modal.repoPath} />}
-              {modal.kind === 'split-commit' && <SplitCommitModal repoPath={modal.repoPath} sha={modal.sha} subject={modal.subject} />}
               {modal.kind === 'line-history' && (
                 <LineHistoryModal
                   repoPath={modal.repoPath}

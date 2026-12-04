@@ -114,9 +114,13 @@ differently, or take the conflict head-on with an
 
 A commit that does two things — a fix and a feature, a refactor and a
 behaviour change — is easier to review, revert and cherry-pick as two. Right-click
-it → **Split commit…**, tick the hunks that belong in a commit of their own and
-give that commit a message. It is placed right before the original, which keeps
-the rest and its own message.
+it → **Split commit…**: a page opens with the commit's files on the left (as a
+list or a tree, like the commit composer), the changes of the file you pick on
+the right, and the commit composer below. Tick the hunks that belong in a commit
+of their own — one by one, or a whole file from its checkbox in the list — and
+write that commit's message with the type, co-authors and description as
+always, or let the AI write it from the ticked changes alone. It is placed
+right before the original, which keeps the rest and its own message.
 
 Nothing after it changes content: the last commit of the pair has exactly the
 original tree, so every later commit is only re-parented — no replay, no
