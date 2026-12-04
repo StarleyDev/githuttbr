@@ -2642,14 +2642,19 @@ export const shots = [
     }
   },
   {
-    // Git LFS manager — tracked patterns + LFS files.
+    // Git LFS manager — the files as a tree with sizes, one folder ticked and a
+    // pointer-only file open in the detail column.
     out: 'lfs',
     repos: ['lfs-assets'],
     themes: ['light'],
+    settings: { fileListView: 'tree' },
     drive: async (page, repoPaths) => {
       const repo = repoPaths['lfs-assets']
       await page.evaluate((p) => window.__shot.ui.getState().openModal({ kind: 'lfs', repoPath: p }), repo)
-      await page.waitForTimeout(800)
+      await page.waitForSelector('.lfs-tree .file-item')
+      await page.locator('.lfs-tree input[aria-label$="assets/art"]').first().check()
+      await page.locator('.lfs-tree .file-item', { hasText: 'character-sheet.psd' }).first().click()
+      await page.waitForTimeout(500)
     }
   },
   {

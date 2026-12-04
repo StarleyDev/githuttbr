@@ -1,29 +1,50 @@
 # shellcheck shell=bash disable=SC2154
-# 21. lfs-assets — a repo that tracks binaries with Git LFS, for the LFS manager
-# (tracked patterns, LFS file list, pull/prune). If git-lfs is installed it sets
-# up real LFS filters; otherwise it writes the .gitattributes by hand so the repo
-# is LFS-ready and the manager shows the "git-lfs not installed" banner.
+# 21. lfs-assets — a repo that tracks binaries with Git LFS, for the LFS manager:
+# folders of art, video and vendored libraries, their content on a file://
+# remote, and some files left as pointers only (as after a clone with
+# GIT_LFS_SKIP_SMUDGE=1), so the tree shows sizes and both states. Without
+# git-lfs it writes the .gitattributes by hand and the manager shows the
+# "git-lfs not installed" banner.
 R="$ROOT/lfs-assets"
+ORIGIN="$ROOT/lfs-assets-origin.git"
 new_repo "$R"
 
-printf "# LFS Assets\n\nTracks *.bin and *.psd via Git LFS. Open Toolbar → LFS.\n" > "$R/README.md"
+printf "# LFS Assets\n\nTracks art, video and vendored binaries via Git LFS. Open Tools → LFS.\n" > "$R/README.md"
 git -C "$R" add README.md && git -C "$R" commit -qm "docs: readme"
+
+# A file of $2 KiB, with content that differs per name so every object is its own.
+blob() { mkdir -p "$(dirname "$R/$1")"; { printf '%s\n' "$1"; head -c $(($2 * 1024)) /dev/zero; } > "$R/$1"; }
 
 if git lfs version >/dev/null 2>&1; then
   git -C "$R" lfs install --local >/dev/null 2>&1
-  git -C "$R" lfs track "*.bin" "*.psd" >/dev/null 2>&1
-  git -C "$R" add .gitattributes && git -C "$R" commit -qm "chore: track *.bin and *.psd with LFS"
-  NOTE="real LFS filters configured"
+  git -C "$R" lfs track "*.psd" "*.ai" "*.mp4" "*.bin" >/dev/null 2>&1
+  git -C "$R" add .gitattributes && git -C "$R" commit -qm "chore: track art, video and binaries with LFS"
+  NOTE="real LFS filters, 3 files pointer-only"
 else
-  # No git-lfs binary: write the attributes by hand so the repo is LFS-ready.
-  printf '*.bin filter=lfs diff=lfs merge=lfs -text\n*.psd filter=lfs diff=lfs merge=lfs -text\n' > "$R/.gitattributes"
-  git -C "$R" add .gitattributes && git -C "$R" commit -qm "chore: track *.bin and *.psd with LFS"
+  printf '%s filter=lfs diff=lfs merge=lfs -text\n' '*.psd' '*.ai' '*.mp4' '*.bin' > "$R/.gitattributes"
+  git -C "$R" add .gitattributes && git -C "$R" commit -qm "chore: track art, video and binaries with LFS"
   NOTE="install git-lfs to populate"
 fi
 
-# Binary assets matching the tracked patterns.
-dd if=/dev/zero of="$R/asset.bin" bs=1024 count=8 2>/dev/null
-printf '8BPS\0\0\0\0fake-photoshop-document\n' > "$R/design.psd"
-git -C "$R" add -A && git -C "$R" commit -qm "feat: add binary assets (asset.bin, design.psd)"
+blob assets/art/hero-banner.psd 184
+blob assets/art/character-sheet.psd 212
+blob assets/art/logo-pack.ai 64
+blob assets/video/intro.mp4 512
+blob vendor/lib/libcore.bin 96
+blob vendor/lib/libmath.bin 48
+blob asset.bin 8
+git -C "$R" add -A && git -C "$R" commit -qm "feat: add art, video and vendored libraries"
 
-summary "lfs-assets" "Git LFS: tracked patterns + binary assets ($NOTE)"
+if git lfs version >/dev/null 2>&1; then
+  # The content lives on the remote; three files keep only their pointer here.
+  git init -q --bare -b main "$ORIGIN"
+  git -C "$R" remote add origin "file://$ORIGIN"
+  git -C "$R" push -q -u origin main >/dev/null 2>&1
+  for f in assets/art/character-sheet.psd assets/art/logo-pack.ai vendor/lib/libcore.bin; do
+    oid=$(git -C "$R" lfs ls-files -l -I "$f" | awk '{print $1}')
+    rm -f "$R/.git/lfs/objects/${oid:0:2}/${oid:2:2}/$oid" "$R/$f"
+    GIT_LFS_SKIP_SMUDGE=1 git -C "$R" checkout -- "$f"
+  done
+fi
+
+summary "lfs-assets" "Git LFS: folders of tracked binaries with sizes ($NOTE)"

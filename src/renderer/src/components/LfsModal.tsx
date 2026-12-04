@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Boxes, Loader2, Plus, CircleMinus, Download, Trash, AlertTriangle, Lock, Unlock, X } from 'lucide-react'
+import { Boxes, Loader2, Plus, CircleMinus, Download, Trash, AlertTriangle, Lock, Unlock } from 'lucide-react'
 import type { LfsInfo, LfsLock } from '../../../shared/types'
 import { gitApi } from '../infrastructure/api'
 import { useUIStore } from '../stores/ui'
@@ -24,7 +24,6 @@ const TABS: { id: LfsTab; labelKey: TranslationKey }[] = [
  * each, in the large dialog the Git flow uses.
  */
 export function LfsModal({ repoPath }: { repoPath: string }): React.JSX.Element {
-  const closeModal = useUIStore((s) => s.closeModal)
   const toast = useUIStore((s) => s.toast)
   const t = useT()
   const [tab, setTab] = useState<LfsTab>('files')
@@ -123,9 +122,6 @@ export function LfsModal({ repoPath }: { repoPath: string }): React.JSX.Element 
       <h3>
         <Boxes size={16} aria-hidden="true" /> {t('lfs.title')}
       </h3>
-      <button className="icon-btn" title={t('common.close')} aria-label={t('common.close')} onClick={closeModal}>
-        <X size={15} />
-      </button>
     </div>
   )
 
