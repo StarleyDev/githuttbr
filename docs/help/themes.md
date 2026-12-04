@@ -3,12 +3,12 @@ title: Themes & appearance
 category: Make it yours
 order: 100
 summary: Built-in themes, light and dark, plus custom and AI-generated ones, and colored icons.
-keywords: theme themes dark light appearance colors colours font size graph palette search settings find preference filter icon icons icon colors tint monochrome menu groups moved general where fonts font family typeface jetbrains mono fira code cascadia inter roboto geist saira anaheim kode mono ligatures
+keywords: theme themes dark light appearance colors colours font size graph palette search settings find preference filter icon icons icon colors capivara capybara tint monochrome menu groups moved general where fonts font family typeface jetbrains mono fira code cascadia inter roboto geist saira anaheim kode mono ligatures
 ---
 
 # Themes & appearance
 
-Built-in themes — GitHuttBr, Nord, Dracula, Solarized, GitHub, Monokai,
+Built-in themes — GitHuttBr, Capivara, Nord, Dracula, Solarized, GitHub, Monokai,
 Midnight, Contrast, Daltonic, Tokyo Night (Night / Day), Catppuccin
 (Mocha / Latte), Gruvbox and Atom One (One Dark / One Light) — each with a
 light and a dark variant. The grid shows your own themes first,

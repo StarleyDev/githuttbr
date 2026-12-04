@@ -46,6 +46,47 @@ export const APP_THEMES: AppTheme[] = [
     }
   },
   {
+    id: 'capivara',
+    name: 'Capivara',
+    builtin: true,
+    // The orange of the capybara mascot on warm brown, with the cyan of its
+    // goggles in the purple slot.
+    light: {
+      bg0: '#f6efe7',
+      bg1: '#ffffff',
+      bg2: '#fbf6f0',
+      bg3: '#f1e6da',
+      bg4: '#e7d7c6',
+      border: '#dccbb8',
+      borderSoft: '#eee2d4',
+      text0: '#2a1f16',
+      text1: '#5e4d3e',
+      text2: '#76624f',
+      accent: '#c2410c',
+      green: '#047857',
+      red: '#d23f54',
+      yellow: '#a16207',
+      purple: '#0e7490'
+    },
+    dark: {
+      bg0: '#13100d',
+      bg1: '#17130f',
+      bg2: '#1c1712',
+      bg3: '#261f18',
+      bg4: '#322820',
+      border: '#3a2e23',
+      borderSoft: '#261f18',
+      text0: '#f1e9e1',
+      text1: '#c9bcae',
+      text2: '#8f8173',
+      accent: '#ea580c',
+      green: '#3fd0a4',
+      red: '#ff5c7a',
+      yellow: '#facc15',
+      purple: '#22d3ee'
+    }
+  },
+  {
     id: 'contrast',
     name: 'Ultra Contrast',
     builtin: true,
@@ -557,6 +598,46 @@ export const CODE_THEMES: CodeTheme[] = [
       tag: '#ff5c7a',
       operator: '#a9afcb',
       meta: '#6b7299'
+    }
+  },
+  {
+    // The app theme's palette, role for role: orange keywords, cyan calls, green strings.
+    id: 'capivara',
+    name: 'Capivara',
+    builtin: true,
+    light: {
+      bg: 'transparent',
+      text: '#2a1f16',
+      comment: '#76624f',
+      keyword: '#c2410c',
+      string: '#047857',
+      number: '#a16207',
+      function: '#0e7490',
+      title: '#0e7490',
+      variable: '#2a1f16',
+      type: '#9a3412',
+      builtin: '#0e7490',
+      attr: '#a16207',
+      tag: '#d23f54',
+      operator: '#5e4d3e',
+      meta: '#76624f'
+    },
+    dark: {
+      bg: 'transparent',
+      text: '#f1e9e1',
+      comment: '#8f8173',
+      keyword: '#f97316',
+      string: '#3fd0a4',
+      number: '#facc15',
+      function: '#22d3ee',
+      title: '#22d3ee',
+      variable: '#f1e9e1',
+      type: '#fdba74',
+      builtin: '#22d3ee',
+      attr: '#facc15',
+      tag: '#ff5c7a',
+      operator: '#c9bcae',
+      meta: '#8f8173'
     }
   },
   {

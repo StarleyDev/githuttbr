@@ -3,12 +3,12 @@ title: Temas e aparência
 category: Deixe do seu jeito
 order: 100
 summary: Temas nativos, claros e escuros, mais os personalizados e os gerados por IA.
-keywords: tema temas theme themes escuro dark claro light aparência cores tamanho da fonte grafo graph paleta buscar pesquisar configurações encontrar search settings ícone ícones cores dos ícones icon colors tom monocromático fontes fonte font família jetbrains mono fira code cascadia inter roboto geist saira anaheim kode mono ligaduras
+keywords: tema temas theme themes escuro dark claro light aparência cores tamanho da fonte grafo graph paleta buscar pesquisar configurações encontrar search settings ícone ícones cores dos ícones icon colors capivara capybara tom monocromático fontes fonte font família jetbrains mono fira code cascadia inter roboto geist saira anaheim kode mono ligaduras
 ---
 
 # Temas e aparência
 
-Temas nativos — GitHuttBr, Nord, Dracula, Solarized, GitHub, Monokai, Midnight,
+Temas nativos — GitHuttBr, Capivara, Nord, Dracula, Solarized, GitHub, Monokai, Midnight,
 Contrast, Daltonic, Tokyo Night (Night / Day), Catppuccin (Mocha / Latte),
 Gruvbox e Atom One (One Dark / One Light) — cada um com uma variante clara e uma
 escura. A grade mostra primeiro os seus temas,
