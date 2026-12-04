@@ -4646,6 +4646,8 @@ export interface AppSettings {
    * visit" counts from. Capped to the most recent pull requests.
    */
   prVisits?: Record<string, number>
+  /** Named groups of uncommitted files, per repository (lib/changelists.ts). */
+  repoChangelists?: Record<string, { id: string; name: string; files: string[] }[]>
   /** The merge-with-options switches last used in each repository, offered again next time. */
   mergeOptionsByRepo?: Record<string, MergeOptionChoice>
   /**

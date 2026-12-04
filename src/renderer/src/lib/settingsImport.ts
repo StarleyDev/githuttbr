@@ -101,6 +101,7 @@ const PART_OF_KEY: Record<keyof AppSettings, ImportPart> = {
   repoTodos: 'repos',
   repoBookmarks: 'repos',
   mergeOptionsByRepo: 'repos',
+  repoChangelists: 'repos',
   lastClonePath: 'repos',
   // This install's own record of itself: never taken from a file (`pickParts`
   // drops them); classed here only so the map stays complete.

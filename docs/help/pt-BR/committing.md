@@ -116,6 +116,21 @@ Limites:
 - A lista do ▾ mostra todas as contas salvas, inclusive uma ainda sem chave;
   escolhê-la falha com o erro daquela conta.
 
+## Changelists
+
+Várias coisas sem relação em andamento ao mesmo tempo — um log de debug que você
+nunca quer commitar, um fix rápido, a feature em si — podem ficar separadas sem
+branches nem stashes. Clique com o botão direito num arquivo alterado →
+**Changelist → Nova lista…** (ou escolha uma existente); aparece então um chip por
+lista acima das mudanças. Um chip mostra só os arquivos daquela lista; clique com
+o botão direito nele para **Pôr só esta lista em stage** (os arquivos dela em
+stage, todo o resto fora, pronto para commitar), renomear ou excluir — excluir
+uma lista só desfaz o agrupamento, as mudanças ficam.
+
+Um arquivo está em no máximo uma lista, e sai dela sozinho quando é commitado ou
+revertido. As listas ficam por repositório neste computador; não fazem parte do
+git e não vão junto num push.
+
 ## Compor uma série de commits com IA
 
 Quando uma sessão de trabalho deixou uma pilha só de mudanças — um fix, um

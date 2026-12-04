@@ -114,6 +114,20 @@ Limits:
 - The ▾ list shows every saved account, including one with no key yet; picking
   it fails with that account's own error.
 
+## Changelists
+
+Several unrelated things in progress at once — debug logging you never want to
+commit, a quick fix, the feature itself — can be kept apart without branches or
+stashes. Right-click a changed file → **Changelist → New list…** (or pick an
+existing one); a chip per list then appears above the changes. A chip shows only
+that list's files; right-click it to **Stage this list only** (its files staged,
+everything else unstaged, ready to commit), rename it, or delete it — deleting
+a list only drops the grouping, the changes stay.
+
+A file is in one list at most, and leaves its list on its own once it is
+committed or reverted. Lists are kept per repository on this computer; they are
+not part of git and do not travel with a push.
+
 ## Compose a series of commits with AI
 
 When a session of work left one big pile of changes — a fix, a refactor and a

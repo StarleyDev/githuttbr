@@ -26973,3 +26973,6 @@ button.teamradar-person-head:hover { background: var(--bg-3); }
 .compose-unit { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 3px 0 3px 30px; font-size: 11px; }
 .compose-unit-path { color: var(--text-0); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .compose-unit-label { color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Changelists: one chip per named group of uncommitted files. */
+.changelist-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 4px 8px 6px; }

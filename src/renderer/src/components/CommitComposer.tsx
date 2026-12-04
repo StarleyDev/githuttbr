@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { assignToChangelist, filterByChangelist, pruneChangelists, type Changelist } from '../lib/changelists'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Sparkles, Loader2, Trash2, AlignLeft, FolderTree, GitMerge, ChevronDown, CheckCheck, Plus, Minus, Archive, Layers } from 'lucide-react'
 import type { CodeSearchHit, FileEntry } from '../../../shared/types'
@@ -63,6 +64,8 @@ export function ViewToggle(): React.JSX.Element {
     </div>
   )
 }
+
+const NO_CHANGELISTS: Changelist[] = []
 
 export function CommitComposer({ repo }: { repo: RepoData }): React.JSX.Element {
   const t = useT()
@@ -233,8 +236,56 @@ export function CommitComposer({ repo }: { repo: RepoData }): React.JSX.Element 
     return true
   }
   const active = isFilterActive(filter)
-  const fUnstaged = useMemo(() => (active ? unstaged.filter(matchesFilter) : unstaged), [unstaged, filter, contentMatches, active])
-  const fStaged = useMemo(() => (active ? staged.filter(matchesFilter) : staged), [staged, filter, contentMatches, active])
+  // Changelists: named groups of these files (lib/changelists.ts). A chip
+  // narrows both lists to one group, so committing a group is staging it.
+  const changelists = useSettingsStore((s) => s.settings.repoChangelists?.[path]) ?? NO_CHANGELISTS
+  const [pickedList, setPickedList] = useState<string | null>(null)
+  const saveChangelists = (next: Changelist[]): void =>
+    useSettingsStore.getState().update((st) => ({ ...st, repoChangelists: { ...st.repoChangelists, [path]: next } }))
+  // A list never names a file that is no longer changed (committed or reverted).
+  useEffect(() => {
+    if (!changelists.length || !status) return
+    const changed = new Set([...staged, ...unstaged].map((f) => f.path))
+    if (changelists.every((l) => l.files.every((f) => changed.has(f)))) return
+    saveChangelists(pruneChangelists(changelists, changed))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status])
+  const fUnstaged = useMemo(
+    () => filterByChangelist(active ? unstaged.filter(matchesFilter) : unstaged, changelists, pickedList),
+    [unstaged, filter, contentMatches, active, changelists, pickedList]
+  )
+  const fStaged = useMemo(
+    () => filterByChangelist(active ? staged.filter(matchesFilter) : staged, changelists, pickedList),
+    [staged, filter, contentMatches, active, changelists, pickedList]
+  )
+  const newChangelist = (paths: string[]): void =>
+    useUIStore.getState().openModal({
+      kind: 'input',
+      title: t('changelist.newTitle'),
+      label: t('changelist.nameLabel'),
+      initial: '',
+      submitLabel: t('changelist.create'),
+      onSubmit: (name) => {
+        const clean = name.trim()
+        if (!clean) return
+        const id = `cl-${Date.now().toString(36)}`
+        saveChangelists(assignToChangelist([...changelists, { id, name: clean, files: [] }], paths, id))
+        setPickedList(id)
+      }
+    })
+  const changelistMenu = (paths: string[]): MenuItem => ({
+    label: t('changelist.menu'),
+    submenu: [
+      ...changelists.map((l) => ({
+        label: l.name,
+        checked: paths.every((p) => l.files.includes(p)),
+        onClick: () => saveChangelists(assignToChangelist(changelists, paths, l.id))
+      })),
+      { label: t('changelist.none'), onClick: () => saveChangelists(assignToChangelist(changelists, paths, null)) },
+      { separator: true },
+      { label: t('changelist.newEllipsis'), onClick: () => newChangelist(paths) }
+    ]
+  })
   const fConflicted = useMemo(() => (active ? conflicted.filter(matchesFilter) : conflicted), [conflicted, filter, contentMatches, active])
 
   // ─── Shift+↑/↓ extends the file selection while this panel owns the keys ───
@@ -482,6 +533,7 @@ export function CommitComposer({ repo }: { repo: RepoData }): React.JSX.Element 
         label: targets.length > 1 ? interp(t('composer.stashFiles'), { n: targets.length }) : t('composer.stashFile'),
         onClick: () => void repoActions.stashPush(path, undefined, targets, false)
       },
+      changelistMenu(targets),
       { separator: true },
       ...copyPathItems(targetFiles.map((f) => f.path)),
       { label: t(shellApi.revealLabelKey), onClick: () => void shellApi.revealInFolder(`${path}/${file.path}`) },
@@ -931,6 +983,80 @@ export function CommitComposer({ repo }: { repo: RepoData }): React.JSX.Element 
               </button>
             </div>
           </div>
+          {(changelists.length > 0 || pickedList !== null) && (
+            <div className="changelist-bar" role="group" aria-label={t('changelist.bar')}>
+              <button
+                type="button"
+                className={`crp-pill ${pickedList === null ? 'active' : ''}`}
+                aria-pressed={pickedList === null}
+                onClick={() => setPickedList(null)}
+              >
+                {t('changelist.all')}
+              </button>
+              <button
+                type="button"
+                className={`crp-pill ${pickedList === '' ? 'active' : ''}`}
+                aria-pressed={pickedList === ''}
+                onClick={() => setPickedList('')}
+              >
+                {t('changelist.default')}
+              </button>
+              {changelists.map((l) => (
+                <button
+                  key={l.id}
+                  type="button"
+                  className={`crp-pill ${pickedList === l.id ? 'active' : ''}`}
+                  aria-pressed={pickedList === l.id}
+                  title={t('changelist.chipTitle')}
+                  onClick={() => setPickedList(l.id)}
+                  onContextMenu={(e) => {
+                    e.preventDefault()
+                    useUIStore.getState().openContextMenu(e.clientX, e.clientY, [
+                      {
+                        label: t('changelist.stageOnly'),
+                        // Committing a list: its files staged, everything else not.
+                        onClick: () => {
+                          const others = staged.map((f) => f.path).filter((p) => !l.files.includes(p))
+                          void (others.length ? repoActions.unstage(path, others) : Promise.resolve(true)).then(() =>
+                            l.files.length ? repoActions.stage(path, l.files) : true
+                          )
+                          setPickedList(l.id)
+                        }
+                      },
+                      {
+                        label: t('changelist.rename'),
+                        onClick: () =>
+                          useUIStore.getState().openModal({
+                            kind: 'input',
+                            title: t('changelist.rename'),
+                            label: t('changelist.nameLabel'),
+                            initial: l.name,
+                            submitLabel: t('changelist.renameOk'),
+                            onSubmit: (name) =>
+                              name.trim() && saveChangelists(changelists.map((x) => (x.id === l.id ? { ...x, name: name.trim() } : x)))
+                          })
+                      },
+                      {
+                        label: t('changelist.delete'),
+                        danger: true,
+                        // Only the grouping goes; the changes stay in the working tree.
+                        onClick: () => {
+                          saveChangelists(changelists.filter((x) => x.id !== l.id))
+                          if (pickedList === l.id) setPickedList(null)
+                        }
+                      }
+                    ])
+                  }}
+                >
+                  {l.name}
+                  <span className="crp-pill-count">{l.files.length}</span>
+                </button>
+              ))}
+              <button type="button" className="link-btn" onClick={() => newChangelist([])}>
+                {t('changelist.newEllipsis')}
+              </button>
+            </div>
+          )}
           <AnimatePresence initial={false}>
             {!layout.composerUnstagedCollapsed && (
               <motion.div

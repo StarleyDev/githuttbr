@@ -9443,3 +9443,22 @@ describe('toolbar history query', () => {
     expect(matchesHistoryQuery(c, parseHistoryQuery('abc12'))).toBe(true)
   })
 })
+
+describe('changelists', () => {
+  it('moves files between lists, one list per file, and prunes clean files', async () => {
+    const { assignToChangelist, pruneChangelists, filterByChangelist } = await import('../src/renderer/src/lib/changelists')
+    let lists = [
+      { id: 'a', name: 'debug', files: ['x.ts'] },
+      { id: 'b', name: 'fix', files: [] as string[] }
+    ]
+    lists = assignToChangelist(lists, ['x.ts', 'y.ts'], 'b')
+    expect(lists.map((l) => l.files)).toEqual([[], ['x.ts', 'y.ts']])
+    lists = assignToChangelist(lists, ['y.ts'], null)
+    expect(lists[1].files).toEqual(['x.ts'])
+    expect(pruneChangelists(lists, new Set(['z.ts']))[1].files).toEqual([])
+    const files = [{ path: 'x.ts' }, { path: 'y.ts' }]
+    expect(filterByChangelist(files, lists, 'b').map((f) => f.path)).toEqual(['x.ts'])
+    expect(filterByChangelist(files, lists, '').map((f) => f.path)).toEqual(['y.ts'])
+    expect(filterByChangelist(files, lists, null)).toHaveLength(2)
+  })
+})
