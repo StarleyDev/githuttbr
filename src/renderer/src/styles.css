@@ -644,7 +644,7 @@ textarea:focus {
   display: inline-flex;
   align-items: center;
   align-self: flex-end;
-  height: 26px;
+  height: 32px; /* as tall as a repository tab (.tab) */
   padding: 0 10px;
   border-radius: 6px 6px 0 0;
   font-size: 11px;
@@ -703,7 +703,7 @@ textarea:focus {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 26px;
+  height: 32px;
   width: 0;
   padding: 0;
   overflow: hidden;
@@ -748,7 +748,7 @@ textarea:focus {
   align-items: center;
   gap: 4px;
   align-self: flex-end;
-  height: 26px;
+  height: 32px;
   padding: 0 8px;
   margin-inline-start: 3px;
   border-radius: 6px 6px 0 0;
@@ -27144,3 +27144,9 @@ button.teamradar-person-head:hover { background: var(--bg-3); }
 .confirm-checklist { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .confirm-checklist label { display: flex; align-items: flex-start; gap: 9px; font-size: 13px; color: var(--text-1); cursor: pointer; line-height: 1.45; }
 .confirm-checklist input { margin: 2px 0 0; flex-shrink: 0; }
+
+/* The repository switcher follows the tab strip's group colours: the group's
+   heading and a bar down its rows. */
+.repo-picker-group { display: flex; align-items: center; gap: 7px; color: var(--group-color); }
+.repo-picker-group-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--group-color); flex-shrink: 0; }
+.repo-picker-grouped > .branch-picker-item { box-shadow: inset 3px 0 0 color-mix(in srgb, var(--group-color) 70%, transparent); }

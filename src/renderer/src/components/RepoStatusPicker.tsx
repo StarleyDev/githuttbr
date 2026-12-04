@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { openLauncher } from '../launcherNav'
 import { createPortal } from 'react-dom'
-import { Check, ChevronDown, FolderGit2 } from 'lucide-react'
+import { Check, ChevronDown, FolderGit2, Search } from 'lucide-react'
 import type { RepoData } from '../stores/repo'
 import { useSettingsStore } from '../stores/settings'
 import { useUIStore } from '../stores/ui'
@@ -22,6 +22,8 @@ export function RepoStatusPicker({ repo }: { repo: RepoData }): React.JSX.Elemen
   const triggerRef = useRef<HTMLButtonElement>(null)
   const popoverRef = useRef<HTMLDivElement>(null)
   const [position, setPosition] = useState<PickerPosition | null>(null)
+  const [query, setQuery] = useState('')
+  const searchRef = useRef<HTMLInputElement>(null)
   const { openContextMenu, openModal } = useUIStore()
   const settings = useSettingsStore((s) => s.settings)
   const setActiveTab = useSettingsStore((s) => s.setActiveTab)
@@ -29,7 +31,10 @@ export function RepoStatusPicker({ repo }: { repo: RepoData }): React.JSX.Elemen
   const aliases = settings.repoAliases
   const display = repoDisplayName(repo.path, aliases, repo.name)
 
-  const close = (): void => setPosition(null)
+  const close = (): void => {
+    setPosition(null)
+    setQuery('')
+  }
 
   useEffect(() => {
     if (!position) return
@@ -87,6 +92,13 @@ export function RepoStatusPicker({ repo }: { repo: RepoData }): React.JSX.Elemen
   }
 
   const entries = openRepoSwitcherEntries(settings.tabs)
+  // The search matches the shown name, the folder and the group, as the branch picker's does.
+  const q = query.trim().toLowerCase()
+  const shown = q
+    ? entries.filter((e) =>
+        [repoDisplayName(e.path, aliases, e.name), e.path, e.groupName ?? ''].some((s) => s.toLowerCase().includes(q))
+      )
+    : entries
   const currentEntry =
     entries.find((e) => e.path === repo.path && e.tabId === settings.activeTabId) ??
     entries.find((e) => e.path === repo.path)
@@ -124,15 +136,40 @@ export function RepoStatusPicker({ repo }: { repo: RepoData }): React.JSX.Elemen
               maxHeight: position.maxHeight
             }}
           >
+            <div className="branch-picker-search">
+              <Search size={13} aria-hidden="true" />
+              <input
+                ref={searchRef}
+                type="text"
+                autoFocus
+                value={query}
+                placeholder={t('repoPicker.search')}
+                aria-label={t('repoPicker.search')}
+                onChange={(event) => setQuery(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' && shown[0]) activate(shown[0])
+                }}
+              />
+            </div>
             <div className="branch-picker-scroll">
-              {entries.map((entry, i) => {
+              {shown.length === 0 && <div className="branch-picker-empty">{t('repoPicker.none')}</div>}
+              {shown.map((entry, i) => {
                 const heading =
-                  entry.groupName && entry.groupName !== entries[i - 1]?.groupName ? entry.groupName : null
+                  entry.groupName && entry.groupName !== shown[i - 1]?.groupName ? entry.groupName : null
                 const label = repoDisplayName(entry.path, aliases, entry.name)
                 const active = entry.path === repo.path
                 return (
-                  <div key={`${entry.tabId}:${entry.path}`}>
-                    {heading && <div className="branch-picker-heading">{heading}</div>}
+                  <div
+                    key={`${entry.tabId}:${entry.path}`}
+                    className={entry.groupColor ? 'repo-picker-grouped' : undefined}
+                    style={entry.groupColor ? ({ '--group-color': entry.groupColor } as React.CSSProperties) : undefined}
+                  >
+                    {heading && (
+                      <div className="branch-picker-heading repo-picker-group">
+                        <span className="repo-picker-group-dot" aria-hidden="true" />
+                        {heading}
+                      </div>
+                    )}
                     <button
                       type="button"
                       className={`branch-picker-item ${active ? 'active' : ''}`}

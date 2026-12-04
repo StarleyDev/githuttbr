@@ -227,6 +227,8 @@ export const en = {
   'worktree.aheadTitle': 'Commits not on {upstream}: {count}',
   'worktree.behindTitle': 'Commits on {upstream} not here yet: {count}',
   'worktree.stateChanged': 'Worktree lock state changed. Refresh and try again.',
+  'repoPicker.search': 'Filter repositories…',
+  'repoPicker.none': 'No repository matches.',
   'worktree.branchSearch': 'Filter branches…',
   'worktree.currentBadge': 'current',
   'sidebar.addSubmodule': 'Add submodule…',

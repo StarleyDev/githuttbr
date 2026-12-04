@@ -226,6 +226,8 @@ export const ptBR: Dict = {
   'worktree.aheadTitle': 'Commits que não estão em {upstream}: {count}',
   'worktree.behindTitle': 'Commits de {upstream} que ainda não estão aqui: {count}',
   'worktree.stateChanged': 'O estado do bloqueio mudou. Atualize e tente novamente.',
+  'repoPicker.search': 'Filtrar repositórios…',
+  'repoPicker.none': 'Nenhum repositório corresponde.',
   'worktree.branchSearch': 'Filtrar branches…',
   'worktree.currentBadge': 'atual',
   'sidebar.addSubmodule': 'Adicionar submódulo…',

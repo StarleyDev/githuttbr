@@ -23,6 +23,7 @@ import { WorkspaceSwitcher } from './WorkspaceSwitcher'
 import { RepoTabLabel } from './RepoTabLabel'
 import { getWheelScroll } from '../lib/chipStrip'
 import { tabLabel } from '../lib/tabLabel'
+import { DEFAULT_GROUP_COLOR } from '../lib/repositoryMenu'
 import { pagesForRepo } from '../lib/tabPages'
 import { repoCloseStatus, tabCloseStatus, type TabStatus } from '../lib/tabClose'
 import { canonicalRepoName, lookupRepoAlias, repoDisplayName } from '../lib/repoAlias'
@@ -1390,7 +1391,7 @@ export function TitleBar(): React.JSX.Element {
           }
 
           // group tab
-          const groupColor = tab.color ?? '#6366f1'
+          const groupColor = tab.color ?? DEFAULT_GROUP_COLOR
           const isActiveGroup = tab.id === settings.activeTabId
           const groupStatus = tabStatus(tab)
           const agg = groupAgg(tab)

@@ -9,6 +9,7 @@ import {
 } from '../src/renderer/src/lib/repoAlias'
 import {
   openRepoSwitcherEntries,
+  DEFAULT_GROUP_COLOR,
   repoMenuActionTarget,
   repoMenuEntries,
   repoMenuIds,
@@ -190,9 +191,9 @@ describe('toolbar repository switcher entries', () => {
   it('lists standalone tabs and group members, skipping page tabs', () => {
     const { tabs } = settingsWithRepos()
     expect(openRepoSwitcherEntries(tabs)).toEqual([
-      { tabId: 't1', tabKind: 'repo', groupName: null, path: '/repos/githuttbr', name: 'githuttbr' },
-      { tabId: 'g1', tabKind: 'group', groupName: 'Work', path: '/repos/githuttbr', name: 'githuttbr' },
-      { tabId: 'g1', tabKind: 'group', groupName: 'Work', path: '/repos/other', name: 'other' }
+      { tabId: 't1', tabKind: 'repo', groupName: null, groupColor: null, path: '/repos/githuttbr', name: 'githuttbr' },
+      { tabId: 'g1', tabKind: 'group', groupName: 'Work', groupColor: DEFAULT_GROUP_COLOR, path: '/repos/githuttbr', name: 'githuttbr' },
+      { tabId: 'g1', tabKind: 'group', groupName: 'Work', groupColor: DEFAULT_GROUP_COLOR, path: '/repos/other', name: 'other' }
     ])
   })
 

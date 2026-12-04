@@ -122,10 +122,15 @@ export function repoMenuActionTarget(
 }
 
 /** One row in the toolbar repository switcher — standalone tabs and group members. */
+/** A tab group's colour until the user picks one. */
+export const DEFAULT_GROUP_COLOR = '#6366f1'
+
 export type RepoSwitcherEntry = {
   tabId: string
   tabKind: 'repo' | 'group'
   groupName: string | null
+  /** The group's colour, so the switcher reads like the tab strip; null outside a group. */
+  groupColor: string | null
   path: string
   name: string
 }
@@ -139,6 +144,7 @@ export function openRepoSwitcherEntries(tabs: TabState[]): RepoSwitcherEntry[] {
         tabId: tab.id,
         tabKind: tab.kind,
         groupName: tab.kind === 'group' ? tab.name : null,
+        groupColor: tab.kind === 'group' ? (tab.color ?? DEFAULT_GROUP_COLOR) : null,
         path: r.path,
         name: r.name
       })
