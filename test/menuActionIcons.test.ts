@@ -36,6 +36,7 @@ describe('menu action icons', () => {
       'closeTab',
       'delete',
       'discardChanges',
+      'forcePush',
       'moveBranch',
       'purgeFromHistory',
       'removeFromList',

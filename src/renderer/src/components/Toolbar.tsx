@@ -63,6 +63,7 @@ import {
 } from 'lucide-react'
 import type { MenuItem } from '../stores/ui'
 import { withTone, type IconTone } from '../lib/iconTone'
+import { menuActionIcon } from '../lib/menuActionIcons'
 import { useRepoStore, repoActions, type RepoData } from '../stores/repo'
 import { useUIStore } from '../stores/ui'
 import { openBranchCompare } from '../lib/branchCompare'
@@ -166,18 +167,19 @@ export function Toolbar({ repo }: { repo: RepoData }): React.JSX.Element {
   }
 
   const pullItems = (): MenuItem[] => [
-    { label: t('pull.default'), onClick: () => void repoActions.pull(path, 'default') },
-    { label: t('pull.ffOnly'), onClick: () => void repoActions.pull(path, 'ff-only') },
-    { label: t('pull.rebase'), onClick: () => void repoActions.pull(path, 'rebase') }
+    { ...menuActionIcon('pull'), label: t('pull.default'), onClick: () => void repoActions.pull(path, 'default') },
+    { ...menuActionIcon('fastForward'), label: t('pull.ffOnly'), onClick: () => void repoActions.pull(path, 'ff-only') },
+    { ...menuActionIcon('rebase'), label: t('pull.rebase'), onClick: () => void repoActions.pull(path, 'rebase') }
   ]
 
   const pushItems = (): MenuItem[] => [
-    { label: t('toolbar.push'), onClick: () => void repoActions.push(path) },
-    { label: t('push.branches'), onClick: () => openModal({ kind: 'push-branches', repoPath: path }) },
+    { ...menuActionIcon('push'), label: t('toolbar.push'), onClick: () => void repoActions.push(path) },
+    { ...menuActionIcon('pushBranches'), label: t('push.branches'), onClick: () => openModal({ kind: 'push-branches', repoPath: path }) },
     // Per-remote entries only earn their place once there is more than one.
     ...(repo.remotes.length > 1
       ? [
           {
+            ...menuActionIcon('pushToRemote'),
             label: t('push.toRemote'),
             submenu: repo.remotes.map((r) => ({
               label: r.name,
@@ -185,12 +187,14 @@ export function Toolbar({ repo }: { repo: RepoData }): React.JSX.Element {
             }))
           },
           {
+            ...menuActionIcon('pushToRemote'),
             label: interp(t('push.allRemotes'), { n: String(repo.remotes.length) }),
             onClick: () => void repoActions.pushToRemotes(path, repo.remotes.map((r) => r.name))
           }
         ]
       : []),
     {
+      ...menuActionIcon('pushTags'),
       label: t('push.tags'),
       submenu: repo.remotes.map((r) => ({
         label: r.name,
@@ -199,6 +203,7 @@ export function Toolbar({ repo }: { repo: RepoData }): React.JSX.Element {
     },
     { separator: true },
     {
+      ...menuActionIcon('forcePush'),
       label: t('push.force'),
       danger: true,
       onClick: () => {

@@ -6,7 +6,10 @@ import {
   ArrowDownToLine,
   ArrowUpFromDot,
   ArrowUpFromLine,
+  ArrowUpToLine,
+  ArrowBigUpDash,
   Cherry,
+  CloudUpload,
   Code,
   Combine,
   Copy,
@@ -61,6 +64,7 @@ import {
   SquareDashed,
   SquarePen,
   SquareTerminal,
+  Tags,
   Star,
   StarOff,
   Tag,
@@ -169,6 +173,10 @@ export type MenuActionId =
   | 'untrackFile'
   | 'purgeFromHistory'
   | 'restoreFile'
+  | 'pushBranches'
+  | 'pushToRemote'
+  | 'pushTags'
+  | 'forcePush'
 
 export const MENU_ACTION_ICONS: Record<MenuActionId, { Icon: LucideIcon; tone: IconTone }> = {
   checkout: { Icon: GitBranch, tone: 'ref' },
@@ -243,7 +251,12 @@ export const MENU_ACTION_ICONS: Record<MenuActionId, { Icon: LucideIcon; tone: I
   untrackFile: { Icon: FileMinus, tone: 'shelf' },
   purgeFromHistory: { Icon: ShieldX, tone: 'guard' },
   // A commit's file menu: overwrite the working copy with the commit's version.
-  restoreFile: { Icon: FileDown, tone: 'guard' }
+  restoreFile: { Icon: FileDown, tone: 'guard' },
+  // The toolbar's push menu.
+  pushBranches: { Icon: ArrowUpToLine, tone: 'outgoing' },
+  pushToRemote: { Icon: CloudUpload, tone: 'outgoing' },
+  pushTags: { Icon: Tags, tone: 'outgoing' },
+  forcePush: { Icon: ArrowBigUpDash, tone: 'guard' }
 }
 
 /** The `icon` and `tone` of a menu row for `id`, to spread into a `MenuItem`.
