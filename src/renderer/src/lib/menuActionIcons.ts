@@ -1,6 +1,7 @@
 import { createElement, type ReactNode } from 'react'
 import {
   AppWindow,
+  Archive,
   ArchiveRestore,
   ArrowDownToLine,
   ArrowUpFromDot,
@@ -12,8 +13,10 @@ import {
   CopyX,
   Delete,
   Eraser,
+  EyeOff,
   ExternalLink,
   FastForward,
+  FileMinus,
   FileOutput,
   FilePenLine,
   Folder,
@@ -32,21 +35,27 @@ import {
   GitPullRequestArrow,
   History,
   Import,
+  Layers,
   LayoutGrid,
+  ListFilter,
   Link,
   ListOrdered,
   ListTree,
   ListX,
   LocateFixed,
+  Minus,
   MoveRight,
   Pencil,
   PencilLine,
   Pin,
   PinOff,
   Play,
+  Plus,
   Radar,
   Rocket,
+  ShieldX,
   RotateCcw,
+  RotateCcwSquare,
   SlidersHorizontal,
   SquareDashed,
   SquarePen,
@@ -81,6 +90,9 @@ import type { IconTone } from './iconTone'
  * - `guard` — destructive or closing: reset, delete, drop, remove, close. Rows
  *   that already had `danger` keep it, which
  *   paints the icon red with the label.
+ *   The working-copy file menu follows the same families: staging is `ref`,
+ *   stash, changelists, ignore rules and untracking (the file stays on disk)
+ *   are `shelf`; discarding and purging from history are `guard`.
  * - `preview` — look without changing anything: history, the radar, local CI,
  *   and opening a repository in the terminal, file manager or editor.
  */
@@ -146,6 +158,15 @@ export type MenuActionId =
   | 'removeFromList'
   | 'closeTab'
   | 'closeOtherTabs'
+  | 'stageFile'
+  | 'unstageFile'
+  | 'stashFile'
+  | 'changelist'
+  | 'discardChanges'
+  | 'ignoreFile'
+  | 'ignoreChoose'
+  | 'untrackFile'
+  | 'purgeFromHistory'
 
 export const MENU_ACTION_ICONS: Record<MenuActionId, { Icon: LucideIcon; tone: IconTone }> = {
   checkout: { Icon: GitBranch, tone: 'ref' },
@@ -208,7 +229,17 @@ export const MENU_ACTION_ICONS: Record<MenuActionId, { Icon: LucideIcon; tone: I
   eject: { Icon: ArrowUpFromDot, tone: 'ref' },
   removeFromList: { Icon: ListX, tone: 'guard' },
   closeTab: { Icon: X, tone: 'guard' },
-  closeOtherTabs: { Icon: CopyX, tone: 'guard' }
+  closeOtherTabs: { Icon: CopyX, tone: 'guard' },
+  // The working-copy file menu (the commit composer's rows and folders).
+  stageFile: { Icon: Plus, tone: 'ref' },
+  unstageFile: { Icon: Minus, tone: 'ref' },
+  stashFile: { Icon: Archive, tone: 'shelf' },
+  changelist: { Icon: Layers, tone: 'shelf' },
+  discardChanges: { Icon: RotateCcwSquare, tone: 'guard' },
+  ignoreFile: { Icon: EyeOff, tone: 'shelf' },
+  ignoreChoose: { Icon: ListFilter, tone: 'shelf' },
+  untrackFile: { Icon: FileMinus, tone: 'shelf' },
+  purgeFromHistory: { Icon: ShieldX, tone: 'guard' }
 }
 
 /** The `icon` and `tone` of a menu row for `id`, to spread into a `MenuItem`.

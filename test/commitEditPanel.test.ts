@@ -1,15 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import {
-  buildCascadeRows,
   countUnappliedChanges,
-  describeCascadeStep,
-  describeEditedCommit,
   describeUnappliedChanges,
   filterEditableFiles,
-  firstConflictFile,
-  pickPushedBranch
+  firstConflictFile
 } from '../src/renderer/src/lib/commitEditPanel'
-import type { CommitEditAbove, CommitEditPreview } from '../src/shared/types'
+import type { CommitEditPreview } from '../src/shared/types'
 
 describe('commit editor panel logic', () => {
   it('counts the message once and every edited file', () => {
@@ -20,22 +16,7 @@ describe('commit editor panel logic', () => {
     expect(describeUnappliedChanges(3)).toEqual({ key: 'commitEdit.unapplied', vars: { n: 3 } })
   })
 
-  it('says what changes in the edited commit', () => {
-    expect(describeEditedCommit(false, 0).key).toBe('commitEdit.thisCommitNone')
-    expect(describeEditedCommit(true, 0).key).toBe('commitEdit.thisCommitMessage')
-    expect(describeEditedCommit(false, 1).key).toBe('commitEdit.thisCommitFile')
-    expect(describeEditedCommit(false, 4)).toEqual({ key: 'commitEdit.thisCommitFiles', vars: { n: 4 } })
-    expect(describeEditedCommit(true, 1).key).toBe('commitEdit.thisCommitBothOne')
-    expect(describeEditedCommit(true, 2)).toEqual({ key: 'commitEdit.thisCommitBoth', vars: { n: 2 } })
-  })
-
-  it('joins the commits above to the preview steps by sha', () => {
-    const above: CommitEditAbove[] = [
-      { sha: 'c3', subject: 'three', merge: false },
-      { sha: 'c2', subject: 'two', merge: true },
-      { sha: 'c1', subject: 'one', merge: false }
-    ]
-    expect(buildCascadeRows(above, null).every((r) => r.step === undefined)).toBe(true)
+  it('names the first file a preview conflicts on', () => {
     const preview: CommitEditPreview = {
       newTip: null,
       steps: [
@@ -44,23 +25,8 @@ describe('commit editor panel logic', () => {
         { sha: 'c3', subject: 'three', status: 'blocked', files: [] }
       ]
     }
-    const rows = buildCascadeRows(above, preview)
-    expect(rows.map((r) => r.step?.status)).toEqual(['blocked', 'conflict', 'clean'])
-    expect(describeCascadeStep(rows[0].step)?.key).toBe('commitEdit.stepBlocked')
-    expect(describeCascadeStep(rows[1].step)).toEqual({
-      key: 'commitEdit.stepConflictMore',
-      vars: { file: 'README.md', n: 1 }
-    })
-    expect(describeCascadeStep(rows[2].step)?.key).toBe('commitEdit.stepClean')
-    expect(describeCascadeStep(undefined)).toBeNull()
     expect(firstConflictFile(preview)).toBe('README.md')
     expect(firstConflictFile(null)).toBeNull()
-  })
-
-  it('names the upstream in the force-push warning when it holds the commit', () => {
-    expect(pickPushedBranch([], 'origin/main')).toBeNull()
-    expect(pickPushedBranch(['upstream/dev', 'origin/main'], 'origin/main')).toEqual({ remote: 'origin', branch: 'main' })
-    expect(pickPushedBranch(['upstream/feature/x'], 'origin/main')).toEqual({ remote: 'upstream', branch: 'feature/x' })
   })
 
   it('searches the snapshot for a file to add, name matches first', () => {

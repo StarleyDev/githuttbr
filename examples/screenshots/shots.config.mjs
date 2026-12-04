@@ -3268,7 +3268,7 @@ export const shots = [
       await page.locator('.commitedit-message textarea').first().fill(
         'Steps for git bisect, and the node command that tests each step.'
       )
-      await page.locator('.commitedit-files .snapshot-file-row').first().click()
+      await page.locator('.commitedit-files .file-item').first().click()
       await page.waitForTimeout(500)
       await page.locator('.commitedit-editor .code-editor-area').fill(
         (await page.locator('.commitedit-editor .code-editor-area').inputValue()) + '\nEdited three weeks later.\n'
@@ -3292,7 +3292,7 @@ export const shots = [
         window.__shot.ui.getState().setCommitEditView({ repoPath: p, sha: c.hash, subject: c.subject })
       }, repo)
       await page.waitForTimeout(900)
-      await page.locator('.commitedit-files .snapshot-file-row').first().click()
+      await page.locator('.commitedit-files .file-item').first().click()
       await page.waitForTimeout(500)
       const area = page.locator('.commitedit-editor .code-editor-area')
       const text = await area.inputValue()

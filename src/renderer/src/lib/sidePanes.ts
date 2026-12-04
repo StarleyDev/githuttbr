@@ -50,7 +50,7 @@ export const SIDE_PANES: Record<SidePaneId, SidePaneSize> = {
   // The branch list beside a pair, to switch branch without going back.
   conflictRadarBranches: { def: 300, min: 300, max: 560 },
   verticalTabs: { def: 200, min: 200, max: 420 },
-  splitCommitFiles: { def: 340, min: 340, max: 600 },
+  splitCommitFiles: { def: 340, min: 340, max: 600, end: true },
   commitEditSide: { def: 360, min: 360, max: 620, end: true },
   localCi: { def: 320, min: 240, max: 520 },
   prPreview: { def: 340, min: 260, max: 540 },

@@ -67,6 +67,10 @@ interface FileListProps {
   onFolderContext?: (folderPath: string, e: React.MouseEvent) => void
   action?: (file: FileEntry) => React.ReactNode
   folderAction?: (folderPath: string) => React.ReactNode
+  /** Content at the very start of a row, before its status — a selection checkbox, as on a PR's file tree. */
+  lead?: (file: FileEntry) => React.ReactNode
+  /** The same, at the start of a folder row, before its caret. */
+  folderLead?: (folderPath: string) => React.ReactNode
   /** Content-search hits per file — rows gain a count badge and expand into
    *  their matching lines, VSCode style. */
   matches?: Map<string, CodeSearchHit[]>
@@ -154,6 +158,7 @@ function FileRowInner({
         onContextMenu={(e) => props.onFileContext?.(file, e)}
         title={props.rowTitle?.(file) ?? file.path}
       >
+        {props.lead?.(file)}
         {hits && hits.length > 0 && (
           <span
             className="file-caret"
@@ -234,6 +239,7 @@ function TreeLevel({
               onContextMenu={(e) => props.onFolderContext?.(n.path, e)}
               title={n.path}
             >
+              {props.folderLead?.(n.path)}
               {collapsed.has(n.path) ? <ChevronRight size={12} /> : <ChevronDown size={12} />}
               {collapsed.has(n.path) ? <Folder size={13} className="folder-icon tone-icon" /> : <FolderOpen size={13} className="folder-icon tone-icon" />}
               <span className="tree-folder-name">{n.name}</span>

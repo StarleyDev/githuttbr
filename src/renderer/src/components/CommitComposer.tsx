@@ -25,6 +25,8 @@ import {
 } from './FileSearchBar'
 import { useT, interp } from '../i18n'
 import { openWithMenuItems } from '../lib/openWith'
+import { menuActionIcon } from '../lib/menuActionIcons'
+import { editorMenuItems } from '../lib/editorOpen'
 import { buildFilePathClipboardPayload } from '../lib/filePathClipboard'
 import { stepRange, claimRangeKeys, ownsRangeKeys, rangeKeysBlocked, domOrder } from '../lib/rangeSelect'
 import { ChangeSummary } from './ChangeSummary'
@@ -274,6 +276,7 @@ export function CommitComposer({ repo }: { repo: RepoData }): React.JSX.Element 
       }
     })
   const changelistMenu = (paths: string[]): MenuItem => ({
+    ...menuActionIcon('changelist'),
     label: t('changelist.menu'),
     submenu: [
       ...changelists.map((l) => ({
@@ -455,8 +458,8 @@ export function CommitComposer({ repo }: { repo: RepoData }): React.JSX.Element 
   const copyPathItems = (relPaths: string[]): MenuItem[] => {
     const payload = buildFilePathClipboardPayload(path, relPaths, window.api.platform)
     return [
-      { label: t('fileMenu.copyFilePath'), onClick: () => void navigator.clipboard.writeText(payload.absolute) },
-      { label: t('fileMenu.copyRelativeFilePath'), onClick: () => void navigator.clipboard.writeText(payload.relative) },
+      { ...menuActionIcon('copy'), label: t('fileMenu.copyFilePath'), onClick: () => void navigator.clipboard.writeText(payload.absolute) },
+      { ...menuActionIcon('copy'), label: t('fileMenu.copyRelativeFilePath'), onClick: () => void navigator.clipboard.writeText(payload.relative) },
       { separator: true }
     ]
   }
@@ -472,8 +475,9 @@ export function CommitComposer({ repo }: { repo: RepoData }): React.JSX.Element 
     const ignoreTarget = isFolder ? folderPath! : entries[0].path
     const items: MenuItem[] = [
       { separator: true },
-      { label: t('composer.addToGitignore'), onClick: () => void repoActions.addToGitignore(path, patterns, displayLabel) },
+      { ...menuActionIcon('ignoreFile'), label: t('composer.addToGitignore'), onClick: () => void repoActions.addToGitignore(path, patterns, displayLabel) },
       {
+        ...menuActionIcon('ignoreChoose'),
         label: t('composer.ignoreChoose'),
         onClick: () =>
           useUIStore.getState().openModal({ kind: 'ignore', repoPath: path, targetPath: ignoreTarget, isFolder })
@@ -481,6 +485,7 @@ export function CommitComposer({ repo }: { repo: RepoData }): React.JSX.Element 
     ]
     if (hasTracked) {
       items.push({
+        ...menuActionIcon('untrackFile'),
         label: t('composer.ignoreAndUntrackTitle'),
         onClick: () =>
           useUIStore.getState().openModal({
@@ -493,6 +498,7 @@ export function CommitComposer({ repo }: { repo: RepoData }): React.JSX.Element 
       })
       items.push({ separator: true })
       items.push({
+        ...menuActionIcon('untrackFile'),
         label: t('composer.stopTrackingLabel'),
         onClick: () =>
           useUIStore.getState().openModal({
@@ -504,6 +510,7 @@ export function CommitComposer({ repo }: { repo: RepoData }): React.JSX.Element 
           })
       })
       items.push({
+        ...menuActionIcon('delete'),
         label: t('composer.deleteFromDiskTitle'),
         danger: true,
         onClick: () =>
@@ -527,17 +534,19 @@ export function CommitComposer({ repo }: { repo: RepoData }): React.JSX.Element 
     const label = targets.length > 1 ? `${targets.length} files` : `"${file.path}"`
     useUIStore.getState().openContextMenu(e.clientX, e.clientY, [
       list === 'staged'
-        ? { label: targets.length > 1 ? interp(t('composer.unstageFiles'), { n: targets.length }) : t('composer.unstageFile'), onClick: () => void repoActions.unstage(path, targets) }
-        : { label: targets.length > 1 ? interp(t('composer.stageFiles'), { n: targets.length }) : t('composer.stageFile'), onClick: () => void repoActions.stage(path, targets) },
+        ? { ...menuActionIcon('unstageFile'), label: targets.length > 1 ? interp(t('composer.unstageFiles'), { n: targets.length }) : t('composer.unstageFile'), onClick: () => void repoActions.unstage(path, targets) }
+        : { ...menuActionIcon('stageFile'), label: targets.length > 1 ? interp(t('composer.stageFiles'), { n: targets.length }) : t('composer.stageFile'), onClick: () => void repoActions.stage(path, targets) },
       {
+        ...menuActionIcon('stashFile'),
         label: targets.length > 1 ? interp(t('composer.stashFiles'), { n: targets.length }) : t('composer.stashFile'),
         onClick: () => void repoActions.stashPush(path, undefined, targets, false)
       },
       changelistMenu(targets),
       { separator: true },
       ...copyPathItems(targetFiles.map((f) => f.path)),
-      { label: t(shellApi.revealLabelKey), onClick: () => void shellApi.revealInFolder(`${path}/${file.path}`) },
-      { label: t('composer.openDefaultApp'), onClick: () => void shellApi.openPath(`${path}/${file.path}`) },
+      { ...menuActionIcon('reveal'), label: t(shellApi.revealLabelKey), onClick: () => void shellApi.revealInFolder(`${path}/${file.path}`) },
+      { ...menuActionIcon('openWith'), label: t('composer.openDefaultApp'), onClick: () => void shellApi.openPath(`${path}/${file.path}`) },
+      // The editor rows come first, then the apps, as in the folder menus.
       ...openWithMenuItems(
         `${path}/${file.path}`,
         defaultOpenApp,
@@ -546,10 +555,14 @@ export function CommitComposer({ repo }: { repo: RepoData }): React.JSX.Element 
           openWith: t('fileTree.openWith')
         },
         editor
-      ),
+      ).map((item, i): MenuItem => ({
+        ...menuActionIcon(i < editorMenuItems(editor, { path: `${path}/${file.path}` }).length ? 'openEditor' : 'openWith'),
+        ...item
+      })),
       ...(diffTool
         ? [
             {
+              ...menuActionIcon('compare'),
               label: interp(t('difftool.openDiff'), { tool: diffTool }),
               onClick: () =>
                 void diffToolApi.diff(path, file.path).then((err) => {
@@ -559,6 +572,7 @@ export function CommitComposer({ repo }: { repo: RepoData }): React.JSX.Element 
           ]
         : []),
       {
+        ...menuActionIcon('purgeFromHistory'),
         label: t('cmd.historyPurge'),
         danger: true,
         onClick: () =>
@@ -566,6 +580,7 @@ export function CommitComposer({ repo }: { repo: RepoData }): React.JSX.Element 
       },
       { separator: true },
       {
+        ...menuActionIcon('discardChanges'),
         label: t('composer.discardChanges'),
         danger: true,
         onClick: () => void repoActions.discardChanges(path, targetFiles, { label })
@@ -582,13 +597,14 @@ export function CommitComposer({ repo }: { repo: RepoData }): React.JSX.Element 
     const label = `"${folderPath}/" (${targets.length} file${targets.length === 1 ? '' : 's'})`
     useUIStore.getState().openContextMenu(e.clientX, e.clientY, [
       list === 'staged'
-        ? { label: interp(t('composer.unstageFolderN'), { n: targets.length }), onClick: () => void repoActions.unstage(path, targets) }
-        : { label: interp(t('composer.stageFolderN'), { n: targets.length }), onClick: () => void repoActions.stage(path, targets) },
+        ? { ...menuActionIcon('unstageFile'), label: interp(t('composer.unstageFolderN'), { n: targets.length }), onClick: () => void repoActions.unstage(path, targets) }
+        : { ...menuActionIcon('stageFile'), label: interp(t('composer.stageFolderN'), { n: targets.length }), onClick: () => void repoActions.stage(path, targets) },
       { separator: true },
-      { label: t(shellApi.revealLabelKey), onClick: () => void shellApi.revealInFolder(`${path}/${folderPath}`) },
-      { label: t('common.copyFolderPath'), onClick: () => void navigator.clipboard.writeText(`${path}/${folderPath}`) },
+      { ...menuActionIcon('reveal'), label: t(shellApi.revealLabelKey), onClick: () => void shellApi.revealInFolder(`${path}/${folderPath}`) },
+      { ...menuActionIcon('copy'), label: t('common.copyFolderPath'), onClick: () => void navigator.clipboard.writeText(`${path}/${folderPath}`) },
       { separator: true },
       {
+        ...menuActionIcon('discardChanges'),
         label: t('composer.discardFolder'),
         danger: true,
         onClick: () => void repoActions.discardChanges(path, inFolder, { label })

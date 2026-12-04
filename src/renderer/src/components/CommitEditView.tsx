@@ -80,9 +80,6 @@ export function CommitEditView({ repoPath, sha }: { repoPath: string; sha: strin
   const [busy, setBusy] = useState(false)
   const aiEnabled = useSettingsStore((s) => s.activeAI().enabled !== false)
   const branch = useRepoStore((s) => s.repos[repoPath]?.branches.current ?? '')
-  const upstream = useRepoStore(
-    (s) => s.repos[repoPath]?.branches.locals.find((b) => b.isCurrent)?.upstream ?? null
-  )
   const scopes = useRepoStore((s) => s.repos[repoPath]?.config?.config?.commit?.scopes) ?? NO_SCOPES
 
   useEffect(() => {
@@ -290,16 +287,17 @@ export function CommitEditView({ repoPath, sha }: { repoPath: string; sha: strin
             side={
               <>
             <section className="commitedit-card commitedit-message-card">
-              <header className="commitedit-card-head">
-                <label htmlFor="commitedit-summary">{t('commitEdit.messageCard')}</label>
-                {messageChanged && <span className="commitedit-edited">{t('commitEdit.edited')}</span>}
-                <span className="commitedit-card-spacer" />
-                {messageChanged && (
+              {/* No "Message" heading: the field says what it is. The row only
+                  appears once the message differs, to offer the way back. */}
+              {messageChanged && (
+                <header className="commitedit-card-head">
+                  <span className="commitedit-edited">{t('commitEdit.edited')}</span>
+                  <span className="commitedit-card-spacer" />
                   <button type="button" className="commitedit-link" onClick={restoreOriginalMessage} disabled={!editable}>
                     {t('commitEdit.backToOriginal')}
                   </button>
-                )}
-              </header>
+                </header>
+              )}
               <div className="commitedit-message">
                 {/* Keyed on the load: the ticket field reads its key from the summary
                     once, when it mounts, and the summary only arrives with the commit. */}
@@ -335,12 +333,7 @@ export function CommitEditView({ repoPath, sha }: { repoPath: string; sha: strin
               </div>
             </section>
             <CommitEditImpactPanel
-              info={info}
-              subject={loaded?.summary || subject}
               preview={preview}
-              messageChanged={messageChanged}
-              changedFiles={changedFiles}
-              upstream={upstream}
               canPreview={editable && dirty && !busy}
               canApply={editable && dirty && !busy && !(preview !== null && preview.newTip === null)}
               busy={busy}

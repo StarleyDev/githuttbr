@@ -58,27 +58,22 @@ commit changes that file too. It is marked with a **+** in the list.
 
 ![Comparing an edited file with the commit's original](../screenshots/commit-edit-compare.webp)
 
-### What will happen
+### Preview and rewrite
 
-The panel beside the cards — under them in a narrow window — shows the chain a
-rewrite touches: every commit above the edited one, from `HEAD` down, and the
-edited commit itself at the bottom with what changes in it.
+Two buttons sit under the message:
 
 1. **Preview cascade** replays every commit above the edited one *in memory*
    (a chain of `merge-tree` cherry-picks — no checkout, no working tree, no
-   refs). Each commit in the chain then says whether it **replays cleanly** or
-   has a **conflict** in a named file, so you know **before anything moves**
-   whether the edit ripples cleanly or collides with a later change. After any
-   further edit the verdicts clear; **Preview again** reruns it.
+   refs), so you know **before anything moves** whether the edit ripples
+   cleanly or collides with a later change. A collision is named under the
+   buttons — the file it conflicts on — and **Rewrite history** stays off until
+   you change the edit. After any further edit, **Preview again** reruns it.
 2. **Rewrite history** does it for real: the same chain is built with plumbing,
    then the branch moves with `reset --keep` — your uncommitted changes are
    carried over, or the reset aborts and nothing has happened. A
    [guard snapshot](recovery.md) is taken first, and **Undo** restores the old
-   chain.
-
-When the commit is already on a remote, a yellow note names the remote branch
-and says what that means: the next push has to be forced. Another note says how
-many commits get new hashes.
+   chain. The confirm says how many commits get new hashes and, when the commit
+   is already on a remote, that the next push has to be forced.
 
 Authorship and dates of every replayed commit are preserved; only the hashes
 change — that is what rewriting history means.
@@ -114,10 +109,11 @@ differently, or take the conflict head-on with an
 
 A commit that does two things — a fix and a feature, a refactor and a
 behaviour change — is easier to review, revert and cherry-pick as two. Right-click
-it → **Split commit…**: it opens in place of the graph, like **Edit this commit**, with the commit's files on the left (as a list or a tree, like the commit
-composer) above a compact commit composer, and the changes of the file you pick
-across the rest. In the tree, a folder's checkbox ticks every change of every
-file under it. The details panel steps aside while it is open, since it
+it → **Split commit…**: it opens in place of the graph, like **Edit this commit**, with the changes of
+the file you pick across the view and, on the right, the commit's files (as a
+list or a tree, like the commit composer) above a compact commit composer. Each
+file and folder has a checkbox at the start of its row, as on a pull request's
+file tree; a folder's ticks every change of every file under it. The details panel steps aside while it is open, since it
 would only list the same files. Tick the hunks that belong in a commit
 of their own — one by one, or a whole file from its checkbox in the list — and
 write that commit's message with the type, co-authors and description as

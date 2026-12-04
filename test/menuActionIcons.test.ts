@@ -35,7 +35,9 @@ describe('menu action icons', () => {
       'closeOtherTabs',
       'closeTab',
       'delete',
+      'discardChanges',
       'moveBranch',
+      'purgeFromHistory',
       'removeFromList',
       'reset',
       'undoCommit'

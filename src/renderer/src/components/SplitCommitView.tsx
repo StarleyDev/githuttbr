@@ -38,9 +38,10 @@ export function openSplitCommit(target: { repoPath: string; sha: string; subject
 }
 
 /**
- * Split a commit, in the centre pane: the commit's files on the left (list or
- * tree), the hunks of the one picked on the right (tick the ones that belong
- * in a commit of their own), and the commit composer below, with the type, the
+ * Split a commit, in the centre pane: the hunks of the picked file across the
+ * view (tick the ones that belong in a commit of their own) and, on the right,
+ * the commit's files (list or tree, ticked at the start of the row as on a PR's
+ * file tree) above the commit composer, with the type, the
  * co-authors, the description and the AI, for the new commit's message. The
  * new commit goes right before the original, which keeps the rest; later
  * commits keep their contents and only get new hashes.
@@ -158,80 +159,6 @@ export function SplitCommitView({ repoPath, sha, subject }: { repoPath: string; 
         </div>
       ) : (
         <div className="split-page-body">
-          <aside className="split-page-files" style={{ width: listWidth }}>
-            <div className="crp-list-head">
-              <span>{interp(t('split.filesCount'), { n: files.length })}</span>
-              <ViewToggle />
-            </div>
-            <div className="split-page-list">
-              <FileListView
-                files={entries}
-                current={current}
-                onFileClick={(f) => setCurrent(f.path)}
-                folderAction={(folder) => {
-                  // A folder ticks every change of every file under it.
-                  const under = files.filter((x) => !x.binary && x.path.startsWith(`${folder}/`))
-                  const ids = under.flatMap((x) => x.hunks.map((h) => h.id))
-                  if (!ids.length) return null
-                  const n = ids.filter((id) => picked.has(id)).length
-                  return (
-                    <span className="split-file-mark" onClick={(e) => e.stopPropagation()}>
-                      <input
-                        type="checkbox"
-                        aria-label={interp(t('split.pickFolder'), { folder })}
-                        checked={n === ids.length}
-                        ref={(el) => {
-                          if (el) el.indeterminate = n > 0 && n < ids.length
-                        }}
-                        onChange={(e) => toggle(ids, e.target.checked)}
-                      />
-                    </span>
-                  )
-                }}
-                action={(f) => {
-                  const pf = files.find((x) => x.path === f.path)
-                  if (!pf || pf.binary) return <span className="settings-hint">{t('split.binaryShort')}</span>
-                  const ids = pf.hunks.map((h) => h.id)
-                  const n = ids.filter((id) => picked.has(id)).length
-                  return (
-                    <span className="split-file-mark" onClick={(e) => e.stopPropagation()}>
-                      <span className="settings-hint">{`${n}/${ids.length}`}</span>
-                      <input
-                        type="checkbox"
-                        aria-label={interp(t('split.pickFile'), { file: f.path })}
-                        checked={ids.length > 0 && n === ids.length}
-                        ref={(el) => {
-                          if (el) el.indeterminate = n > 0 && n < ids.length
-                        }}
-                        onChange={(e) => toggle(ids, e.target.checked)}
-                      />
-                    </span>
-                  )
-                }}
-              />
-            </div>
-          <div className="commit-box split-view-composer">
-            <span className="gf-overline">{t('split.messageLabel')}</span>
-            <CommitMessageEditor
-              repoPath={repoPath}
-              branch={branch}
-              scopes={scopes}
-              summary={summary}
-              description={description}
-              setSummary={setSummary}
-              setDescription={setDescription}
-              readOnly={generation.state.phase === 'generating'}
-              afterDescription={aiEnabled && <CommitAIGenerate gen={generation} disabled={picked.size === 0} />}
-            />
-            <div className="commit-actions">
-              <span className="settings-hint split-page-summary">{interp(t('split.summary'), { picked: picked.size, total })}</span>
-              <button className="btn primary commit-btn" disabled={!canSplit} onClick={split}>
-                {busy ? <Loader2 size={13} className="spin" /> : <Scissors size={13} />} {t('split.run')}
-              </button>
-            </div>
-          </div>
-          </aside>
-          <SidePaneHandle pane="splitCommitFiles" />
           <main className="split-page-hunks">
             {shown ? (
               <>
@@ -273,6 +200,84 @@ export function SplitCommitView({ repoPath, sha, subject }: { repoPath: string; 
               <p className="settings-hint">{t('split.pickFileHint')}</p>
             )}
           </main>
+          <SidePaneHandle pane="splitCommitFiles" />
+          <aside className="split-page-files" style={{ width: listWidth }}>
+            <div className="crp-list-head">
+              <span>{interp(t('split.filesCount'), { n: files.length })}</span>
+              <ViewToggle />
+            </div>
+            <div className="split-page-list">
+              <FileListView
+                files={entries}
+                current={current}
+                onFileClick={(f) => setCurrent(f.path)}
+                folderLead={(folder) => {
+                  // A folder ticks every change of every file under it.
+                  const under = files.filter((x) => !x.binary && x.path.startsWith(`${folder}/`))
+                  const ids = under.flatMap((x) => x.hunks.map((h) => h.id))
+                  if (!ids.length) return null
+                  const n = ids.filter((id) => picked.has(id)).length
+                  return (
+                    <span className="split-file-mark" onClick={(e) => e.stopPropagation()}>
+                      <input
+                        type="checkbox"
+                        aria-label={interp(t('split.pickFolder'), { folder })}
+                        checked={n === ids.length}
+                        ref={(el) => {
+                          if (el) el.indeterminate = n > 0 && n < ids.length
+                        }}
+                        onChange={(e) => toggle(ids, e.target.checked)}
+                      />
+                    </span>
+                  )
+                }}
+                lead={(f) => {
+                  const pf = files.find((x) => x.path === f.path)
+                  if (!pf || pf.binary) return null
+                  const ids = pf.hunks.map((h) => h.id)
+                  const n = ids.filter((id) => picked.has(id)).length
+                  return (
+                    <span className="split-file-mark" onClick={(e) => e.stopPropagation()}>
+                      <input
+                        type="checkbox"
+                        aria-label={interp(t('split.pickFile'), { file: f.path })}
+                        checked={ids.length > 0 && n === ids.length}
+                        ref={(el) => {
+                          if (el) el.indeterminate = n > 0 && n < ids.length
+                        }}
+                        onChange={(e) => toggle(ids, e.target.checked)}
+                      />
+                    </span>
+                  )
+                }}
+                action={(f) => {
+                  const pf = files.find((x) => x.path === f.path)
+                  if (!pf || pf.binary) return <span className="settings-hint">{t('split.binaryShort')}</span>
+                  const n = pf.hunks.filter((h) => picked.has(h.id)).length
+                  return <span className="settings-hint split-file-count">{`${n}/${pf.hunks.length}`}</span>
+                }}
+              />
+            </div>
+          <div className="commit-box split-view-composer">
+            <CommitMessageEditor
+              repoPath={repoPath}
+              branch={branch}
+              scopes={scopes}
+              summary={summary}
+              description={description}
+              setSummary={setSummary}
+              setDescription={setDescription}
+              readOnly={generation.state.phase === 'generating'}
+              afterDescription={aiEnabled && <CommitAIGenerate gen={generation} disabled={picked.size === 0} />}
+            />
+            <div className="commit-actions">
+              <span className="settings-hint split-page-summary">{interp(t('split.summary'), { picked: picked.size, total })}</span>
+              <button className="btn primary commit-btn" disabled={!canSplit} onClick={split}>
+                {busy ? <Loader2 size={13} className="spin" /> : <Scissors size={13} />} {t('split.run')}
+              </button>
+            </div>
+          </div>
+          </aside>
         </div>
       )}
     </div>

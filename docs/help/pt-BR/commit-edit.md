@@ -62,28 +62,23 @@ na lista.
 
 ![Comparando um arquivo editado com o original do commit](../../screenshots/commit-edit-compare.webp)
 
-### O que vai acontecer
+### Prévia e reescrita
 
-O painel ao lado dos cartões — embaixo deles numa janela estreita — mostra a
-cadeia que a reescrita toca: cada commit acima do editado, do `HEAD` para baixo,
-e o próprio commit editado no fim, com o que muda nele.
+Dois botões ficam embaixo da mensagem:
 
 1. **Prévia da cascata** reaplica cada commit acima do editado *em memória*
    (uma cadeia de cherry-picks via `merge-tree` — sem checkout, sem working
-   tree, sem refs). Cada commit da cadeia passa a dizer se **reaplica sem
-   conflito** ou tem **conflito** num arquivo nomeado, então você sabe **antes
-   de qualquer coisa se mover** se a edição se propaga limpa ou colide com uma
-   mudança posterior. Qualquer nova edição limpa os resultados; **Pré-visualizar
-   de novo** roda outra vez.
+   tree, sem refs), então você sabe **antes de qualquer coisa se mover** se a
+   edição se propaga limpa ou colide com uma mudança posterior. Uma colisão
+   aparece embaixo dos botões — com o arquivo do conflito — e o **Reescrever
+   histórico** fica desativado até você mudar a edição. Depois de qualquer nova
+   edição, **Pré-visualizar de novo** roda outra vez.
 2. **Reescrever histórico** faz de verdade: a mesma cadeia é construída com
    plumbing, e então a branch se move com `reset --keep` — suas mudanças não
    commitadas são levadas junto, ou o reset aborta e nada aconteceu. Um
    [snapshot de guarda](recovery.md) é tirado antes, e o **Desfazer** restaura a
-   cadeia antiga.
-
-Quando o commit já está num remoto, um aviso amarelo nomeia a branch remota e
-diz o que isso significa: o próximo push precisa ser forçado. Outra nota diz
-quantos commits ganham hashes novos.
+   cadeia antiga. A confirmação diz quantos commits ganham hashes novos e,
+   quando o commit já está num remoto, que o próximo push precisa ser forçado.
 
 Autoria e datas de cada commit reaplicado são preservadas; só os hashes mudam —
 é isso que reescrever a história significa.
@@ -122,9 +117,10 @@ um [rebase interativo](rebase.md).
 Um commit que faz duas coisas — um fix e uma feature, um refactor e uma mudança
 de comportamento — fica mais fácil de revisar, reverter e dar cherry-pick como
 dois. Clique com o botão direito nele → **Dividir commit…**: abre no lugar do grafo,
-como o **Editar este commit**, com os arquivos do commit à esquerda (em lista
-ou árvore, como no compositor de commit) acima de um compositor de commit
-compacto, e as mudanças do arquivo escolhido no resto da tela. Na árvore, a caixa
+como o **Editar este commit**, com as mudanças do arquivo escolhido ocupando a
+tela e, à direita, os arquivos do commit (em lista ou árvore, como no compositor
+de commit) acima de um compositor de commit compacto. Cada arquivo e pasta tem
+uma caixa no começo da linha, como na árvore de arquivos de um pull request; a
 de uma pasta marca todas as mudanças de todos os arquivos dentro dela. O painel de detalhes some
 enquanto ele está aberto, porque só listaria os mesmos arquivos. Marque os hunks que merecem um commit próprio — um a um, ou o arquivo
 inteiro pela caixa dele na lista — e escreva a mensagem desse commit com tipo,
