@@ -81,7 +81,8 @@ merged into.
 Setting up a new machine, or pulling down every service a team owns, used to
 mean opening this dialog once per repository. In a host tab, tick the checkbox
 on each repository you want, or **Select all shown** to take everything the
-filter matches. Clicking a row (not its checkbox) still picks that one alone.
+filter matches. Clicking anywhere on a row ticks or unticks that repository
+and leaves the others as they are.
 
 With more than one ticked, the dialog clones them all into the same parent
 folder, each in a folder named after the repository. The paths are listed before

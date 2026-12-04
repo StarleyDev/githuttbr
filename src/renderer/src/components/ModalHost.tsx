@@ -885,10 +885,12 @@ function RepoPicker({
               key={repo.url || repo.name}
               type="button"
               className={`repo-row ${isSelected(repo) ? 'selected' : ''}`}
-              onClick={() => onPick(repo)}
+              // In a list that selects several, a click on the row ticks or unticks that
+              // repository alone and leaves the others as they are; a single-pick list
+              // still picks it.
+              onClick={() => (onToggle ? onToggle(repo) : onPick(repo))}
             >
               {onToggle && (
-                // The checkbox adds to the selection; the rest of the row picks this one alone.
                 <input
                   type="checkbox"
                   className="repo-row-check"

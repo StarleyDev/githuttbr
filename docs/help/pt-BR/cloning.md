@@ -39,8 +39,8 @@ clone por cima.
 Configurar uma máquina nova, ou baixar todos os serviços de um time, antes
 significava abrir este diálogo uma vez por repositório. Numa aba de host, marque
 a caixa de cada repositório que você quer, ou use **Selecionar todos os
-exibidos** para levar tudo o que o filtro encontra. Clicar numa linha (não na
-caixa) continua escolhendo só aquele.
+exibidos** para levar tudo o que o filtro encontra. Clicar em qualquer ponto
+da linha marca ou desmarca aquele repositório e deixa os outros como estão.
 
 Com mais de um marcado, o diálogo clona todos na mesma pasta-mãe, cada um numa
 pasta com o nome do repositório. Os caminhos aparecem listados antes de você
