@@ -1,5 +1,26 @@
 
 
+## [4.86.0](https://github.com/StarleyDev/githuttbr/compare/v4.85.0...v4.86.0) (2026-12-04)
+
+### Features
+
+* **branches:** local and remote titles in the branch picker marked like the sidebar sections ([989e5a3](https://github.com/StarleyDev/githuttbr/commit/989e5a39f50688185815ec72812f8d89e3a1501a))
+* **lfs:** file sizes from ls-files --json and a download of the picked files only ([eb66e07](https://github.com/StarleyDev/githuttbr/commit/eb66e07a9cc28598c56d3516a01710a7ad490246))
+* **lfs:** fill the dialog height; playground repo with folders and pointer-only files ([ee42a73](https://github.com/StarleyDev/githuttbr/commit/ee42a735248cfc5efd5ed1370d2d566a400bd078))
+* **lfs:** manager in a large dialog — files as a tree with sizes, download the picked ones ([8d9e226](https://github.com/StarleyDev/githuttbr/commit/8d9e2269433f5c279c936e9a9e469da712bca4e0))
+* **lfs:** storage tab — local usage, a prune preview, objects not pushed yet, download preferences ([a8485cb](https://github.com/StarleyDev/githuttbr/commit/a8485cbb1f9505275fcb2203fc14a67dc3921f7c))
+* **lfs:** suggest big binaries outside LFS and move them out of the branch history ([bf3438a](https://github.com/StarleyDev/githuttbr/commit/bf3438a0c60b8b6582d5997d8684e7521079fe8a))
+* **lfs:** warn in the composer about changed files somebody else has locked ([1339e42](https://github.com/StarleyDev/githuttbr/commit/1339e42d1e081053b5353d206d3f89ed158919de))
+* **push:** a real checklist before pushing; one checkbox style everywhere ([cd9ab31](https://github.com/StarleyDev/githuttbr/commit/cd9ab3192aab3b0276f85cbd5490e51decaaebac))
+* **tabs:** search and group colours in the repository switcher; group chips as tall as tabs ([eeee656](https://github.com/StarleyDev/githuttbr/commit/eeee6564c8e73f5c516d0806921057467ed75657))
+* **toolbar:** icons in the pull and push menus ([1665adf](https://github.com/StarleyDev/githuttbr/commit/1665adfe7a32eb4e3c7e4e38eece04a01a838809))
+* **toolbar:** tools menu and its groups in alphabetical order ([3c6e82d](https://github.com/StarleyDev/githuttbr/commit/3c6e82dc187e47fd386e2f10b04656fe9f5137eb))
+
+### Bug Fixes
+
+* **lfs:** lock check without the repo lock; keep hooks and toggles intact; no fetch in migrate ([792b70b](https://github.com/StarleyDev/githuttbr/commit/792b70b599ddac132245ea2b42f08a80593da4f0))
+* **lfs:** storage no longer waits on the server; select all suggestions; clearer empty state ([8b3c78e](https://github.com/StarleyDev/githuttbr/commit/8b3c78e491848030f44f7e6f56636872e55d2b74))
+
 ## [4.85.0](https://github.com/StarleyDev/githuttbr/compare/v4.84.1...v4.85.0) (2026-12-04)
 
 ### Features
