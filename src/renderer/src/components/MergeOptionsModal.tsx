@@ -3,7 +3,8 @@ import { GitMerge, Loader2 } from 'lucide-react'
 import { useUIStore } from '../stores/ui'
 import { useRepoStore, repoActions } from '../stores/repo'
 import { RefPicker, type RefOption } from './RefPicker'
-import type { MergeOptions } from '../../../shared/types'
+import type { MergeOptionChoice, MergeOptions } from '../../../shared/types'
+import { useSettingsStore } from '../stores/settings'
 import { useT, interp } from '../i18n'
 
 /**
@@ -28,10 +29,13 @@ export function MergeOptionsModal({
 
   const [ref, setRef] = useState(source ?? '')
   const [busy, setBusy] = useState(false)
-  const [commit, setCommit] = useState<'default' | 'noFf' | 'ffOnly' | 'squash' | 'noCommit'>('default')
-  const [favour, setFavour] = useState<'' | 'ours' | 'theirs'>('')
-  const [ignoreSpace, setIgnoreSpace] = useState<'' | 'change' | 'all' | 'eol'>('')
-  const [strategy, setStrategy] = useState<'ort' | 'subtree' | 'resolve'>('ort')
+  // The switches last used in this repository: a lockfile that always clashes
+  // wants the same `-X` every time.
+  const remembered = useSettingsStore.getState().settings.mergeOptionsByRepo?.[repoPath]
+  const [commit, setCommit] = useState<MergeOptionChoice['commit']>(remembered?.commit ?? 'default')
+  const [favour, setFavour] = useState<MergeOptionChoice['favour']>(remembered?.favour ?? '')
+  const [ignoreSpace, setIgnoreSpace] = useState<MergeOptionChoice['ignoreSpace']>(remembered?.ignoreSpace ?? '')
+  const [strategy, setStrategy] = useState<MergeOptionChoice['strategy']>(remembered?.strategy ?? 'ort')
 
   const refOptions = useMemo<RefOption[]>(() => {
     const out: RefOption[] = []
@@ -70,6 +74,10 @@ export function MergeOptionsModal({
   const run = (): void => {
     if (!ref.trim()) return
     setBusy(true)
+    useSettingsStore.getState().update((st) => ({
+      ...st,
+      mergeOptionsByRepo: { ...st.mergeOptionsByRepo, [repoPath]: { commit, favour, ignoreSpace, strategy } }
+    }))
     void repoActions
       .merge(repoPath, ref.trim(), options)
       .then((ok) => {

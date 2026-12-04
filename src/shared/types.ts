@@ -3913,6 +3913,14 @@ export interface RefObject {
  * The defaults (all absent) are a plain merge, which is what every existing
  * caller gets.
  */
+/** What the merge-with-options dialog remembers per repository. */
+export interface MergeOptionChoice {
+  commit: 'default' | 'noFf' | 'ffOnly' | 'squash' | 'noCommit'
+  favour: '' | 'ours' | 'theirs'
+  ignoreSpace: '' | 'change' | 'all' | 'eol'
+  strategy: 'ort' | 'subtree' | 'resolve'
+}
+
 export interface MergeOptions {
   /** `--no-ff` — always record a merge commit, even when a fast-forward would do. */
   noFf?: boolean
@@ -4634,6 +4642,8 @@ export interface AppSettings {
    * visit" counts from. Capped to the most recent pull requests.
    */
   prVisits?: Record<string, number>
+  /** The merge-with-options switches last used in each repository, offered again next time. */
+  mergeOptionsByRepo?: Record<string, MergeOptionChoice>
   /**
    * When the Problems dock is allowed to run the project's analyzers. They are
    * the repository's own toolchain — `tsc`, `eslint`, `cargo clippy` — so this

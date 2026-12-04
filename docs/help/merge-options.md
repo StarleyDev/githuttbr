@@ -107,8 +107,9 @@ clash comes from a rename or a directory move further up.
 
 ## Limits worth knowing
 
-- **Options apply to one merge.** They are not remembered, and they do not
-  change the plain **Merge into current** entry or the drag-and-drop menu.
+- **The dialog remembers your switches per repository** and opens with the
+  last ones used there; it never changes the plain **Merge into current** entry
+  or the drag-and-drop menu, which always run a plain merge.
 - **Undo still works**: a merge run with options records the same undo entry,
   which resets to `ORIG_HEAD`.
 - **Octopus merges** (more than two branches at once) are not offered here.

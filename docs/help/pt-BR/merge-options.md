@@ -107,8 +107,9 @@ acima.
 
 ## Limites que vale conhecer
 
-- **As opções valem para um merge.** Elas não são lembradas, e não mudam a entrada
-  simples **Fazer merge na atual** nem o menu de arrastar e soltar.
+- **O diálogo lembra suas opções por repositório** e abre com as últimas usadas
+  ali; ele nunca muda a entrada simples **Fazer merge na atual** nem o menu de
+  arrastar e soltar, que sempre fazem um merge simples.
 - **O Desfazer continua funcionando**: um merge rodado com opções registra a mesma
   entrada de undo, que reseta para `ORIG_HEAD`.
 - **Merges polvo** (mais de duas branches de uma vez) não são oferecidos aqui.
