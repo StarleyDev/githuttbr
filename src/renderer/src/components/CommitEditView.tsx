@@ -277,9 +277,18 @@ export function CommitEditView({ repoPath, sha }: { repoPath: string; sha: strin
 
       <div className="commitedit-body">
         <div className="commitedit-main">
-          {/* The message and what the rewrite will do, side by side: both are
-              short, and the files below get the full width. */}
-          <div className="commitedit-top">
+          <CommitEditFilesCard
+            repoPath={repoPath}
+            sha={sha}
+            files={files}
+            added={added}
+            drafts={drafts}
+            selFile={selFile}
+            editable={editable}
+            onSelectFile={(f) => void selectFile(f)}
+            onChangeDraft={setDraft}
+            side={
+              <>
             <section className="commitedit-card commitedit-message-card">
               <header className="commitedit-card-head">
                 <label htmlFor="commitedit-summary">{t('commitEdit.messageCard')}</label>
@@ -338,18 +347,8 @@ export function CommitEditView({ repoPath, sha }: { repoPath: string; sha: strin
               onPreview={() => void runPreview()}
               onApply={apply}
             />
-          </div>
-
-          <CommitEditFilesCard
-            repoPath={repoPath}
-            sha={sha}
-            files={files}
-            added={added}
-            drafts={drafts}
-            selFile={selFile}
-            editable={editable}
-            onSelectFile={(f) => void selectFile(f)}
-            onChangeDraft={setDraft}
+              </>
+            }
           />
         </div>
       </div>

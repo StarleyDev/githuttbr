@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { FileListView } from './FileListView'
 import { ViewToggle } from './CommitComposer'
+import { SidePaneHandle, useSidePaneWidth } from './SidePaneHandle'
 import { Plus } from 'lucide-react'
 import type { FileEntry } from '../../../shared/types'
 import { unifiedDiff } from '../../../shared/lineDiff'
@@ -35,7 +36,8 @@ export function CommitEditFilesCard({
   selFile,
   editable,
   onSelectFile,
-  onChangeDraft
+  onChangeDraft,
+  side
 }: {
   repoPath: string
   sha: string
@@ -48,8 +50,11 @@ export function CommitEditFilesCard({
   editable: boolean
   onSelectFile: (f: FileEntry) => void
   onChangeDraft: (path: string, draft: string) => void
+  /** What sits under the file list in the right column: the message and the impact. */
+  side?: React.ReactNode
 }): React.JSX.Element {
   const t = useT()
+  const sideWidth = useSidePaneWidth('commitEditSide')
   const [mode, setMode] = useState<EditorMode>('edit')
   const [adding, setAdding] = useState(false)
   const [query, setQuery] = useState('')
@@ -169,21 +174,6 @@ export function CommitEditFilesCard({
       )}
 
       <div className="commitedit-split">
-        <nav className="commitedit-files">
-          {/* List or tree, the same switch as the commit composer's. */}
-          <div className="commitedit-files-head">
-            <ViewToggle />
-          </div>
-          <FileListView
-            files={rows.map((r) => ({ path: r.path, status: r.extra ? 'M' : (r.status as FileEntry['status']) }))}
-            current={selFile || null}
-            onFileClick={(f) => onSelectFile(f)}
-            rowTitle={(f) => (rows.find((r) => r.path === f.path)?.extra ? `${f.path} — ${t('commitEdit.addedFile')}` : f.path)}
-            action={(f) =>
-              isFileDraftChanged(drafts[f.path]) ? <span className="commitedit-dot" title={t('commitEdit.modified')} /> : null
-            }
-          />
-        </nav>
         <div className="commitedit-editor">
           {!sel ? (
             <p className="settings-hint commitedit-empty">{t('commitEdit.selectFile')}</p>
@@ -217,6 +207,28 @@ export function CommitEditFilesCard({
             />
           )}
         </div>
+        <SidePaneHandle pane="commitEditSide" />
+        {/* The files, the message and what the rewrite will do, in one column on
+            the right — the same shape as "Split commit" — so the file gets the
+            room. */}
+        <aside className="commitedit-side" style={{ width: sideWidth }}>
+          <nav className="commitedit-files">
+            {/* List or tree, the same switch as the commit composer's. */}
+            <div className="commitedit-files-head">
+              <ViewToggle />
+            </div>
+            <FileListView
+              files={rows.map((r) => ({ path: r.path, status: r.extra ? 'M' : (r.status as FileEntry['status']) }))}
+              current={selFile || null}
+              onFileClick={(f) => onSelectFile(f)}
+              rowTitle={(f) => (rows.find((r) => r.path === f.path)?.extra ? `${f.path} — ${t('commitEdit.addedFile')}` : f.path)}
+              action={(f) =>
+                isFileDraftChanged(drafts[f.path]) ? <span className="commitedit-dot" title={t('commitEdit.modified')} /> : null
+              }
+            />
+          </nav>
+          {side}
+        </aside>
       </div>
     </section>
   )

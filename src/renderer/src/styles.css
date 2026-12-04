@@ -27092,21 +27092,38 @@ button.teamradar-person-head:hover { background: var(--bg-3); }
 /* Edit this commit: the list/tree switch above its files. */
 .commitedit-files-head { display: flex; justify-content: flex-end; padding: 4px 6px; border-bottom: 1px solid var(--border-soft); }
 
-/* Edit this commit: the message and "What will happen" share the top row, the
-   files take the full width below. */
-.commitedit-top { display: flex; gap: 16px; align-items: stretch; min-width: 0; }
-.commitedit-top > .commitedit-message-card { flex: 1 1 0; min-width: 0; }
-.commitedit-top > .commitedit-impact {
-  flex: 0 0 300px;
-  max-width: 340px;
+}
+
+/* Edit this commit, shaped like Split commit: the file being edited takes the
+   card, and a column on the right holds the files, the message and what the
+   rewrite will do. */
+.commitedit-split { flex-wrap: nowrap; }
+.commitedit-side {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  border-left: 1px solid var(--border);
+  background: var(--bg-1);
+}
+.commitedit-side .commitedit-files {
+  flex: 1 1 160px;
+  max-width: none;
+  max-height: 40%;
+  min-height: 120px;
+  border-right: none;
+  border-bottom: 1px solid var(--border);
+}
+.commitedit-side .commitedit-message-card { border: none; border-radius: 0; border-bottom: 1px solid var(--border); flex: none; }
+.commitedit-side .commitedit-message-card textarea { min-height: 0; height: 64px; }
+.commitedit-side .commitedit-impact {
+  flex: none;
+  max-width: none;
   max-height: none;
-  padding: 12px 14px;
-  border: 1px solid var(--border-soft);
-  border-radius: 10px;
+  padding: 10px 12px;
+  border-left: none;
   gap: 10px;
 }
-.commitedit-message-card textarea { min-height: 0; height: 64px; }
-@container (max-width: 900px) {
-  .commitedit-top { flex-direction: column; }
-  .commitedit-top > .commitedit-impact { flex: none; max-width: none; }
-}
+.commitedit-side .commitedit-impact-spacer { display: none; }
+.commitedit-main { padding: 12px 16px; }
