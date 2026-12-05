@@ -1,5 +1,33 @@
 
 
+## [4.91.0](https://github.com/StarleyDev/githuttbr/compare/v4.90.0...v4.91.0) (2026-12-05)
+
+### Features
+
+* **branch-cleanup:** remove merged worktrees together with their branches ([24ecb42](https://github.com/StarleyDev/githuttbr/commit/24ecb4225fcae95650d7a3216cfed7f120fe6e63))
+  - Lists linked worktrees whose branch is merged or gone on the server, and worktrees whose folder is missing (Forget runs git worktree prune)
+  - Ticked when clean, unlocked, not open in a tab and the branch has no commits of its own: the worktree and the branch go in one undoable step
+  - A branch with commits of its own is kept even when asked; locked, dirty and open worktrees are held back with the reason on the row
+  - Everything is checked again before removing, and git worktree remove runs without --force; the confirm warns that ignored files go too
+  - Undo restores each branch at its commit and each worktree in its folder
+  - An inspector per worktree: folder, tip, where it merged, changes, commits of its own, lock, and what removing does
+  - A drag handle shares the pane's height between branches and worktrees
+  - The sidebar's Worktrees section shows a broom with a count when merged worktrees are waiting, which opens the page
+  - The summary strip is one line instead of a row of cards, the filters and the stale control take less room, and rows are denser
+* **sidebar:** resize the open sections by dragging the line between them ([228c097](https://github.com/StarleyDev/githuttbr/commit/228c097ae288832176bf6076fa5f44a60c45910e))
+* **site:** highlight WebHuttBr in the nav ([7182f92](https://github.com/StarleyDev/githuttbr/commit/7182f921fa0fda045790710b965b14fe6cf65287))
+  - An orange pill in WebHuttBr's own colours, with a sheen that passes a few times and stops — the mirror of the one in the app's status bar
+  - On a phone it folds to its icon and the wordmark beside the logo folds away, so Download still fits
+  - A WebHuttBr link in the footer too
+* **themes:** start a new install on Capivara ([ed714b5](https://github.com/StarleyDev/githuttbr/commit/ed714b5af0ae22ec4209d33e0e98dcd407eff8bf))
+  - App, code and terminal start on Capivara, WebHuttBr's stone and orange; an install you already had keeps the theme it was on
+  - A Capivara terminal theme: the stone ground, the orange cursor, the goggles' cyan for blue and cyan
+  - Screenshots keep their pinned theme, terminal included, so the install default can change without retaking them
+
+### Bug Fixes
+
+* **fonts:** load the bundled font subsets the page's CSP was blocking ([faab3a5](https://github.com/StarleyDev/githuttbr/commit/faab3a5e10e3b92edba2c8e65bfd958d69cb0f59))
+
 ## [4.90.0](https://github.com/StarleyDev/githuttbr/compare/v4.89.0...v4.90.0) (2026-12-05)
 
 ### Features
