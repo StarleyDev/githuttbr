@@ -78,17 +78,21 @@ async function ensurePrereqs() {
     console.log('▶ building app…')
     await sh('npm', ['run', 'build'])
   }
+  // Shots seed with background history under every scenario, so no screen reads
+  // empty (examples/lib/showcase-history.py); the test suite regenerates plain
+  // fixtures when it finds these.
+  const seedEnv = { env: { ...process.env, PLAYGROUND_SHOWCASE: '1' } }
   // Always reseed the full playground (unless --no-seed): partial runs of
   // setup-playground.sh wipe the dir and leave only one repo, which would make
   // most shots capture a "directory does not exist" error.
   if (flags.has('--no-seed')) {
     if (!existsSync(join(PLAYGROUND, 'MANIFEST.tsv'))) {
       console.log('▶ seeding playground repos…')
-      await sh('bash', ['examples/setup-playground.sh'])
+      await sh('bash', ['examples/setup-playground.sh'], seedEnv)
     }
   } else {
     console.log('▶ seeding playground repos (full)…')
-    await sh('bash', ['examples/setup-playground.sh'])
+    await sh('bash', ['examples/setup-playground.sh'], seedEnv)
   }
   await mkdir(OUT_DIR, { recursive: true })
   await linkDemoRepos()
@@ -350,7 +354,16 @@ async function captureGifOnce(shot) {
           break
         }
         const rest = frameMs - (Date.now() - t0)
-        if (rest > 0) await page.waitForTimeout(rest)
+        // The page can close under the wait too (a drive step failed and the app
+        // was torn down): stop quietly, so the drive's own error is what surfaces
+        // instead of an unhandled rejection from here that kills the whole run.
+        if (rest > 0) {
+          try {
+            await page.waitForTimeout(rest)
+          } catch {
+            break
+          }
+        }
       }
     })()
 

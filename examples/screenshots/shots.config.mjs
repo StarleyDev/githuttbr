@@ -13,12 +13,61 @@
 
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { writeFile, mkdir, rm, chmod } from 'node:fs/promises'
+import { appendFile, writeFile, mkdir, rm, chmod } from 'node:fs/promises'
 import { chmodSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { execFileSync } from 'node:child_process'
 
 const ASSETS = join(dirname(fileURLToPath(import.meta.url)), 'assets')
+
+// The README the markdown-preview shot renders: the sections a real project has.
+const MARKDOWN_README = `# Ticket desk
+
+A help desk that lives next to the code: tickets, replies and SLAs in one place.
+
+## Getting started
+
+1. Install the dependencies: \`npm install\`
+2. Copy \`.env.example\` to \`.env\` and fill in the database URL
+3. Run the app: \`npm run dev\` — it opens on http://localhost:5173
+
+## Configuration
+
+| Variable | What it sets | Default |
+|---|---|---|
+| \`DATABASE_URL\` | Where tickets are stored | — |
+| \`SLA_HOURS\` | Hours before a ticket is overdue | \`24\` |
+| \`MAIL_FROM\` | Sender of reply notifications | \`desk@example.com\` |
+
+## Features
+
+- **Inbox** — every open ticket, oldest first, with its SLA countdown
+- **Replies** — Markdown with attachments; customers reply by email
+- **Assignment** — round-robin across the team, or by tag
+- **Reports** — first-response time and backlog per week
+
+## Development
+
+\`\`\`bash
+npm test          # unit tests
+npm run e2e       # browser tests against a local server
+npm run lint      # eslint + prettier
+\`\`\`
+
+> Releases are cut from \`main\` by the release workflow; see CONTRIBUTING.md.
+`
+
+// More of the .env the secret-masking shot previews: a real service's worth.
+const SECRETS_ENV_TAIL = `
+REDIS_URL=redis://cache.internal:6379/0
+JWT_SIGNING_KEY=demo-jwt-signing-key-0f3a9c
+SMTP_HOST=smtp.example.com
+SMTP_PASSWORD=demo-smtp-password-77d2
+S3_BUCKET=ticket-desk-uploads
+S3_SECRET_ACCESS_KEY=demoS3SecretAccessKey00000000000000
+SENTRY_DSN=https://demo@o0.ingest.example.io/1
+SLACK_WEBHOOK_URL=https://hooks.slack.example/services/T000/B000/demo
+`
 
 /** Throwaway SSH keys for the ssh-keys shot. Outside the repository on purpose:
  *  disposable or not, these are real private key files. */
@@ -188,7 +237,12 @@ async function seedTodos(page, repoPath) {
           { id: 'shot2', title: 'Rename `tmp2` in the parser before the PR goes up', done: false, priority: 'normal', createdAt: now - 2 * day, branch: 'main' },
           { id: 'shot3', title: 'Fixture path is wrong on Windows', done: false, priority: 'normal', createdAt: now - day, branch: 'feature/report-export' },
           { id: 'shot4', title: 'Drop the dead flag in the CLI help text', done: false, priority: 'low', createdAt: now - 4 * day, branch: 'main' },
-          { id: 'shot5', title: 'Write the migration note for the schema change', done: true, priority: 'normal', createdAt: now - 5 * day, doneAt: now - 4 * 3600000, branch: 'main' }
+          { id: 'shot5', title: 'Write the migration note for the schema change', done: true, priority: 'normal', createdAt: now - 5 * day, doneAt: now - 4 * 3600000, branch: 'main' },
+          { id: 'shot6', title: 'Ask design about the empty state on the reports page', done: false, priority: 'normal', createdAt: now - 6 * day, branch: 'feature/report-export' },
+          { id: 'shot7', title: 'Flaky test: checkout spec times out on CI', done: false, priority: 'high', createdAt: now - 7 * 3600000, branch: 'main' },
+          { id: 'shot8', title: 'Bump the node version in the release workflow', done: false, priority: 'low', createdAt: now - 8 * day, branch: 'main' },
+          { id: 'shot9', title: 'Remove the old feature flag after the rollout', done: true, priority: 'low', createdAt: now - 9 * day, doneAt: now - 2 * day, branch: 'main' },
+          { id: 'shot10', title: 'Document the new env variables in the README', done: true, priority: 'normal', createdAt: now - 10 * day, doneAt: now - 3 * day, branch: 'main' }
         ]
       }
     }))
@@ -578,7 +632,9 @@ export const shots = [
   },
   {
     out: 'graph',
-    repos: ['octopus-merge'],
+    // The hero shot (README, website, share card): a repo built to show lanes,
+    // merges and tags on the first screen, not a single-lane scenario.
+    repos: ['graph-showcase'],
     themes: ['light', 'dark']
   },
   {
@@ -795,7 +851,7 @@ export const shots = [
       await run('git', ['-C', repo, 'commit', '-qm', 'feat: add mascot illustration'])
       await run('cp', [join(ASSETS, 'hero-after.png'), join(repo, 'mascot.png')])
       await run('git', ['-C', repo, 'add', '-A'])
-      await run('git', ['-C', repo, 'commit', '-qm', 'design: summer-vibes mascot redesign'])
+      await run('git', ['-C', repo, 'commit', '-qm', 'design: neon capybara mascot redesign'])
     },
     drive: async (page, repoPaths) => {
       const repo = repoPaths['image-showcase']
@@ -815,6 +871,14 @@ export const shots = [
     out: 'markdown-preview',
     repos: ['binary-images-unicode'],
     themes: ['light'],
+    // A README with the sections a real project has, so the preview shows what
+    // it renders — headings, a table, lists, code — not three lines.
+    prepare: async ({ repoPaths, run }) => {
+      const repo = repoPaths['binary-images-unicode']
+      await writeFile(join(repo, 'README.md'), MARKDOWN_README)
+      await run('git', ['-C', repo, 'add', 'README.md'])
+      await run('git', ['-C', repo, 'commit', '-qm', 'docs: a README worth reading'])
+    },
     drive: async (page, repoPaths) => {
       const repo = repoPaths['binary-images-unicode']
       await page.evaluate(async (repoPath) => {
@@ -1072,7 +1136,7 @@ export const shots = [
                   id: 2,
                   role: 'assistant',
                   content:
-                    'The mascot lives in mascot.png at the repository root — the last commit replaced it with the summer-vibes redesign.',
+                    'The mascot lives in mascot.png at the repository root — the last commit replaced it with the neon capybara redesign.',
                   sources: []
                 }
               ]
@@ -1266,8 +1330,8 @@ export const shots = [
   {
     // Editing a saved provider: the address changed and not yet saved, so the
     // card has its amber edge, the "Unsaved changes" banner and "· changed" on
-    // the field. The saved address is a port nothing listens on — the header
-    // reads "Not responding" without a request leaving the machine.
+    // the field. The saved address is a port nothing listens on — its row
+    // in the list reads "Not responding" without a request leaving the machine.
     out: 'ai-provider-editing',
     repos: ['octopus-merge'],
     themes: ['light'],
@@ -1287,7 +1351,8 @@ export const shots = [
         })
         window.__shot.ui.getState().openModal({ kind: 'settings', page: 'ai' })
       })
-      await page.locator('.ai-account-header .ai-status.failing').waitFor()
+      // The status lives on the provider's row in the list now, not in the editor's header.
+      await page.locator('.ai-accounts-item.failing').first().waitFor()
       await page.locator('.ai-account-editor input[placeholder="http://localhost:11434/v1"]').fill('http://127.0.0.1:11435/v1')
       // Out of the field, or its focus ring hides the amber "changed" edge.
       await page.evaluate(() => document.activeElement?.blur())
@@ -1452,9 +1517,9 @@ export const shots = [
   {
     // Every known repository on one page: the open tabs, recents and the full list.
     out: 'repositories',
-    repos: ['file-nav', 'host-remotes'],
+    repos: ['file-nav', 'host-remotes', 'octopus-merge', 'stacked-branches', 'conflict-radar', 'gitflow'],
     themes: ['light'],
-    recents: ['collaborators', 'octopus-merge'],
+    recents: ['collaborators', 'multi-remote', 'insights', 'tags-and-releases', 'time-machine', 'pr-ready-branch'],
     drive: async (page) => {
       await page.evaluate(() => window.__shot.settings.getState().openPageTab({ type: 'repositories' }))
       await page.waitForTimeout(900)
@@ -1613,7 +1678,8 @@ export const shots = [
       await page.locator('.prl-row', { hasText: 'Retry confirmations' }).first().waitFor()
       await page.fill('.prl-search input', 'main')
       await page.waitForTimeout(300)
-      await page.locator('.prl-card .prl-row').first().click()
+      // button.prl-row: the column legend above the lists is a .prl-row too, and not clickable.
+      await page.locator('.prl-card button.prl-row').first().click()
       await page.locator('.prn-pos').waitFor()
       await page.locator('.prp-head h2').waitFor()
       await page.waitForTimeout(400)
@@ -2989,7 +3055,8 @@ export const shots = [
       const repo = repoPaths['code-search']
       await page.evaluate((p) => window.__shot.settings.getState().openPageTab({ type: 'code-search', repoPath: p }), repo)
       await page.waitForTimeout(300)
-      await page.fill('.codesearch-input', 'TODO').catch(() => {})
+      // A term that runs through the whole code base: a page of hits, not two.
+      await page.fill('.codesearch-input', 'export').catch(() => {})
       await page.waitForTimeout(600)
     }
   },
@@ -3242,11 +3309,11 @@ export const shots = [
       })
       // A page of the repository now; a `rev` opens it on the range tab.
       await page.evaluate(
-        (p) => window.__shot.settings.getState().openPageTab({ type: 'local-ci', repoPath: p, rev: 'HEAD~1..' }),
+        (p) => window.__shot.settings.getState().openPageTab({ type: 'local-ci', repoPath: p, rev: 'HEAD~6..' }),
         repo
       )
       await page.waitForTimeout(900)
-      await page.fill('input[placeholder="main..HEAD"]', 'HEAD~1..')
+      await page.fill('input[placeholder="main..HEAD"]', 'HEAD~6..')
       await page.click('.lci-range button:has-text("Preview")')
       await page.waitForTimeout(600)
     }
@@ -3562,6 +3629,13 @@ export const shots = [
         await window.api.vault.upsert('global', '', { key: 'NPM_TOKEN', value: 'npm_demoTokenValue', note: '' })
         await window.api.vault.upsert('repo', r, { key: 'DATABASE_URL', value: 'postgres://user:pass@db/app', note: 'staging' })
         await window.api.vault.upsert('repo', r, { key: 'STRIPE_SECRET', value: 'sk_test_demo', note: '' })
+        await window.api.vault.upsert('global', '', { key: 'GITHUB_TOKEN', value: 'ghp_demoTokenValue000', note: 'CLI and scripts' })
+        await window.api.vault.upsert('global', '', { key: 'SENTRY_AUTH_TOKEN', value: 'sntrys_demo', note: 'source map uploads' })
+        await window.api.vault.upsert('global', '', { key: 'SLACK_WEBHOOK_URL', value: 'https://hooks.slack.example/demo', note: 'deploy notices' })
+        await window.api.vault.upsert('repo', r, { key: 'REDIS_URL', value: 'redis://cache:6379/0', note: 'staging' })
+        await window.api.vault.upsert('repo', r, { key: 'JWT_SIGNING_KEY', value: 'demo-signing-key', note: 'rotate every 90 days' })
+        await window.api.vault.upsert('repo', r, { key: 'S3_BUCKET', value: 'app-uploads-staging', note: '' })
+        await window.api.vault.upsert('repo', r, { key: 'SMTP_PASSWORD', value: 'demo-smtp-pass', note: 'transactional email' })
         window.__shot.settings.getState().openPageTab({ type: 'vault', repoPath: r })
       }, repo)
       await page.waitForTimeout(900)
@@ -3628,6 +3702,11 @@ export const shots = [
         settings.openPageTab({ type: 'pr', repoPath: p, remoteUrl, number: 6288, title: 'Cache the avatar lookups' })
         settings.openPageTab({ type: 'pr', repoPath: p, remoteUrl, number: 6297, title: 'Tidy the session store' })
         settings.openPageTab({ type: 'pr', repoPath: p, remoteUrl, number: 6304, title: 'Validate email before sign-up' })
+        // Pages are full-width sub-tabs now, so it takes a working day's worth to overflow.
+        settings.openPageTab({ type: 'pr', repoPath: p, remoteUrl, number: 6310, title: 'Rate-limit the password reset endpoint' })
+        settings.openPageTab({ type: 'pr', repoPath: p, remoteUrl, number: 6312, title: 'Move session tokens to HttpOnly cookies' })
+        settings.openPageTab({ type: 'pr', repoPath: p, remoteUrl, number: 6315, title: 'Show the reset link expiry in the email' })
+        settings.openPageTab({ type: 'pr', repoPath: p, remoteUrl, number: 6319, title: 'Audit log for sign-in attempts' })
         settings.openPageTab({ type: 'wiki', repoPath: p })
         settings.openPageTab({ type: 'insights', repoPath: p })
       }, repo)
@@ -4182,7 +4261,10 @@ export const shots = [
   {
     out: 'mission-control',
     kind: 'group',
-    repos: ['absorb', 'merge-conflict', 'time-machine', 'force-push', 'deep-history-monorepo'],
+    repos: [
+      'absorb', 'merge-conflict', 'time-machine', 'force-push', 'deep-history-monorepo',
+      'octopus-merge', 'collaborators', 'stacked-branches', 'pr-ready-branch'
+    ],
     themes: ['dark'],
     // One repo mid-merge and one with staged work, so the dashboard shows the
     // ordering it exists for instead of five identical clean rows.
@@ -4714,6 +4796,11 @@ export const shots = [
     out: 'secret-masking',
     repos: ['secrets'],
     themes: ['light'],
+    // A .env as long as a real service's, so the masking is shown on a page of
+    // values rather than two. Working tree only: the preview reads the file.
+    prepare: async ({ repoPaths }) => {
+      await appendFile(join(repoPaths['secrets'], '.env'), SECRETS_ENV_TAIL)
+    },
     drive: async (page, repoPaths) => {
       const repo = repoPaths['secrets']
       await page.evaluate((p) => {
@@ -5979,13 +6066,17 @@ export const clips = [
         await page.waitForSelector('.crp-branch-row', { timeout: 15000 })
         await page.waitForTimeout(1400)
         await page.locator('.crp-branch-row', { hasText: 'feature/checkout-flow' }).click()
-        await page.waitForSelector('.crp-pair-card .crp-snippet', { timeout: 15000 })
+        // One branch opens on the standard file list (the redesign), worst file first.
+        await page.waitForSelector('.crp-rows .file-item', { timeout: 15000 })
         await page.waitForTimeout(1800)
-        await page.locator('.crp-row', { hasText: 'src/pricing.ts' }).click()
+        await page.locator('.crp-rows .file-item', { hasText: 'pricing.ts' }).first().click()
         await page.waitForTimeout(1600)
-        await page.locator('.crp-inspector-head .prp-tab').nth(2).click()
-        await page.waitForSelector('.crp-commit', { timeout: 5000 })
-        await page.waitForTimeout(1400)
+        // The inspector's tabs, when the layout has them: the commit trail last.
+        const tabs = page.locator('.crp-inspector-head .prp-tab')
+        if ((await tabs.count()) > 2) {
+          await tabs.nth(2).click()
+          await page.waitForTimeout(1400)
+        }
       }
     }
   }

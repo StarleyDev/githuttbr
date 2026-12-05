@@ -38,6 +38,15 @@ export GIT_CONFIG_SYSTEM=/dev/null
 export GIT_CONFIG_GLOBAL="$ROOT/.gitconfig"
 printf '[core]\n\tfsync = none\n\tfsyncMethod = writeout-only\n' > "$GIT_CONFIG_GLOBAL"
 
+# Screenshots ask for background history under every scenario (see new_repo).
+# The stream is built once, before the scenarios run in parallel; its file is
+# also the marker the test suite reads to regenerate plain fixtures.
+if [ "${PLAYGROUND_SHOWCASE:-}" = 1 ]; then
+  PLAYGROUND_SHOWCASE_STREAM="$ROOT/.showcase-stream"
+  python3 -I "$HERE/lib/showcase-history.py" > "$PLAYGROUND_SHOWCASE_STREAM"
+  export PLAYGROUND_SHOWCASE_STREAM
+fi
+
 # shellcheck source=lib/playground-lib.sh
 . "$HERE/lib/playground-lib.sh"
 

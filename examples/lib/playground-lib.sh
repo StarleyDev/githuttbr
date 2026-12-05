@@ -28,6 +28,24 @@ new_repo() {
 [rerere]
 	enabled = false
 EOF
+  # Screenshot seeding only (PLAYGROUND_SHOWCASE=1): weeks of a team's history
+  # under the scenario's own commits, so no shot shows an empty app. A scenario
+  # whose story needs its first commit to be the root sets SHOWCASE_SKIP=1.
+  if [ -n "${PLAYGROUND_SHOWCASE_STREAM:-}" ] && [ -z "${SHOWCASE_SKIP:-}" ]; then
+    seed_showcase_history "$dir"
+  fi
+}
+
+# Replay the showcase stream (examples/lib/showcase-history.py) into an empty
+# repo: one fast-import, then drop its side-branch refs (the merges keep their
+# commits reachable) and check the tree out.
+seed_showcase_history() {
+  local dir="$1" ref
+  git -C "$dir" fast-import --quiet --done < "$PLAYGROUND_SHOWCASE_STREAM"
+  for ref in $(git -C "$dir" for-each-ref --format='%(refname)' refs/showcase); do
+    git -C "$dir" update-ref -d "$ref"
+  done
+  git -C "$dir" reset -q --hard
 }
 
 # Commit as a specific author. Usage:

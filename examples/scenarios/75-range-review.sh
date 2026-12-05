@@ -143,7 +143,10 @@ git clone -q "$REMOTE" "$MATE"
 git -C "$MATE" config user.email "playground@example.com"
 git -C "$MATE" config user.name "Playground"
 git -C "$MATE" checkout -q -b "$B" "origin/$B"
-mapfile -t V1 < <(git -C "$MATE" rev-list --reverse "origin/main..origin/$B")
+# A plain array, not `mapfile`: macOS ships bash 3.2, which has none. SHAs hold
+# no whitespace, so the default word splitting is exactly one per line.
+# shellcheck disable=SC2207
+V1=($(git -C "$MATE" rev-list --reverse "origin/main..origin/$B"))
 git -C "$MATE" reset -q --hard origin/main
 
 when $((3 * H))

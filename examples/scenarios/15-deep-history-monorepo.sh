@@ -15,6 +15,7 @@
 #     counts, with a progress bar along the bottom.
 #   • "Export video" records the canvas end to end and asks where to save a
 #     .webm — nothing is written until you pick a path.
+SHOWCASE_SKIP=1 # no screenshot background history: already 237 commits deep, and it counts them
 R="$ROOT/deep-history-monorepo"
 new_repo "$R"
 

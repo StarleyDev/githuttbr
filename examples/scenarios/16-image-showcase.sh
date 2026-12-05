@@ -14,6 +14,6 @@ git -C "$R" add -A && git -C "$R" commit -qm "feat: add mascot illustration"
 
 # v2 — redesign → real binary before/after diff on mascot.png.
 cp "$ASSETS/hero-after.png" "$R/mascot.png"
-git -C "$R" add -A && git -C "$R" commit -qm "design: summer-vibes mascot redesign"
+git -C "$R" add -A && git -C "$R" commit -qm "design: neon capybara mascot redesign"
 
 summary "image-showcase" "same image committed before→after ⇒ real image before/after diff (README image-diff shot)"

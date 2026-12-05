@@ -29,7 +29,8 @@ Needs **ffmpeg** (`brew install ffmpeg`): it encodes every image.
    rather than a stale `out/`. `--no-build` reuses what is there.
 2. **Seed** the playground repos (`setup-playground.sh`), then symlink them under
    `/tmp/githuttbr-demo/` so screenshots show a clean, username-free path.
-   `--no-seed` skips it.
+   `--no-seed` skips it. The capture seeds with `PLAYGROUND_SHOWCASE=1`: see
+   [No empty screens](#no-empty-screens).
 3. For each shot: launch the built Electron app with `--shot`, which enables an
    in-app **store bridge** (`window.__shot`, see
    [`src/renderer/src/lib/shotBridge.ts`](../../src/renderer/src/lib/shotBridge.ts)).
@@ -120,6 +121,28 @@ Add one entry to [`shots.config.mjs`](./shots.config.mjs):
 `window.__shot` exposes `settings`, `ui`, `repo`, `terminals` (the zustand
 stores), `repoActions`, and `waitForRepo(path)`. Anything the app can do, a shot
 can drive.
+
+## No empty screens
+
+A scenario repo holds the three commits its story needs — and a shot of it reads
+as an empty app: a graph column with nothing in it, a sidebar with one branch, a
+dialog floating over a blank window. So the capture seeds with
+`PLAYGROUND_SHOWCASE=1`, and `new_repo` lays weeks of a team's work under every
+scenario's own commits: five authors, side branches merged back as pull
+requests, tags `v0.0.x`. The stream is [`../lib/showcase-history.py`](../lib/showcase-history.py),
+built once per seed and replayed with one `git fast-import` per repo.
+
+It stays out of the scenarios' way — its files live under `tools/`, `ops/`,
+`e2e/` and `mobile/`, its dates are older than any scenario commit — but a
+scenario whose story needs its first commit to be the root (an empty repo, one
+that reads `--max-parents=0`) opts out with `SHOWCASE_SKIP=1` at the top.
+
+The tests never see this history: the seed leaves `.showcase-stream` in the
+playground, and the suite's global setup regenerates plain fixtures when it
+finds it.
+
+When a shot still looks thin, give it what the screen shows — staged files, a
+second remote, more branches — in its scenario or its `prepare`, not by cropping.
 
 ## Run the playground rebuild afterwards
 

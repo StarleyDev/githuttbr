@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { MANIFEST, SETUP_SCRIPT } from '../helpers'
 
 /**
@@ -30,11 +30,14 @@ function hermeticGit(): () => void {
 // Ensure the playground fixtures exist before any test runs.
 //   - CI / fresh checkout: MANIFEST.tsv is absent → generate it.
 //   - Local: regenerate only if missing (set PLAYGROUND_FORCE=1 to force).
+//   - Left behind by a screenshot run (`.showcase-stream`): its repos carry extra
+//     background history the tests do not expect, so regenerate plain ones.
 // Re-running the script wipes and recreates examples/playground deterministically.
 export default function setup(): () => void {
   const teardown = hermeticGit()
   const force = process.env.PLAYGROUND_FORCE === '1'
-  if (!force && existsSync(MANIFEST)) return teardown
+  const showcase = existsSync(join(dirname(MANIFEST), '.showcase-stream'))
+  if (!force && !showcase && existsSync(MANIFEST)) return teardown
   // eslint-disable-next-line no-console
   console.log('[playground] generating fixtures via setup-playground.sh …')
   execFileSync('bash', [SETUP_SCRIPT], { stdio: 'inherit' })

@@ -2,6 +2,7 @@
 # 39. empty-repo — brand-new repo with staged files but no commits yet.
 # Demonstrates the WIP row appearing on a repo that has never been committed.
 # Sourced by setup-playground.sh with $ROOT and lib helpers in scope.
+SHOWCASE_SKIP=1 # no screenshot background history: an empty repository is the point
 R="$ROOT/empty-repo"
 new_repo "$R"
 

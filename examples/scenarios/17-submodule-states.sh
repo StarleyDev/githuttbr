@@ -9,6 +9,7 @@
 #     libs/ui      ← modified    (checked out at a DIFFERENT commit than recorded → '+')
 #     libs/api     ← uninitialized (registered in .gitmodules, not checked out → '-')
 #     libs/theme   ← in-sync, but its source has a newer commit to pull via Update
+SHOWCASE_SKIP=1 # no screenshot background history: reads its sources' root commit as their first version
 
 # Local file:// transport must be explicitly allowed for submodule add on modern git.
 GIT_SUB="git -c protocol.file.allow=always"
