@@ -416,6 +416,8 @@ If you are allowed to override them, a box appears under it:
 turns the button into **Bypass rules and merge**. The choice is for that pull
 request only; opening another one starts unticked.
 
+![A blocked pull request seen by someone allowed to bypass: the box ticked, and Merge turned into Bypass rules and merge](../screenshots/pr-bypass-rules.webp)
+
 | Host | When the box shows | What is sent |
 |---|---|---|
 | GitHub, GitHub Enterprise | GitHub reports the PR as *blocked* and says you may bypass (`viewerCanMergeAsAdmin`) | The ordinary merge — GitHub lets it through for someone allowed to bypass |

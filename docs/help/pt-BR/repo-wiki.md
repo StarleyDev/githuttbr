@@ -59,6 +59,8 @@ editor de um comentário de pull request: **⌘/Ctrl+Enter** salva, **Esc** canc
 e pergunta antes se você mudou algo. Uma edição deixada aberta sobrevive à troca
 de abas.
 
+![Uma página da wiki em edição: o Markdown aberto no lugar, com Salvar e Cancelar embaixo](../../screenshots/repo-wiki-edit.webp)
+
 A edição é salva onde a wiki vive: na cópia desta máquina ou — numa wiki lida da
 pasta do repositório — direto no arquivo daquela página, que então aparece nas
 suas mudanças para commit. A página fica marcada como *editada*, e a lista de

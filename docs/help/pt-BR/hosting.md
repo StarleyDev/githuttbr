@@ -423,6 +423,8 @@ atendidos (ignorar regras)**. Marcada, o botão vira **Ignorar regras e fazer
 merge**. A escolha vale só para aquele pull request; ao abrir outro, ela começa
 desmarcada.
 
+![Um pull request bloqueado visto por quem pode ignorar as regras: a caixa marcada e o Merge virando Ignorar regras e fazer merge](../../screenshots/pr-bypass-rules.webp)
+
 | Host | Quando a caixa aparece | O que é enviado |
 |---|---|---|
 | GitHub, GitHub Enterprise | O GitHub diz que o PR está *bloqueado* e que você pode ignorar as regras (`viewerCanMergeAsAdmin`) | O merge comum — o GitHub deixa passar para quem pode ignorar as regras |

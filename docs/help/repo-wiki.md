@@ -58,6 +58,8 @@ editor as a pull request comment: **⌘/Ctrl+Enter** saves, **Esc** cancels and
 asks first if you changed something. An edit you leave open survives switching
 tabs.
 
+![A wiki page being edited: its Markdown open in place, with Save and Cancel under it](../screenshots/repo-wiki-edit.webp)
+
 The edit is saved where the wiki lives: in this machine's copy, or — for a wiki
 read from the repository's folder — straight into that page's file, which then
 shows up in your changes to commit. The page is marked *edited*, and its
