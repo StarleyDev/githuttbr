@@ -5,12 +5,14 @@ export const ptBR = {
   'nav.github': 'GitHub',
   'nav.sponsor': 'Patrocinar',
   'nav.download': 'Baixar',
+  'nav.webhuttbrTitle': 'WebHuttBr — intercepte e altere respostas HTTP no navegador, do mesmo autor',
 
   'foot.license': 'Licenciado sob Apache 2.0 · Feito por <a href="https://github.com/StarleyDev">Starley - Mestre Jedi</a> com 💜',
   'foot.source': 'Código-fonte',
   'foot.roadmap': 'Roadmap',
   'foot.reportIssue': 'Relatar um problema',
   'foot.sponsor': 'Patrocinar',
+  'foot.webhuttbr': 'WebHuttBr',
 
   'meta.title': 'GitHuttBr — o Git inteiro, à vista',
   'meta.description':

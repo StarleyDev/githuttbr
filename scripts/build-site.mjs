@@ -32,6 +32,8 @@ const SITE_URL = 'https://git.huttbr.com'
 const RELEASES = `https://github.com/${REPO}/releases`
 const LATEST = `${RELEASES}/latest`
 const SPONSOR = 'https://github.com/sponsors/StarleyDev'
+// The same author's browser extension, highlighted in the nav as the app's status bar does.
+const WEBHUTTBR_URL = 'https://web.huttbr.com/'
 const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
 
 marked.setOptions({ gfm: true, breaks: false })
@@ -219,6 +221,10 @@ const nav = (depth, locale = 'en', extra = '') => {
       <a class="nav-extra" href="${ROADMAP_URL}">${t('nav.roadmap')}</a>
       <a class="nav-extra" href="https://github.com/${REPO}">${t('nav.github')}</a>
       <a class="nav-extra" href="${SPONSOR}">${t('nav.sponsor')}</a>
+      <a class="nav-sister" href="${WEBHUTTBR_URL}" title="${esc(t('nav.webhuttbrTitle'))}">
+        <img src="${base}assets/webhuttbr-mark.png" alt="" width="18" height="18" />
+        <span class="nav-sister-name">Web<span>HuttBr</span></span>
+      </a>
 ${extra}
       <a class="btn small primary" href="${LATEST}">${t('nav.download')}</a>
     </nav>
@@ -239,6 +245,7 @@ const footer = (locale = 'en', languages = '', depth = 0) => {
       <a href="${ROADMAP_URL}">${t('foot.roadmap')}</a>
       <a href="https://github.com/${REPO}/issues/new">${t('foot.reportIssue')}</a>
       <a href="${SPONSOR}">${t('foot.sponsor')}</a>
+      <a href="${WEBHUTTBR_URL}">${t('foot.webhuttbr')}</a>
     </nav>
   </div>
 </footer>
@@ -1069,6 +1076,56 @@ code {
 
 @media (max-width: 719px) {
   .nav .nav-extra { display: none; }
+}
+
+/* WebHuttBr, the sister extension: the one link in the nav that is not about
+   this app, so it wears WebHuttBr's own orange pill — the mirror of the one in
+   GitHuttBr's status bar. The sheen passes a few times and stops. Stays on a
+   phone, where the other extras fold away: it is the point of the highlight. */
+.nav nav a.nav-sister {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: 4px;
+  padding: 5px 12px 5px 8px;
+  border-radius: 999px;
+  color: #fff;
+  font-weight: 600;
+  background: linear-gradient(135deg, #ea580c, #c2410c);
+  box-shadow: 0 0 0 1px rgb(251 146 60 / 0.35), 0 0 14px rgb(249 115 22 / 0.35);
+  &:hover {
+    color: #fff;
+    background: linear-gradient(135deg, #c2410c, #9a3412);
+    box-shadow: 0 0 0 1px rgb(253 186 116 / 0.6), 0 0 18px rgb(249 115 22 / 0.55);
+  }
+  flex-shrink: 0;
+  img { flex-shrink: 0; border-radius: 4px; }
+  .nav-sister-name > span { color: #ffedd5; }
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.45) 50%, transparent 70%);
+    transform: translateX(-120%);
+    animation: sister-shine 6s ease-in-out 1.5s 3;
+  }
+}
+@keyframes sister-shine {
+  0%, 80% { transform: translateX(-120%); }
+  100% { transform: translateX(120%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav nav a.nav-sister::after { animation: none; }
+}
+@media (max-width: 420px) {
+  .nav nav a.nav-sister { padding-inline-end: 8px; }
+  .nav nav .nav-sister-name { display: none; }
+  /* A phone holds the logo, the handbook, the pill, the language and Download
+     only once the wordmark folds to the mascot beside it. */
+  .nav .brand span { display: none; }
 }
 
 /* The landing page's language menu: a globe and the current code, opening onto
@@ -2086,6 +2143,8 @@ for (const [locale, pageList] of localeSets) {
 // Every screenshot the handbook and the landing can reference, plus the mark.
 for (const file of readdirSync(SHOTS_DIR)) copyFileSync(join(SHOTS_DIR, file), join(OUT, 'assets', file))
 copyFileSync(join(ROOT, 'docs/githuttbr-mark.png'), join(OUT, 'assets/githuttbr-mark.png'))
+// The nav's WebHuttBr pill: the same icon the app's status bar shows.
+copyFileSync(join(ROOT, 'src/renderer/src/assets/webhuttbr-mark.png'), join(OUT, 'assets/webhuttbr-mark.png'))
 // The share card is a 1200x630 JPEG: the screenshots are WebP now, and LinkedIn
 // and Facebook are unreliable with it. JPEG is the format every scraper agrees
 // on, and a quarter of the PNG's bytes for a photo-like screenshot.

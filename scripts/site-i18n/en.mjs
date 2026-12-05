@@ -27,12 +27,14 @@ export const en = {
   'nav.github': 'GitHub',
   'nav.sponsor': 'Sponsor',
   'nav.download': 'Download',
+  'nav.webhuttbrTitle': 'WebHuttBr — intercept and change HTTP responses in the browser, from the same author',
 
   'foot.license': 'Apache 2.0 licensed · Made by <a href="https://github.com/StarleyDev">Starley - Mestre Jedi</a> with 💜',
   'foot.source': 'Source',
   'foot.roadmap': 'Roadmap',
   'foot.reportIssue': 'Report an issue',
   'foot.sponsor': 'Sponsor',
+  'foot.webhuttbr': 'WebHuttBr',
 
   'meta.title': 'GitHuttBr — the whole of git, in plain sight',
   'meta.description':
