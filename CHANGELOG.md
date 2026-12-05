@@ -1,5 +1,19 @@
 
 
+## [4.90.0](https://github.com/StarleyDev/githuttbr/compare/v4.89.0...v4.90.0) (2026-12-05)
+
+### Features
+
+* **site:** a share card per language ([f540b2d](https://github.com/StarleyDev/githuttbr/commit/f540b2dbb22b6e9b917742237802133c33662c4a))
+  - A new 1200x630 card: the capybara, the name and the tagline beside the commit graph, in place of a bare screenshot
+  - Portuguese pages share a Portuguese card; a language without its own card falls back to the English one
+* **statusbar:** support, WebHuttBr and the author's credit on every screen ([ae7fb6c](https://github.com/StarleyDev/githuttbr/commit/ae7fb6c4f9c5bbf498e7631ad8fcdbfb1681d843))
+  - ☕ Coffee? opens GitHub Sponsors; the WebHuttBr pill points to the sister extension, as WebHuttBr's own bar points here
+  - The author's picture is bundled: no request to GitHub on every launch, and it shows offline
+  - The pill's sheen passes three times and stops, replays on hover, and respects reduced motion
+  - On a narrow bar (raised zoom) the credit folds to its picture and the coffee to its cup
+  - The version is asked once per run, and a failed answer is not cached
+
 ## [4.89.0](https://github.com/StarleyDev/githuttbr/compare/v4.88.0...v4.89.0) (2026-12-04)
 
 ### Features
