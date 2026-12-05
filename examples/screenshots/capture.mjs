@@ -162,8 +162,12 @@ function seedSettings(shot, theme) {
     tabs: [tab],
     activeTabId: 'shot-tab',
     recentRepos: (shot.recents ?? []).map(ref),
+    // Pinned, not the app's default: the install default (Capivara) can change
+    // without retaking every shot, and a terminal left to the default would
+    // otherwise wear a different family from the app around it.
     appThemeId: shot.appTheme ?? 'githuttbr',
     codeThemeId: shot.appTheme ?? 'githuttbr',
+    terminalThemeId: 'githuttbr',
     themeMode: theme,
     onboardingCompleted: true,
     // A terminal opening on its own would change every shot that is not about it.

@@ -15,6 +15,10 @@ light and a dark variant. The grid shows your own themes first,
 then the first six built-ins, and **Show more** the rest; the theme in use
 always shows.
 
+A fresh install starts on **Capivara** — app, code and terminal alike —
+the stone and orange that WebHuttBr wears too. An install you already had keeps
+the theme it was on.
+
 ![Switching from light to dark](../screenshots/clip-themes.webp)
 
 - **Light, dark, or follow the OS**, switched live.

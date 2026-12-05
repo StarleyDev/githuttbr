@@ -1243,6 +1243,35 @@ export const TERMINAL_THEMES: TerminalTheme[] = [
     }
   },
   {
+    // The Capivara app theme in the terminal: its warm stone ground, the orange
+    // accent on the cursor, the goggles' cyan for blue and cyan.
+    id: 'capivara',
+    name: 'Capivara',
+    builtin: true,
+    colors: {
+      background: '#121110',
+      foreground: '#e7e5e4',
+      cursor: '#ea580c',
+      selectionBackground: '#44403c',
+      black: '#24211e',
+      red: '#f87171',
+      green: '#34d399',
+      yellow: '#fbbf24',
+      blue: '#22d3ee',
+      magenta: '#fb923c',
+      cyan: '#22d3ee',
+      white: '#e7e5e4',
+      brightBlack: '#78716c',
+      brightRed: '#fca5a5',
+      brightGreen: '#6ee7b7',
+      brightYellow: '#fcd34d',
+      brightBlue: '#67e8f9',
+      brightMagenta: '#fdba74',
+      brightCyan: '#67e8f9',
+      brightWhite: '#fafaf9'
+    }
+  },
+  {
     id: 'one-dark',
     name: 'One Dark',
     builtin: true,

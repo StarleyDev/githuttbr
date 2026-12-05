@@ -5366,8 +5366,10 @@ export function defaultSettings(): AppSettings {
     favouriteRepos: [],
     repoSectionColors: {},
     pullMode: 'default',
-    appThemeId: 'githuttbr',
-    codeThemeId: 'githuttbr',
+    // Capivara is the install default: WebHuttBr's stone and orange, so a fresh
+    // install of either app looks like the same family. Saved settings keep theirs.
+    appThemeId: 'capivara',
+    codeThemeId: 'capivara',
     themeMode: 'auto',
     codeFontSize: 12,
     uiFont: 'default',
@@ -5428,7 +5430,7 @@ export function defaultSettings(): AppSettings {
     terminalPlacement: 'center',
     terminalCenterApplied: false,
     openTerminalOnRepoOpen: true,
-    terminalThemeId: 'githuttbr',
+    terminalThemeId: 'capivara',
     terminalFontSize: 12.5,
     terminalFontFamily: 'SF Mono, JetBrains Mono, Menlo, monospace',
     terminalShell: 'powershell',

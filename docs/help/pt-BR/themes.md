@@ -15,6 +15,10 @@ escura. A grade mostra primeiro os seus temas,
 depois os seis primeiros nativos, e **Ver mais** o resto; o tema em uso sempre
 aparece.
 
+Uma instalação nova começa no **Capivara** — app, código e terminal —, o
+mesmo pedra e laranja do WebHuttBr. Uma instalação que você já tinha continua no
+tema em que estava.
+
 ![Trocando do claro para o escuro](../../screenshots/clip-themes.webp)
 
 - **Claro, escuro, ou seguir o sistema**, trocado ao vivo.
