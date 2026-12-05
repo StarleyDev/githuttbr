@@ -73,6 +73,12 @@ que há dentro após uma única confirmação que lista exatamente quais branche
 vão — a branch em que você está fica de fora. O mesmo menu existe nas pastas de
 branches remotas, excluindo do remote.
 
+Os seletores de repositório e de branch ficam à esquerda da barra de
+ferramentas. Quando um nome é maior que o espaço que eles têm, ele é cortado com
+reticências antes da seta do menu; abra o seletor para lê-lo por inteiro.
+
+![Nomes longos de repositório e de branch cortados nos seletores da barra de ferramentas](../../screenshots/toolbar-picker-chevron.webp)
+
 O menu suspenso de branches na barra de ferramentas lista branches locais e
 remotos. Clique com o botão direito em qualquer branch desse menu para
 renomear um branch local, copiar seu nome, abri-lo em um novo worktree,

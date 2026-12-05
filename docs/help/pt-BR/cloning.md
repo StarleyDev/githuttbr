@@ -4,7 +4,7 @@ category: Comece por aqui
 order: 2
 summary: Clone de uma URL ou direto do seu host — e reduza o que vem junto quando o repositório é enorme.
 keywords: clone clonar segundo plano background cancelar abortar vários múltiplos lote muitos repositórios selecionar todos shallow raso depth profundidade partial parcial filter blob none single branch submodules recursive ls-remote seletor de branch unshallow monorepo
-source: 3d8942b1073ef47bd000c7887afb5ea8cdebcdd7
+source: 3d1c83f48c0ab8c3b0c306e31dac1f19ca9349aa
 ---
 
 # Clonagem
@@ -13,6 +13,11 @@ source: 3d8942b1073ef47bd000c7887afb5ea8cdebcdd7
 GitHub, GitLab, Bitbucket ou Azure DevOps e escolha entre os seus próprios
 repositórios — o token do [perfil](profiles.md) escolhido é usado para o clone e
 depois descartado, nunca escrito no `.git/config`.
+
+O **seletor de perfil** do diálogo define uma conta para o trabalho inteiro: a
+aba do host lista os repositórios como esse perfil, o clone se autentica como
+ele, e o novo repositório fica vinculado a ele, então os fetches, pull requests e
+CI seguintes rodam com a mesma conta. Trocar o seletor recarrega a lista.
 
 Um ponto na aba de um host quer dizer que o perfil escolhido tem esse host
 configurado — um token, ou um vínculo com o gerenciador de credenciais do git ou
@@ -29,6 +34,47 @@ recusa: às vezes uma segunda cópia é o objetivo — por isso **Selecionar tod
 exibidos** os deixa desmarcados; marque um você mesmo para cloná-lo de novo. A comparação é pelo endereço do
 origin, em qualquer grafia (https ou ssh, qualquer uma das três do Azure); um
 clone feito fora do app, numa pasta que ele nunca viu, passa despercebido.
+
+O clone se autentica com o token desse perfil para o host — num servidor
+auto-hospedado, o que ele salvou para aquele servidor — ou, sem token, com o
+login que ele vinculou (a conta do GitHub CLI, ou uma que o gerenciador de
+credenciais do git guarda). Um perfil sem nenhum dos dois clona anonimamente;
+ele nunca recorre à credencial do perfil ativo, e o gerenciador do git não fica
+livre para escolher uma conta: para aquele host, o clone e a lista de branches
+desligam os credential helpers e o askpass do git, então um repositório privado
+falha ao clonar em vez de entrar com qualquer conta que o gerenciador de
+credenciais da máquina tenha. Clonar → URL não tem aba de host, então o provedor
+é lido do próprio endereço: github.com, gitlab.com, bitbucket.org, Azure DevOps,
+ou um endereço sob um servidor que algum perfil configura (um GitHub Enterprise
+Server, um GitLab self-managed, Forgejo, um Bitbucket Data Center — comparado
+pela base completa, porta e caminho incluídos) é autenticado como o perfil
+escolhido, ou clonado anonimamente do mesmo jeito quando ele não tem nada para
+aquele servidor. Só um endereço que nenhum perfil poderia atender é clonado como
+o próprio git faria, gerenciador de credenciais incluído. O modo anônimo
+funciona em qualquer git; entrar com token exige git 2.31 ou mais novo. Uma coisa
+que essa troca não alcança: uma entrada do host no `~/.netrc` continua sendo
+lida pela camada HTTP do git. Com um perfil escolhido, um endereço cujo host o
+git interpreta como um servidor diferente do que o app interpreta — um nome
+internacionalizado, uma abreviação numérica como `127.1`, um caractere
+codificado — é recusado com uma mensagem; escreva o host na forma usual. Um
+caminho que contém `;` (ou `%3B`) não é associado a nenhum servidor e não recebe
+token.
+
+O token é oferecido só ao seu próprio servidor — inclusive aos submódulos que um
+clone com `--recurse-submodules` busca — e ao servidor inteiro, então um
+redirecionamento de `/group/app` para `/group/app.git` o mantém e o Git LFS o
+recebe para os objetos do repositório. Um servidor é o seu endereço até a sua
+base: o host inteiro para um servidor na raiz, e tudo sob o caminho de contexto
+para um como um Data Center em `https://git.example.com/bitbucket`. Um submódulo
+em outro servidor do mesmo endereço é respondido como o git responderia, não com
+o token do clone. A única exceção é um servidor aninhado sob outro (um GitLab em
+`https://git.example.com/` com aquele Data Center embaixo dele): enquanto o
+clone do GitLab roda, os caminhos do Data Center são consultados como ninguém —
+nem o token do GitLab nem o gerenciador de credenciais da máquina respondem ali,
+então um submódulo privado nele falha ao clonar em vez de sair com a conta
+errada. Essa exceção é decidida pelo caminho que o git pergunta: um
+redirecionamento que o próprio GitLab emite para o caminho do Data Center fica
+fora do que ela consegue ver (veja [Segurança](security.md)).
 
 Escolha uma pasta-mãe e um nome; a linha abaixo dos campos mostra exatamente onde
 o repositório vai parar. Uma pasta que já existe é recusada em vez de receber o

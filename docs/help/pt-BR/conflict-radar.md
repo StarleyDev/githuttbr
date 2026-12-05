@@ -3,8 +3,8 @@ title: Radar de conflitos
 category: Branches e cirurgia
 order: 44
 summary: Veja quais branches vão conflitar e, dentro de uma branch, quais arquivos, linhas e funções colidem, antes de fazer merge ou rebase de qualquer coisa.
-keywords: radar de conflitos conflict radar merge prévia preview colisão risco branches merge-tree sobreposição hunk simular simulação dry run rebase revisado pontos quentes
-source: cfb135e571a6422cde6d003739c1547ec3edbf42
+keywords: radar de conflitos conflict radar merge prévia preview colisão risco branches merge-tree sobreposição hunk simular simulação dry run rebase revisado pontos quentes monorepo escopo apps libs arquivos disputados filtro cruzado limpar mescladas
+source: 2e53b101a0e1e7aefdb331619bc0ae6615aba4da
 ---
 
 # Radar de conflitos

@@ -68,6 +68,24 @@ When the window gets narrow the action bar stops competing for space: the button
 Anything reachable by one is reachable by the other, so there is nothing that
 only power users can find.
 
+## The status bar
+
+The line along the bottom of the window. In a repository it starts with the
+folder (click for *Open folder*, *Open with…*, *Copy path*), the zoom, the
+dock's counters and the branch. On every screen — mission control, the
+launcher, a page — it ends with the app's own part:
+
+| Item | What it does |
+|---|---|
+| **☕ Coffee?** | Opens GitHub Sponsors, to support the author |
+| **WebHuttBr** | The same author's browser extension, to intercept and change HTTP responses |
+| The author's picture and credit | Opens the author's GitHub profile |
+| **Help** · **Report issue** | This handbook, and a new issue on GitHub |
+| The version | What's new — the changelog — and, beside it, an update waiting |
+
+On a narrow window, or at a raised zoom, the credit folds to its picture and the
+coffee to its cup; their tooltips still say what they are.
+
 ## Your first commit
 
 1. Edit a file. It appears under **Unstaged**.

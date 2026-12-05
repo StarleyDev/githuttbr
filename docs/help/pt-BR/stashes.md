@@ -3,7 +3,8 @@ title: Stashes
 category: Sincronização e vários repositórios
 order: 52
 summary: Stashes parciais, apply por arquivo, e stash → branch.
-keywords: stash stashes parcial partial keep-index apply pop drop untracked não rastreado branch
+keywords: stash stashes parcial partial keep-index apply pop drop untracked não rastreado branch resumo de mudanças chips aplicar hunk linhas
+source: 6aa396388d63f4b81465509fc8632b40af276ba1
 ---
 
 # Stashes
@@ -15,11 +16,10 @@ Dar stash no GitHuttBr não é tudo ou nada.
 | **Stash** | Tudo, incluindo arquivos não rastreados se você quiser, com uma mensagem |
 | **Stash parcial** | Marque só os arquivos que você quer; opcionalmente `--keep-index` |
 | **Apply / Pop** | O stash inteiro, ou **só alguns arquivos dele** |
+| **Aplicar hunk** | Abra um arquivo do stash e traga de volta um hunk, ou linhas selecionadas — veja [ações de hunk e de linha](staging.md#ações-de-hunk-e-de-linha) |
 | **Stash → branch** | `git stash branch` — a saída de emergência quando um stash não aplica limpo |
 
-Selecionar um stash mostra os arquivos e diffs dele, exatamente como um commit. O cabeçalho acima da lista é o mesmo detalhamento por tipo.
-
-A lista de arquivos se seleciona em grupo com os mesmos gestos do
+Selecionar um stash mostra os arquivos e diffs dele, exatamente como um commit. O cabeçalho acima da lista é o mesmo detalhamento por tipo. A lista de arquivos se seleciona em grupo com os mesmos gestos do
 [staging](staging.md) — clique com <kbd>⌘</kbd>/<kbd>Ctrl</kbd>, clique com
 <kbd>⇧</kbd>, <kbd>⇧</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd> — e o clique com o botão
 direito (ou o botão *Aplicar n arquivos*) restaura só a seleção.

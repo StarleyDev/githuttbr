@@ -61,6 +61,24 @@ Quando a janela fica estreita, a barra de ações para de disputar espaço: os b
 Tudo o que se alcança por um se alcança pelo outro, então não existe nada que só
 usuários avançados consigam encontrar.
 
+## A barra de status
+
+A linha no pé da janela. Num repositório ela começa com a pasta (clique para
+*Abrir pasta*, *Abrir com…*, *Copiar caminho*), o zoom, os contadores do painel
+inferior e a branch. Em toda tela — Mission Control, o launcher, uma página — ela
+termina com a parte do próprio app:
+
+| Item | O que faz |
+|---|---|
+| **☕ Um café?** | Abre o GitHub Sponsors, para apoiar o autor |
+| **WebHuttBr** | A extensão de navegador do mesmo autor, para interceptar e alterar respostas HTTP |
+| A foto e o crédito do autor | Abre o perfil do autor no GitHub |
+| **Ajuda** · **Relatar problema** | Este manual, e uma nova issue no GitHub |
+| A versão | O que há de novo — o changelog — e, ao lado, uma atualização esperando |
+
+Numa janela estreita, ou com o zoom alto, o crédito se recolhe para a foto e o café
+para a xícara; as dicas ao passar o mouse continuam dizendo o que são.
+
 ## Seu primeiro commit
 
 1. Edite um arquivo. Ele aparece em **Não preparados**.

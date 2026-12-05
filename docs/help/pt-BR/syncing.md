@@ -3,7 +3,8 @@ title: Fetch, pull e push
 category: Sincronização e vários repositórios
 order: 50
 summary: Ficar em dia, com proteções nas operações que mordem.
-keywords: fetch pull push force forçado auto-fetch prune remotes upstream branch protegida vários remotes fork mirror push tags all sem remoto adicionar remoto
+keywords: fetch pull push force forçado auto-fetch prune remotes upstream branch protegida vários remotes fork mirror push tags all sem remoto adicionar remoto enviar vários branches muitos branches lote atomic agentes push.default simple rastreia origin/main checkout -b nome de upstream diferente
+source: 1cca702021a77a21468d4634dfe6104cd55afef3
 ---
 
 # Fetch, pull e push
@@ -71,7 +72,10 @@ Push, pull e fetch precisam de um destino. Um repositório sem nenhum — um
 não fazerem nada, ou um fetch vazio contar como sucesso. Agora abrem
 **Adicionar remoto**, com um aviso, para colar uma URL ou criar o repo no
 host. Adicionar conclui a ação que você começou: um push publica o branch
-atual, um pull busca e depois faz pull, um fetch só busca.
+atual, um pull busca e depois faz pull, um fetch só busca. Uma aba de host age
+como o perfil escolhido no seletor dela — de início, o vinculado ao repositório;
+escolher outro vincula o repositório a ele antes desse push, para que seja uma
+só conta do começo ao fim (veja [perfis](profiles.md#vínculo-por-repositório)).
 
 O auto-fetch em segundo plano fica quieto quando não há nada para buscar. Não
 abre um diálogo no relógio.
@@ -124,6 +128,107 @@ uma mensagem dizendo isso. Reconciliar uma divergência é um merge ou um rebase
 ambos precisam de árvore de trabalho — esse caso ainda custa um checkout. O force
 push de uma branch em que você não está é oferecido quando o remoto rejeita; o
 caminho "puxar e tentar de novo", não, pelo mesmo motivo.
+
+## Enviar vários branches de uma vez
+
+Quando várias pessoas — ou vários agentes de código — trabalham cada uma no seu
+branch, publicá-los um por um significa fazer checkout de cada branch e apertar
+Push, de novo e de novo. **Enviar branches…** deixa você marcar os branches que
+quer e mandar todos para um remoto num único `git push`. Nada passa por checkout.
+
+Abra pela seta ao lado de **Push**, clicando com o botão direito no cabeçalho
+**Locais** da barra lateral, ou pela paleta de comandos (**Enviar branches…**).
+Para enviar só alguns branches, selecione-os na barra lateral com Ctrl/⌘-clique
+ou Shift-clique, clique com o botão direito e escolha **Enviar N branches…**. O
+menu de botão direito de uma pasta de branches oferece o mesmo para tudo o que
+está na pasta.
+
+![Enviar branches: branches à frente, novos, atualizados, atrás e divergentes em relação ao origin, e um que rastreia um branch de outro nome](../../screenshots/push-branches.webp)
+
+Cada branch local mostra como está em relação ao remoto escolhido:
+
+| Selo | Significa | Já vem marcado |
+|------|-----------|----------------|
+| **↑N** | N commits que o remoto ainda não tem | Sim, a não ser que rastreie outro nome (abaixo) |
+| **novo** | O remoto não tem branch com esse nome — este push o cria | Sim, a não ser que rastreie outro nome (abaixo) |
+| **atualizado** | Nada a enviar | Não |
+| **↓N** | Atrás: o remoto tem commits que faltam neste branch | Desabilitado |
+| **divergiu ↑N ↓M** | Cada lado tem commits que faltam no outro | Desabilitado |
+
+Cada branch é enviado para **o próprio nome** no remoto, e o selo é contado em
+relação a esse branch: `feature` vai para `origin/feature`. É o que um
+`git push` simples faz com o padrão do git, `push.default=simple`.
+
+**Um branch que rastreia um branch de outro nome** é a exceção que merece aviso.
+A causa comum é `git checkout -b feature origin/main`: o git faz `feature`
+rastrear `origin/main`, então ele parece "à frente", e enviá-lo para lá faria o
+fast-forward de `main` com commits não revisados. Um `git push` simples recusa
+isso, e este diálogo também, por padrão. Uma linha assim:
+
+- avisa em âmbar: **rastreia origin/main — envia para origin/feature**,
+- **nunca vem marcada para você**, nem quando você abriu o diálogo a partir de
+  uma seleção da barra lateral que a incluía,
+- oferece **enviar para main** na própria linha. Escolha isso e a linha mostra
+  **→ origin/main**, com o selo contado em relação a `main`. Quando você aperta
+  Push, uma confirmação lista cada par `branch → branch remoto` que seria
+  atualizado. Se um deles for um [branch protegido](repo-settings.md) ou o
+  branch padrão do remoto, a confirmação avisa: esses commits chegam lá
+  diretamente, sem pull request e sem revisão.
+
+Dois branches marcados que atualizariam o mesmo branch remoto são recusados
+antes de o git rodar, com uma mensagem que nomeia os dois. O git recusaria o push
+inteiro de qualquer jeito.
+
+Um cadeado marca um [branch protegido](repo-settings.md). A caixa de filtro,
+**Selecionar todos os exibidos** e a contagem funcionam como no
+[diálogo de clone](cloning.md).
+
+**Rastrear o branch remoto** (ligado por padrão) define o upstream de cada branch
+que não tinha um e chegou ao remoto, como faz o primeiro push de um único
+branch. Nunca reaponta um branch que já rastreia alguma coisa, nem mesmo em
+outro remoto.
+
+**Tudo ou nada** roda `git push --atomic`. Se o remoto recusar qualquer branch,
+nenhum é atualizado. Desligado, que é o padrão, cada branch dá certo ou falha
+sozinho: um branch recusado não segura os outros.
+
+Quando o push termina, o diálogo lista cada branch com o resultado: enviado,
+criado, já atualizado, recusado com o motivo do git, ou retido pela proteção de
+segredos. As linhas `remote:` que o servidor mandou também aparecem, porque é ali
+que o GitHub ou o GitLab explica a recusa de um branch protegido. **Voltar à
+lista** recarrega os estados para você enviar o que sobrou.
+
+### As proteções continuam valendo, branch por branch
+
+- A [proteção contra segredos](security.md) confere os commits de saída de
+  **cada** branch: todo arquivo tocado por um commit do branch que os branches
+  do remoto ainda não têm. Isso inclui um arquivo que foi adicionado e depois
+  apagado, porque ele continua no histórico que está sendo publicado. Um branch
+  sinalizado é **retido**, e o resultado mostra quais arquivos causaram isso. Os
+  outros branches seguem. Para publicar um branch retido, envie-o sozinho. O
+  push individual mostra esses arquivos e pede a sua confirmação.
+- O checklist de push do próprio repositório, do `.githuttbr.json`, aparece uma
+  vez, como em qualquer push.
+- Branches protegidos não ganham confirmação extra, igual a um push normal não
+  forçado. O cadeado está ali para você reparar, e quem decide é o host.
+
+### Limites
+
+- **Nunca forçado.** Não há refspec com `+` nem `--force`. Um branch atrás ou
+  divergente não pode ser marcado. Se você precisar forçar o push dele, faça um
+  branch por vez pelo menu dele, com a confirmação própria dessa ação.
+- **Sem desfazer.** Um push não pode ser revertido com segurança, igual a um push
+  individual.
+- **Os estados vêm do último fetch.** Os selos são calculados a partir das suas
+  refs de rastreamento remoto, sem ida à rede. Se alguém enviou algo desde o seu
+  último fetch, o remoto recusa aquele branch (*fetch first*). Isso é informado e
+  nunca forçado. Faça fetch antes para ter selos precisos.
+- **Um remoto por push.** Para publicar os mesmos branches num segundo remoto,
+  rode o diálogo de novo com esse remoto escolhido.
+- **Atomic depende do servidor.** Um servidor sem `--atomic` recusa o push
+  inteiro com um erro. Desligue a opção e tente de novo.
+- **Uma falha antes de chegar a qualquer branch**, como autenticação, URL errada
+  ou rede, derruba o push inteiro com o erro do git, igual a um push individual.
 
 ## Fetch
 

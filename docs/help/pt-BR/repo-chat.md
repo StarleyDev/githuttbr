@@ -3,8 +3,8 @@ title: Chat do repositório
 category: IA
 order: 82
 summary: Pergunte qualquer coisa — perguntas gerais ou sobre este repositório —, fixe arquivos e commits como contexto e deixe que ele proponha mudanças revisáveis em arquivos seguidas de ações Git.
-keywords: chat pergunta perguntar assistente contexto anexar fixar arrastar soltar commit arquivo evidência ancorado ia painel ações executar aprovar aprovação automática permitir corrigir erro aviso pergunta geral qualquer pergunta pensando lendo arquivos
-source: 14be127d45f76373e5ced5db32f7f21167e6f965
+keywords: chat pergunta perguntar assistente contexto anexar fixar arrastar soltar commit arquivo evidência ancorado ia painel ações executar aprovar aprovação automática permitir corrigir erro aviso push pull fetch merge rebase revert cherry-pick pull request pr empilhado pilha desfazer plano snapshot segunda olhada pergunta geral qualquer pergunta pensando lendo arquivos permissões criar editar excluir arquivos somente leitura modo somente leitura de arquivos ações git locais ações remotas privacidade aprovação pílulas do cabeçalho pílula de modelo ponto de status capacidades sugestões iniciais pergunte qualquer coisa
+source: 9edc491c8ee63eeac9e64c27e88248848d2c77e7
 ---
 
 # Chat do repositório
@@ -95,15 +95,20 @@ perfil quando ele tem uma (a barra **Editando** escolhe qual, veja
 
 | Configuração | O que faz |
 |---|---|
-| **Faça perguntas sobre o repositório** | Desligado tira a aba, o botão da barra e o alvo do atalho. O resto da IA continua |
-| **Ler o repositório** | Arquivos, histórico e diffs, para te responder. Arquivos que parecem segredos nunca são lidos |
-| **Apenas conteúdo commitado** | Responde a partir do último commit em vez da árvore de trabalho: alterações não commitadas nunca saem da máquina |
-| **Ações Git locais** | Stage, commit, branch, stash, merge e mais, propostos num cartão que você revisa. Desligado: o chat só responde |
-| **Criar, editar e excluir arquivos** | Edições exatas, arquivos novos, substituições e exclusões, cada um com seu diff no cartão. Exige as ações Git locais. Desligado por padrão. Substitui *Modo somente leitura de arquivos* com o sentido invertido: ligado aqui é aquele modo desligado, e uma configuração salva continua valendo igual |
-| **Quando a IA propõe uma ação** | O modo de aprovação — veja [Modos de aprovação](#modos-de-aprovação). Ações destrutivas confirmam de qualquer jeito |
-| **Ações remotas** | Desligado por padrão. Ligado, acrescenta fetch, pull, push, abrir um pull request e enviar uma pilha |
+| **Faça perguntas sobre o repositório** | O interruptor no cabeçalho da seção. Desligado tira a aba, o botão da barra e o alvo do atalho. O resto da IA continua |
+| **Ler o repositório** | Sempre ligado enquanto o chat estiver. Arquivos que parecem segredos nunca são lidos |
+| **Ações Git locais** | Desligado deixa o chat só de leitura de novo: sem cartões de ação, sem escolha de aprovação. Antes se chamava *Propor ações de arquivo e Git no chat* |
+| **Criar, editar e excluir arquivos** | Ligado, o chat pode propor edições exatas, arquivos novos, substituições e exclusões. **Desligado por padrão**, e só disponível com as ações Git locais ligadas. Substitui *Modo somente leitura de arquivos* com o sentido invertido: ligado aqui é aquele modo desligado, e uma configuração salva continua valendo igual |
+| **Ações remotas** | Desligado por padrão. Ligado, acrescenta fetch, pull, push, abrir um pull request e enviar uma pilha ao que o chat pode propor — veja [Ações que saem da máquina](#ações-que-saem-da-máquina). Exige as ações Git locais |
+| **Quando a IA propõe uma ação** | O modo de aprovação, um cartão para cada — veja [Modos de aprovação](#modos-de-aprovação). Ações destrutivas confirmam de qualquer jeito |
+| **Apenas conteúdo commitado** | Em *Privacidade*. Responde a partir do último commit em vez da árvore de trabalho: alterações não commitadas nunca saem da máquina |
 
-Acima da lista, uma frase resume o que a IA pode fazer agora com essas configurações. Ela descreve as configurações, não o modelo: uma proposta continua sendo conferida e recusada quando quebra uma regra.
+Acima da lista, uma frase resume as configurações atuais — *Agora a IA pode ler
+o repositório, propor commits e branches e criar ou editar arquivos — sempre
+pedindo a sua aprovação* — para que o efeito de um interruptor se leia em
+palavras, não só pela posição dele. Ela descreve essas configurações, não o
+modelo: uma proposta continua sendo conferida e recusada quando quebra uma regra
+abaixo.
 
 O provedor e o modelo que respondem no chat são definidos na página **IA**, em
 **Modelo por tarefa** — veja [Funções de IA](ai.md#modelo-por-tarefa). Perguntar
@@ -169,7 +174,7 @@ no cartão aconteceu ainda; o modelo só pode propor, e cada proposta é conferi
 contra a árvore de trabalho antes de você sequer vê-la — uma ação que cita um
 arquivo inexistente é rejeitada, não exibida.
 
-![Chat vazio com pedidos de exemplo](../../screenshots/repo-chat-empty.webp)
+![Chat vazio com sugestões iniciais](../../screenshots/repo-chat-empty.webp)
 
 ![Ações propostas no chat](../../screenshots/repo-chat-actions.webp)
 
@@ -207,8 +212,8 @@ esse resumo falhar, o cartão continua sendo o registro autoritativo.
 [arquivo de configuração do próprio repositório](repo-config.md), então *adicione
 links de tickets para JIRA-1234* ou *proteja os branches de release* vira uma
 ação de arquivo escrita contra o esquema real, e não chaves plausíveis que o
-carregador recusaria. Exige as ações de arquivo ligadas — a mesma opção de modo
-somente leitura de arquivos.
+carregador recusaria. Exige as ações de arquivo ligadas — a mesma opção
+**Criar, editar e excluir arquivos**.
 
 **As linhas que pedem um desenho têm um.** Um resumo de uma linha basta para
 “prepare dois arquivos” e fica muito aquém de “abra quatro pull requests sobre
@@ -221,8 +226,7 @@ envio faria ali: abrir, redirecionar ou deixar como está.
 ### Ações que saem da máquina
 
 Buscar, puxar, enviar, abrir um pull request e enviar uma pilha estão
-**desligados por padrão**, atrás de **Permitir que o chat proponha ações
-remotas**. Publicar trabalho merece uma escolha explícita, e com a opção
+**desligados por padrão**, atrás de **Ações remotas**. Publicar trabalho merece uma escolha explícita, e com a opção
 desligada o modelo nem fica sabendo que essas ações existem: ele não pode propor
 uma e ser recusado, que é a falha que ensina as pessoas a ligar coisas sem ler.
 

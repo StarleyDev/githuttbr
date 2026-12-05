@@ -4,7 +4,7 @@ category: Comece por aqui
 order: 3
 summary: Muitos repositórios sem se afogar: abas, grupos, pastas e workspaces.
 keywords: workspace workspaces abas tabs grupos groups pastas folders múltiplos repositórios organizar alternar layout ir para repositório seletor tamanho das abas
-source: b765fb729ec177be5c000de8213ce5b8751286f7
+source: cfba72cd8455e176e54d907d3ba0ee659f039775
 ---
 
 # Workspaces, abas e grupos

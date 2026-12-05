@@ -4,7 +4,7 @@ category: Deixe do seu jeito
 order: 102
 summary: A interface e este handbook em inglês ou português (Brasil), escolhidos nas configurações.
 keywords: idioma idiomas language locale tradução inglês português brasil bandeira
-source: 7757769dd69d62b885a1e6b2532f248becca7855
+source: dd7e69db636e87126a705a20bc40b1c9b3ae8c26
 ---
 
 # Idiomas

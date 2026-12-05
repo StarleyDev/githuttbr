@@ -3,7 +3,8 @@ title: Recuperação e o reflog
 category: Recuperação e proteção
 order: 60
 summary: A rede de proteção: reflog, snapshots de WIP e bisect.
-keywords: reflog recuperação recovery desfazer undo commits perdidos snapshots wip guarda guard não rastreados untracked descartar discard limpar clean bisect bisect run script automatizado código de saída restaurar hard reset
+keywords: reflog recuperação recovery desfazer undo commits perdidos snapshots wip guarda guard não rastreados untracked descartar discard limpar clean bisect bisect run script automatizado código de saída restaurar hard reset lock index.lock arquivo existe cannot lock ref lock antigo unable to create outro processo git janela em branco tela preta travou crash congelada sem resposta recarregar
+source: 46b203e87daf6db621fcee2597d5dc817b0f7750
 ---
 
 # Recuperação e o reflog
@@ -137,5 +138,23 @@ outro repositório, e se limpam abrindo ele.
 
 A maioria das operações empilha uma entrada numa pilha de desfazer, então
 <kbd>⌘Z</kbd> reverte a última onde o git permitir.
+
+## Se a janela ficar em branco
+
+A parte do GitHuttBr que desenha a janela pode travar ou congelar, por exemplo
+depois de ficar sem memória numa sessão aberta por muitas horas. A janela então
+mostra só o fundo escuro. O GitHuttBr percebe e recarrega a janela sozinho: na
+hora, depois de um crash ou de um erro que derruba a janela inteira, e cerca de
+40 segundos depois que ela para de responder aos seus cliques e teclas. Os seus
+repositórios, abas e configurações voltam como estavam. O trabalho do git roda
+num processo separado, então um crash não interrompe um fetch ou um push.
+
+*Limites:* um texto que você estava digitando e não tinha salvado, como uma
+mensagem de commit pela metade, pode se perder. Uma janela congelada só é
+percebida quando você clica ou digita nela. Se a janela continuar falhando logo
+depois de carregar, o GitHuttBr espera mais entre as tentativas (até cinco
+minutos) em vez de recarregar sem parar. Cada incidente é gravado em
+`renderer-recovery.log` na pasta de logs do app (`~/Library/Logs/GitHuttBr/` no
+macOS).
 
 **Veja também:** [O que mudou desde](range-diff.md) · [Stashes](stashes.md)

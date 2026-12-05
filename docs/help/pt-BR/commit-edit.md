@@ -4,7 +4,7 @@ category: Branches e cirurgia
 order: 46
 summary: Reescreva os arquivos ou a mensagem de um commit histórico no lugar — com a cascata em prévia antes.
 keywords: editar commit edit reescrever rewrite história history amend passado reword corrigir erro de digitação typo cascata cascade replay rebase no lugar cirurgia comparar com o original adicionar arquivo o que vai acontecer alterações não aplicadas
-source: 66a1f238c2653a8cb3f921a816c700352e338644
+source: cbe99f735d2400363c330943007a31aa71c89aaa
 ---
 
 # Edite qualquer commit

@@ -61,6 +61,15 @@ com cem.
 
 ![Configurações de estilo do grafo com pré-visualização ao vivo](../../screenshots/settings-graph.webp)
 
+- **Quanto histórico carrega**: Configurações → Grafo → **Commits carregados no
+  início** e **Commits por “carregar mais”**, cada um de 50 a 5.000. Um número
+  fora desse intervalo ganha contorno vermelho com o intervalo embaixo enquanto
+  você digita, e vai para o limite mais próximo quando você sai do campo ou
+  aperta Enter; Escape volta o valor salvo.
+
+![Configurações → Grafo com 20 digitado em Commits carregados no início: o campo
+com contorno vermelho e "De 50 a 5.000" embaixo](../../screenshots/number-field-range.webp)
+
 - **O que cada linha mostra**: Configurações → Grafo → **Conteúdo da linha** — **Datas relativas**, **Mostrar avatares** e **Usar fotos de perfil do GitHub** (veja [avatares](avatars.md) para o que cada uma pede à rede). **Carregar mais automaticamente ao rolar** fica junto das contagens de histórico. **Agrupar refs por prefixo** agrupa as listas da barra lateral, não o grafo, por isso está em Configurações → Layout e terminal.
 
 Todas as opções do grafo ficam nessa página; até a 4.60 elas se dividiam entre Geral e uma aba Grafo em Temas.

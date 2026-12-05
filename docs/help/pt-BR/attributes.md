@@ -4,6 +4,7 @@ category: Ferramentas de workspace
 order: 96
 summary: .gitattributes com uma interface — finais de linha, binários, changelogs com merge por união, export-ignore, e diffs legíveis para Word e PDF.
 keywords: gitattributes atributos attributes driver de diff textconv merge union binary export-ignore eol crlf lf text auto filter clean smudge lfs linguist check-attr
+source: 85cafc2a36e2aaf329ad9c56dcfcec99e96042f7
 ---
 
 # Atributos de arquivo
@@ -125,6 +126,50 @@ vale manter. Os drivers embutidos também apontam para o *seu* caminho de
 instalação do GitHuttBr, então um colega que clonar recebe a regra `diff=word` e,
 até ligar um conversor próprio (GitHuttBr ou outro), o velho diff ilegível. Diga
 isso no seu README.
+
+**Não no AppImage.** Um AppImage roda a partir de uma pasta em `/tmp` que só
+existe enquanto o app está aberto e ganha um nome aleatório novo a cada
+abertura. Um caminho de conversor lá dentro estaria morto assim que você fecha o
+app — e, pior, qualquer outro usuário da máquina poderia criar aquela pasta de
+novo com um programa dele, que o seu próximo `git diff` então rodaria. Por isso
+o AppImage deixa os conversores embutidos desativados; instale o `.deb` (ou use
+a versão de macOS ou Windows) para tê-los. Um driver que uma versão AppImage
+mais antiga já gravou aparece marcado na lista com **aponta para uma pasta
+temporária da AppImage**, com um botão **Remover** que o desfaz. A marcação olha
+o comando inteiro, não só a primeira palavra, então um caminho escondido atrás
+de `env`, de uma atribuição `FOO=1` ou de `sh -c '…'` também é pego — e um
+comando que só menciona uma pasta dessas é marcado em vez de ganhar confiança.
+
+![Um driver de diff apontando para uma pasta temporária do AppImage, marcado, com um botão Remover](../../screenshots/attributes-stale-driver.webp)
+
+O GitHuttBr só encontra esses drivers no repositório em que você abriu este
+diálogo, mais o seu config global. Para achar outros, rode isto em cada
+repositório (e uma vez com `--global`) e desfaça qualquer entrada que mencione
+`/tmp/.mount_` ou `appimage_extracted_`:
+
+```sh
+git config --get-regexp 'diff\..*\.textconv'
+git config --unset diff.word.textconv    # para cada um que aparecer
+```
+
+**Depois da renomeação da 4.39.** As versões até a 4.38 gravavam o caminho do
+conversor embutido com o nome de arquivo antigo, herdado; a 4.39 o traz com o
+nome novo. Essas entradas são **reapontadas automaticamente** — o seu config
+global quando o app inicia, o config de um repositório quando você o abre — com
+uma nota dizendo quantas, e um **Desfazer**. Só são tocadas as entradas cujo
+programa é esse conversor **dentro de uma pasta de instalação do GitHuttBr**; os
+argumentos depois dele são mantidos. O app do qual o GitHuttBr derivou traz um
+conversor com esse mesmo nome de arquivo, e as entradas dele não são reapontadas
+nem marcadas (veja [atualização](upgrading.md)).
+
+O que não pode ser reapontado mantém a marcação **conversor anterior à 4.39**,
+com o mesmo botão **Remover** (que pode ser desfeito): é o caso do AppImage,
+cujo caminho de conversor nunca pode ser gravado num config, e de um config que
+o app não conseguiu gravar. Remova e adicione o driver de novo pelas sugestões.
+A marcação é só sobre esse conversor: um driver cujo programa simplesmente não
+existe mostra **conversor não instalado**, então um caminho no estilo MSYS ou um
+caminho do Windows com escapes que esta máquina não consegue resolver nunca é
+tratado como desatualizado.
 
 ## Filtros clean/smudge — com um ensaio antes
 

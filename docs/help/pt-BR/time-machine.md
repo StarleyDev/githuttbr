@@ -4,7 +4,7 @@ category: Repositório e histórico
 order: 13
 summary: Todo estado por que o repositório passou — commits, resets, amends, stashes e tags — numa trilha só, para percorrer, inspecionar e restaurar.
 keywords: máquina do tempo time machine trilha linha do tempo histórico reflog reset amend stash tag restaurar recuperar commit perdido rebobinar versão antiga histórico do arquivo timelapse
-source: 501d33896ba1a1ac8d4f15613672b532a2b7fb24
+source: 5d76613952ad33ef9e648e4b95197f0a3e17f26e
 ---
 
 # Máquina do tempo

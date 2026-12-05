@@ -4,7 +4,7 @@ category: Comece por aqui
 order: 2
 summary: O assistente da primeira abertura — identidade Git, contas de hospedagem, IA, aparência — e o que cada passo salva.
 keywords: onboarding primeira execução primeira abertura assistente configuração boas-vindas importar configurações identidade git contas ia assinatura chave api ollama lm studio claude code codex pular first run
-source: e8fa4f58f0acd79a07a40066c813a2ab49312255
+source: 3d1caab7e69696f051751344ac528c783fc98ef9
 ---
 
 # Primeira execução
