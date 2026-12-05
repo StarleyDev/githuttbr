@@ -161,6 +161,11 @@ function alternatesFor(id) {
 
 // ── Shared chrome ───────────────────────────────────────────────────────────
 
+// The share card carries a tagline, so each locale may have its own
+// (`docs/og-image-<locale>.jpg`); a locale without one shares the English card.
+const ogImageFor = (lang) =>
+  lang !== 'en' && existsSync(join(ROOT, `docs/og-image-${lang}.jpg`)) ? `og-image-${lang}.jpg` : 'og-image.jpg'
+
 const head = (title, description, depth, opts = {}) => {
   const base = '../'.repeat(depth)
   const { lang = 'en', dir = 'ltr', alternates = '', bodyClass = '' } = opts
@@ -182,7 +187,7 @@ const head = (title, description, depth, opts = {}) => {
 <meta property="og:title" content="${esc(title)}" />
 <meta property="og:description" content="${esc(description)}" />
 <meta property="og:type" content="website" />
-<meta property="og:image" content="${SITE_URL}/assets/og-image.jpg" />
+<meta property="og:image" content="${SITE_URL}/assets/${ogImageFor(lang)}" />
 ${theme}
 <link rel="icon" href="${base}assets/githuttbr-mark.png" />
 <link rel="stylesheet" href="${base}styles.css" />
@@ -2084,7 +2089,9 @@ copyFileSync(join(ROOT, 'docs/githuttbr-mark.png'), join(OUT, 'assets/githuttbr-
 // The share card is a 1200x630 JPEG: the screenshots are WebP now, and LinkedIn
 // and Facebook are unreliable with it. JPEG is the format every scraper agrees
 // on, and a quarter of the PNG's bytes for a photo-like screenshot.
-copyFileSync(join(ROOT, 'docs/og-image.jpg'), join(OUT, 'assets/og-image.jpg'))
+for (const file of readdirSync(join(ROOT, 'docs')).filter((f) => /^og-image(-[\w-]+)?\.jpg$/.test(f))) {
+  copyFileSync(join(ROOT, 'docs', file), join(OUT, 'assets', file))
+}
 
 // Pages would otherwise run the output through Jekyll, which drops _-prefixed
 // files and can mangle raw HTML.
