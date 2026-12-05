@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url'
 import { dirname, resolve } from 'node:path'
-import base from '../vitest.config'
+import base from '../vitest.config.mts'
 
 // The slice of the suite that runs on Windows and macOS runners (checks.yml →
 // portable). The root config's globalSetup generates the playground with bash

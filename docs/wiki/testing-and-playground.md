@@ -7,10 +7,10 @@ The unit suite runs real git against a playground of generated fixture repositor
 
 ## How the default suite is wired
 
-- The default Vitest config runs every test/**/*.test.ts file in a node environment and uses a global setup module, test/setup/global-setup.ts. — `vitest.config.ts`
-- Tests get a 20-second timeout because each one runs real git against the playground repos. Hooks get 180 seconds because the first run may have to regenerate the whole playground. — `vitest.config.ts`
-- The bare electron import in src/main/git.ts resolves to a stub in test/stubs/electron.ts, so the main-process git service can be imported and called straight from tests. — `vitest.config.ts`
-- clearMocks is turned off on purpose, so a mock keeps its call history across the tests in a file. Every existing test was written expecting that. — `vitest.config.ts`
+- The default Vitest config runs every test/**/*.test.ts file in a node environment and uses a global setup module, test/setup/global-setup.ts. — `vitest.config.mts`
+- Tests get a 20-second timeout because each one runs real git against the playground repos. Hooks get 180 seconds because the first run may have to regenerate the whole playground. — `vitest.config.mts`
+- The bare electron import in src/main/git.ts resolves to a stub in test/stubs/electron.ts, so the main-process git service can be imported and called straight from tests. — `vitest.config.mts`
+- clearMocks is turned off on purpose, so a mock keeps its call history across the tests in a file. Every existing test was written expecting that. — `vitest.config.mts`
 
 ## Generating the playground
 
@@ -37,8 +37,8 @@ The unit suite runs real git against a playground of generated fixture repositor
 
 ## End-to-end smoke suite
 
-- The e2e config runs test/e2e/**/*.e2e.ts one file at a time. Several Electron instances sharing a software rasterizer on a CI runner cause timing flakes. — `vitest.e2e.config.ts`
-- The e2e suite is not part of npm test. It needs a display and a fresh build, and its setup refuses to run against a build older than src/ unless E2E_ALLOW_STALE=1 is set. — `test/e2e/README.md`, `vitest.e2e.config.ts`
+- The e2e config runs test/e2e/**/*.e2e.ts one file at a time. Several Electron instances sharing a software rasterizer on a CI runner cause timing flakes. — `vitest.e2e.config.mts`
+- The e2e suite is not part of npm test. It needs a display and a fresh build, and its setup refuses to run against a build older than src/ unless E2E_ALLOW_STALE=1 is set. — `test/e2e/README.md`, `vitest.e2e.config.mts`
 - Each case launches the app through the screenshot harness on a private copy of a playground repo. HOME, git config and the SSH directory are redirected, and every http(s) request gets a local 404. — `test/e2e/README.md`
 - Any console error fails a case unless BENIGN_CONSOLE in app.ts lists it. New cases should compare against the dictionaries rather than hard-coded copy. — `test/e2e/README.md`
 

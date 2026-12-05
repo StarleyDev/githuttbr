@@ -457,7 +457,10 @@ async function runPool(todo, fn) {
 
 async function main() {
   await ensurePrereqs()
-  const match = (s) => filters.length === 0 || filters.some((f) => s.out.includes(f))
+  // A filter matches part of a name (`graph` takes graph, settings-graph and
+  // graph-path-filter); `--exact` takes only the shot by that name.
+  const exact = flags.has('--exact')
+  const match = (s) => filters.length === 0 || filters.some((f) => (exact ? s.out === f : s.out.includes(f)))
 
   // Never let one shot's failure abort the whole regeneration — capture what we
   // can, report the rest at the end.

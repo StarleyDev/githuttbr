@@ -9,6 +9,7 @@ Everything lands as **WebP** — stills and motion clips alike.
 ```bash
 npm run screenshots          # regenerate every still
 npm run screenshots graph    # only shots whose name matches "graph"
+npm run screenshots -- graph --exact   # only the shot named "graph"
 npm run screenshots:clips    # stills + animated motion clips
 ```
 

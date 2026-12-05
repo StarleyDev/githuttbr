@@ -1,7 +1,7 @@
 import { defineConfig } from 'vitest/config'
 
 // The end-to-end smoke suite: drives the real built app with Playwright.
-// Deliberately apart from vitest.config.ts — it needs a display and a fresh
+// Deliberately apart from vitest.config.mts — it needs a display and a fresh
 // `npm run build`, and the gate (`npm test`) stays fast and display-free.
 // Run with `npm run test:e2e`; see test/e2e/README.md.
 export default defineConfig({

@@ -84,4 +84,4 @@ npx vitest run test/gitOps.test.ts
 ```
 
 `test/stubs/electron.ts` stands in for the `electron` module so main-process
-code can be imported under Node (see the alias in `vitest.config.ts`).
+code can be imported under Node (see the alias in `vitest.config.mts`).

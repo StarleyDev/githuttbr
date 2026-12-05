@@ -24,9 +24,15 @@ ROOT="$PWD/playground"
 MANIFEST="$ROOT/MANIFEST.tsv"
 export ROOT MANIFEST HERE
 
-rm -rf "$ROOT"
+# A filtered run (`setup-playground.sh 14`) rebuilds only what its scenarios
+# own and leaves every other repo in place; a full run starts from nothing.
+PG_FILTERED=0
+[ "$#" -gt 0 ] && PG_FILTERED=1
+if [ "$PG_FILTERED" -eq 0 ]; then
+  rm -rf "$ROOT"
+fi
 mkdir -p "$ROOT"
-: > "$MANIFEST"
+[ "$PG_FILTERED" -eq 0 ] && : > "$MANIFEST"
 
 # One throwaway global config for every git the scenarios spawn, for speed and
 # isolation. fsync=none skips the per-object/per-ref fsyncs that dominate the
@@ -85,6 +91,27 @@ done
 if [ "${#PG_SCENARIOS[@]}" -eq 0 ]; then
   echo "No scenarios matched: $*" >&2
   exit 1
+fi
+
+# A filtered run has to clear what its scenarios built last time — `new_repo`
+# on a leftover folder would build on top of the old history. Which folders a
+# scenario owns is not written down anywhere (a repo, its bare remote, its
+# worktrees…), so each one is run first in a throwaway root, and whatever it
+# created there is removed from the real one.
+if [ "$PG_FILTERED" -eq 1 ]; then
+  PG_PROBE="$(mktemp -d)"
+  for PG_FILE in "${PG_SCENARIOS[@]}"; do
+    PG_BASE="$(basename "$PG_FILE")"
+    mkdir -p "$PG_PROBE/$PG_BASE"
+    ROOT="$PG_PROBE/$PG_BASE" MANIFEST="$PG_PROBE/$PG_BASE.tsv" \
+      bash -c 'set -euo pipefail; . "$HERE/lib/playground-lib.sh"; . "$1"' bash "$PG_FILE" > /dev/null 2>&1 || true
+    for PG_ENTRY in "$PG_PROBE/$PG_BASE"/* "$PG_PROBE/$PG_BASE"/.[!.]*; do
+      [ -e "$PG_ENTRY" ] || continue
+      case "$(basename "$PG_ENTRY")" in .gitconfig | .work | .showcase-stream | MANIFEST.tsv) continue ;; esac
+      rm -rf "${ROOT:?}/$(basename "$PG_ENTRY")"
+    done
+  done
+  rm -rf "$PG_PROBE"
 fi
 
 # Scratch area for per-scenario logs, manifest fragments and done markers.
@@ -152,8 +179,15 @@ if [ "$PG_FAILED" -eq 1 ]; then
 fi
 
 # Stitch the manifest together in scenario order, so the result is identical
-# to what a serial run would have produced.
-: > "$MANIFEST"
+# to what a serial run would have produced. A filtered run keeps the other
+# scenarios' lines and replaces only the names it just rebuilt.
+if [ "$PG_FILTERED" -eq 1 ] && [ -f "$MANIFEST" ]; then
+  cat "$PG_WORK"/*.tsv 2>/dev/null | cut -f1 > "$PG_WORK/rebuilt.names"
+  awk -F'\t' 'NR == FNR { rebuilt[$1] = 1; next } !($1 in rebuilt)' "$PG_WORK/rebuilt.names" "$MANIFEST" > "$PG_WORK/kept.tsv"
+  cp "$PG_WORK/kept.tsv" "$MANIFEST"
+else
+  : > "$MANIFEST"
+fi
 for PG_FILE in "${PG_SCENARIOS[@]}"; do
   PG_BASE="$(basename "$PG_FILE")"
   [ -f "$PG_WORK/$PG_BASE.tsv" ] && cat "$PG_WORK/$PG_BASE.tsv" >> "$MANIFEST"

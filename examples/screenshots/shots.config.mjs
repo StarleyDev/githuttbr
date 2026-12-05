@@ -1517,10 +1517,17 @@ export const shots = [
   {
     // Every known repository on one page: the open tabs, recents and the full list.
     out: 'repositories',
+    // A group tab, so every repository is open — a repo tab holds only the first.
+    kind: 'group',
     repos: ['file-nav', 'host-remotes', 'octopus-merge', 'stacked-branches', 'conflict-radar', 'gitflow'],
     themes: ['light'],
     recents: ['collaborators', 'multi-remote', 'insights', 'tags-and-releases', 'time-machine', 'pr-ready-branch'],
-    drive: async (page) => {
+    drive: async (page, repoPaths) => {
+      // Two favourites, so that section is not an empty heading either.
+      await page.evaluate(
+        (favs) => window.__shot.settings.getState().update((s) => ({ ...s, favouriteRepos: favs })),
+        [repoPaths['octopus-merge'], repoPaths['gitflow']]
+      )
       await page.evaluate(() => window.__shot.settings.getState().openPageTab({ type: 'repositories' }))
       await page.waitForTimeout(900)
     }
@@ -3314,6 +3321,8 @@ export const shots = [
       )
       await page.waitForTimeout(900)
       await page.fill('input[placeholder="main..HEAD"]', 'HEAD~6..')
+      // Run the whole range, not only its newest commit: the list is the point.
+      await page.fill('input.localci-budget', '6')
       await page.click('.lci-range button:has-text("Preview")')
       await page.waitForTimeout(600)
     }

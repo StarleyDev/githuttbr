@@ -22,9 +22,11 @@ rm -rf "$REMOTE"
 git init -q --bare -b main "$REMOTE"
 new_repo "$R"
 
-# A fixed clock, one step per commit, so re-runs build identical history and
-# the date column reads like real work instead of one burst of "now".
-T=1794470400 # 2026-11-12 09:00 UTC
+# A clock one step per commit, so the date column reads like real work instead
+# of one burst of "now". It starts 23 days before the day the scenario runs (at
+# 09:00 UTC), not on a fixed date: the hero shot keeps reading "weeks ago"
+# however long after it is retaken. Within one day, re-runs build identical history.
+T=$(( ($(date -u +%s) / 86400 - 23) * 86400 + 32400 ))
 tick() { T=$((T + 5400)); }
 
 # A function, not an associative array: macOS ships bash 3.2, which has none.
