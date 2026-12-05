@@ -90,7 +90,8 @@ O que essas ações **não** fazem:
 - O worktree principal — o próprio repositório — não pode ser travado, movido
   nem removido.
 - Remover um worktree nunca apaga a branch dele. Apague-a pela lista de branches
-  se já terminou com ela.
+  se já terminou com ela — ou deixe a [limpeza de branches](branch-cleanup.md#worktrees)
+  remover as worktrees de pull requests mergeados junto com as branches.
 
 ### Agrupando worktrees no cabeçalho
 

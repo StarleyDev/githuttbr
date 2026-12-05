@@ -4,7 +4,7 @@ category: Branches e cirurgia
 order: 47
 summary: Apague as branches locais cujo trabalho já está em outro lugar — upstreams removidos, branches mescladas — num único passo desfazível, com um inspetor que diz por que cada uma está na lista.
 keywords: limpar limpeza clean up cleanup prune apagar excluir remover branches locais gone removida mesclada merged squash parada stale mortas antigas pull request organizar lista de branches inspetor commits únicos publicar
-source: e97c240669798f56236e99ae882d400f90a15fd8
+source: c1bfabaed471c8ea40d1fc526ffdbaa4d8149416
 ---
 
 # Limpeza de branches
@@ -179,12 +179,55 @@ Nunca listadas, e recusadas pela exclusão mesmo se pedidas — a nota abaixo da
 lista cita essas branches:
 
 - a branch atual;
-- uma branch em uso em qualquer worktree, ou em rebase em um deles;
+- uma branch em uso em qualquer worktree, ou em rebase em um deles — a seção
+  [Worktrees](#worktrees) abaixo cuida dessas;
 - a branch padrão;
 - [branches protegidas](repo-settings.md), inclusive padrões como `release/*`
   vindos da [configuração do repositório](repo-config.md).
 
 Nada muda no remoto. Só branches locais são apagadas.
+
+## Worktrees
+
+Um pull request que você revisou numa worktree ligada deixa duas coisas para trás
+quando é mergeado: a pasta e a branch que ela segura. A branch nunca aparece na
+lista acima — o git não apaga uma branch que uma worktree está usando — então a
+sobra para a qual a lista existe é justamente a que ela não enxerga. A seção
+**Worktrees**, embaixo da lista, mostra essas: worktrees ligadas cuja branch está
+mergeada ou sumiu do servidor, e worktrees cuja pasta não existe mais.
+
+![A seção Worktrees: dois pull requests mergeados marcados com suas branches, um mantendo a branch com um commit não enviado, um preso por alterações não commitadas, um travado, e Esquecer para uma pasta perdida](../../screenshots/branch-cleanup-worktrees.webp)
+
+| Na linha | Significa |
+|---|---|
+| Marcada | Limpa, destravada, fora de abas, e a branch não tem commits próprios: saem a worktree **e a branch** |
+| **N só aqui** | A branch tem commits que nada mais tem: a worktree pode sair, a branch fica — mesmo marcada |
+| **N alterados**, apagada | Trabalho não commitado na pasta. Faça commit ou descarte primeiro |
+| **Travada**, apagada | Destrave na seção Worktrees da barra lateral primeiro |
+| **Aberta numa aba**, apagada | Feche a aba primeiro — ela ficaria apontando para nada |
+
+Clique numa linha para ver o inspetor dela: a pasta, o commit, onde foi
+mergeada, as alterações não commitadas e os commits próprios, a trava, e o que
+remover faz com a pasta e com a branch. Arraste a linha entre a lista de
+branches e a seção para dividir a altura de outro jeito. Quando há worktrees
+mergeadas esperando, a seção **Worktrees** da barra lateral mostra uma vassoura
+com a contagem, que abre esta página.
+
+**Remover** pergunta antes, e a confirmação diz o que o git não consegue contar:
+**a pasta sai com tudo o que o git ignora nela** — `.env`, `node_modules`, saída
+de build. **Desfazer** põe cada branch de volta no seu commit e cada worktree de
+volta na sua pasta; os arquivos ignorados não voltam.
+
+**Esquecer N perdidas** apaga o registro do git das worktrees cuja pasta sumiu,
+como a borracha da barra lateral (`git worktree prune`). Uma worktree travada
+nunca é oferecida: uma num disco desconectado parece igual a uma apagada.
+
+Tudo o que a seção mostrou é conferido de novo antes de remover qualquer coisa.
+Uma worktree que mudou de commit, ganhou alterações, foi travada ou cuja branch
+voltou a ter vida é recusada e mantida, e o `git worktree remove` roda sem
+`--force`, então o próprio git recusa trabalho não commitado como segunda
+proteção. Uma worktree com trabalho em andamento — branch nem mergeada nem
+sumida — nem aparece.
 
 ## Limites
 

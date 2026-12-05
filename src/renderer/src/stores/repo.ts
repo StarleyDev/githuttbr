@@ -37,6 +37,8 @@ import type {
   MergeOptions,
   PushBranchesResult,
   BranchDeleteRequest,
+  WorktreeCleanupRequest,
+  WorktreeCleanupResult,
   BranchDeleteResult,
   TabState
 } from '../../../shared/types'
@@ -51,6 +53,7 @@ import { isSecretFile } from '../lib/secrets'
 import { isProtectedBranch } from '../lib/repoConfig'
 import { partitionBySecrets, tallyPushResults, type SecretFlag } from '../lib/pushBranches'
 import { getDeletedShaList, getRestoreRequests, tallyDeleteResults } from '../lib/branchCleanup'
+import { getWorktreeFolderName, tallyWorktreeResults } from '../lib/worktreeCleanup'
 import { commitHookFailureHint } from '../lib/commitLint'
 import { isLockErrorMessage, lockRepairPlan } from '../lib/gitLocks'
 import { isAuthFailureMessage, removalConfirmPlan, remoteToBlameForAuthFailure } from '../lib/remoteUrlCredentials'
@@ -3829,6 +3832,73 @@ export const repoActions = {
       undefined,
       ['worktrees']
     ),
+
+  /**
+   * The cleanup page's worktree section: remove the chosen worktrees, and the
+   * branches that go with them. Undo puts each branch back at its commit and the
+   * worktree back in its folder; ignored files are not git's and do not return.
+   */
+  removeCleanupWorktrees: async (
+    path: string,
+    requests: WorktreeCleanupRequest[]
+  ): Promise<WorktreeCleanupResult[] | null> => {
+    if (!requests.length) return null
+    let results: WorktreeCleanupResult[] = []
+    const removedOnes = (): WorktreeCleanupResult[] => results.filter((r) => r.status === 'removed')
+    const entry: UndoEntry = {
+      label: '',
+      undo: () => gitApi.restoreCleanupWorktrees(path, removedOnes()),
+      redo: async () => {
+        const again = requests.filter((r) => removedOnes().some((x) => x.path === r.path))
+        const res = await gitApi.removeCleanupWorktrees(path, again)
+        const kept = res.filter((r) => r.status !== 'removed')
+        if (kept.length) {
+          throw new Error(
+            interp(t('worktreeCleanup.redoKept'), { count: kept.length, worktrees: kept.map((r) => r.path).join(', ') })
+          )
+        }
+      }
+    }
+    const doneLabel = (): string => {
+      const { removed, branches } = tallyWorktreeResults(results)
+      return interp(t(removed === 1 ? 'act.worktreeCleanupOne' : 'act.worktreeCleanupMany'), {
+        count: removed,
+        branches
+      })
+    }
+    const ok = await useRepoStore.getState().run(
+      path,
+      { busy: interp(t('busy.worktreeCleanup'), { count: requests.length }), done: doneLabel },
+      async () => {
+        results = await gitApi.removeCleanupWorktrees(path, requests)
+        const { removed } = tallyWorktreeResults(results)
+        if (!removed) {
+          const gitError = results.find((r) => r.status === 'failed')?.error
+          throw new Error(gitError ?? t('worktreeCleanup.nothingRemoved'))
+        }
+        entry.label = interp(t(removed === 1 ? 'undoLabel.worktreeCleanupOne' : 'undoLabel.worktreeCleanupMany'), {
+          count: removed
+        })
+      },
+      entry,
+      null,
+      undefined,
+      ['worktrees', 'branches', 'log']
+    )
+    if (ok) {
+      const kept = results.filter((r) => r.status !== 'removed')
+      if (kept.length) {
+        toast(
+          'info',
+          interp(t('worktreeCleanup.someKept'), {
+            count: kept.length,
+            worktrees: kept.slice(0, 10).map((r) => getWorktreeFolderName(r.path)).join(', ')
+          })
+        )
+      }
+    }
+    return results.length ? results : ok ? [] : null
+  },
 
   /** No undo: the folders were already gone, and the records cannot be rebuilt. */
   worktreePrune: (path: string, count: number) =>

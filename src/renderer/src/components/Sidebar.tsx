@@ -50,8 +50,10 @@ import {
   List,
   KeyRound,
   LogIn,
-  GitPullRequestCreate
+  GitPullRequestCreate,
+  BrushCleaning
 } from 'lucide-react'
+import { countMergedWorktrees } from '../lib/worktreeCleanup'
 import { FileTree } from './FileTree'
 import { FileSearchBar, EMPTY_FILTER, type FileFilter } from './FileSearchBar'
 import { useRepoStore, repoActions, type RepoData } from '../stores/repo'
@@ -907,6 +909,8 @@ export function Sidebar({ repo }: { repo: RepoData }): React.JSX.Element {
   const releases = useSidebarFiltered(repo.releases, RELEASE_FIELDS, f)
   const stashes = useSidebarFiltered(repo.stashes, STASH_FIELDS, f)
   const worktrees = useSidebarFiltered(repo.worktrees, WORKTREE_FIELDS, f)
+  // Worktrees whose branch is merged: the cleanup page can take them, worktree and branch together.
+  const mergedWorktrees = useMemo(() => countMergedWorktrees(repo.worktrees, repo.branches.locals), [repo.worktrees, repo.branches.locals])
   const submodules = useSidebarFiltered(repo.submodules, SUBMODULE_FIELDS, f)
   const prs = useSidebarFiltered(repo.prs, PR_FIELDS, f)
   const upstreamPrs = useSidebarFiltered(repo.upstreamPrs, PR_FIELDS, f)
@@ -3100,6 +3104,23 @@ export function Sidebar({ repo }: { repo: RepoData }): React.JSX.Element {
         {...persistOpen('worktrees', false, true)}
         actions={
           <>
+            {mergedWorktrees > 0 && (
+              <span
+                className="icon-btn sb-worktree-cleanup"
+                role="button"
+                tabIndex={0}
+                aria-label={interp(t('worktreeCleanup.sidebarHint'), { count: mergedWorktrees })}
+                onKeyDown={keyActivate}
+                title={interp(t('worktreeCleanup.sidebarHint'), { count: mergedWorktrees })}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  useSettingsStore.getState().openPageTab({ type: 'branch-cleanup', repoPath: repo.path })
+                }}
+              >
+                <BrushCleaning size={12} />
+                <span className="sb-worktree-cleanup-count">{mergedWorktrees}</span>
+              </span>
+            )}
             {prunableWorktreeCount(repo.worktrees) > 0 && (
               <span
                 className="icon-btn"

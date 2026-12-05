@@ -85,7 +85,8 @@ const EXPECTED = [
   'time-machine-events',
   'conflict-radar-pair',
   'pr-preview',
-  'graph-showcase'
+  'graph-showcase',
+  'worktree-cleanup'
 ]
 
 describe('playground fixtures', () => {

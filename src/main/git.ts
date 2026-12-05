@@ -134,6 +134,9 @@ import type {
   BranchCleanupDetail,
   BranchCleanupExclusion,
   BranchCleanupScan,
+  WorktreeCleanupCandidate,
+  WorktreeCleanupRequest,
+  WorktreeCleanupResult,
   BranchDeleteRequest,
   BranchDeleteResult,
   BranchRestoreRequest,
@@ -5396,10 +5399,135 @@ export const gitService = {
         uniqueCapped: capped
       })
     }
+    // The worktree section: a linked worktree holds its branch out of the list
+    // above, so the merged-PR worktree — the commonest leftover — would never
+    // show anywhere. Listed when its branch is gone or merged (and not a fresh
+    // branch still at the default branch's tip), or when its folder is missing.
+    // One `git status` per listed worktree, in its own folder.
+    const rowByName = new Map(rows.map((r) => [r.name, r]))
+    const linked = worktrees.filter((w) => !w.isMain && !w.isCurrent)
+    const worktreeCandidates = (
+      await Promise.all(
+        linked.map(async (w): Promise<WorktreeCleanupCandidate | null> => {
+          const r = w.branch ? rowByName.get(w.branch) : undefined
+          const gone = r ? parseUpstreamTrack(r.track).gone : false
+          const into = w.branch ? (mergedInto.get(w.branch) ?? null) : null
+          const merged = into !== null && !tips.has(w.head)
+          if (!w.prunable && !gone && !merged) return null
+          const status = w.prunable ? null : await gitService.getWorktreeStatus(repoPath, w.path)
+          const { count, capped } = r ? countUniqueCommits(unique, r.sha) : { count: 0, capped: false }
+          return {
+            path: w.path,
+            branch: w.branch,
+            head: w.head,
+            missing: w.prunable || status === null,
+            locked: w.locked,
+            lockReason: w.lockReason,
+            gone,
+            merged: into !== null,
+            mergedInto: into,
+            uniqueCommits: count,
+            uniqueCapped: capped,
+            changes: status?.changes ?? 0,
+            lastCommitAt: r?.date ?? 0,
+            subject: r?.subject ?? ''
+          }
+        })
+      )
+    ).filter((w): w is WorktreeCleanupCandidate => w !== null)
+
     return {
       mainBranch: main.mainBranch, mainRef: main.mainRef, mainRefs: main.refs, candidates, excluded, lastFetchAt,
-      baseMissing: main.baseMissing
+      baseMissing: main.baseMissing, worktrees: worktreeCandidates
     }
+  },
+
+  /**
+   * Remove the cleanup page's chosen worktrees, and their branches when asked.
+   * Everything the page showed is checked again first — a worktree that moved,
+   * gained changes, got locked or whose branch is live again is refused, never
+   * forced: `git worktree remove` runs without `--force`, so git itself refuses
+   * uncommitted or untracked work as a second guard. A branch with commits of
+   * its own is kept even when asked, and the result says so. Ignored files in
+   * the folder go with it; the page's confirm says so.
+   */
+  async removeCleanupWorktrees(repoPath: string, requests: WorktreeCleanupRequest[]): Promise<WorktreeCleanupResult[]> {
+    if (!requests.length) return []
+    const scan = await gitService.getBranchCleanupCandidates(repoPath)
+    const byPath = new Map((scan.worktrees ?? []).map((w) => [w.path, w]))
+    const tracking = parseBranchTrackingConfig(
+      await runGit(repoPath, ['config', '--get-regexp', '^branch\\..*\\.(remote|merge)$']).catch(() => '')
+    )
+    const results: WorktreeCleanupResult[] = []
+    for (const req of requests) {
+      const found = byPath.get(req.path)
+      const base = { path: req.path, branch: req.branch, head: req.head, branchDeleted: false }
+      const refusal: WorktreeCleanupResult['refusal'] = !found || found.missing
+        ? 'missing'
+        : found.head !== req.head || found.branch !== req.branch
+          ? 'moved'
+          : found.locked
+            ? 'locked'
+            : found.changes > 0
+              ? 'changes'
+              : !found.gone && !found.merged
+                ? 'active'
+                : undefined
+      if (refusal || !found) {
+        results.push({ ...base, status: 'refused', refusal: refusal ?? 'missing' })
+        continue
+      }
+      try {
+        await runGit(repoPath, ['worktree', 'remove', '--', found.path])
+      } catch (err) {
+        results.push({ ...base, status: 'failed', error: err instanceof Error ? err.message : String(err) })
+        continue
+      }
+      const entry: WorktreeCleanupResult = { ...base, status: 'removed' }
+      // The branch goes only when nothing would be lost with it, and only if it
+      // still points where the worktree was.
+      if (req.deleteBranch && found.branch && found.uniqueCommits === 0) {
+        const tip = (await runGit(repoPath, ['rev-parse', '--verify', '-q', `refs/heads/${found.branch}`]).catch(() => '')).trim()
+        if (tip === found.head) {
+          const t = tracking.get(found.branch)
+          await runGit(repoPath, ['branch', '-D', '--', found.branch]).then(
+            () => {
+              entry.branchDeleted = true
+              if (t?.remote) entry.upstreamRemote = t.remote
+              if (t?.merge) entry.upstreamMerge = t.merge
+            },
+            () => undefined
+          )
+        }
+      }
+      results.push(entry)
+    }
+    return results
+  },
+
+  /**
+   * The undo of a worktree cleanup: the branch back at its commit (when it was
+   * deleted), then the worktree back in its folder on that branch. Ignored files
+   * are not part of git and do not come back; the confirm said so.
+   */
+  async restoreCleanupWorktrees(repoPath: string, removed: WorktreeCleanupResult[]): Promise<void> {
+    const failures: string[] = []
+    for (const r of removed) {
+      if (r.status !== 'removed' || !r.branch) continue
+      try {
+        if (r.branchDeleted) {
+          const [restored] = await gitService.restoreLocalBranches(repoPath, [
+            { name: r.branch, sha: r.head, upstreamRemote: r.upstreamRemote, upstreamMerge: r.upstreamMerge }
+          ])
+          if (restored?.status === 'failed') throw new Error(restored.error ?? r.branch)
+        }
+        await runGit(repoPath, ['worktree', 'add', '--', r.path, r.branch])
+        await makeWorktreeGitfilePortable(r.path)
+      } catch (err) {
+        failures.push(`${r.path}: ${err instanceof Error ? err.message : String(err)}`)
+      }
+    }
+    if (failures.length) throw new Error(failures.join('\n'))
   },
 
   /**

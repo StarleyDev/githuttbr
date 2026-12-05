@@ -88,7 +88,8 @@ What these do **not** do:
 - The main worktree — the repository itself — cannot be locked, moved or
   removed.
 - Removing a worktree never deletes its branch. Delete it from the branch list
-  if you are done with it.
+  if you are done with it — or let [branch cleanup](branch-cleanup.md#worktrees)
+  remove the worktrees of merged pull requests together with their branches.
 
 ### Grouping worktrees in the header
 

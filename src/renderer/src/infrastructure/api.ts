@@ -83,6 +83,8 @@ import type {
   BranchCleanupDetail,
   BranchCleanupScan,
   BranchDeleteRequest,
+  WorktreeCleanupRequest,
+  WorktreeCleanupResult,
   BranchDeleteResult,
   BranchRestoreRequest,
   BranchRestoreResult,
@@ -299,6 +301,10 @@ export const gitApi = {
     call<BranchDeleteResult[]>('deleteLocalBranches', path, requests),
   restoreLocalBranches: (path: string, requests: BranchRestoreRequest[]) =>
     call<BranchRestoreResult[]>('restoreLocalBranches', path, requests),
+  removeCleanupWorktrees: (path: string, requests: WorktreeCleanupRequest[]) =>
+    call<WorktreeCleanupResult[]>('removeCleanupWorktrees', path, requests),
+  restoreCleanupWorktrees: (path: string, removed: WorktreeCleanupResult[]) =>
+    call<void>('restoreCleanupWorktrees', path, removed),
   deleteRemoteBranch: (path: string, remote: string, name: string) =>
     call<void>('deleteRemoteBranch', path, remote, name),
   stackInfo: (path: string, leaf?: string) => call<StackInfo>('stackInfo', path, leaf),

@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { WorktreeCleanupSection, WorktreeInspector } from './WorktreeCleanupSection'
+import { PaneSplitter, usePaneWeights } from './PaneSplitter'
+import { getPaneWeight } from '../lib/paneSplit'
 import {
   AlertTriangle,
   ArrowLeftRight,
@@ -11,7 +14,7 @@ import {
   Search,
   Trash2
 } from 'lucide-react'
-import type { BranchCleanupDetail, BranchCleanupScan, PageContent } from '../../../shared/types'
+import { tabRepos, type BranchCleanupDetail, type BranchCleanupScan, type PageContent } from '../../../shared/types'
 import { gitApi } from '../infrastructure/api'
 import { useUIStore } from '../stores/ui'
 import { useRepoStore, repoActions } from '../stores/repo'
@@ -194,7 +197,23 @@ export function BranchCleanupPage({ repoPath }: { repoPath: string }): React.JSX
     )
   }, [repoPath, cleanupBase])
 
-  useEffect(() => readScan(), [readScan, refsKey])
+  // Worktrees added, removed or pruned elsewhere (the sidebar) change what the
+  // worktree section lists.
+  const repoWorktrees = useRepoStore((s) => s.repos[repoPath]?.worktrees)
+  const worktreesKey = useMemo(() => (repoWorktrees ?? []).map((w) => `${w.path}@${w.head}`).join('\n'), [repoWorktrees])
+  useEffect(() => readScan(), [readScan, refsKey, worktreesKey])
+  // The branch list and the worktree section share the pane's height; the
+  // splitter between them moves it. A locked missing folder is never shown, so
+  // a scan holding only those has no section to split with.
+  const [splitWeights, setSplitWeights] = usePaneWeights('githuttbr.cleanupPaneWeights')
+  const showWorktrees = !!scan?.worktrees?.some((w) => !(w.missing && w.locked))
+  // A worktree picked in its section takes the inspector; picking a branch gives it back.
+  const [activeWorktree, setActiveWorktree] = useState<string | null>(null)
+  const activeWorktreeRow = scan?.worktrees?.find((w) => w.path === activeWorktree) ?? null
+  const openTabs = useSettingsStore((st) => st.settings.tabs)
+  const openPaths = useMemo(() => new Set(openTabs.flatMap((tab) => tabRepos(tab).map((r) => r.path))), [openTabs])
+  const rowsWeight = getPaneWeight(splitWeights, 'branches')
+  const worktreesWeight = getPaneWeight(splitWeights, 'worktrees')
 
   const rows = useMemo(
     () =>
@@ -644,18 +663,17 @@ export function BranchCleanupPage({ repoPath }: { repoPath: string }): React.JSX
 
       <section className="bcp-strip" aria-label={t('branchCleanup.summaryLabel')}>
         {tiles.map((tile) => (
-          <div key={tile.id} className={`bcp-tile tone-${tile.tone}`} data-tile={tile.id}>
+          // One line per figure: the number, its name, and the hint — in the
+          // tooltip, and inline only where the window is wide enough for it.
+          <div key={tile.id} className={`bcp-tile tone-${tile.tone}`} data-tile={tile.id} title={`${tile.label} · ${tile.hint}`}>
+            <b>{tile.value}</b>
             <span className="bcp-tile-label">{tile.label}</span>
-            <span className="bcp-tile-value">
-              <b>{tile.value}</b>
-              <span>{tile.hint}</span>
-            </span>
+            <span className="bcp-tile-hint">{tile.hint}</span>
           </div>
         ))}
         <div className="bcp-tile bcp-dist">
-          <span className="bcp-tile-label bcp-dist-head">
-            <span>{t('branchCleanup.barTitle')}</span>
-            <span className="bcp-mono">{interp(t('branchCleanup.barTotal'), { count: summary.total })}</span>
+          <span className="bcp-dist-head" title={t('branchCleanup.barTitle')}>
+            {interp(t('branchCleanup.barTotal'), { count: summary.total })}
           </span>
           <span className="bcp-bar" aria-hidden="true">
             {BUCKETS.map((b) =>
@@ -713,29 +731,38 @@ export function BranchCleanupPage({ repoPath }: { repoPath: string }): React.JSX
               {t('branchCleanup.selectRecommended')}
             </button>
             <span className="bcp-grow" />
-            <label className="bcp-check bcp-stale">
-              <input
-                type="checkbox"
-                className="branch-cleanup-include-stale"
-                checked={includeStale}
-                disabled={!!busy}
-                onChange={(e) => setIncludeStale(e.target.checked)}
+            {/* One unit, so a narrow pane wraps it whole instead of leaving the months field alone on a line. */}
+            <span className="bcp-stale-group">
+              <label className="bcp-check bcp-stale">
+                <input
+                  type="checkbox"
+                  className="branch-cleanup-include-stale"
+                  checked={includeStale}
+                  disabled={!!busy}
+                  onChange={(e) => setIncludeStale(e.target.checked)}
+                />
+                <span title={t('branchCleanup.staleHint')}>{staleBefore}</span>
+              </label>
+              <NumberField
+                value={staleMonths}
+                onChange={setStaleMonths}
+                min={1}
+                max={120}
+                className="bcp-months"
+                ariaLabel={t('branchCleanup.staleMonths')}
+                title={t('branchCleanup.staleMonths')}
               />
-              <span title={t('branchCleanup.staleHint')}>{staleBefore}</span>
-            </label>
-            <NumberField
-              value={staleMonths}
-              onChange={setStaleMonths}
-              min={1}
-              max={120}
-              className="bcp-months"
-              ariaLabel={t('branchCleanup.staleMonths')}
-              title={t('branchCleanup.staleMonths')}
-            />
-            {staleAfter && <span className="bcp-stale-after">{staleAfter}</span>}
+              {staleAfter && <span className="bcp-stale-after">{staleAfter}</span>}
+            </span>
           </div>
 
-          <div className="bcp-rows" tabIndex={0} onKeyDown={onListKey} aria-label={t('branchCleanup.listLabel')}>
+          <div
+            className="bcp-rows"
+            tabIndex={0}
+            onKeyDown={onListKey}
+            aria-label={t('branchCleanup.listLabel')}
+            style={showWorktrees ? { flexGrow: rowsWeight } : undefined}
+          >
             {!scan && !loadError && (
               <div className="bcp-state">
                 <Loader2 size={16} className="spin" /> {t('branchCleanup.loading')}
@@ -753,7 +780,10 @@ export function BranchCleanupPage({ repoPath }: { repoPath: string }): React.JSX
                   className={`bcp-row branch-cleanup-row ${b.name === active ? 'active' : ''} ${row.risky ? 'risky' : ''}`}
                   data-branch={b.name}
                   data-reasons={row.reasons.join(' ')}
-                  onClick={() => setActive(b.name)}
+                  onClick={() => {
+                    setActive(b.name)
+                    setActiveWorktree(null)
+                  }}
                 >
                   <input
                     type="checkbox"
@@ -786,6 +816,24 @@ export function BranchCleanupPage({ repoPath }: { repoPath: string }): React.JSX
               <p className="bcp-state">{interp(t('branchCleanup.truncated'), { shown: ROW_LIMIT, count: shown.length })}</p>
             )}
           </div>
+          {scan?.worktrees && showWorktrees && (
+            <>
+              <PaneSplitter
+                label={t('worktreeCleanup.resize')}
+                weights={[rowsWeight, worktreesWeight]}
+                onChange={([a, b]) => setSplitWeights({ branches: a, worktrees: b })}
+              />
+              <WorktreeCleanupSection
+                repoPath={repoPath}
+                worktrees={scan.worktrees}
+                disabled={!!busy}
+                onChanged={readScan}
+                grow={worktreesWeight}
+                activePath={activeWorktreeRow ? activeWorktree : null}
+                onActivate={setActiveWorktree}
+              />
+            </>
+          )}
           {excludedNote() && (
             <div className="bcp-excluded" title={scan?.excluded.map((e) => e.name).join('\n')}>
               {excludedNote()}
@@ -795,7 +843,9 @@ export function BranchCleanupPage({ repoPath }: { repoPath: string }): React.JSX
         <SidePaneHandle pane="branchCleanup" />
 
         <main className="bcp-inspector" aria-label={t('branchCleanup.inspectorLabel')}>
-          {!activeRow ? (
+          {activeWorktreeRow ? (
+            <WorktreeInspector repoPath={repoPath} worktree={activeWorktreeRow} openPaths={openPaths} />
+          ) : !activeRow ? (
             <div className="bcp-state">{scan && rows.length ? t('branchCleanup.inspectorEmpty') : null}</div>
           ) : (
             <Inspector

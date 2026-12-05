@@ -177,12 +177,54 @@ Never listed at all, and refused by the delete even if asked — the note under
 the list names them:
 
 - the current branch;
-- a branch checked out in any worktree, or being rebased in one;
+- a branch checked out in any worktree, or being rebased in one — the
+  [Worktrees](#worktrees) section below handles those;
 - the default branch;
 - [protected branches](repo-settings.md), including `release/*` style patterns
   from the [repository config](repo-config.md).
 
 Nothing changes on the remote. This deletes local branches only.
+
+## Worktrees
+
+A pull request you reviewed in a linked worktree leaves two things behind when
+it merges: the folder, and the branch it holds. The branch never shows in the
+list above — git will not delete a branch a worktree has checked out — so the
+leftover the list exists for is the one it could not see. The **Worktrees**
+section under the list shows those: linked worktrees whose branch is merged or
+gone on the server, and worktrees whose folder is missing.
+
+![The Worktrees section: two merged pull requests ticked with their branches, one keeping a branch with an unpushed commit, one held by uncommitted changes, one locked, and Forget for a missing folder](../screenshots/branch-cleanup-worktrees.webp)
+
+| On the row | Means |
+|---|---|
+| Ticked | Clean, unlocked, not open in a tab, and its branch has no commits of its own: worktree **and branch** go |
+| **N only here** | Its branch has commits nothing else has: the worktree can go, the branch stays — even ticked |
+| **N changed**, greyed | Uncommitted work in the folder. Commit or discard it first |
+| **Locked**, greyed | Unlock it in the sidebar's Worktrees section first |
+| **Open in a tab**, greyed | Close the tab first — the tab would be left pointing at nothing |
+
+Click a row for its inspector: the folder, the tip, where it was merged, its
+uncommitted changes and commits of its own, the lock, and what removing it does
+to the folder and to the branch. Drag the line between the branch list and the
+section to share the height differently. When merged worktrees are waiting, the
+sidebar's **Worktrees** section shows a broom with their count that opens this
+page.
+
+**Remove** asks first, and the confirm says what git cannot count: **the folder
+goes with everything git ignores in it** — `.env`, `node_modules`, build
+output. **Undo** puts each branch back at its commit and each worktree back in
+its folder; the ignored files do not come back.
+
+**Forget N missing** drops git's record of worktrees whose folder is gone, as
+the eraser in the sidebar does (`git worktree prune`). A locked worktree is
+never offered: one on an unplugged drive looks exactly like a deleted one.
+
+Everything the section showed is checked again before anything is removed. A
+worktree that moved, gained changes, got locked or whose branch is live again
+is refused and kept, and `git worktree remove` runs without `--force`, so git
+itself refuses uncommitted work as a second guard. A worktree on live work —
+its branch neither merged nor gone — is not listed at all.
 
 ## Limits
 

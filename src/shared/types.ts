@@ -3643,6 +3643,68 @@ export interface BranchCleanupScan {
   lastFetchAt: number | null
   /** The repository's chosen reference branch when no copy of it exists any more: the default stood in. */
   baseMissing?: string | null
+  /**
+   * Linked worktrees worth a cleanup look: those whose branch is gone or merged
+   * (the branch list never shows it — the worktree holds it), and those whose
+   * folder is missing. A worktree on live work is not listed.
+   */
+  worktrees?: WorktreeCleanupCandidate[]
+}
+
+/** A linked worktree the cleanup page offers, with what removing it would cost. */
+export interface WorktreeCleanupCandidate {
+  path: string
+  /** The checked-out branch, or null when detached. */
+  branch: string | null
+  head: string
+  /** The folder is gone: only git's record is left, and forgetting it is all there is to do. */
+  missing: boolean
+  locked: boolean
+  lockReason: string | null
+  /** The branch's upstream is configured but deleted on the server. */
+  gone: boolean
+  /** The branch is reachable from the default branch. */
+  merged: boolean
+  mergedInto: string | null
+  /** Commits on the branch that no remote-tracking ref and no default branch reach. */
+  uniqueCommits: number
+  uniqueCapped: boolean
+  /** Uncommitted paths in the folder (ignored files excluded); 0 when missing. */
+  changes: number
+  /** Committer date of the head, epoch milliseconds. */
+  lastCommitAt: number
+  subject: string
+}
+
+/** One worktree the user chose to remove, with the head and state the page showed. */
+export interface WorktreeCleanupRequest {
+  path: string
+  branch: string | null
+  /** The head the page listed. A worktree that moved since is refused. */
+  head: string
+  /** Delete the branch too, once the worktree is gone. Kept when it has commits of its own. */
+  deleteBranch: boolean
+}
+
+export type WorktreeCleanupRefusal =
+  | 'missing' // no longer a linked worktree, or its folder is gone
+  | 'moved' // its head is not the one the page showed
+  | 'locked'
+  | 'changes' // uncommitted work appeared
+  | 'active' // its branch is neither gone nor merged any more
+
+export interface WorktreeCleanupResult {
+  path: string
+  branch: string | null
+  head: string
+  status: 'removed' | 'refused' | 'failed'
+  refusal?: WorktreeCleanupRefusal
+  error?: string
+  /** The branch was deleted after the worktree; false when kept (asked, or commits of its own). */
+  branchDeleted: boolean
+  /** `branch.<name>.remote` / `.merge` before the delete, for the undo. */
+  upstreamRemote?: string
+  upstreamMerge?: string
 }
 
 /** One commit that exists only on a cleanup candidate, for the page's inspector. */

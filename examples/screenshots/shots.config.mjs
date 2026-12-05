@@ -5046,6 +5046,29 @@ export const shots = [
     }
   },
   {
+    // The cleanup page's Worktrees section: merged pull requests still checked
+    // out in linked worktrees — two ticked with their branches, one keeping a
+    // branch with an unpushed commit, one held by uncommitted changes, one
+    // locked — and Forget for the folder deleted by hand.
+    out: 'branch-cleanup-worktrees',
+    repos: ['worktree-cleanup'],
+    themes: ['dark'],
+    drive: async (page, repoPaths) => {
+      const repo = repoPaths['worktree-cleanup']
+      await page.evaluate((p) => window.__shot.repo.getState().select(p, { type: 'wip' }), repo)
+      await page.waitForTimeout(600)
+      await page.evaluate(
+        (p) => window.__shot.settings.getState().openPageTab({ type: 'branch-cleanup', repoPath: p }),
+        repo
+      )
+      await page.locator('.wtc-row').first().waitFor()
+      // No worktree opened in the inspector: it prints the worktree's real folder,
+      // which git keeps as the machine's absolute path — the demo symlinks only
+      // cover the repositories themselves.
+      await page.waitForTimeout(600)
+    }
+  },
+  {
     // Clean up local branches, the repository page: the squash check run so the
     // squash-merged PR is ticked, stale branches listed, and the first row — the
     // unpushed work, held back — selected, its inspector saying why.
