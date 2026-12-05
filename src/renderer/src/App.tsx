@@ -3,7 +3,7 @@ import { SplitCommitView } from './components/SplitCommitView'
 import { VerticalTabsColumn } from './components/VerticalTabsColumn'
 import { CODE_FONTS, UI_FONTS, getFontOption, getFontStack } from './lib/appFonts'
 import { AnimatePresence, motion } from 'framer-motion'
-import { GitMerge, Loader2, FolderOpen, Download, ArrowDownToLine, Bug, LifeBuoy, MessageSquare, X, CheckSquare, Stethoscope, CircleX, TriangleAlert, Info, ListTodo } from 'lucide-react'
+import { GitMerge, Loader2, FolderOpen, Download, ArrowDownToLine, MessageSquare, X, CheckSquare, Stethoscope, CircleX, TriangleAlert, Info, ListTodo } from 'lucide-react'
 import { takeAccountsNotice, useSettingsStore } from './stores/settings'
 import { useRepoStore, repoActions, type RepoData } from './stores/repo'
 import { useUIStore } from './stores/ui'
@@ -51,7 +51,7 @@ import { GitMissingNotice } from './components/GitMissingNotice'
 import { isNewerVersion } from '../../shared/version'
 import { useRollbackStore } from './stores/rollback'
 import { RepoCosmos } from './components/cosmos/RepoCosmos'
-import { useUpdatesStore, hasPendingUpdate } from './stores/updates'
+import { useUpdatesStore } from './stores/updates'
 import { Welcome, LauncherPanel, type LauncherItem } from './components/Welcome'
 import { LauncherPage } from './components/LauncherPage'
 import { openLauncher } from './launcherNav'
@@ -60,6 +60,7 @@ import { OnboardingWizard } from './components/OnboardingWizard'
 import { BootError, bootErrorKind } from './components/BootError'
 import { ChangelogPage } from './components/ChangelogPage'
 import { MissionControlPage } from './components/MissionControlPage'
+import { StatusBarAppLinks } from './components/StatusBarAppLinks'
 import { AIStatusChip } from './components/AIStatusChip'
 import { LogsPage } from './components/LogsPage'
 import { NotificationsPage } from './components/NotificationsPage'
@@ -94,7 +95,6 @@ import { runAppCommand } from './appCommands'
 import { chooseRepositories } from './openRepositories'
 import { useAppMenu } from './useAppMenu'
 import { trackRepoSwitch } from './lib/repoSwitch'
-import { APP_ISSUES_NEW_URL } from '../../shared/appRepo'
 import { effectiveProfileId } from './lib/repoProfile'
 import { RepoPagesBar } from './components/RepoPagesBar'
 import { openToolPage } from './lib/toolPages'
@@ -633,15 +633,6 @@ export default function App(): React.JSX.Element {
   // The native menu bar, kept in step with the language and the open repository.
   useAppMenu()
   const [resizing, setResizing] = useState(false)
-  const [appVersion, setAppVersion] = useState('')
-  const updateStatus = useUpdatesStore((s) => s.status)
-  const updateInfo = useUpdatesStore((s) => s.info)
-  const revealUpdate = useUpdatesStore((s) => s.reveal)
-  const pendingUpdate = hasPendingUpdate(
-    { status: updateStatus, info: updateInfo } as never,
-    settings.skippedUpdateVersion,
-    settings.versionRollback
-  )
 
   // The settings could not be loaded. Main refuses to answer with defaults —
   // a renderer running on those would save them over the user's file — so say
@@ -662,10 +653,6 @@ export default function App(): React.JSX.Element {
       })
   }, [])
   useEffect(() => boot(), [boot])
-
-  useEffect(() => {
-    void window.api.appVersion().then(setAppVersion)
-  }, [])
 
   // Subscribe to update events and kick the first check.
   useEffect(() => {
@@ -1492,6 +1479,15 @@ export default function App(): React.JSX.Element {
           {!detour && activeTab && repo && !repo.missingFolder && repo.notGit && <InitRepo path={repo.path} />}
         </main>
       )}
+      {/* Every other screen keeps the app's half of the status bar. */}
+      {!(!detour && activeTab && repo && !repo.notGit && !repo.missingFolder && !repoPage) && (
+        <footer className="statusbar">
+          <span />
+          <span className="status-right">
+            <StatusBarAppLinks />
+          </span>
+        </footer>
+      )}
 
       {!detour && activeTab && repo && !repo.notGit && !repo.missingFolder && !repoPage && (
         <>
@@ -1546,48 +1542,7 @@ export default function App(): React.JSX.Element {
               >
                 {repo.branches.current}
               </button>
-              {appVersion && (
-                <>
-                  <span className="status-sep" />
-                  <button
-                    className="status-issue-btn"
-                    data-tone="ref"
-                    title={t('help.title')}
-                    onClick={() => useSettingsStore.getState().openHelpPage()}
-                  >
-                    <LifeBuoy size={12} />
-                    <span>{t('help.open')}</span>
-                  </button>
-                  <span className="status-sep" />
-                  <button
-                    className="status-issue-btn"
-                    data-tone="guard"
-                    title={t('app.reportIssueTitle')}
-                    onClick={() => void window.api.openExternal(APP_ISSUES_NEW_URL)}
-                  >
-                    <Bug size={12} />
-                    <span>{t('app.reportIssue')}</span>
-                  </button>
-                  <span className="status-sep" />
-                  <button
-                    className="status-version status-version-btn"
-                    title={t('app.viewChangelog')}
-                    onClick={() => useSettingsStore.getState().openPageTab({ type: 'changelog' })}
-                  >
-                    v{appVersion}
-                  </button>
-                  {pendingUpdate && updateInfo && (
-                    <button
-                      className="status-update-badge"
-                      title={interp(t('app.updateAvailable'), { version: updateInfo.version })}
-                      onClick={revealUpdate}
-                    >
-                      <Download size={12} />
-                      <span className="status-update-dot" />
-                    </button>
-                  )}
-                </>
-              )}
+              <StatusBarAppLinks separated />
             </span>
           </footer>
         </>

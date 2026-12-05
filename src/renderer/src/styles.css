@@ -6447,6 +6447,111 @@ body.col-resizing .node-ava {
 .status-issue-btn[data-tone]:hover > span {
   opacity: 1;
 }
+/* The author's credit: muted like the rest of the bar, the picture a small round. */
+.status-madeby-btn {
+  all: unset;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 3px;
+  padding: 1px 6px;
+  opacity: 0.6;
+  transition: background 0.08s, opacity 0.08s, color 0.08s;
+}
+.status-madeby-btn:hover {
+  background: var(--bg-2);
+  color: var(--text-0);
+  opacity: 1;
+}
+.status-madeby-btn img {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+/* Support the author: a quiet pill in the accent, so it can be found without shouting. */
+.status-coffee-btn {
+  all: unset;
+  cursor: pointer;
+  padding: 0 8px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  border-radius: 999px;
+  color: var(--accent);
+  font-weight: 600;
+  line-height: 16px;
+  transition: background 0.08s;
+}
+.status-coffee-btn:hover {
+  background: var(--accent-soft);
+}
+/* WebHuttBr's pill: its own orange, a soft glow and a sheen — the mirror of the
+   GitHuttBr pill in WebHuttBr's status bar. The sheen passes three times and
+   stops: an infinite animation keeps the compositor producing frames for as
+   long as the app is open, which a window left open all day pays for in battery.
+   Hover replays it once. */
+.status-webhuttbr-btn {
+  all: unset;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 8px;
+  border-radius: 999px;
+  color: #fff;
+  font-weight: 600;
+  line-height: 16px;
+  background: linear-gradient(135deg, #ea580c, #c2410c);
+  box-shadow: 0 0 0 1px rgb(251 146 60 / 0.35), 0 0 12px rgb(249 115 22 / 0.4);
+  transition: background 0.12s, box-shadow 0.12s;
+}
+.status-webhuttbr-btn:hover {
+  background: linear-gradient(135deg, #c2410c, #9a3412);
+  box-shadow: 0 0 0 1px rgb(253 186 116 / 0.6), 0 0 16px rgb(249 115 22 / 0.6);
+}
+.status-webhuttbr-btn img {
+  width: 14px;
+  height: 14px;
+}
+.status-webhuttbr-name > span {
+  color: #ffedd5;
+}
+.status-webhuttbr-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.45) 50%, transparent 70%);
+  transform: translateX(-120%);
+  animation: webhuttbr-shine 6s ease-in-out 1.5s 3;
+}
+.status-webhuttbr-btn:hover::after {
+  animation: webhuttbr-shine-once 0.9s ease-in-out 1;
+}
+@keyframes webhuttbr-shine {
+  0%, 80% { transform: translateX(-120%); }
+  100% { transform: translateX(120%); }
+}
+@keyframes webhuttbr-shine-once {
+  from { transform: translateX(-120%); }
+  to { transform: translateX(120%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .status-webhuttbr-btn::after,
+  .status-webhuttbr-btn:hover::after { animation: none; }
+}
+/* The app's half of the bar is ~550px wide. The minimum window (1100px) holds
+   it at 100%, but a raised zoom shrinks the viewport in CSS pixels — 880px at
+   125%, 733px at 150% — so the credit folds to its picture (the name stays in
+   the tooltip), then the coffee to its cup. */
+@media (max-width: 960px) {
+  .status-madeby-btn > span { display: none; }
+}
+@media (max-width: 800px) {
+  .status-coffee-label { display: none; }
+}
 :root[data-icon-colors='mono'] .status-issue-btn[data-tone] > svg {
   opacity: 0.6;
 }
@@ -26434,7 +26539,8 @@ button.bisect-log-sha:hover { color: var(--accent); text-decoration: underline; 
 /* The header, the fields, the cards and the filters take about a third of a short window: the page
    scrolls as a whole, and the branches and their detail keep a height they can be used at. */
 .teamradar-page .tool-page-body { overflow-y: auto; }
-.teamradar-page .tool-page-body > .cis-split { flex: 1 0 auto; min-height: 520px; height: calc(100vh - 150px); }
+/* 174px: the page chrome above, and the 24px status bar below. */
+.teamradar-page .tool-page-body > .cis-split { flex: 1 0 auto; min-height: 520px; height: calc(100vh - 174px); }
 .teamradar-detail { overflow: hidden; }
 .teamradar-people-bar {
   display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 14px;

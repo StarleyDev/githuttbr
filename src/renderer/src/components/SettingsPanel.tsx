@@ -144,6 +144,7 @@ import { ReleaseTierSettings } from './ReleaseTierSettings'
 import { ScanRootsEditor } from './ScanRootsEditor'
 import { ShortcutEditor } from './CheatsheetModal'
 import { AUTHOR_NAME, AUTHOR_URL, PRODUCT_NAME } from '../../../shared/brand'
+import authorAvatar from '../assets/author-avatar.png'
 import { SETTINGS_PAGE_KEYS, type SettingsEntry, type SettingsPageId } from '../lib/settingsSearch'
 import { DEFAULT_SETTINGS_PAGE, SETTINGS_NAV_GROUPS, countAccountProblems, resolveSettingsPage } from '../lib/settingsNav'
 import { useAccountChecksStore } from '../stores/accountChecks'
@@ -5424,8 +5425,7 @@ export function SettingsPanel({
               title={AUTHOR_URL}
               onClick={() => void window.api.openExternal(AUTHOR_URL)}
             >
-              {/* The author's GitHub picture, by account id — it follows renames of the login. */}
-              <img src="https://avatars.githubusercontent.com/u/9012499?s=64" alt={AUTHOR_NAME} draggable={false} />
+              <img src={authorAvatar} alt={AUTHOR_NAME} draggable={false} />
               <span>{t('settings.madeBy')}</span>
             </button>
             {version && pendingUpdate && updateInfo ? (
