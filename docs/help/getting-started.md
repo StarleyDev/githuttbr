@@ -47,6 +47,11 @@ repository until you ask for it.
 | Middle | The commit graph, and whatever you select from it |
 | Right | The commit composer, or the details of the selected commit |
 
+Open sections in the left pane share its height. Drag the line between two of
+them to give one more room — the rest keep their share, and the split is
+remembered on this computer. Double-click the line to split the two evenly
+again.
+
 ## Finding everything else
 
 Two routes, and they lead to the same places:

@@ -39,6 +39,11 @@ repositório até você pedir.
 | Central | O grafo de commits, e o que você selecionar nele |
 | Direito | O compositor de commit, ou os detalhes do commit selecionado |
 
+As seções abertas do painel esquerdo dividem a altura dele. Arraste a linha entre
+duas delas para dar mais espaço a uma — as outras mantêm a parte delas, e a divisão
+fica lembrada neste computador. Um clique duplo na linha volta a dividir as duas
+por igual.
+
 ## Achando todo o resto
 
 Dois caminhos, e eles levam aos mesmos lugares:

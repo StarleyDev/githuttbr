@@ -8,6 +8,7 @@
 export const en = {
   // Sidebar sections
   'sidebar.files': 'Files',
+  'sidebar.resizeSections': 'Resize {above} and {below} — double-click to split evenly',
   'sidebar.tabGit': 'Git',
   'sidebar.launch': 'Launch',
   'sidebar.launchTitle': 'Run a launch configuration',

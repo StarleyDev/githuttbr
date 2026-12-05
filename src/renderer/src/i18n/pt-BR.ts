@@ -7,6 +7,7 @@ import type { Dict } from './en'
 export const ptBR: Dict = {
   // Seções da barra lateral
   'sidebar.files': 'Arquivos',
+  'sidebar.resizeSections': 'Redimensionar {above} e {below} — clique duplo divide por igual',
   'sidebar.tabGit': 'Git',
   'sidebar.launch': 'Executar',
   'sidebar.launchTitle': 'Rodar uma configuração de execução',

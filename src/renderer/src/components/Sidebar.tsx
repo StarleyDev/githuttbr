@@ -1,4 +1,6 @@
-import { Fragment, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, cloneElement, isValidElement, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
+import { PaneSplitter, usePaneWeights } from './PaneSplitter'
+import { getPaneWeight } from '../lib/paneSplit'
 import { aiBranchMenuItems } from './aiBranchMenu'
 import { repoParentAndName } from '../lib/branchMenu'
 import { AnimatePresence, motion } from 'framer-motion'
@@ -264,6 +266,13 @@ interface SectionProps {
    *  expand/collapse choice instead of keeping it in component state. */
   open?: boolean
   onToggle?: (open: boolean) => void
+  /** Its share of the pane stack's height while open (`flex-grow`); the splitters move it. */
+  grow?: number
+}
+
+/** A top-level section element that is open: its `open` prop, set by persistOpen. */
+function isOpenSection(el: React.ReactNode): boolean {
+  return isValidElement(el) && (el.props as { open?: boolean }).open === true
 }
 
 function Section({
@@ -290,7 +299,8 @@ function Section({
   nested,
   depth = 0,
   open: openProp,
-  onToggle
+  onToggle,
+  grow
 }: SectionProps): React.JSX.Element {
   const [localOpen, setLocalOpen] = useState(defaultOpen)
   const open = openProp ?? localOpen
@@ -300,7 +310,11 @@ function Section({
     <div
       className={`sb-section ${nested ? 'nested' : ''} ${open ? 'is-open' : ''} ${dragging ? 'dragging' : ''} ${dragOver ? 'drag-over' : ''}${className ? ` ${className}` : ''}`}
       data-section={sectionId}
-      style={depth > 0 ? ({ '--sb-indent': depth } as React.CSSProperties) : undefined}
+      style={
+        depth > 0 || (open && grow !== undefined)
+          ? ({ ...(depth > 0 ? { '--sb-indent': depth } : {}), ...(open && grow !== undefined ? { flexGrow: grow } : {}) } as React.CSSProperties)
+          : undefined
+      }
       onDragOver={draggable ? onReorderOver : undefined}
       onDrop={
         draggable
@@ -3292,6 +3306,8 @@ export function Sidebar({ repo }: { repo: RepoData }): React.JSX.Element {
   // While filtering, a section with nothing to show folds into one line at the
   // bottom instead of spending a header row on "0 of 41".
   const { shown, empty: emptySections } = splitSectionsByMatches(visibleOrder, tallies, filtering)
+  // How the open sections share the height, dragged by the splitters between them. This machine's.
+  const [paneWeights, setPaneWeights] = usePaneWeights('githuttbr.sidebarPaneWeights')
   const resultCount = totalMatches(visibleOrder, tallies)
 
   const openSectionsMenu = (x: number, y: number): void => {
@@ -3439,9 +3455,27 @@ export function Sidebar({ repo }: { repo: RepoData }): React.JSX.Element {
           )}
 
           <div className="sb-panes">
-            {shown.map((id) => (
-              <Fragment key={id}>{sections[id]}</Fragment>
-            ))}
+            {shown.map((id, i) => {
+              const el = sections[id]
+              const open = isOpenSection(el)
+              const prev = i > 0 ? shown[i - 1] : null
+              // A splitter between two open neighbours: drag it to move height
+              // from one to the other; the rest of the stack keeps its shares.
+              const split = open && prev !== null && isOpenSection(sections[prev])
+              return (
+                <Fragment key={id}>
+                  {split && prev && (
+                    <PaneSplitter
+                      className="sb-pane-splitter"
+                      label={interp(t('sidebar.resizeSections'), { above: sectionLabels[prev] ?? prev, below: sectionLabels[id] ?? id })}
+                      weights={[getPaneWeight(paneWeights, prev), getPaneWeight(paneWeights, id)]}
+                      onChange={([a, b]) => setPaneWeights({ [prev]: a, [id]: b })}
+                    />
+                  )}
+                  {open && isValidElement(el) ? cloneElement(el as React.ReactElement<SectionProps>, { grow: getPaneWeight(paneWeights, id) }) : el}
+                </Fragment>
+              )
+            })}
           </div>
           {emptySections.length > 0 && (
             <ul className="sb-nomatch" aria-label={t('sidebar.noMatchSections')}>
