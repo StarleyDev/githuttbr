@@ -17,6 +17,11 @@ function stack(): string {
   const dir = mkdtempSync(join(tmpdir(), 'githuttbr-stack-'))
   dirs.push(dir)
   git(dir, 'init', '-q', '-b', 'main')
+  // In the repo's own config, not only in `-c` on this helper's calls: the
+  // rebase under test commits through gitService (a reword amends), and the
+  // suite's hermetic git refuses to guess an identity (user.useConfigOnly).
+  git(dir, 'config', 'user.name', 'T')
+  git(dir, 'config', 'user.email', 't@example.com')
   for (const n of ['0', '1', '2', '3']) {
     writeFileSync(join(dir, `f${n}`), n)
     git(dir, 'add', '.')
