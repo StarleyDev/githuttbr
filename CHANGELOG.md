@@ -1,5 +1,16 @@
 
 
+## [4.92.0](https://github.com/StarleyDev/githuttbr/compare/v4.91.0...v4.92.0) (2026-12-08)
+
+### Features
+
+* **pr:** change an open pull request's target branch ([c1285fe](https://github.com/StarleyDev/githuttbr/commit/c1285fec5530447c7afac8f59ca10d2a434a6a79))
+  - A pencil beside the target turns it into a picker of the branches the host has, less the pull request's own source and its current target
+  - It confirms first, naming the old and the new target, since the diff, checks and merge rules are measured against it from then on
+  - The toast has Undo, which points it back at the target it had
+  - GitHub, GitLab, Azure DevOps, Bitbucket Data Center and Forgejo
+  - The branch name is checked in the main process before it reaches the host
+
 ## [4.91.0](https://github.com/StarleyDev/githuttbr/compare/v4.90.0...v4.91.0) (2026-12-05)
 
 ### Features
