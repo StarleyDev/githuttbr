@@ -482,6 +482,8 @@ const api = {
       ipcRenderer.invoke('hosting:prSetState', repoPath, remoteUrl, tokens, number, state),
     prSetDraft: (repoPath: string, remoteUrl: string, tokens: unknown, number: number, draft: boolean): Promise<unknown> =>
       ipcRenderer.invoke('hosting:prSetDraft', repoPath, remoteUrl, tokens, number, draft),
+    prSetTarget: (repoPath: string, remoteUrl: string, tokens: unknown, number: number, target: string): Promise<unknown> =>
+      ipcRenderer.invoke('hosting:prSetTarget', repoPath, remoteUrl, tokens, number, target),
     listNotifications: (token: string, all?: boolean): Promise<unknown> =>
       ipcRenderer.invoke('hosting:listNotifications', token, all),
     markNotificationRead: (token: string, id: string): Promise<unknown> =>

@@ -949,6 +949,25 @@ export async function bbsSetPullDraft(repo: BitbucketServerRepo, token: string, 
   })
 }
 
+/**
+ * Points a pull request at another target branch. Like the draft flag, the
+ * update resends what it read, so only the destination changes.
+ */
+export async function bbsSetPullTarget(repo: BitbucketServerRepo, token: string, id: number, target: string): Promise<void> {
+  const r = bbsRepoApi(repo)
+  const pr = await bbsJson<BbsPull>(`${r}/pull-requests/${id}`, token)
+  await bbsJson(`${r}/pull-requests/${id}`, token, {
+    method: 'PUT',
+    body: JSON.stringify({
+      version: pr.version ?? 0,
+      title: pr.title,
+      description: pr.description ?? '',
+      reviewers: (pr.reviewers ?? []).filter((p) => p.user).map((p) => ({ user: p.user })),
+      toRef: { id: `refs/heads/${target}`, repository: { slug: repo.repoSlug, project: { key: repo.projectKey } } }
+    })
+  })
+}
+
 export async function createBbsPull(repo: BitbucketServerRepo, token: string, opts: CreatePrOpts): Promise<CreatePrResult> {
   const ref = (branch: string): Record<string, unknown> => ({
     id: `refs/heads/${branch}`,

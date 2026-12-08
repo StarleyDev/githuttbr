@@ -1520,6 +1520,9 @@ export const hostingApi = {
   /** Moves a pull request to draft, or marks a draft ready for review. */
   prSetDraft: (repoPath: string, remoteUrl: string, tokens: PrTokens, number: number, draft: boolean) =>
     window.api.hosting.prSetDraft(repoPath, remoteUrl, tokens, number, draft) as Promise<void>,
+  /** Points an open pull request at another target branch; it keeps its number and conversation. */
+  prSetTarget: (repoPath: string, remoteUrl: string, tokens: PrTokens, number: number, target: string) =>
+    window.api.hosting.prSetTarget(repoPath, remoteUrl, tokens, number, target) as Promise<void>,
   listNotifications: (token: string, all?: boolean) =>
     window.api.hosting.listNotifications(token, all) as Promise<GitHubNotification[]>,
   markNotificationRead: (token: string, id: string) =>

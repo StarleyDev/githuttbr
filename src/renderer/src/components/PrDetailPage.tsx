@@ -22,6 +22,7 @@ import {
   Copy,
   MoreHorizontal,
   Target,
+  Pencil,
   History, Link2 } from 'lucide-react'
 import type {
   PageContent,
@@ -54,10 +55,12 @@ import {
 import { PrUpdatesSection, usePrUpdates, usePrUpdatesSeen } from './PrUpdatesSection'
 import { PrUpdateDiffBanner, usePrUpdateDiff, type UpdateDiffView } from './PrUpdateDiff'
 import { forgetFinished } from '../stores/prList'
-import { useUIStore } from '../stores/ui'
+import { useUIStore, type ToastOpts } from '../stores/ui'
 import { sendPendingSettingsSave, useSettingsStore } from '../stores/settings'
 import { repoActions, useRepoStore } from '../stores/repo'
 import { remoteForPrUrl } from '../lib/prBranchGo'
+import { getPrTargetChoice, getPrTargetOptions } from '../lib/prTarget'
+import { RefPicker, type RefOption } from './RefPicker'
 import { remoteWebUrl, type AutolinkOptions } from '../lib/autolink'
 import { getReferenceHost } from '../lib/references'
 import type { IconTone } from '../lib/iconTone'
@@ -193,6 +196,8 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
   const [section, setSection] = useState<Section>(() => (SECTIONS.includes(view.section as Section) ? (view.section as Section) : 'conversation'))
   const [comment, setComment] = useState(view.comment)
   const [busy, setBusy] = useState(false)
+  // The target field while it is being changed: what is typed in it, null when it is not open.
+  const [targetDraft, setTargetDraft] = useState<string | null>(null)
   const [mergeMethod, setMergeMethod] = useState<PrMergeMethod>('merge')
   // Merging past unmet requirements is a choice made for one pull request:
   // it never carries over to the next one opened in this page.
@@ -201,6 +206,7 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
   useEffect(() => {
     setBypassRules(false)
     setBypassReason('')
+    setTargetDraft(null)
   }, [repoPath, number])
   // Per-thread reply drafts, keyed by the thread root id (GitHub comment id or
   // GitLab discussion id). Text being typed lives in the box itself; these refs
@@ -385,7 +391,12 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
   }
 
   /** Run a write, refresh, toast. True when it went through. */
-  const act = async (fn: () => Promise<void>, ok: string, change?: PrStateChange): Promise<boolean> => {
+  const act = async (
+    fn: () => Promise<void>,
+    ok: string,
+    change?: PrStateChange,
+    toastOpts?: ToastOpts
+  ): Promise<boolean> => {
     setBusy(true)
     try {
       await fn()
@@ -396,7 +407,7 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
       void useRepoStore.getState().refreshPRs(repoPath, { silent: true })
       // A merge (or close) moves it between the list page's tabs.
       forgetFinished(repoPath)
-      toast('success', ok)
+      toast('success', ok, toastOpts)
       return true
     } catch (err) {
       // The explanation in the user's language when there is one, else the host's own words.
@@ -460,6 +471,45 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
       t(draft ? 'prDetail.movedToDraft' : 'prDetail.markedReady'),
       draft ? 'draft' : 'ready'
     )
+  /**
+   * Points the pull request at another target branch, keeping its number,
+   * conversation and reviews — no close and reopen. It asks first, because the
+   * diff, the checks and the merge rules are all measured against the target,
+   * and the toast offers the way back to the one it had.
+   */
+  const changePullRequestTarget = (choice: string): void => {
+    if (!pr) return
+    const decided = getPrTargetChoice(choice, pr)
+    if (decided.kind === 'unchanged') {
+      setTargetDraft(null)
+      return
+    }
+    if (decided.kind === 'refused') {
+      toast('error', interp(t(decided.reason), { branch: choice.trim() }))
+      return
+    }
+    const from = pr.target
+    const to = decided.target
+    const setTarget = (branch: string, toastOpts?: ToastOpts): Promise<boolean> =>
+      act(
+        () => hostingApi.prSetTarget(repoPath, remoteUrl, tokens, number, branch),
+        interp(t('prDetail.targetChanged'), { target: branch }),
+        undefined,
+        toastOpts
+      )
+    useUIStore.getState().openDialog({
+      kind: 'confirm',
+      title: interp(t('prDetail.changeTargetTitle'), { number }),
+      message: interp(t('prDetail.changeTargetMessage'), { from, to }),
+      highlight: [from, to],
+      warning: true,
+      confirmLabel: t('prDetail.changeTarget'),
+      onConfirm: () => {
+        setTargetDraft(null)
+        void setTarget(to, { action: { label: t('prDetail.undoTargetChange'), run: () => void setTarget(from) } })
+      }
+    })
+  }
   /**
    * Reply in a review thread. True once the host took the reply — even when
    * reading the page again fails after it — so the card never offers the
@@ -621,6 +671,17 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
   const repoRemotes = useRepoStore((s) => s.repos[repoPath]?.remotes)
   const branchRemote = useMemo(() => remoteForPrUrl(repoRemotes ?? [], remoteUrl), [repoRemotes, remoteUrl])
   const currentBranch = useRepoStore((s) => s.repos[repoPath]?.branches.current)
+  // The branches the target can move to: the host's, as this clone last fetched them.
+  const remoteBranches = useRepoStore((s) => s.repos[repoPath]?.branches.remotes)
+  const prTarget = pr?.target ?? ''
+  const targetOptions: RefOption[] = useMemo(
+    () =>
+      getPrTargetOptions(remoteBranches ?? [], branchRemote, { source: prSource, target: prTarget }).map((value) => ({
+        value,
+        kind: 'remote' as const
+      })),
+    [remoteBranches, branchRemote, prSource, prTarget]
+  )
   // A PR page restored before its repository was read has no remotes to match
   // yet: that is "not loaded", not "no remote", and a click loads it first.
   const repoLoaded = useRepoStore((s) => !!s.repos[repoPath])
@@ -1275,15 +1336,60 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
                     inFork={!!pr.sourceRepo}
                   />
                   <span className="prp-arrow">→</span>
-                  <PrBranchName
-                    name={pr.target}
-                    title={branchGoTitle(pr.target, false, 'prPage.checkoutBranch')}
-                    usable={canGo}
-                    onGo={() => void goToBranch(pr.target)}
-                    isCurrent={currentBranch === pr.target}
-                    inFork={false}
-                  />
+                  {targetDraft === null ? (
+                    <>
+                      <PrBranchName
+                        name={pr.target}
+                        title={branchGoTitle(pr.target, false, 'prPage.checkoutBranch')}
+                        usable={canGo}
+                        onGo={() => void goToBranch(pr.target)}
+                        isCurrent={currentBranch === pr.target}
+                        inFork={false}
+                      />
+                      {/* Only an open pull request can still change where it lands. */}
+                      {canMerge && (
+                        <button
+                          type="button"
+                          className="icon-btn prp-target-edit"
+                          title={t('prPage.changeTargetHint')}
+                          aria-label={t('prPage.changeTarget')}
+                          onClick={() => setTargetDraft(pr.target)}
+                          disabled={busy}
+                        >
+                          <Pencil size={12} />
+                        </button>
+                      )}
+                    </>
+                  ) : (
+                    <span className="prp-target-picker">
+                      <RefPicker
+                        value={targetDraft}
+                        options={targetOptions}
+                        placeholder={t('prPage.targetPlaceholder')}
+                        onChange={setTargetDraft}
+                        onCommit={changePullRequestTarget}
+                        showKind
+                        kindIcon={<Target size={12} />}
+                      />
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        title={t('common.cancel')}
+                        aria-label={t('common.cancel')}
+                        onClick={() => setTargetDraft(null)}
+                      >
+                        <X size={12} />
+                      </button>
+                    </span>
+                  )}
                 </div>
+                {targetDraft !== null && targetOptions.length === 0 && (
+                  <div className="prp-side-note">
+                    {branchRemote
+                      ? interp(t('prPage.noOtherTargets'), { remote: branchRemote })
+                      : interp(t('prPage.targetNoRemote'), { url: remoteUrl })}
+                  </div>
+                )}
                 {pr.sourceRepo && (
                   <>
                     <div className="prp-side-note">{interp(t('prPage.fromFork'), { repo: pr.sourceRepo })}</div>

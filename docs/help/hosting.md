@@ -3,7 +3,7 @@ title: Hosting & pull requests
 category: Sync & many repos
 order: 56
 summary: Create PRs anywhere; review and merge them on GitHub and GitLab.
-keywords: bypass rules bypass branch protection merge without waiting for requirements override branch policies bypass policy force merge admin merge close pull request reopen abandon decline draft ready for review mark ready move to draft pull request PR merge request reviewers assignees labels request review GitHub GitLab Bitbucket Azure DevOps review approve merge issues GitHub Enterprise Server GHES self-hosted on-premises self-managed GitLab servers several GitLab instances Data Center Stash HTTP access token
+keywords: bypass rules bypass branch protection merge without waiting for requirements override branch policies bypass policy force merge admin merge close pull request reopen abandon decline draft ready for review mark ready move to draft change target branch retarget change base branch edit base wrong target branch pull request PR merge request reviewers assignees labels request review GitHub GitLab Bitbucket Azure DevOps review approve merge issues GitHub Enterprise Server GHES self-hosted on-premises self-managed GitLab servers several GitLab instances Data Center Stash HTTP access token
 ---
 
 # Hosting & pull requests
@@ -404,6 +404,48 @@ seconds, until the host agrees.
 Limits: the host decides who may do it — usually the author and the
 repository's maintainers — and its refusal is shown as it words it. Closing
 does not delete the branch; [branch cleanup](branch-cleanup.md) does that.
+
+### Changing the target branch
+
+Opened it against `main` when it belonged in `develop`, or the release branch
+it was aimed at has been cut since? Closing it and opening another costs the
+number, the conversation and the reviews. Instead, in the sidebar's
+**Branches** field, the pencil beside the target branch turns it into a field:
+pick a branch — or type one pushed since the last fetch — and press Enter.
+
+It asks first, naming the old target and the new one, because what the pull
+request *is* depends on the target: the diff, the checks and the merge rules
+are all measured against it from then on. The toast that confirms it has
+**Undo**, which points it back at the branch it had.
+
+The list holds the branches of the remote the pull request lives on, as this
+clone last fetched them — less the pull request's own source and its current
+target. A branch that exists only here is left out: the host would refuse it.
+
+| Host | What changes |
+|---|---|
+| GitHub, GitHub Enterprise | The pull request's base |
+| GitLab | The merge request's target branch |
+| Azure DevOps | The target branch; Azure records it as an update, shown in [Updates](pull-requests.md#updates) |
+| Bitbucket Data Center | The destination branch |
+| Forgejo | The base (Forgejo 1.17 / Gitea 1.17 or newer) |
+
+Limits:
+
+- Only an **open** pull request can change target; a merged or closed one
+  shows no pencil.
+- The host decides who may do it and whether it can: it refuses a target that
+  already has an open pull request from the same source, and its words are
+  shown as they are.
+- **Approvals may be lost.** A host or a repository rule can dismiss them when
+  the target changes — GitHub's *dismiss stale approvals*, Azure's *reset votes
+  on new pushes* — and some re-run the checks.
+- Changing the target moves nothing in git: the source branch is not rebased.
+  When the new target is far from the old one, the diff can grow by every
+  commit the new target lacks; rebase the source onto it if that is not what
+  you meant.
+- It is GitHuttBr's to change one pull request. To retarget a whole chain,
+  [stacks](stacks.md) does it on Submit.
 
 ### Merging past unmet requirements
 

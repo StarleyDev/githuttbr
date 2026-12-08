@@ -1752,6 +1752,46 @@ export const shots = [
     }
   },
   {
+    // The sidebar's Branches field with the target being changed: the pencil
+    // turned into a picker listing the host's other branches. Faked detail —
+    // a fictional repository, no network; the remote branches are plain refs.
+    out: 'pr-change-target',
+    repos: ['octopus-merge'],
+    themes: ['dark'],
+    prepare: async ({ repoPaths, run }) => {
+      const repo = repoPaths['octopus-merge']
+      await run('git', ['-C', repo, 'remote', 'remove', 'origin'], { allowFail: true })
+      await run('git', ['-C', repo, 'remote', 'add', 'origin', 'https://github.com/example/workspace.git'])
+      for (const branch of ['main', 'develop', 'release/2.4', 'release/2.5', 'feat/session-store']) {
+        await run('git', ['-C', repo, 'update-ref', `refs/remotes/origin/${branch}`, 'HEAD'])
+      }
+    },
+    drive: async (page, repos, app) => {
+      await app.evaluate(({ ipcMain }) => {
+        for (const method of ['prDetail', 'prChecks', 'prFiles']) ipcMain.removeHandler('hosting:' + method)
+        ipcMain.handle('hosting:prDetail', () => ({
+          number: 91, title: 'feat: keep sessions in the session store', author: 'sam', source: 'feat/session-store',
+          target: 'main', body: 'Moves session state out of memory.', state: 'open', draft: false, merged: false,
+          mergeable: true, url: 'https://github.com/example/workspace/pull/91',
+          comments: [], reviews: [], reviewThreads: [], requestedReviewers: [{ login: 'jordan' }],
+          commits: 3, changedFiles: 4, additions: 120, deletions: 18
+        }))
+        ipcMain.handle('hosting:prChecks', () => [])
+        ipcMain.handle('hosting:prFiles', () => ({ files: [], revision: null }))
+      })
+      await page.evaluate((repoPath) => window.__shot.settings.getState().openPageTab({
+        type: 'pr', repoPath, remoteUrl: 'https://github.com/example/workspace.git', number: 91,
+        title: 'feat: keep sessions in the session store'
+      }), repos['octopus-merge'])
+      await page.locator('.prp-head h2').waitFor()
+      await page.locator('.prp-target-edit').click()
+      const field = page.locator('.prp-target-picker input')
+      await field.fill('')
+      await field.press('ArrowDown')
+      await page.waitForTimeout(300)
+    }
+  },
+  {
     // The Files tab with a comment being written on a changed line: the
     // composer open under it, and an earlier thread drawn under its own line.
     // Faked detail and diff — a fictional GitHub repository, no network.

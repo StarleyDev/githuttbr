@@ -2,6 +2,7 @@ import { AsyncLocalStorage } from 'node:async_hooks'
 import { createHash } from 'node:crypto'
 import { ipcMain } from 'electron'
 import { openExternalUrl } from './externalLinks'
+import { isPlainBranchName } from '../shared/branchName'
 import {
   apiToken,
   forgetCredential,
@@ -72,6 +73,7 @@ import {
   forgejoMerge,
   forgejoSetPullState,
   forgejoSetPullDraft,
+  forgejoSetPullTarget,
   forgejoPullChecks,
   forgejoJobLog,
   readTail,
@@ -150,6 +152,7 @@ import {
   bbsMerge,
   bbsSetPullState,
   bbsSetPullDraft,
+  bbsSetPullTarget,
   bbsPullChecks,
   bbsPullDetail,
   bbsPullFiles,
@@ -249,6 +252,7 @@ import {
   azureMerge,
   azureSetPullState,
   azureSetPullDraft,
+  azureSetPullTarget,
   azurePrChecks,
   azureBuildLog,
   azurePrDetail,
@@ -2269,6 +2273,15 @@ async function glSetMrDraft(remoteUrl: string, token: string | undefined, number
   })
 }
 
+/** Points a merge request at another target branch. */
+async function glSetMrTarget(remoteUrl: string, token: string | undefined, number: number, target: string): Promise<void> {
+  const { base, auth } = await glProjectOf(remoteUrl, token)
+  await glJson(`${base}/merge_requests/${number}`, auth, {
+    method: 'PUT',
+    body: JSON.stringify({ target_branch: target })
+  })
+}
+
 /**
  * Every page of a list endpoint, 100 at a time — the most GitHub and GitLab
  * serve per page, whatever `per_page` asks for. Capped so a pathological PR
@@ -3935,6 +3948,30 @@ async function setPullRequestDraft(remoteUrl: string, tokens: HostTokens, number
   if (!pr.node_id) throw new Error('GitHub did not name the pull request.')
   const post = createGithubGraphqlPost(ep.graphqlUrl, token)
   await post(draft ? CONVERT_TO_DRAFT : MARK_READY, { id: pr.node_id })
+}
+
+/**
+ * Points an open pull request at another target branch, keeping it — its
+ * number, conversation and reviews — instead of closing it and opening a new
+ * one. The host re-measures the diff, checks and merge rules against the new
+ * target; it refuses a branch it does not have, and its words reach the user.
+ */
+async function setPullRequestTarget(remoteUrl: string, tokens: HostTokens, number: number, target: string): Promise<void> {
+  if (parseRemoteUrl(remoteUrl)?.provider === 'gitlab') return glSetMrTarget(remoteUrl, tokens.gitlab, number, target)
+  if (isBbs(remoteUrl)) {
+    const b = await bbsRepoOf(remoteUrl)
+    return bbsSetPullTarget(b.repo, b.token, number, target)
+  }
+  if (parseRemoteUrl(remoteUrl)?.provider === 'forgejo') {
+    const f = await fjRepoOf(remoteUrl, tokens.forgejo)
+    return forgejoSetPullTarget(f.base, f.owner, f.repo, f.token, number, target)
+  }
+  if (parseRemoteUrl(remoteUrl)?.provider === 'azure') {
+    const a = await azRepoOf(remoteUrl, tokens.azure)
+    return azureSetPullTarget(a.ado, a.repo, number, target)
+  }
+  const { token, api } = await ghRepoOf(remoteUrl, tokens.github)
+  await ghJson(`${api}/pulls/${number}`, token, { method: 'PATCH', body: JSON.stringify({ base: target }) })
 }
 
 async function listIssues(
@@ -5710,6 +5747,11 @@ export function registerHostingHandlers(): void {
   handleForRepo('hosting:prSetDraft', (remoteUrl: string, tokens: HostTokens, number: number, draft: unknown) => {
     if (typeof draft !== 'boolean') throw new Error('Invalid draft flag.')
     return setPullRequestDraft(remoteUrl, tokens, number, draft)
+  })
+  handleForRepo('hosting:prSetTarget', (remoteUrl: string, tokens: HostTokens, number: number, target: unknown) => {
+    // The name lands in a URL body and a ref: nothing but a plain branch name goes out.
+    if (typeof target !== 'string' || !isPlainBranchName(target)) throw new Error('Invalid target branch.')
+    return setPullRequestTarget(remoteUrl, tokens, number, target)
   })
   handleForRepo(
     'hosting:prMerge',

@@ -3,8 +3,8 @@ title: Hosting e pull requests
 category: Sincronização e vários repositórios
 order: 56
 summary: Crie PRs em qualquer lugar; revise e faça merge deles no GitHub e no GitLab.
-keywords: ignorar regras bypass rules contornar proteção de branch merge sem esperar os requisitos sobrepor políticas de branch bypass policy force merge forçar merge merge de admin fechar pull request reabrir abandonar recusar rascunho pronto para revisão marcar como pronto mover para rascunho pull request PR merge request revisores responsáveis labels pedir revisão GitHub GitLab Bitbucket Azure DevOps revisão review aprovar merge issues GitHub Enterprise Server GHES self-hosted on-premises self-managed servidores GitLab várias instâncias do GitLab Data Center Stash HTTP access token
-source: 3985ab18eebb56f485268e52f83d21674272429a
+keywords: ignorar regras bypass rules contornar proteção de branch merge sem esperar os requisitos sobrepor políticas de branch bypass policy force merge forçar merge merge de admin fechar pull request reabrir abandonar recusar rascunho pronto para revisão marcar como pronto mover para rascunho trocar branch de destino trocar target mudar base retarget destino errado pull request PR merge request revisores responsáveis labels pedir revisão GitHub GitLab Bitbucket Azure DevOps revisão review aprovar merge issues GitHub Enterprise Server GHES self-hosted on-premises self-managed servidores GitLab várias instâncias do GitLab Data Center Stash HTTP access token
+source: 3d794708fb61372d41922bdeb5c26ae4519aeb0d
 ---
 
 # Hosting e pull requests
@@ -410,6 +410,47 @@ vezes, ao longo de uns dez segundos, até o host concordar.
 Limites: quem pode fazer isso é o host que decide — em geral o autor e os
 mantenedores do repositório — e a recusa aparece com as palavras dele. Fechar
 não apaga a branch; a [limpeza de branches](branch-cleanup.md) faz isso.
+
+### Trocar a branch de destino
+
+Abriu contra a `main` quando era para a `develop`, ou a branch de release para
+onde ele ia já foi cortada? Fechar e abrir outro custa o número, a conversa e
+as revisões. Em vez disso, no campo **Branches** da barra lateral, o lápis ao
+lado da branch de destino vira um campo: escolha uma branch — ou digite uma que
+foi enviada depois do último fetch — e aperte Enter.
+
+Pergunta antes, com o destino antigo e o novo, porque o que o pull request *é*
+depende do destino: o diff, os checks e as regras de merge passam a ser medidos
+contra ele. O aviso que confirma a troca tem **Desfazer**, que aponta de volta
+para a branch que ele tinha.
+
+A lista traz as branches do remote onde o pull request está, como este clone as
+viu no último fetch — menos a própria origem do pull request e o destino atual.
+Uma branch que só existe aqui fica de fora: o host a recusaria.
+
+| Host | O que muda |
+|---|---|
+| GitHub, GitHub Enterprise | A base do pull request |
+| GitLab | A branch de destino do merge request |
+| Azure DevOps | A branch de destino; o Azure registra como uma atualização, que aparece em [Atualizações](pull-requests.md#atualizações) |
+| Bitbucket Data Center | A branch de destino |
+| Forgejo | A base (Forgejo 1.17 / Gitea 1.17 ou mais novo) |
+
+Limites:
+
+- Só um pull request **aberto** troca de destino; um mesclado ou fechado não
+  mostra o lápis.
+- O host decide quem pode e se dá: ele recusa um destino que já tem um pull
+  request aberto da mesma origem, e as palavras dele aparecem como estão.
+- **As aprovações podem se perder.** O host ou uma regra do repositório pode
+  descartá-las quando o destino muda — o *dismiss stale approvals* do GitHub, o
+  *reset votes on new pushes* do Azure — e alguns rodam os checks de novo.
+- Trocar o destino não mexe em nada no git: a branch de origem não é rebaseada.
+  Quando o destino novo está longe do antigo, o diff pode crescer com cada
+  commit que falta no destino novo; faça rebase da origem nele se não era isso
+  que você queria.
+- Aqui se troca um pull request por vez. Para trocar o destino de uma cadeia
+  inteira, as [stacks](stacks.md) fazem isso no Submit.
 
 ### Merge sem esperar os requisitos
 

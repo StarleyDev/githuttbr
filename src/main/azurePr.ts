@@ -901,6 +901,17 @@ export async function azureSetPullDraft(ado: Ado, r: AzureRepo, id: number, draf
   await ado(`${repoApi(r)}/pullrequests/${id}?${V}`, { method: 'PATCH', body: JSON.stringify({ isDraft: draft }) })
 }
 
+/**
+ * Points a pull request at another target branch. Azure records the change as
+ * an iteration whose reason is "retarget", which the Updates tab already reads.
+ */
+export async function azureSetPullTarget(ado: Ado, r: AzureRepo, id: number, target: string): Promise<void> {
+  await ado(`${repoApi(r)}/pullrequests/${id}?${V}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ targetRefName: `refs/heads/${target}` })
+  })
+}
+
 /** An Azure Boards work item's title, type and state — for a branch named after it. */
 export async function azureWorkItem(
   ado: Ado,

@@ -888,6 +888,21 @@ export async function forgejoSetPullDraft(
   await fjJson(url, token, { method: 'PATCH', body: JSON.stringify({ title: titleForDraft(pr.title, draft, 'WIP:') }) })
 }
 
+/** Points a pull request at another base branch (Forgejo/Gitea 1.17+ take `base` on an edit). */
+export async function forgejoSetPullTarget(
+  base: string,
+  owner: string,
+  repo: string,
+  token: string,
+  number: number,
+  target: string
+): Promise<void> {
+  await fjJson(`${repoApi(base, owner, repo)}/pulls/${number}`, token, {
+    method: 'PATCH',
+    body: JSON.stringify({ base: target })
+  })
+}
+
 // ── Issues, milestones, releases, notifications ─────────────────────────────
 
 const repoPath = (owner: string, repo: string): string => `${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`
