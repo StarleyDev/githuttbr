@@ -5,7 +5,7 @@ import { gitApi, shellApi } from '../infrastructure/api'
 import { useUIStore } from '../stores/ui'
 import { FileListView } from './FileListView'
 import { ViewToggle } from './CommitComposer'
-import { repoActions, type RepoData } from '../stores/repo'
+import { repoActions, useRepoStore, type RepoData } from '../stores/repo'
 import { useSettingsStore } from '../stores/settings'
 import { openWithMenuItems } from '../lib/openWith'
 import { stepRange, claimRangeKeys, ownsRangeKeys, rangeKeysBlocked, domOrder } from '../lib/rangeSelect'
@@ -79,6 +79,15 @@ export function StashDetails({ repo, sha }: { repo: RepoData; sha: string }): Re
     setSelected(new Set())
   }
 
+  // Apply keeps the stash, so this panel would look exactly as before: show the
+  // changes it just put in the working tree — unless another row was picked meanwhile.
+  const applyStashAndShowChanges = async (index: number): Promise<void> => {
+    const applied = await repoActions.stashApply(repo.path, index)
+    const store = useRepoStore.getState()
+    const now = store.repos[repo.path]?.selected
+    if (applied && now?.type === 'stash' && now.sha === sha) store.select(repo.path, { type: 'wip' })
+  }
+
   const targetsFor = (file: FileEntry): FileEntry[] =>
     selected.has(file.path) && selected.size > 1 ? files.filter((f) => selected.has(f.path)) : [file]
 
@@ -149,7 +158,7 @@ export function StashDetails({ repo, sha }: { repo: RepoData; sha: string }): Re
         </div>
 
         <div className="stash-actions">
-          <button className="btn" onClick={() => void repoActions.stashApply(repo.path, stash.index)}>
+          <button className="btn" onClick={() => void applyStashAndShowChanges(stash.index)}>
             {t('stashPanel.apply')}
           </button>
           <button className="btn" onClick={() => void repoActions.stashPop(repo.path, stash.index)}>
