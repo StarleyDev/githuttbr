@@ -1,5 +1,14 @@
 
 
+## [4.92.1](https://github.com/StarleyDev/githuttbr/compare/v4.92.0...v4.92.1) (2026-12-10)
+
+### Bug Fixes
+
+* **stash:** show the working tree changes after applying a stash ([dcf7b1d](https://github.com/StarleyDev/githuttbr/commit/dcf7b1d8da9846adca9859e7af8952df24fd39a8))
+  - Apply keeps the stash, so its panel looked unchanged and invited a second click
+  - After a successful apply from the stash panel, the details show the changes it brought back
+  - Nothing switches when the apply fails or another row was picked while it ran
+
 ## [4.92.0](https://github.com/StarleyDev/githuttbr/compare/v4.91.0...v4.92.0) (2026-12-08)
 
 ### Features
