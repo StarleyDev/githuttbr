@@ -3,7 +3,7 @@ title: Going back to an earlier version
 category: Recovery & safety
 order: 62
 summary: Beta. An update broke something? As a last resort, go back to one of the three previous versions from Settings → About, with your settings copied first.
-keywords: beta last resort temporary report bug issue rollback roll back downgrade previous version older version revert update broke undo update skip version settings backup copy restore about releases appimage deb
+keywords: beta last resort temporary report bug issue rollback roll back downgrade previous version older version revert update broke undo update skip version settings backup copy restore about releases appimage deb rpm package manager snapshot start-up
 ---
 
 # Going back to an earlier version
@@ -92,6 +92,16 @@ A copy is taken before **every** version switch — rollbacks and ordinary
 updates alike (when the download finishes, and again when you restart to
 install). Settings → About lists them, newest first, with the version that made
 each one and where it was going.
+
+A switch made **outside** the app — a package manager upgrading the `.deb` or
+`.rpm`, an installer run by hand, an AppImage swapped for a newer one — never
+passes through the updater, so nothing copies the settings beforehand. The
+next start catches it instead: when the version that last ran is not the one
+starting, and no copy names that switch, the settings are copied as the old
+version left them, before the new one saves anything. That copy is listed as
+*left by* the old version. It cannot help with a switch whose first start never
+got that far, and it is taken only once a version has been recorded — the very
+first run of a fresh install has nothing to copy.
 
 - **Restore** asks first, then copies the settings as they are now — so a
   restore can itself be undone, and is refused if that copy cannot be made —

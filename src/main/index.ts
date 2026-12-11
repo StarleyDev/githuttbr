@@ -38,7 +38,7 @@ import { registerInfoHandlers } from './info'
 import { registerPathExistenceHandlers } from './pathExistence'
 import { registerEnvironmentHandlers } from './environment'
 import { registerUpdaterHandlers, checkForUpdatesOnLaunch } from './updater'
-import { registerSettingsBackupHandlers } from './settingsBackups'
+import { backupSettingsAfterVersionChange, registerSettingsBackupHandlers } from './settingsBackups'
 import { guardStdio } from './stdioGuard'
 import { fixPath, shellPathReady } from './fix-path'
 import { stripEditorGitAskpass } from './editorEnv'
@@ -239,6 +239,11 @@ app.whenReady().then(() => {
   // remote — the window does it again on settings:get, a CLI run never would.
   // Plain settings only: no secrets, so no keychain prompt at launch.
   void readSettings().catch(() => undefined)
+
+  // A version switch made outside the updater (a package manager, an installer,
+  // an AppImage swapped) left no settings copy. Queued here, before the window
+  // exists, so it reads the file ahead of any save this version makes.
+  void backupSettingsAfterVersionChange()
 
   // The embedded DevTools panel stays on loopback: a link inside it opens in
   // the real browser, and a redirect off the machine is refused outright.

@@ -4989,11 +4989,16 @@ export interface VersionRollback {
 export interface SettingsBackup {
   /** The file name; also the id the restore and reveal calls take. */
   name: string
-  /** The version that made it. */
+  /** The version that made it — for `startup`, the version that last ran (the file is as it left it). */
   version: string
   /** The version the app was switching to. */
   target: string
-  reason: 'rollback' | 'update' | 'restore'
+  /**
+   * `startup`: taken by the version just arrived, before it saved anything,
+   * because the switch did not go through the app's own updater (a package
+   * manager, an installer run by hand, an AppImage swapped) and so no copy was made.
+   */
+  reason: 'rollback' | 'update' | 'restore' | 'startup'
   /** ISO time. */
   createdAt: string
 }

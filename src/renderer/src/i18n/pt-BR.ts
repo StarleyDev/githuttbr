@@ -2339,6 +2339,7 @@ export const ptBR: Dict = {
   'backups.itemRollback': 'Feita na v{version}, antes de voltar para a v{target}',
   'backups.itemUpdate': 'Feita na v{version}, antes de atualizar para a v{target}',
   'backups.itemRestore': 'Feita na v{version}, antes de restaurar uma cópia',
+  'backups.itemStartup': 'Deixada pela v{version}, copiada na primeira abertura da v{target}',
   'backups.restore': 'Restaurar',
   'backups.reveal': 'Mostrar na pasta',
   'backups.empty': 'Nenhuma cópia ainda. Uma é feita antes de cada atualização ou volta de versão.',

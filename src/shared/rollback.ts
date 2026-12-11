@@ -171,7 +171,7 @@ export function isPastRollback(record: VersionRollback | undefined, current: str
 // (`fileVersion`), so `-to-` and the reason always split the name the same way.
 const VERSION = String.raw`\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?`
 const BACKUP_RE = new RegExp(
-  String.raw`^settings-(${VERSION})-to-(${VERSION})-(rollback|update|restore)-(\d{8}T\d{6}(?:\d{3})?Z)\.json$`
+  String.raw`^settings-(${VERSION})-to-(${VERSION})-(rollback|update|restore|startup)-(\d{8}T\d{6}(?:\d{3})?Z)\.json$`
 )
 
 /** A version as a file name can hold it: no leading `v`, no build metadata, dots for a `-` inside a pre-release. */
@@ -211,6 +211,26 @@ export function parseBackupFileName(name: string): SettingsBackup | null {
   const createdAt = unstamp(m[4])
   if (!createdAt) return null
   return { name, version: m[1], target: m[2], reason: m[3] as SettingsBackup['reason'], createdAt }
+}
+
+/**
+ * Whether a start-up must copy the settings before anything saves over them:
+ * the version that ran last is not this one, and no copy names this very
+ * switch — the updater and a rollback take theirs before installing, so only
+ * a switch made outside the app (a package manager, an installer, an AppImage
+ * swapped by hand) arrives without one. The first run that records a version
+ * has nothing to protect.
+ */
+export function needsStartupBackup(
+  lastSeen: string | undefined,
+  current: string,
+  backups: SettingsBackup[]
+): boolean {
+  const change = versionChange(lastSeen, current)
+  if (!change) return false
+  const from = fileVersion(change.from)
+  const to = fileVersion(change.to)
+  return !backups.some((b) => b.version === from && b.target === to)
 }
 
 /** Newest first. */

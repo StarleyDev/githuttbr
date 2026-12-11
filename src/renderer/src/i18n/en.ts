@@ -2333,6 +2333,7 @@ export const en = {
   'backups.itemRollback': 'Made on v{version}, before going back to v{target}',
   'backups.itemUpdate': 'Made on v{version}, before updating to v{target}',
   'backups.itemRestore': 'Made on v{version}, before restoring a copy',
+  'backups.itemStartup': 'Left by v{version}, copied when v{target} first started',
   'backups.restore': 'Restore',
   'backups.reveal': 'Show in folder',
   'backups.empty': 'No copies yet. One is taken before every update or rollback.',

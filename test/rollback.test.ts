@@ -7,6 +7,7 @@ import {
   isOfferedAfterRollback,
   isPastRollback,
   isRollbackSafe,
+  needsStartupBackup,
   parseBackupFileName,
   previousVersions,
   releaseDownloadUrl,
@@ -186,6 +187,41 @@ describe('settings copies', () => {
     expect(parseBackupFileName('notes.txt')).toBeNull()
     expect(parseBackupFileName('../settings-4.52.0-to-4.51.0-rollback-20261125T100405120Z.json')).toBeNull()
     expect(parseBackupFileName('settings-4.52.0-to-4.51.0-other-20261125T100405120Z.json')).toBeNull()
+  })
+
+  it('names a start-up copy after the version that left the file and the one that found it', () => {
+    const name = backupFileName('4.91.0', '4.92.1', 'startup', '2026-12-11T09:00:00.000Z')
+    expect(parseBackupFileName(name)).toMatchObject({ version: '4.91.0', target: '4.92.1', reason: 'startup' })
+  })
+
+  describe('needsStartupBackup', () => {
+    const copy = (version: string, target: string, reason: SettingsBackup['reason']): SettingsBackup =>
+      parseBackupFileName(backupFileName(version, target, reason, '2026-12-01T00:00:00.000Z')) as SettingsBackup
+
+    it('copies after a switch made outside the updater, forward or back', () => {
+      expect(needsStartupBackup('4.91.0', '4.92.1', [])).toBe(true)
+      expect(needsStartupBackup('4.92.1', '4.91.0', [])).toBe(true)
+    })
+
+    it('skips a switch the updater or a rollback already copied', () => {
+      expect(needsStartupBackup('4.91.0', '4.92.1', [copy('4.91.0', '4.92.1', 'update')])).toBe(false)
+      expect(needsStartupBackup('4.92.1', '4.91.0', [copy('4.92.1', '4.91.0', 'rollback')])).toBe(false)
+      // A copy from this same start-up (a second launch before anything saved) counts too.
+      expect(needsStartupBackup('4.91.0', '4.92.1', [copy('4.91.0', '4.92.1', 'startup')])).toBe(false)
+    })
+
+    it('matches a pre-release however its name was written', () => {
+      expect(needsStartupBackup('v4.93.0-rc-1', '4.93.0', [copy('4.93.0-rc.1', '4.93.0', 'update')])).toBe(false)
+    })
+
+    it('still copies when the only copies are of another switch', () => {
+      expect(needsStartupBackup('4.91.0', '4.92.1', [copy('4.90.0', '4.91.0', 'update')])).toBe(true)
+    })
+
+    it('copies nothing on the first run or the same version again', () => {
+      expect(needsStartupBackup(undefined, '4.92.1', [])).toBe(false)
+      expect(needsStartupBackup('4.92.1', '4.92.1', [])).toBe(false)
+    })
   })
 
   it(`keeps the newest ${BACKUPS_KEPT} and the one a pending rollback points at`, () => {

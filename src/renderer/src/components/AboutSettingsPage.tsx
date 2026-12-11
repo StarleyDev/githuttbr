@@ -23,7 +23,8 @@ const RELEASES_URL = `${APP_REPO_URL}/releases`
 const BACKUP_REASON: Record<SettingsBackup['reason'], TranslationKey> = {
   rollback: 'backups.itemRollback',
   update: 'backups.itemUpdate',
-  restore: 'backups.itemRestore'
+  restore: 'backups.itemRestore',
+  startup: 'backups.itemStartup'
 }
 
 const RELEASES_ERROR: Record<'offline' | 'rate-limited' | 'failed', TranslationKey> = {
