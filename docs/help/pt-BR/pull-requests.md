@@ -3,8 +3,8 @@ title: Página de pull requests
 category: Sincronização e vários repositórios
 order: 57
 summary: Todos os pull requests de um repositório numa página — por estado, filtrados por autor, revisor, destino e CI — ‹ › para percorrer a lista filtrada de dentro de um PR, os commits dele, as atualizações (cada push, o que mudou, o que é novo desde a sua última visita), e comentários numa linha do diff. A conversa como uma linha do tempo, com o que é novo desde a sua última visita.
-keywords: título referência cartão item de trabalho AB# número de issue dica pull requests lista página merge requests pr mr filtro autor revisor meus aguardando minha revisão revisão pedida ci falhando branch de destino rascunhos mesclados fechados busca triagem anterior próximo alt seta navegação checkout ir para branch de origem destino copiar nome da branch buscar fetch comentário de linha comentário inline comentário de revisão comentar na linha aba arquivos revisão de código aba commits lista de commits commits do pr histórico abrir commit copiar sha buscar branch do pr commits de pr de fork refs/pull head atualizações iterações pushes force push rebase histórico reescrito versões de diff o que mudou desde a última visita selo nova marcar como visto comparar atualização editor markdown barra formatação visualizar menção árvore de arquivos pastas visão em árvore visão de caminhos arquivos vistos marcar pasta como vista editar excluir apagar editado erro digitação renderizado comentários imagens pixel rastreamento imagem bloqueada clique carregar tarefas tabela bloco conversa linha do tempo threads abertas thread resolvida aprovou pediu alterações enviou commits papel revisor novo desde a última visita comparar dois commits selos de tipo ci por commit ver diff próximo não visto filtro não vistos com comentários progresso mudou
-source: 5bd7bdb97d21f81ffc57056007938c67ccd4d214
+keywords: copiar link copiar endereço compartilhar link título referência cartão item de trabalho AB# número de issue dica pull requests lista página merge requests pr mr filtro autor revisor meus aguardando minha revisão revisão pedida ci falhando branch de destino rascunhos mesclados fechados busca triagem anterior próximo alt seta navegação checkout ir para branch de origem destino copiar nome da branch buscar fetch comentário de linha comentário inline comentário de revisão comentar na linha aba arquivos revisão de código aba commits lista de commits commits do pr histórico abrir commit copiar sha buscar branch do pr commits de pr de fork refs/pull head atualizações iterações pushes force push rebase histórico reescrito versões de diff o que mudou desde a última visita selo nova marcar como visto comparar atualização editor markdown barra formatação visualizar menção árvore de arquivos pastas visão em árvore visão de caminhos arquivos vistos marcar pasta como vista editar excluir apagar editado erro digitação renderizado comentários imagens pixel rastreamento imagem bloqueada clique carregar tarefas tabela bloco conversa linha do tempo threads abertas thread resolvida aprovou pediu alterações enviou commits papel revisor novo desde a última visita comparar dois commits selos de tipo ci por commit ver diff próximo não visto filtro não vistos com comentários progresso mudou
+source: 7b20937f39ee842303038f7c1edaddee7fb238d7
 ---
 
 # Página de pull requests
@@ -141,6 +141,14 @@ Dentro de uma seção, as linhas são ordenadas pela atividade mais recente, e
 clique abre a página do próprio pull request ([Hosting e pull
 requests](hosting.md)). Num host sem essa página, a linha abre o pull request
 no navegador.
+
+**Copiar o link sem abrir.** Passe o mouse numa linha e um **ícone de link**
+aparece no fim dela: ele copia o endereço do pull request no host, então mandar
+cinco links num canal são cinco cliques nesta página, e não cinco idas e voltas
+por cada pull request. Ele também aparece com o foco do teclado: com o foco na
+linha, o ícone é a próxima parada do Tab. O mesmo ícone está na caixa de entrada
+de pull requests do [Mission Control](mission-control.md), e o menu do botão
+direito na barra lateral tem o mesmo *Copiar link*.
 
 Num [checkout de fork](hosting.md#your-pull-requests-on-the-parent-of-a-fork),
 os seus pull requests no repositório pai também aparecem, marcados *em

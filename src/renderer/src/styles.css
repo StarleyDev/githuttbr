@@ -25242,6 +25242,19 @@ button.pck-chip:hover { color: var(--text-0); }
   background: none; border: none; color: var(--text-0); text-align: start; font: inherit; cursor: pointer;
 }
 .prl-card .prl-row:hover, .prl-card .prl-row:focus-visible { background: var(--bg-2); }
+/* Room at the end of every row, the legend included, for the copy-link button beside it. */
+.prl-card .prl-row { padding-inline-end: 44px; }
+.prl-row-wrap { position: relative; }
+.prl-row-wrap:hover > .prl-row { background: var(--bg-2); }
+/* Shown on hover or keyboard focus only: thirty link icons at rest would be noise. */
+.prl-copy {
+  position: absolute; inset-inline-end: 10px; top: 50%; transform: translateY(-50%);
+  /* The icon-btn's own transitions kept: this rule replaces the whole property. */
+  opacity: 0; transition: opacity 0.12s, background 0.12s, color 0.12s;
+}
+/* Focus anywhere in the row shows it, so tabbing onto a row announces the stop after it. */
+.prl-row-wrap:hover > .prl-copy, .prl-row-wrap:focus-within > .prl-copy { opacity: 1; }
+@media (hover: none) { .prl-copy { opacity: 1; } }
 .prl-dot-cell { display: flex; align-items: center; }
 .prl-dot { width: 8px; height: 8px; border-radius: 50%; background: color-mix(in srgb, var(--accent) 75%, var(--text-0)); }
 .prl-card .prl-num { font-family: inherit; font-size: 12.5px; color: var(--green); font-variant-numeric: tabular-nums; }

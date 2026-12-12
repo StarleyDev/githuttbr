@@ -87,7 +87,9 @@ the open pull requests of every repository listed — across hosts — in three
 piles: **waiting for your review**, **yours**, and the rest, newest activity
 first, each row naming its repository. A click opens the pull request's page,
 with a way back here. The group chips and the search narrow it as they narrow
-the repositories.
+the repositories. Hover a row for the **link icon** of the
+[pull requests page](pull-requests.md): it copies the pull request's address
+without opening it.
 
 It reads nothing new: the pull requests are the ones the repository rows
 already asked their hosts for. So a host that has not answered yet adds
