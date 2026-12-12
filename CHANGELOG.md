@@ -1,5 +1,12 @@
 
 
+## [4.93.0](https://github.com/StarleyDev/githuttbr/compare/v4.92.1...v4.93.0) (2026-12-12)
+
+### Features
+
+* **pr:** copy a pull request's link from the list ([da51689](https://github.com/StarleyDev/githuttbr/commit/da51689dedd306c02d7015615611d3c37b4f29e5))
+* **settings:** copy the settings after a version switch made outside the updater ([08731eb](https://github.com/StarleyDev/githuttbr/commit/08731eb9927e55cfddf701294c2af7114d07be90))
+
 ## [4.92.1](https://github.com/StarleyDev/githuttbr/compare/v4.92.0...v4.92.1) (2026-12-10)
 
 ### Bug Fixes
