@@ -1,5 +1,21 @@
 
 
+## [4.94.0](https://github.com/StarleyDev/githuttbr/compare/v4.93.0...v4.94.0) (2026-12-14)
+
+### Features
+
+* **pr:** review in one go, bitbucket.org pull requests and every integration's notifications ([3b6c36d](https://github.com/StarleyDev/githuttbr/commit/3b6c36df357a930f0b4a88ed35b71f2f3ea50250))
+  - Review in one go: "Add to review" holds line comments under their lines and sends them with Approve, Request changes or Send review — one review on GitHub, comment by comment elsewhere, never posting one twice on a retry
+  - Comment on a range of lines with Shift+click: native on GitHub and Azure DevOps, named in the text on the other hosts
+  - bitbucket.org pull requests open in the app: conversation, line threads, files, commits, checks, verdicts, merge, decline, draft and target
+  - The notifications page lists every integration, filtered by host, with review requests and news about your own pull requests from GitLab, Azure DevOps and Bitbucket — also for repositories open in a tab but not loaded
+  - The bell is always shown; desktop notifications cover Azure DevOps and Bitbucket too
+  - Pull request lists refresh on their own every five minutes and when the window comes back; every refresh button shows that it is working
+  - Copy several pull requests as a list, Markdown links or a table, from the pull requests page and from Mission control
+  - The commit details follow a commit that was rewritten — edited, split, amended, squashed or rebased, from the app or a terminal — instead of reading "Commit not found"
+  - Undoing an amend goes back to the commit it replaced
+  - A smaller installer: the packages only the interface uses are bundled, not shipped twice
+
 ## [4.93.0](https://github.com/StarleyDev/githuttbr/compare/v4.92.1...v4.93.0) (2026-12-12)
 
 ### Features
