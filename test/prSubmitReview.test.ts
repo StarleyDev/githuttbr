@@ -145,7 +145,8 @@ describe('a review sent with its line comments — main', () => {
     })
 
     it('a refusal posts nothing — no comment is half-sent', async () => {
-      routes = [['POST', `${PR}/reviews`, 422, { message: 'pull_request_review_thread.line must be part of the diff' }]]
+      // GitHub's real shape: the headline says nothing, `errors` says what.
+      routes = [['POST', `${PR}/reviews`, 422, { message: 'Unprocessable Entity', errors: ['Line could not be resolved'] }]]
       const res = await submit(GITHUB, 'COMMENT', '', two, { headSha: 'read-at' })
       expect(res.posted).toBe(0)
       expect(res.reviewed).toBe(false)
@@ -153,11 +154,27 @@ describe('a review sent with its line comments — main', () => {
     })
 
     it('a refusal that is not about lines keeps the host\'s words — approving your own pull request', async () => {
-      routes = [['POST', `${PR}/reviews`, 422, { message: 'Review Can not approve your own pull request' }]]
+      routes = [['POST', `${PR}/reviews`, 422, { message: 'Unprocessable Entity', errors: ['Review Can not approve your own pull request'] }]]
       const res = await submit(GITHUB, 'APPROVE', '', two, { headSha: 'read-at' })
       expect(res.reviewed).toBe(false)
       expect(res.error).not.toMatch(/\[outsideDiff\]/)
       expect(res.error).toMatch(/approve your own pull request/)
+    })
+
+    it('a refusal\'s words come from `errors`, strings or objects', async () => {
+      const { githubRefusalWords } = await import('../src/main/hosting')
+      expect(githubRefusalWords({ message: 'Unprocessable Entity', errors: ['Line could not be resolved'] })).toBe(
+        'Unprocessable Entity — Line could not be resolved'
+      )
+      expect(
+        githubRefusalWords({
+          message: 'Validation Failed',
+          errors: [{ resource: 'PullRequestReviewComment', field: 'pull_request_review_thread.line', message: 'must be part of the diff' }]
+        })
+      ).toBe('Validation Failed — pull_request_review_thread.line: must be part of the diff')
+      expect(githubRefusalWords({ message: 'Not Found' })).toBe('Not Found')
+      expect(githubRefusalWords({ errors: [null, 3, ''] })).toBeNull()
+      expect(githubRefusalWords(null)).toBeNull()
     })
 
     it('without a diff revision it asks for the head', async () => {

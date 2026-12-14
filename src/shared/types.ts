@@ -1235,6 +1235,8 @@ export interface PrPendingComment {
   body: string
   /** The diff its line numbers were read on; null when the page could not say. */
   revision: PrDiffRevision | null
+  /** Its file's patch when it was written: the same patch later means the same lines, whatever moved elsewhere. */
+  patch?: string
 }
 
 /** How far a review got: the comments that went, and the host's words if it stopped. */

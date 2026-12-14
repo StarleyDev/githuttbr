@@ -49,6 +49,8 @@ export interface PrViewState {
   lineText: { current: string }
   /** Line comments held for the review, sent with it. */
   pending: PrPendingComment[]
+  /** The pending comment back in the line box for an edit — put back if the edit is cancelled. */
+  editingPending: PrPendingComment | null
   /** Texts whose place is gone, shown as a notice until copied or dismissed. */
   orphans: OrphanDraft[]
 }
@@ -74,6 +76,7 @@ export function createPrViewState(): PrViewState {
     lineDraft: null,
     lineText: { current: '' },
     pending: [],
+    editingPending: null,
     orphans: []
   }
 }
@@ -86,6 +89,7 @@ export function hasUnsentDrafts(s: PrViewState): boolean {
     !!s.lineText.current.trim() ||
     hasUnsavedEdit(s.editDrafts) ||
     s.pending.length > 0 ||
+    s.editingPending !== null ||
     s.orphans.length > 0
   )
 }
@@ -102,6 +106,11 @@ export function getDraftsAsOrphans(s: PrViewState, pr?: number): OrphanDraft[] {
   if (s.lineDraft && s.lineText.current.trim()) {
     const a = s.lineDraft.anchor
     add({ kind: 'line', text: s.lineText.current, path: a.path, line: a.newLine ?? a.oldLine }, `${a.path}:${a.kind}`)
+  }
+  // A pending comment opened for an edit whose box was emptied: its last saved words.
+  if (s.editingPending && !(s.lineDraft && s.lineText.current.trim())) {
+    const a = s.editingPending.anchor
+    add({ kind: 'line', text: s.editingPending.body, path: a.path, line: a.newLine ?? a.oldLine }, `pending:${s.editingPending.id}`)
   }
   for (const c of s.pending) {
     const a = c.anchor
@@ -200,13 +209,20 @@ export function clampScrollTop(saved: number, scrollHeight: number, clientHeight
  * Move the drafts whose place is gone into `orphans`, so a refresh never drops
  * them silently: a reply to a thread that is not there any more, an edit of a
  * comment that was deleted (only one that changed something), a line comment
- * on a file the diff no longer lists, a pending review comment written on an
- * older diff than `revision`. Each `alive` set is skipped when null —
- * that part of the page has not loaded, and absence proves nothing yet.
+ * on a file the diff no longer lists, a pending review comment whose file's
+ * patch changed (or, the patch unknown, written on another diff than
+ * `revision`). Each `alive` set is skipped when null — that part of the page
+ * has not loaded, and absence proves nothing yet.
  */
 export function collectOrphanDrafts(
   s: PrViewState,
-  alive: { threadIds: Set<string> | null; commentKeys: Set<string> | null; filePaths: Set<string> | null; revision?: PrDiffRevision | null }
+  alive: {
+    threadIds: Set<string> | null
+    commentKeys: Set<string> | null
+    filePaths: Set<string> | null
+    revision?: PrDiffRevision | null
+    patches?: ReadonlyMap<string, string> | null
+  }
 ): boolean {
   let moved = false
   if (alive.threadIds) {
@@ -243,6 +259,7 @@ export function collectOrphanDrafts(
     }
     s.lineDraft = null
     s.lineText.current = ''
+    s.editingPending = null
   }
   // A pending comment cannot go with the review when its file left the diff, or
   // when the diff it was written on is not the one shown now (a push since): its
@@ -250,8 +267,18 @@ export function collectOrphanDrafts(
   if (alive.filePaths) {
     const files = alive.filePaths
     const now = alive.revision ?? null
-    const stays = (c: PrPendingComment): boolean =>
-      files.has(c.anchor.path) && (!now || !c.revision || isSameRevision(c.revision, now))
+    const patches = alive.patches ?? null
+    const stays = (c: PrPendingComment): boolean => {
+      if (!files.has(c.anchor.path)) return false
+      // The file's patch is the surest witness: unchanged, its line numbers still
+      // point at the same code, whatever a push did to other files.
+      const patch = patches?.get(c.anchor.path)
+      if (c.patch !== undefined && patch !== undefined) return patch === c.patch
+      // Otherwise the revision decides. One written on a diff of unknown revision
+      // cannot be vouched for once the revision is known.
+      if (!now) return true
+      return !!c.revision && isSameRevision(c.revision, now)
+    }
     const gone = s.pending.filter((c) => !stays(c))
     for (const c of gone) {
       s.orphans.push({ id: orphanId('line', `pending:${c.id}`), kind: 'line', text: c.body, path: c.anchor.path, line: c.anchor.newLine ?? c.anchor.oldLine })

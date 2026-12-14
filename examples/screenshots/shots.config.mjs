@@ -1848,6 +1848,91 @@ export const shots = [
     }
   },
   {
+    // A review in progress: two line comments held under their lines as
+    // Pending, the banner counting them, and a third being written. Faked
+    // detail and diff — a fictional GitHub repository, no network.
+    out: 'pr-pending-review',
+    repos: ['octopus-merge'],
+    themes: ['dark'],
+    drive: async (page, repos, app) => {
+      await app.evaluate(({ ipcMain }) => {
+        for (const method of ['prDetail', 'prChecks', 'prFiles']) ipcMain.removeHandler('hosting:' + method)
+        ipcMain.handle('hosting:prDetail', () => ({
+          number: 42, title: 'Add workspace search', author: 'sam', source: 'workspace-search', target: 'main',
+          body: 'Search filenames across open repositories from the command palette.',
+          state: 'open', draft: false, merged: false, mergeable: true, url: 'https://github.com/example/workspace/pull/42',
+          comments: [], reviews: [], reviewThreads: [], commits: 3, changedFiles: 1, additions: 8, deletions: 2
+        }))
+        ipcMain.handle('hosting:prChecks', () => [])
+        ipcMain.handle('hosting:prFiles', () => ({ revision: { headSha: 'c0ffee42' }, files: [{
+          filename: 'src/search.ts', status: 'modified', additions: 8, deletions: 2,
+          patch: [
+            '@@ -1,5 +1,11 @@',
+            " import { listFiles } from './files'",
+            '',
+            '-export function search(query: string): string[] {',
+            '-  return listFiles().filter((f) => f.includes(query))',
+            '+export function search(query: string, limit = 50): string[] {',
+            '+  const q = query.trim()',
+            '+  if (!q) return []',
+            '+  const hits = listFiles().filter((f) => f.includes(q))',
+            '+  // The palette shows one screen of results; more is noise.',
+            '+  return hits.slice(0, limit)',
+            ' }',
+            '+',
+            '+export const SEARCH_LIMIT = 50'
+          ].join('\n')
+        }] }))
+      })
+      await page.evaluate((repoPath) => window.__shot.settings.getState().openPageTab({
+        type: 'pr', repoPath, remoteUrl: 'https://github.com/example/workspace.git', number: 42, title: 'Add workspace search'
+      }), repos['octopus-merge'])
+      await page.locator('.prp-head h2').waitFor()
+      await page.locator('.prp-tab').nth(3).click()
+      const queue = async (text, words) => {
+        const row = page.locator('.diff-line.add', { hasText: text })
+        await row.hover()
+        await row.locator('.diff-comment-btn').click()
+        await page.locator('.prp-line-composer textarea').fill(words)
+        await page.locator('.prp-line-composer button', { hasText: /review/i }).first().click()
+      }
+      await queue('limit = 50', 'Could the limit come from SEARCH_LIMIT below?')
+      await queue('const q = query.trim()', 'Lowercase it here too, so the search ignores case.')
+      await page.locator('.prp-pending-comment').nth(1).waitFor()
+      const row = page.locator('.diff-line.add', { hasText: 'hits.slice' })
+      await row.hover()
+      await row.locator('.diff-comment-btn').click()
+      await page.locator('.prp-line-composer textarea').fill('Worth a test for the limit.')
+      await page.waitForTimeout(300)
+    }
+  },
+  {
+    // Picking pull requests to copy as a list: the checkboxes in selection
+    // mode, two picked, and the bar with the format and Copy. Faked host.
+    out: 'pr-select-copy',
+    repos: ['octopus-merge'],
+    themes: ['light'],
+    prepare: async ({ repoPaths, run }) => {
+      const repo = repoPaths['octopus-merge']
+      await run('git', ['-C', repo, 'remote', 'remove', 'origin'], { allowFail: true })
+      await run('git', ['-C', repo, 'remote', 'add', 'origin', 'https://github.com/example/payments.git'])
+    },
+    drive: async (page, repos, app) => {
+      await fakePullRequestHost(app)
+      const repo = repos['octopus-merge']
+      await page.evaluate(async (p) => {
+        await window.__shot.repo.getState().refreshPRs(p, { silent: true })
+        window.__shot.settings.getState().openPageTab({ type: 'pull-requests', repoPath: p })
+      }, repo)
+      await page.locator('.prl-row', { hasText: 'Retry confirmations' }).first().waitFor()
+      await page.locator('.prl-btn[aria-pressed]').click()
+      await page.locator('.prl-select-bar').waitFor()
+      await page.locator('[role="checkbox"]', { hasText: 'Retry confirmations' }).first().click()
+      await page.locator('[role="checkbox"]', { hasText: 'Export the ledger' }).first().click()
+      await page.waitForTimeout(300)
+    }
+  },
+  {
     // The Files tab in Tree view: a PR's files under their folders, each folder
     // with its summed +/- and viewed count, one folder folded and fully viewed,
     // another partly viewed; above them the viewed progress, "next unviewed"

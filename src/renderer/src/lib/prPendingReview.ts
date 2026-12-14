@@ -5,8 +5,19 @@ import type { DiffLine } from './diff'
 let seq = 0
 
 /** A comment held for the review, with an id nothing else in the list shares, and the diff it was written on. */
-export function createPendingComment(anchor: PrLineAnchor, body: string, revision: PrDiffRevision | null = null): PrPendingComment {
-  return { id: `p${Date.now().toString(36)}${(++seq).toString(36)}`, anchor, body: body.trim(), revision }
+export function createPendingComment(
+  anchor: PrLineAnchor,
+  body: string,
+  revision: PrDiffRevision | null = null,
+  patch?: string
+): PrPendingComment {
+  return {
+    id: `p${Date.now().toString(36)}${(++seq).toString(36)}`,
+    anchor,
+    body: body.trim(),
+    revision,
+    ...(patch !== undefined ? { patch } : {})
+  }
 }
 
 /** The pending comments of one file, in line order — what its diff draws under its lines. */

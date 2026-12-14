@@ -103,6 +103,9 @@ export const ptBR = {
   'feature.pr-preview.title': 'Pré-visualizar um pull request',
   'feature.pr-preview.body':
     'Rode o PR de outra pessoa — forks incluídos — sem commitar nada. Sem token de API, sem um segundo remoto: a head é buscada da ref que o próprio host já publica, no GitHub, GitLab, Bitbucket, Azure DevOps ou Gitea.',
+  'feature.pull-requests.title': 'Revisar um pull request de uma vez',
+  'feature.pull-requests.body':
+    'Comente linhas e intervalos enquanto lê, guarde os comentários e envie junto com o seu veredito — numa review só no GitHub, um a um no GitLab, Azure DevOps, Bitbucket e Forgejo — sem abrir o navegador.',
   'feature.mission-control.title': 'Central de controle',
   'feature.mission-control.body':
     'Todo repositório do workspace numa tela só, ordenado pelo que precisa de você: bloqueados primeiro, depois os que falta sincronizar, depois os sujos, depois os quietos.',

@@ -124,6 +124,9 @@ export const en = {
   'feature.pr-preview.title': 'Preview a pull request',
   'feature.pr-preview.body':
     "Run someone else's PR — forks included — without committing anything. No API token, no second remote: the head is fetched from the ref the forge already publishes, on GitHub, GitLab, Bitbucket, Azure DevOps or Gitea.",
+  'feature.pull-requests.title': 'Review a pull request in one go',
+  'feature.pull-requests.body':
+    'Comment on lines and ranges as you read, hold the comments, and send them together with your verdict — one review on GitHub, comment by comment on GitLab, Azure DevOps, Bitbucket and Forgejo — without opening the browser.',
   'feature.mission-control.title': 'Mission control',
   'feature.mission-control.body':
     'Every repository of the workspace on one screen, ordered by what needs you: blocked first, then to sync, then dirty, then quiet.',

@@ -9706,3 +9706,20 @@ describe('a Forgejo remote, over https or SSH', async () => {
     expect(isForgejoRemote('https://github.com/team/app.git', [])).toBe(false)
   })
 })
+
+describe('undoing a commit or an amend', async () => {
+  const { getCommitUndoPlan } = await import('../src/renderer/src/lib/commitUndo')
+
+  it('a commit goes back to its parent, and redo commits again', () => {
+    expect(getCommitUndoPlan(false, null)).toEqual({ resetTo: 'HEAD~1', redoAmends: false })
+    expect(getCommitUndoPlan(false, 'abc')).toEqual({ resetTo: 'HEAD~1', redoAmends: false })
+  })
+
+  it('an amend goes back to the commit it replaced, and redo amends again', () => {
+    expect(getCommitUndoPlan(true, 'abc')).toEqual({ resetTo: 'abc', redoAmends: true })
+  })
+
+  it('an amend whose replaced commit is unknown is undone as a commit', () => {
+    expect(getCommitUndoPlan(true, null)).toEqual({ resetTo: 'HEAD~1', redoAmends: false })
+  })
+})

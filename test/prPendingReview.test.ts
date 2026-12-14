@@ -153,12 +153,46 @@ describe('held comments in the page state', () => {
     const s = createPrViewState()
     const current = createPendingComment(add(4), 'current', { headSha: 'h2' })
     const old = createPendingComment(add(4), 'old', { headSha: 'h1' })
-    const unknown = createPendingComment(add(5), 'unknown', null)
-    s.pending = [current, old, unknown]
+    s.pending = [current, old]
     const files = new Set(['src/a.ts'])
     expect(collectOrphanDrafts(s, { threadIds: null, commentKeys: null, filePaths: files, revision: { headSha: 'h2' } })).toBe(true)
-    expect(s.pending).toEqual([current, unknown])
+    expect(s.pending).toEqual([current])
     expect(s.orphans.map((o) => o.text)).toEqual(['old'])
+  })
+
+  it('the same patch keeps them, whatever moved elsewhere; a changed patch moves them', () => {
+    const s = createPrViewState()
+    const same = createPendingComment(add(4), 'same', { headSha: 'h1' }, '@@ -1 +1 @@\n-a\n+b')
+    const changed = createPendingComment(add(4, 'src/b.ts'), 'changed', { headSha: 'h1' }, '@@ -1 +1 @@\n-x\n+y')
+    s.pending = [same, changed]
+    const patches = new Map([
+      ['src/a.ts', '@@ -1 +1 @@\n-a\n+b'],
+      ['src/b.ts', '@@ -1,2 +1,2 @@\n+new\n-x\n+y']
+    ])
+    const filePaths = new Set(['src/a.ts', 'src/b.ts'])
+    // A push to another file: the revision moved, src/a.ts did not.
+    collectOrphanDrafts(s, { threadIds: null, commentKeys: null, filePaths, revision: { headSha: 'h2' }, patches })
+    expect(s.pending).toEqual([same])
+    expect(s.orphans.map((o) => o.text)).toEqual(['changed'])
+  })
+
+  it('one written on a diff of unknown revision moves once a revision is known and its patch cannot vouch', () => {
+    const s = createPrViewState()
+    s.pending = [createPendingComment(add(4), 'unknown', null)]
+    collectOrphanDrafts(s, { threadIds: null, commentKeys: null, filePaths: new Set(['src/a.ts']), revision: { headSha: 'h2' } })
+    expect(s.pending).toEqual([])
+    expect(s.orphans.map((o) => o.text)).toEqual(['unknown'])
+  })
+
+  it('one opened for an edit is unsent text, and comes back as a notice when let go', () => {
+    const s = createPrViewState()
+    s.editingPending = createPendingComment(add(4), 'held')
+    expect(hasUnsentDrafts(s)).toBe(true)
+    expect(getDraftsAsOrphans(s).map((o) => o.text)).toEqual(['held'])
+    // While its box still has words, those are the notice — not twice.
+    s.lineDraft = { anchor: add(4) }
+    s.lineText.current = 'held, edited'
+    expect(getDraftsAsOrphans(s).map((o) => o.text)).toEqual(['held, edited'])
   })
 
   it('stay put when the diff on screen says no revision', () => {

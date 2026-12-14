@@ -4763,9 +4763,31 @@ async function ghJson<T>(url: string, token: string, init?: RequestInit): Promis
   return res.json() as Promise<T>
 }
 
-/** GitHub's refusal as an Error: its own message, or when the rate limit resets. */
+/**
+ * GitHub's refusal in its own words: the headline and, after it, each entry of
+ * `errors` — where a 422 says what it is about ("Unprocessable Entity" alone
+ * says nothing). Entries are strings on some endpoints (reviews) and objects on
+ * others (comments, pull requests). Exported for tests.
+ */
+export function githubRefusalWords(body: unknown): string | null {
+  if (!body || typeof body !== 'object') return null
+  const { message, errors } = body as { message?: unknown; errors?: unknown }
+  const details = (Array.isArray(errors) ? errors : [])
+    .map((e) => {
+      if (typeof e === 'string') return e
+      if (!e || typeof e !== 'object') return ''
+      const { field, message: m } = e as { field?: unknown; message?: unknown }
+      return [field, m].filter((x): x is string => typeof x === 'string' && !!x).join(': ')
+    })
+    .filter(Boolean)
+  const words = [typeof message === 'string' ? message : '', ...details].filter(Boolean).join(' — ')
+  return words || null
+}
+
+/** GitHub's refusal as an Error: its own words, or when the rate limit resets. */
 async function ghError(res: Response): Promise<Error> {
-  const msg = (await res.json().catch(() => null)) as { message?: string } | null
+  const body = (await res.json().catch(() => null)) as unknown
+  const words = githubRefusalWords(body)
   // Surface when the rate limit resets so the user knows how long to wait.
   // A spent primary limit says `remaining: 0`; a secondary one says only `retry-after`.
   const throttled =
@@ -4779,11 +4801,7 @@ async function ghError(res: Response): Promise<Error> {
       return new HttpStatusError(`GitHub rate limit exceeded — resets at ${at}.`, res.status, true)
     }
   }
-  return new HttpStatusError(
-    msg?.message ? `GitHub: ${msg.message}` : `GitHub API error (${res.status})`,
-    res.status,
-    throttled
-  )
+  return new HttpStatusError(words ? `GitHub: ${words}` : `GitHub API error (${res.status})`, res.status, throttled)
 }
 
 /** Accounts a new repo can be created under: the authenticated user plus their orgs/groups. */

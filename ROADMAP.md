@@ -32,20 +32,20 @@ only the browser. The cost is a second binary to sign, notarize and keep in
 step with the app on three platforms.
 
 ### Reviewing a pull request like on the host
-The pull request page now covers most of a review: line comments, editing and
-deleting your own, rendered comments, the files as a tree, updates per push and
+The pull request page now covers a review end to end, on every host including
+bitbucket.org: line comments and ranges, comments held and sent with the
+verdict (as one review on GitHub, one by one elsewhere), editing and deleting
+your own, rendered comments, the files as a tree, updates per push and
 image diffs. What is still missing:
 
-- **A review in one go.** Comments on several lines held as a pending review and
-  sent together with Approve or Request changes, and comments on a range of
-  lines. Every host has the idea; each spells it differently, and GitHub,
-  GitLab and Azure disagree on when a pending comment becomes visible.
 - **Images and files in a comment.** Pasting a screenshot into a comment needs
   each host's upload API. GitHub has no public one for comment attachments,
   so this would work on GitLab, Azure and Forgejo and not on the host most
   people use — which is why it has waited.
-- **bitbucket.org.** It has pull request lists and checks in the app, but no
-  pull request page: the API calls exist, the page does not.
+- **A range of lines on GitLab, natively.** GitLab anchors a range by a
+  `line_code` built from both sides' line counters, which an added line's
+  anchor does not carry; until that is worked out against a real GitLab, a
+  range there is named in the comment's text (`L9–L12`) instead.
 
 ### Issue trackers beyond GitHub
 Branch-from-issue and smart commits against Jira or Linear. Both are what teams
@@ -113,7 +113,7 @@ every package main and preload load is still inside it, and
 `test/runtimeDeps.test.ts` keeps it that way. `marked` stays a dependency: the
 website's CI installs with `--omit=dev`. What is left is the part a build
 cannot prove — installing and starting each package type (AppImage, deb, rpm,
-dmg, NSIS) before the release that carries it.
+dmg, NSIS). v4.94.0 shipped the move before that check; it is still owed.
 
 ---
 

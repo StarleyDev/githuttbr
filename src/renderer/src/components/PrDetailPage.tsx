@@ -240,8 +240,19 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
   const [orphans, setOrphans] = useState<OrphanDraft[]>(view.orphans)
   // Line comments held to go out with the review, in the order they were added.
   const [pending, setPending] = useState<PrPendingComment[]>(view.pending)
-  // The pending comment back in the composer for an edit: restored if the edit is cancelled.
-  const editingPending = useRef<PrPendingComment | null>(null)
+  // The pending comment back in the composer for an edit: restored if the edit is
+  // cancelled. Kept in the page's remembered state, so it survives leaving the PR.
+  const editingPending = useMemo(
+    () => ({
+      get current(): PrPendingComment | null {
+        return view.editingPending
+      },
+      set current(c: PrPendingComment | null) {
+        view.editingPending = c
+      }
+    }),
+    [view]
+  )
   useEffect(() => {
     view.section = section
     view.comment = comment
@@ -339,7 +350,8 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
           // …and so does a pending comment whose file left, or that was written on the diff before a push.
           const hadDraft = !!view.lineDraft
           const filePaths = new Set(list.files.map((f) => f.filename))
-          if (collectOrphanDrafts(view, { threadIds: null, commentKeys: null, filePaths, revision: list.revision })) {
+          const patches = new Map(list.files.flatMap((f) => (f.patch ? [[f.filename, f.patch] as const] : [])))
+          if (collectOrphanDrafts(view, { threadIds: null, commentKeys: null, filePaths, revision: list.revision, patches })) {
             setOrphans([...view.orphans])
             // The page's copies follow what was moved — and only a box that was moved closes.
             setPending(view.pending)
@@ -646,7 +658,8 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
   const queueLineDraft = (text: string): void => {
     if (!lineDraft || !text.trim()) return
     editingPending.current = null
-    setPending((cur) => [...cur, createPendingComment(lineDraft.anchor, text, filesRevision)])
+    const patch = files?.find((f) => f.filename === lineDraft.anchor.path)?.patch
+    setPending((cur) => [...cur, createPendingComment(lineDraft.anchor, text, filesRevision, patch)])
     lineDraftText.current = ''
     setLineDraft(null)
   }

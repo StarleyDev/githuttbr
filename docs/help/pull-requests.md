@@ -718,12 +718,13 @@ pending**: sending again never posts a comment twice. An approval is not sent
 after a failed comment, so it never arrives without its comments.
 
 Pending comments are unsent text, and are kept like any other: through **‹ ›**,
-another tab or another pull request, until you close it. Each remembers the
-diff it was written on. When a push changes the pull request, the line numbers
-of that diff no longer point at the same code, so the pending comments written
-on it are not sent: they move to the notice at the top of the page, with the
-other texts whose place is gone, to copy back onto the right lines. The same
-happens when a push removes their file from the diff.
+another tab or another pull request, until you close it — one opened again
+with **Edit** included. Each remembers its file's diff as it was written on.
+After a push, one whose file came back with the same diff stays: its line
+numbers still point at the same code. One whose file changed is not sent,
+since its numbers may now point elsewhere: it moves to the notice at the top
+of the page, with the other texts whose place is gone, to copy back onto the
+right lines. The same happens when a push removes its file from the diff.
 
 What it does not do:
 

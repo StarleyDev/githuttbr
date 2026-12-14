@@ -60,6 +60,7 @@ import { isAuthFailureMessage, removalConfirmPlan, remoteToBlameForAuthFailure }
 import { enterpriseBasesOf, forkUpstream, isBitbucketCloudRemote, prsFromFork } from '../lib/hosting'
 import { awaitingSeenKey, newlyAwaitingReview, notifiesReviewRequests } from '../lib/reviewNotify'
 import { findRewrittenCommit, getFirstParentRun } from '../lib/commitFollow'
+import { getCommitUndoPlan } from '../lib/commitUndo'
 import {
   BITBUCKET_CLOUD_LIST_PAGE,
   getMyPrChanges,
@@ -3485,14 +3486,14 @@ export const repoActions = {
       {
         label: t('undoLabel.commit'),
         undo: async () => {
-          if (amend && before) {
-            await gitApi.reset(path, before, 'soft')
-            if (after) moveCommitSelection(path, after, before)
-          } else await gitApi.reset(path, 'HEAD~1', 'soft')
+          const plan = getCommitUndoPlan(amend, before)
+          await gitApi.reset(path, plan.resetTo, 'soft')
+          if (plan.redoAmends && before && after) moveCommitSelection(path, after, before)
         },
         redo: async () => {
-          await gitApi.commit(path, message, amend && !!before, skipHooks)
-          if (amend && before) {
+          const plan = getCommitUndoPlan(amend, before)
+          await gitApi.commit(path, message, plan.redoAmends, skipHooks)
+          if (plan.redoAmends && before) {
             after = await gitApi.resolveRev(path, 'HEAD').catch(() => null)
             if (after) moveCommitSelection(path, before, after)
           }

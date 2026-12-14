@@ -320,6 +320,7 @@ const FEATURES = [
   { icon: '🧲', id: 'absorb' },
   { icon: '🔁', id: 'range-diff' },
   { icon: '👀', id: 'pr-preview' },
+  { icon: '💬', id: 'pull-requests' },
   { icon: '🎞️', id: 'timelapse' },
   { icon: '📎', id: 'attributes' },
   { icon: '⌨️', id: 'cli' },
