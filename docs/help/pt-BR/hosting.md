@@ -4,7 +4,7 @@ category: Sincronização e vários repositórios
 order: 56
 summary: Crie PRs em qualquer lugar; revise e faça merge deles no GitHub e no GitLab.
 keywords: ignorar regras bypass rules contornar proteção de branch merge sem esperar os requisitos sobrepor políticas de branch bypass policy force merge forçar merge merge de admin fechar pull request reabrir abandonar recusar rascunho pronto para revisão marcar como pronto mover para rascunho trocar branch de destino trocar target mudar base retarget destino errado pull request PR merge request revisores responsáveis labels pedir revisão GitHub GitLab Bitbucket Azure DevOps revisão review aprovar merge issues GitHub Enterprise Server GHES self-hosted on-premises self-managed servidores GitLab várias instâncias do GitLab Data Center Stash HTTP access token
-source: 3d794708fb61372d41922bdeb5c26ae4519aeb0d
+source: 833ee7c27c4bf0e67f4a0acad8a86b7ac45bd42c
 ---
 
 # Hosting e pull requests
@@ -270,6 +270,13 @@ aterrissar. As ações da linha aparecem no hover, para o título manter a largu
 
 Ler os checks custa uma requisição por pull request, e só quando a lista é
 atualizada.
+
+A lista de cada repositório aberto é **atualizada sozinha** a cada cinco minutos,
+e assim que a janela volta a ficar visível se a última leitura for mais antiga
+que isso — então uma lista deixada aberta de um dia para o outro não continua
+mostrando pull requests mesclados nesse meio-tempo. **Atualizar** gira enquanto o
+host responde. A leitura automática custa uma requisição por repositório aberto a
+cada cinco minutos, o mesmo orçamento do Mission control.
 
 ## Os seus pull requests no repositório de origem de um fork
 
@@ -912,23 +919,54 @@ Forgejo, por exemplo) não marca nada.
 
 ![Pull requests aguardando a sua revisão, marcados com um olho](../../screenshots/pr-awaiting-review.webp)
 
-Com **Configurações → Geral → Notificações do sistema** ligado, um pull request do GitLab
-ou do Forgejo que *passa* a esperar por você dispara uma; clicar nela abre a
+Com **Configurações → Geral → Notificações do sistema** ligado, um pull request do GitLab,
+Forgejo, Azure DevOps ou Bitbucket que *passa* a esperar por você dispara uma; clicar nela abre a
 página do PR. A primeira olhada num repositório só registra o que já está
 esperando, então abrir o app não repete o acúmulo. Os pedidos de review do GitHub
 ficam com a caixa de notificações dele, mais abaixo, que já avisa.
 
-## Notificações — GitHub e Forgejo
+## Notificações — todas as integrações
 
-Sua caixa de entrada inteira — pedidos de revisão, menções, atividade de CI — em
-todos os repositórios, com filtros de não lidas/todas e marcar como lida. O sino da
-barra de ferramentas carrega um selo de não lidas, e notificações de desktop
-opcionais disparam quando uma revisão é pedida ou o CI termina.
+Uma página para tudo que pede a sua atenção, venha de qual host vier, para você
+não precisar abrir cada integração para descobrir. Acima da lista, uma linha de
+selos — um por integração à qual o perfil está conectado, mais qualquer uma que
+tenha algo para mostrar — conta o que cada uma tem; clicar num selo filtra a lista
+por ela, e **Tudo** traz o resto de volta.
 
-Se o perfil ativo tem um servidor Forgejo, as notificações dele entram na mesma
-lista, das mais novas para as mais antigas, e são marcadas como lidas naquele
-servidor. O Forgejo não diz *por que* você foi notificado, então essas linhas não
-têm motivo, e nunca disparam notificação de desktop — isso é decidido pelo motivo.
+| Integração | O que aparece na página |
+|------------|-------------------------|
+| GitHub | A caixa de entrada inteira — pedidos de revisão, menções, atividade de CI — em todos os repositórios, marcada como lida no GitHub |
+| Forgejo | A caixa de entrada do servidor do perfil ativo, marcada como lida naquele servidor |
+| GitLab, Azure DevOps, Bitbucket | Pull requests aguardando a sua revisão, e novidades dos que você abriu — aprovado, mudanças pedidas, mesclado, fechado — nos repositórios das suas abas |
+
+As linhas das caixas de entrada mantêm os filtros de não lidas/todas e o marcar
+como lida. O sino da barra de título fica sempre visível, e o selo dele soma as não lidas da caixa de entrada com os
+pedidos de revisão pendentes dos outros hosts. Notificações de desktop opcionais
+disparam quando uma revisão é pedida ou o CI termina.
+
+**Novidades dos seus pull requests.** A cada leitura da lista de um repositório,
+os seus pull requests abertos são comparados com a leitura anterior: um revisor
+que acabou de aprovar ou pedir mudanças é novidade, e também um seu que saiu da
+lista de abertos — o host é consultado uma vez para saber se foi mesclado ou
+fechado. No GitLab, Azure DevOps e Bitbucket a novidade aparece nesta página (o
+**✓** remove a linha depois de vista); com as notificações de desktop ligadas,
+cada uma também dispara uma notificação de desktop — no GitHub e no Forgejo
+também, para os repositórios que você abriu, já que as caixas de entrada deles não
+avisam disso.
+
+Os limites: GitLab, Azure DevOps e Bitbucket não expõem uma caixa de entrada que o
+app leia, então as linhas deles vêm das listas de pull requests. Os repositórios
+nas abas são lidos mesmo que você não os tenha aberto — os não abertos a cada
+cinco minutos no máximo, uma requisição cada —, mas um repositório fora das abas
+não é acompanhado. Um pedido de revisão fica até ser respondido (não há o que
+marcar como lido). As novidades só são percebidas com o app aberto, a partir da
+segunda leitura: a primeira leitura de cada repositório só registra como as
+coisas estão, então abrir o app não repete aprovações antigas, e o que aconteceu
+com ele fechado aparece como o estado que ficou (um PR mesclado simplesmente sai
+da lista). Clicar numa linha abre o pull request dentro do app. O Forgejo não diz *por que* você
+foi notificado, então as linhas dele não têm motivo, e nunca disparam notificação
+de desktop — isso é decidido pelo motivo. **Atualizar** consulta de novo as caixas
+de entrada e os hosts dos repositórios abertos.
 
 ## Tokens
 

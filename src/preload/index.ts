@@ -470,6 +470,17 @@ const api = {
       body: string
     ): Promise<unknown> =>
       ipcRenderer.invoke('hosting:prReview', repoPath, remoteUrl, tokens, number, event, body),
+    prSubmitReview: (
+      repoPath: string,
+      remoteUrl: string,
+      tokens: unknown,
+      number: number,
+      event: string,
+      body: string,
+      comments: unknown,
+      revision: unknown
+    ): Promise<unknown> =>
+      ipcRenderer.invoke('hosting:prSubmitReview', repoPath, remoteUrl, tokens, number, event, body, comments, revision),
     prMerge: (
       repoPath: string,
       remoteUrl: string,

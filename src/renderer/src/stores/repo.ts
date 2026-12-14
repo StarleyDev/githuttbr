@@ -57,8 +57,18 @@ import { getWorktreeFolderName, tallyWorktreeResults } from '../lib/worktreeClea
 import { commitHookFailureHint } from '../lib/commitLint'
 import { isLockErrorMessage, lockRepairPlan } from '../lib/gitLocks'
 import { isAuthFailureMessage, removalConfirmPlan, remoteToBlameForAuthFailure } from '../lib/remoteUrlCredentials'
-import { enterpriseBasesOf, forkUpstream, prsFromFork } from '../lib/hosting'
+import { enterpriseBasesOf, forkUpstream, isBitbucketCloudRemote, prsFromFork } from '../lib/hosting'
 import { awaitingSeenKey, newlyAwaitingReview, notifiesReviewRequests } from '../lib/reviewNotify'
+import { findRewrittenCommit, getFirstParentRun } from '../lib/commitFollow'
+import {
+  BITBUCKET_CLOUD_LIST_PAGE,
+  getMyPrChanges,
+  LIST_PAGE,
+  MY_PR_EVENT_KEYS,
+  type MyPrEventKind,
+  type MyPrSnapshot
+} from '../lib/myPrWatch'
+import { usePrEventsStore, type MyPrEvent } from './prEvents'
 import { effectiveProfileId, getCommitIdentity, type CommitIdentity } from '../lib/repoProfile'
 import { parseRouteConflict } from '../lib/stackOrder'
 import { timeAgo } from '../lib/timeAgo'
@@ -653,7 +663,15 @@ async function doRefresh(path: string, slices: RefreshSlice[]): Promise<void> {
         // along with every refresh rather than being read once on open.
         keep(repo?.config, want.has('config'), () => gitApi.repoConfig(path).catch(() => null), null)
       ])
+    // A commit rewritten under the details panel (rebase, squash, a terminal)
+    // left the log under its old hash: follow it to the new one. Read now,
+    // not at the start — the user may have picked another commit meanwhile.
+    const now = useRepoStore.getState().repos[path]
+    const sel = now?.selected
+    const followed =
+      sel?.type === 'commit' && want.has('log') ? findRewrittenCommit(sel.hash, now?.commits ?? [], commits) : null
     store.patch(path, {
+      ...(followed ? { selected: { type: 'commit' as const, hash: followed } } : {}),
       commits,
       branches,
       status,
@@ -689,15 +707,84 @@ async function doRefresh(path: string, slices: RefreshSlice[]): Promise<void> {
   }
 }
 
+/**
+ * A rewrite gives a commit a new hash, and the old one leaves the log: a
+ * details panel still on it would read "Commit not found". Follow the commit
+ * to its new hash — only when it is the one selected, so a selection the user
+ * moved elsewhere meanwhile is left alone.
+ */
+function moveCommitSelection(path: string, from: string, to: string): void {
+  if (!from || !to || from === to) return
+  const sel = useRepoStore.getState().repos[path]?.selected
+  if (sel?.type === 'commit' && sel.hash === from) useRepoStore.getState().patch(path, { selected: { type: 'commit', hash: to } })
+}
+
+type PrTokens = Parameters<typeof hostingApi.prDetail>[2]
+
+/** Per profile and repository, your open PRs at the last look. */
+const myPrsSeen = new Map<string, Map<number, MyPrSnapshot>>()
+
+/**
+ * News about the pull requests you opened: a new approval or change request,
+ * and a merge or close — a PR of yours gone from the open list is asked about
+ * once, since only the host knows which. On the hosts without an inbox the
+ * news also lands on the notifications page; a desktop notification goes out
+ * for every host when they are on in Settings (GitHub's inbox does not raise
+ * one for these).
+ */
+export async function announceMyPrChanges(
+  path: string, remoteUrl: string, provider: HostingProvider, prs: PullRequest[], profileId: string, tokens: PrTokens
+): Promise<void> {
+  if (!provider) return
+  const key = awaitingSeenKey(profileId, path)
+  const previous = myPrsSeen.get(key)
+  const page = isBitbucketCloudRemote(remoteUrl) ? BITBUCKET_CLOUD_LIST_PAGE : LIST_PAGE
+  const { changes, left, seen } = getMyPrChanges(previous, prs, page)
+  myPrsSeen.set(key, seen)
+  const at = Math.floor(Date.now() / 1000)
+  const events: MyPrEvent[] = changes.map((c) => ({
+    key: `${remoteUrl}#${c.number}:${c.kind}:${c.who}:${at}`,
+    repoPath: path, remoteUrl, host: provider, number: c.number, title: c.title, url: c.url, kind: c.kind, who: c.who, at
+  }))
+  for (const number of left) {
+    const detail = await hostingApi.prDetail(path, remoteUrl, tokens, number).catch(() => null)
+    // Still open (a list that left it out by mistake) or unknown: nothing to say.
+    if (!detail || detail.state === 'open') continue
+    const before = previous?.get(number)
+    const kind: MyPrEventKind = detail.merged ? 'merged' : 'closed'
+    events.push({
+      key: `${remoteUrl}#${number}:${kind}`,
+      repoPath: path, remoteUrl, host: provider, number, title: before?.title ?? '', url: before?.url ?? '', kind, at
+    })
+  }
+  if (!events.length) return
+  // GitHub and Forgejo list these in their own inbox, already on the page.
+  if (provider !== 'github' && provider !== 'forgejo') usePrEventsStore.getState().addPrEvents(events)
+  if (!useSettingsStore.getState().settings.desktopNotifications) return
+  const repoName = path.split(/[\\/]/).pop() ?? path
+  for (const e of events) {
+    const heading = interp(t(MY_PR_EVENT_KEYS[e.kind]), { who: e.who ?? '' })
+    try {
+      const note = new Notification(`${heading} · ${repoName}`, { body: `#${e.number} ${e.title}` })
+      note.onclick = () => {
+        window.focus()
+        useSettingsStore.getState().openPageTab({ type: 'pr', repoPath: path, remoteUrl, number: e.number, title: e.title })
+      }
+    } catch {
+      // OS notifications unavailable or denied: the page still lists it.
+    }
+  }
+}
+
 /** Per profile and repository, the PRs that were waiting for your review at the last look. */
 const awaitingSeen = new Map<string, Set<number>>()
 
 /**
  * A desktop notification for each PR that just started waiting for your review
- * (GitLab and Forgejo; GitHub's come from its inbox). Clicking one opens the PR
+ * (every host but GitHub, whose come from its inbox). Clicking one opens the PR
  * page. Off unless desktop notifications are on in Settings.
  */
-function announceReviewRequests(
+export function announceReviewRequests(
   path: string, remoteUrl: string, provider: HostingProvider, prs: PullRequest[], profileId: string
 ): void {
   const settings = useSettingsStore.getState()
@@ -885,15 +972,18 @@ export const useRepoStore = create<RepoStoreState>((set, get) => ({
     const account = effectiveProfileId(current, path, origin.url)
     const profile = current.profiles.find((p) => p.id === account) ?? activeProfile()
     try {
-      const { provider, prs, me } = await hostingApi.listPRs(path, origin.url, {
+      const tokens = {
         github: profile.githubToken || undefined,
         azure: profile.azureToken || undefined,
         gitlab: profile.gitlabToken || undefined,
         bitbucket: profile.bitbucketToken || undefined,
         forgejo: profile.forgejoToken || undefined
-      })
+      }
+      const { provider, prs, me } = await hostingApi.listPRs(path, origin.url, tokens)
       get().patch(path, { prs, prProvider: provider, prViewer: me ?? null })
       announceReviewRequests(path, origin.url, provider, prs, account)
+      if (effectiveProfileId(useSettingsStore.getState().settings, path, origin.url) === account)
+        void announceMyPrChanges(path, origin.url, provider, prs, account, tokens)
     } catch (err) {
       if (!opts?.silent) toast('error', err instanceof Error ? err.message : String(err))
     }
@@ -3234,6 +3324,7 @@ export const repoActions = {
   splitCommit: (path: string, sha: string, patch: string, firstMessage: string) => {
     let oldHead = ''
     let newTip = ''
+    let edited = ''
     return useRepoStore.getState().run(
       path,
       interp(t('act.commitSplit'), { sha: sha.slice(0, 7) }),
@@ -3242,11 +3333,19 @@ export const repoActions = {
         const res = await gitApi.splitCommit(path, sha, patch, firstMessage)
         oldHead = res.oldHead
         newTip = res.newTip
+        edited = res.edited
+        moveCommitSelection(path, sha, edited)
       },
       {
         label: interp(t('undoLabel.commitSplit'), { sha: sha.slice(0, 7) }),
-        undo: () => gitApi.reset(path, oldHead, 'keep'),
-        redo: () => gitApi.reset(path, newTip, 'keep')
+        undo: async () => {
+          await gitApi.reset(path, oldHead, 'keep')
+          moveCommitSelection(path, edited, sha)
+        },
+        redo: async () => {
+          await gitApi.reset(path, newTip, 'keep')
+          moveCommitSelection(path, sha, edited)
+        }
       },
       null,
       undefined,
@@ -3257,6 +3356,7 @@ export const repoActions = {
   commitEditApply: (path: string, sha: string, edits: Record<string, string>, message: string) => {
     let oldHead = ''
     let newTip = ''
+    let edited = ''
     return useRepoStore.getState().run(
       path,
       t('act.commitEdited'),
@@ -3264,11 +3364,19 @@ export const repoActions = {
         const res = await gitApi.commitEditApply(path, sha, edits, message)
         oldHead = res.oldHead
         newTip = res.newTip
+        edited = res.edited
+        moveCommitSelection(path, sha, edited)
       },
       {
         label: interp(t('undoLabel.commitEdit'), { sha: sha.slice(0, 7) }),
-        undo: () => gitApi.reset(path, oldHead, 'keep'),
-        redo: () => gitApi.reset(path, newTip, 'keep')
+        undo: async () => {
+          await gitApi.reset(path, oldHead, 'keep')
+          moveCommitSelection(path, edited, sha)
+        },
+        redo: async () => {
+          await gitApi.reset(path, newTip, 'keep')
+          moveCommitSelection(path, sha, edited)
+        }
       },
       null,
       undefined,
@@ -3356,15 +3464,39 @@ export const repoActions = {
     amend = false,
     skipHooks = false,
     onCommittedWithoutHooks?: () => void
-  ): Promise<boolean> =>
-    useRepoStore.getState().run(
+  ): Promise<boolean> => {
+    // An amend replaces HEAD: undo goes back to the commit it replaced (its changes
+    // left staged), not to that commit's parent, which would undo both.
+    let before: string | null = null
+    let after: string | null = null
+    return useRepoStore.getState().run(
       path,
       amend ? t('act.amendedCommit') : t('act.committed'),
-      () => applyCommitIdentity(path).then(() => gitApi.commit(path, message, amend, skipHooks)),
+      async () => {
+        await applyCommitIdentity(path)
+        before = amend ? await gitApi.resolveRev(path, 'HEAD').catch(() => null) : null
+        await gitApi.commit(path, message, amend, skipHooks)
+        if (before) {
+          after = await gitApi.resolveRev(path, 'HEAD').catch(() => null)
+          // A details panel on the amended commit follows to the new hash.
+          if (after) moveCommitSelection(path, before, after)
+        }
+      },
       {
         label: t('undoLabel.commit'),
-        undo: () => gitApi.reset(path, 'HEAD~1', 'soft'),
-        redo: () => gitApi.commit(path, message, false, skipHooks)
+        undo: async () => {
+          if (amend && before) {
+            await gitApi.reset(path, before, 'soft')
+            if (after) moveCommitSelection(path, after, before)
+          } else await gitApi.reset(path, 'HEAD~1', 'soft')
+        },
+        redo: async () => {
+          await gitApi.commit(path, message, amend && !!before, skipHooks)
+          if (amend && before) {
+            after = await gitApi.resolveRev(path, 'HEAD').catch(() => null)
+            if (after) moveCommitSelection(path, before, after)
+          }
+        }
       },
       null,
       (error) => {
@@ -3375,7 +3507,8 @@ export const repoActions = {
         return true
       },
       ['log', 'status', 'branches']
-    ),
+    )
+  },
 
   amendCommitMessage: (path: string, message: string, previousMessage?: string) =>
     useRepoStore
@@ -3463,7 +3596,18 @@ export const repoActions = {
 
   // Squash a contiguous run of the newest commits into one.
   squashCommits: (path: string, oldestSha: string, message: string, count: number) =>
-    useRepoStore.getState().run(path, interp(t('act.squashed'), { count }), () => gitApi.squashCommits(path, oldestSha, message), {
+    useRepoStore.getState().run(path, interp(t('act.squashed'), { count }), async () => {
+      // A squash commits anew (new author date), so the log refresh cannot
+      // match it: a details panel on any squashed commit follows to the result.
+      const repo = useRepoStore.getState().repos[path]
+      const head = await gitApi.resolveRev(path, 'HEAD').catch(() => null)
+      const squashed = head && repo ? getFirstParentRun(repo.commits, head, oldestSha) : []
+      await gitApi.squashCommits(path, oldestSha, message)
+      const sel = useRepoStore.getState().repos[path]?.selected
+      if (sel?.type !== 'commit' || !squashed.includes(sel.hash)) return
+      const result = await gitApi.resolveRev(path, 'HEAD').catch(() => null)
+      if (result) moveCommitSelection(path, sel.hash, result)
+    }, {
       label: t('undoLabel.squash'),
       undo: () => gitApi.reset(path, 'ORIG_HEAD', 'hard'),
       redo: () => gitApi.squashCommits(path, oldestSha, message)

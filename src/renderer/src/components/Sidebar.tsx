@@ -128,6 +128,7 @@ import { openToolPage } from '../lib/toolPages'
 import { RemoteIcon } from './RemoteIcon'
 import { NO_ITEMS } from '../lib/stableEmpty'
 import { openPrPreview } from '../lib/prPreviewPage'
+import { usePendingKeys } from './usePendingKeys'
 
 /** The Forgejo servers the profiles point at, read when a menu is built. */
 const forgejoInstances = (): string[] =>
@@ -410,6 +411,8 @@ export function Sidebar({ repo }: { repo: RepoData }): React.JSX.Element {
   const { openContextMenu, openModal, setFileView, toast } = useUIStore()
   const refreshPRs = useRepoStore((s) => s.refreshPRs)
   const refreshReleases = useRepoStore((s) => s.refreshReleases)
+  // Keyed by repository too: a refresh still out must not spin another repo's button.
+  const { isPending, trackPending } = usePendingKeys()
   const select = useRepoStore((s) => s.select)
   const requestScrollTo = useUIStore((s) => s.requestScrollTo)
   const baseSidebarOrder = useSettingsStore((s) => s.settings.sidebarOrder)
@@ -2656,10 +2659,11 @@ export function Sidebar({ repo }: { repo: RepoData }): React.JSX.Element {
               title={t('sidebar.fetchPRs')}
               onClick={(e) => {
                 e.stopPropagation()
-                void refreshPRs(path)
+                trackPending(`prs:${path}`, () => refreshPRs(path))
               }}
+              aria-busy={isPending(`prs:${path}`)}
             >
-              <RefreshCw size={12} />
+              <RefreshCw size={12} className={isPending(`prs:${path}`) ? 'spin' : undefined} />
             </span>
           </>
         }
@@ -2764,10 +2768,11 @@ export function Sidebar({ repo }: { repo: RepoData }): React.JSX.Element {
               title={t('sidebar.issues')}
               onClick={(e) => {
                 e.stopPropagation()
-                void useRepoStore.getState().refreshIssues(path)
+                trackPending(`issues:${path}`, () => useRepoStore.getState().refreshIssues(path))
               }}
+              aria-busy={isPending(`issues:${path}`)}
             >
-              <RefreshCw size={12} />
+              <RefreshCw size={12} className={isPending(`issues:${path}`) ? 'spin' : undefined} />
             </span>
           </>
         }
@@ -2831,10 +2836,11 @@ export function Sidebar({ repo }: { repo: RepoData }): React.JSX.Element {
             title={t('sidebar.milestones')}
             onClick={(e) => {
               e.stopPropagation()
-              void useRepoStore.getState().refreshMilestones(path)
+              trackPending(`milestones:${path}`, () => useRepoStore.getState().refreshMilestones(path))
             }}
+            aria-busy={isPending(`milestones:${path}`)}
           >
-            <RefreshCw size={12} />
+            <RefreshCw size={12} className={isPending(`milestones:${path}`) ? 'spin' : undefined} />
           </span>
         }
       >
@@ -2958,10 +2964,11 @@ export function Sidebar({ repo }: { repo: RepoData }): React.JSX.Element {
                 title={t('sidebar.fetchReleases')}
                 onClick={(e) => {
                   e.stopPropagation()
-                  void refreshReleases(path)
+                  trackPending(`releases:${path}`, () => refreshReleases(path))
                 }}
+                aria-busy={isPending(`releases:${path}`)}
               >
-                <RefreshCw size={12} />
+                <RefreshCw size={12} className={isPending(`releases:${path}`) ? 'spin' : undefined} />
               </span>
             </>
           }

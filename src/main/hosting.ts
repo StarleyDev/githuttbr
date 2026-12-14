@@ -29,6 +29,7 @@ import {
 import {
   getAnchorLine,
   getAnchorSide,
+  withRangeNote,
   isSameRevision,
   isValidLineAnchor,
   LINE_COMMENT_STALE,
@@ -164,6 +165,21 @@ import {
   listBbsPulls,
   listBbsPullsIn
 } from './bitbucketServer'
+import {
+  bbCloudComment,
+  bbCloudMerge,
+  bbCloudPullChecks,
+  bbCloudPullDetail,
+  bbCloudPullDiffCommits,
+  bbCloudPullFiles,
+  bbCloudPullRevision,
+  bbCloudRawUrl,
+  bbCloudReview,
+  bbCloudSetPullDraft,
+  bbCloudSetPullState,
+  bbCloudSetPullTarget,
+  type BbCloudRepo
+} from './bitbucketCloud'
 import { noreplyEmail } from '../shared/profileAvatar'
 import { cleanPrMeta, prMetaSupport } from '../shared/prMeta'
 import {
@@ -234,6 +250,7 @@ import type {
   MilestoneInfo,
   ProjectFieldGroup,
   PrReviewEvent,
+  PrReviewSubmitResult,
   PrMergeMethod,
   PrMergeOptions,
   PrMetaField,
@@ -265,6 +282,7 @@ import {
   parseRetryAfter,
   azureReply,
   azureCommentOnLine,
+  type AzureLineContext,
   azureDeleteComment,
   azureEditComment,
   azurePrRevision,
@@ -748,6 +766,20 @@ function onDataCenter(remoteUrl: string): boolean {
  */
 function refuseUnreadableDataCenter(remoteUrl: string): void {
   if (onDataCenter(remoteUrl) && !isBbs(remoteUrl)) throw new Error(BBS_BAD_REMOTE)
+}
+
+/**
+ * A bitbucket.org remote and the credential its calls carry; null for every
+ * other host. A Data Center remote that does not parse is refused here, so
+ * its token can never reach api.bitbucket.org.
+ */
+async function bbCloudRepoOf(remoteUrl: string, tokens: HostTokens): Promise<BbCloudRepo | null> {
+  const parsed = parseRemoteUrl(remoteUrl)
+  if (parsed?.provider !== 'bitbucket' || parsed.base) return null
+  refuseUnreadableDataCenter(remoteUrl)
+  const auth = await tokenForRemote(remoteUrl, 'bitbucket', tokens)
+  if (!auth) throw await noCredential('Bitbucket', remoteUrl)
+  return { owner: parsed.owner, repo: parsed.repo, authorization: bitbucketAuthFor(auth) }
 }
 
 /** A Data Center remote and the token its profile filed for that server, or an error saying what is missing. */
@@ -2428,6 +2460,8 @@ async function pullRequestDetail(
     const b = await bbsRepoOf(remoteUrl)
     return bbsPullDetail(b.repo, b.token, number)
   }
+  const c = await bbCloudRepoOf(remoteUrl, tokens)
+  if (c) return bbCloudPullDetail(c, number)
   if (parseRemoteUrl(remoteUrl)?.provider === 'forgejo') {
     const f = await fjRepoOf(remoteUrl, tokens.forgejo)
     return forgejoPullDetail(f.base, f.owner, f.repo, f.token, number)
@@ -2622,6 +2656,8 @@ async function pullRequestChecks(
     const b = await bbsRepoOf(remoteUrl)
     return bbsPullChecks(b.repo, b.token, number)
   }
+  const c = await bbCloudRepoOf(remoteUrl, tokens)
+  if (c) return bbCloudPullChecks(c, number)
   if (parseRemoteUrl(remoteUrl)?.provider === 'forgejo') {
     const f = await fjRepoOf(remoteUrl, tokens.forgejo)
     return forgejoPullChecks(f.base, f.owner, f.repo, f.token, number)
@@ -2654,6 +2690,8 @@ async function pullRequestRevision(remoteUrl: string, tokens: HostTokens, number
     const b = await bbsRepoOf(remoteUrl)
     return bbsPullRevision(b.repo, b.token, number)
   }
+  const c = await bbCloudRepoOf(remoteUrl, tokens)
+  if (c) return bbCloudPullRevision(c, number)
   if (parsed?.provider === 'forgejo') {
     const f = await fjRepoOf(remoteUrl, tokens.forgejo)
     return forgejoPullRevision(f.base, f.owner, f.repo, f.token, number)
@@ -2692,6 +2730,8 @@ async function pullRequestDiffCommits(
     const b = await bbsRepoOf(remoteUrl)
     return bbsPullDiffCommits(b.repo, b.token, number)
   }
+  const c = await bbCloudRepoOf(remoteUrl, tokens)
+  if (c) return bbCloudPullDiffCommits(c, number)
   if (parsed?.provider === 'forgejo') {
     const f = await fjRepoOf(remoteUrl, tokens.forgejo)
     return forgejoPullDiffCommits(f.base, f.owner, f.repo, f.token, number)
@@ -2785,6 +2825,8 @@ async function pullRequestFileContent(
       'Azure DevOps'
     )
   }
+  const c = await bbCloudRepoOf(remoteUrl, tokens)
+  if (c) return fetchFileBytes(bbCloudRawUrl(c, sha, path), { redirect: 'error', headers: { Authorization: c.authorization } }, mime, 'Bitbucket')
   if (parsed?.provider === 'github') {
     const { token, api } = await ghRepoOf(remoteUrl, tokens.github)
     return fetchGithubFile(api, token, path, sha, mime)
@@ -2955,6 +2997,8 @@ async function pullRequestFiles(
     const b = await bbsRepoOf(remoteUrl)
     return whole(await bbsPullFiles(b.repo, b.token, number))
   }
+  const c = await bbCloudRepoOf(remoteUrl, tokens)
+  if (c) return whole(await bbCloudPullFiles(c, number))
   if (parseRemoteUrl(remoteUrl)?.provider === 'forgejo') {
     const f = await fjRepoOf(remoteUrl, tokens.forgejo)
     return whole(await forgejoPullFiles(f.base, f.owner, f.repo, f.token, number))
@@ -3048,8 +3092,7 @@ async function bbCloudPullCommits(owner: string, repo: string, auth: ApiAuth, nu
 /**
  * A pull request's commits for its Commits tab, oldest first. Each host is
  * asked once per page, capped at PR_COMMITS_MAX; `truncated` says the host
- * has more. bitbucket.org has no PR page in the app yet — it is served here
- * all the same, like line comments, for when it does.
+ * has more.
  */
 async function pullRequestCommitList(remoteUrl: string, tokens: HostTokens, number: number): Promise<PrCommitList> {
   const parsed = parseRemoteUrl(remoteUrl)
@@ -3318,7 +3361,7 @@ async function ghPullRequestUpdates(remoteUrl: string, tokens: HostTokens, numbe
 /**
  * A pull request's updates — its pushes — for the Updates tab, oldest first.
  * Each host reads its own record of them (see the per-host functions);
- * bitbucket.org has no PR page in the app, and answers "unsupported".
+ * bitbucket.org keeps no record of pushes, and answers "unsupported".
  */
 async function pullRequestUpdateList(remoteUrl: string, tokens: HostTokens, number: number): Promise<PrUpdateList> {
   const parsed = parseRemoteUrl(remoteUrl)
@@ -3445,6 +3488,8 @@ async function replyReviewComment(
     const b = await bbsRepoOf(remoteUrl)
     return bbsComment(b.repo, b.token, number, body, Number(inReplyTo))
   }
+  const c = await bbCloudRepoOf(remoteUrl, tokens)
+  if (c) return bbCloudComment(c, number, body, Number(inReplyTo))
   if (parseRemoteUrl(remoteUrl)?.provider === 'gitlab') {
     return glReplyReviewComment(remoteUrl, tokens.gitlab, number, String(inReplyTo), body)
   }
@@ -3568,26 +3613,44 @@ async function glCommentOnLine(
   })
 }
 
+/** Where GitHub places a review comment: its line and side, and a range's first line on the same side. */
+function githubCommentPosition(anchor: PrLineAnchor): { path: string; line: number; side: string; start_line?: number; start_side?: string } {
+  const side = getAnchorSide(anchor) === 'old' ? 'LEFT' : 'RIGHT'
+  return {
+    path: anchor.path,
+    line: getAnchorLine(anchor),
+    side,
+    ...(anchor.startLine !== undefined ? { start_line: anchor.startLine, start_side: side } : {})
+  }
+}
+
 /**
- * Start a review thread on one line of a pull request's diff, posted at once
- * (no pending review). Each host anchors it its own way; the anchor is the
- * same everywhere — a deleted line is the old side, the rest the new.
+ * Start a review thread on one line — or a range — of a pull request's diff,
+ * posted at once (a review sent with held comments is submitPrReview). Each
+ * host anchors it its own way; the anchor is the same everywhere — a deleted
+ * line is the old side, the rest the new.
  */
+
 async function commentOnPrLine(
   remoteUrl: string,
   tokens: HostTokens,
   number: number,
   anchor: unknown,
   body: unknown,
-  read: PrDiffRevision | null = null
+  read: PrDiffRevision | null = null,
+  /** One review's shared reads (Azure DevOps' iteration), so each held comment does not repeat them. */
+  azureContext?: AzureLineContext
 ): Promise<void> {
   if (!isValidLineAnchor(anchor)) throw new Error('A line comment needs a file and a line of its diff.')
   if (typeof body !== 'string' || !body.trim()) throw new Error('A line comment needs some text.')
   const text = body.trim()
+  // GitHub and Azure DevOps take a range as one; the others anchor to its last
+  // line, with the range named at the top of the text.
+  const noted = withRangeNote(anchor, text)
   try {
-    if (parseRemoteUrl(remoteUrl)?.provider === 'gitlab') return await glCommentOnLine(remoteUrl, tokens.gitlab, number, anchor, text, read)
-    // Data Center and Forgejo anchor to the PR as it is now: refused when that is
-    // no longer the revision the line was read at.
+    if (parseRemoteUrl(remoteUrl)?.provider === 'gitlab') return await glCommentOnLine(remoteUrl, tokens.gitlab, number, anchor, noted, read)
+    // Data Center, Forgejo and bitbucket.org anchor to the PR as it is now:
+    // refused when that is no longer the revision the line was read at.
     const refuseMoved = async (): Promise<void> => {
       const now = read ? await pullRequestRevision(remoteUrl, tokens, number) : null
       if (read && now && !isSameRevision(read, now)) throw new Error(LINE_COMMENT_STALE)
@@ -3595,23 +3658,24 @@ async function commentOnPrLine(
     if (isBbs(remoteUrl)) {
       const b = await bbsRepoOf(remoteUrl)
       await refuseMoved()
-      return await bbsCommentOnLine(b.repo, b.token, number, anchor, text)
+      return await bbsCommentOnLine(b.repo, b.token, number, anchor, noted)
     }
     const parsed = parseRemoteUrl(remoteUrl)
     if (parsed?.provider === 'forgejo') {
       const f = await fjRepoOf(remoteUrl, tokens.forgejo)
       await refuseMoved()
-      return await forgejoCommentOnLine(f.base, f.owner, f.repo, f.token, number, anchor, text, read)
+      return await forgejoCommentOnLine(f.base, f.owner, f.repo, f.token, number, anchor, noted, read)
     }
     if (parsed?.provider === 'azure') {
       const a = await azRepoOf(remoteUrl, tokens.azure)
-      return await azureCommentOnLine(a.ado, a.repo, number, anchor, text, read)
+      return await azureCommentOnLine(a.ado, a.repo, number, anchor, text, read, azureContext)
     }
     if (parsed?.provider === 'bitbucket') {
       refuseUnreadableDataCenter(remoteUrl)
       const auth = await tokenForRemote(remoteUrl, 'bitbucket', tokens)
       if (!auth) throw await noCredential('Bitbucket', remoteUrl)
-      return await bbCloudCommentOnLine(parsed.owner, parsed.repo, auth, number, anchor, text)
+      await refuseMoved()
+      return await bbCloudCommentOnLine(parsed.owner, parsed.repo, auth, number, anchor, noted)
     }
     const { token, api } = await ghRepoOf(remoteUrl, tokens.github)
     // The comment names the commit its line was read at, so GitHub places it in
@@ -3623,9 +3687,7 @@ async function commentOnPrLine(
       body: JSON.stringify({
         body: text,
         commit_id: commitId,
-        path: anchor.path,
-        line: getAnchorLine(anchor),
-        side: getAnchorSide(anchor) === 'old' ? 'LEFT' : 'RIGHT'
+        ...githubCommentPosition(anchor)
       })
     })
   } catch (err) {
@@ -3816,6 +3878,8 @@ async function commentOnPr(
     const b = await bbsRepoOf(remoteUrl)
     return bbsComment(b.repo, b.token, number, body)
   }
+  const c = await bbCloudRepoOf(remoteUrl, tokens)
+  if (c) return bbCloudComment(c, number, body)
   if (parseRemoteUrl(remoteUrl)?.provider === 'forgejo') {
     const f = await fjRepoOf(remoteUrl, tokens.forgejo)
     return forgejoComment(f.base, f.owner, f.repo, f.token, number, body)
@@ -3843,6 +3907,8 @@ async function reviewPr(
     const b = await bbsRepoOf(remoteUrl)
     return bbsReview(b.repo, b.token, number, event, body)
   }
+  const c = await bbCloudRepoOf(remoteUrl, tokens)
+  if (c) return bbCloudReview(c, number, event, body)
   if (parseRemoteUrl(remoteUrl)?.provider === 'forgejo') {
     const f = await fjRepoOf(remoteUrl, tokens.forgejo)
     return forgejoReview(f.base, f.owner, f.repo, f.token, number, event, body)
@@ -3856,6 +3922,85 @@ async function reviewPr(
     method: 'POST',
     body: JSON.stringify({ event, body: body || undefined })
   })
+}
+
+/** Whether a refused review names its line comments as the reason (GitHub's words for a bad position). */
+export function isAboutReviewLines(err: unknown): boolean {
+  const words = err instanceof Error ? err.message : String(err)
+  return /\b(line|lines|start_line|position|diff|hunk|path)\b/i.test(words)
+}
+
+/** At most this many comments in one review: a sanity bound on what crosses the IPC boundary. */
+const MAX_REVIEW_COMMENTS = 200
+
+/**
+ * A review with the line comments held for it. On GitHub it is one request —
+ * the verdict, the summary and every comment land together, as the site's own
+ * "Finish your review" does, or none of them does. Elsewhere the comments go
+ * one by one and then the verdict (a summary alone, for a plain comment): the
+ * first failure stops it, and the result says how many went, so the page keeps
+ * the rest and nothing is posted twice on a retry.
+ */
+async function submitPrReview(
+  remoteUrl: string,
+  tokens: HostTokens,
+  number: number,
+  event: PrReviewEvent,
+  body: string,
+  comments: unknown,
+  read: PrDiffRevision | null
+): Promise<PrReviewSubmitResult> {
+  if (event !== 'APPROVE' && event !== 'REQUEST_CHANGES' && event !== 'COMMENT') throw new Error('Unknown review verdict.')
+  if (!Array.isArray(comments) || comments.length > MAX_REVIEW_COMMENTS) throw new Error('A review takes a list of line comments.')
+  const list = comments.map((c) => {
+    const x = c as { anchor?: unknown; body?: unknown }
+    if (!isValidLineAnchor(x.anchor)) throw new Error('A line comment needs a file and a line of its diff.')
+    if (typeof x.body !== 'string' || !x.body.trim()) throw new Error('A line comment needs some text.')
+    return { anchor: x.anchor, body: x.body.trim() }
+  })
+  const summary = typeof body === 'string' ? body.trim() : ''
+  if (event === 'COMMENT' && !summary && !list.length) throw new Error('A review needs a comment or a verdict.')
+
+  const parsed = parseRemoteUrl(remoteUrl)
+  const github = !isBbs(remoteUrl) && (!parsed || parsed.provider === 'github')
+  if (github) {
+    try {
+      const { token, api } = await ghRepoOf(remoteUrl, tokens.github)
+      const commitId = read?.headSha ?? (await ghJson<{ head: { sha: string } }>(`${api}/pulls/${number}`, token)).head.sha
+      await ghJson(`${api}/pulls/${number}/reviews`, token, {
+        method: 'POST',
+        body: JSON.stringify({
+          commit_id: commitId,
+          event,
+          ...(summary ? { body: summary } : {}),
+          comments: list.map((c) => ({ ...githubCommentPosition(c.anchor), body: c.body }))
+        })
+      })
+      return { posted: list.length, reviewed: true }
+    } catch (err) {
+      // A 422 is not always about a line: approving your own pull request, or a
+      // change request without a summary, are refused with one too. Only a refusal
+      // that speaks of lines is named as one.
+      const e = list.length && isAboutReviewLines(err) ? lineCommentFailure(err) : err
+      return { posted: 0, reviewed: false, error: e instanceof Error ? e.message : String(e) }
+    }
+  }
+  let posted = 0
+  const azureContext: AzureLineContext = {}
+  try {
+    for (const c of list) {
+      await commentOnPrLine(remoteUrl, tokens, number, c.anchor, c.body, read, azureContext)
+      posted++
+    }
+    if (event === 'COMMENT') {
+      if (summary) await commentOnPr(remoteUrl, tokens, number, summary)
+    } else {
+      await reviewPr(remoteUrl, tokens, number, event, summary)
+    }
+    return { posted, reviewed: true }
+  } catch (err) {
+    return { posted, reviewed: false, error: err instanceof Error ? err.message : String(err) }
+  }
 }
 
 /**
@@ -3877,6 +4022,8 @@ async function mergePr(
     const b = await bbsRepoOf(remoteUrl)
     return bbsMerge(b.repo, b.token, number, method)
   }
+  const c = await bbCloudRepoOf(remoteUrl, tokens)
+  if (c) return bbCloudMerge(c, number, method)
   if (parseRemoteUrl(remoteUrl)?.provider === 'forgejo') {
     const f = await fjRepoOf(remoteUrl, tokens.forgejo)
     return forgejoMerge(f.base, f.owner, f.repo, f.token, number, method, options)
@@ -3909,6 +4056,8 @@ async function setPullRequestState(
     const b = await bbsRepoOf(remoteUrl)
     return bbsSetPullState(b.repo, b.token, number, state)
   }
+  const c = await bbCloudRepoOf(remoteUrl, tokens)
+  if (c) return bbCloudSetPullState(c, number, state)
   if (parseRemoteUrl(remoteUrl)?.provider === 'forgejo') {
     const f = await fjRepoOf(remoteUrl, tokens.forgejo)
     return forgejoSetPullState(f.base, f.owner, f.repo, f.token, number, state)
@@ -3935,6 +4084,8 @@ async function setPullRequestDraft(remoteUrl: string, tokens: HostTokens, number
     const b = await bbsRepoOf(remoteUrl)
     return bbsSetPullDraft(b.repo, b.token, number, draft)
   }
+  const c = await bbCloudRepoOf(remoteUrl, tokens)
+  if (c) return bbCloudSetPullDraft(c, number, draft)
   if (parseRemoteUrl(remoteUrl)?.provider === 'forgejo') {
     const f = await fjRepoOf(remoteUrl, tokens.forgejo)
     return forgejoSetPullDraft(f.base, f.owner, f.repo, f.token, number, draft)
@@ -3962,6 +4113,8 @@ async function setPullRequestTarget(remoteUrl: string, tokens: HostTokens, numbe
     const b = await bbsRepoOf(remoteUrl)
     return bbsSetPullTarget(b.repo, b.token, number, target)
   }
+  const c = await bbCloudRepoOf(remoteUrl, tokens)
+  if (c) return bbCloudSetPullTarget(c, number, target)
   if (parseRemoteUrl(remoteUrl)?.provider === 'forgejo') {
     const f = await fjRepoOf(remoteUrl, tokens.forgejo)
     return forgejoSetPullTarget(f.base, f.owner, f.repo, f.token, number, target)
@@ -5343,7 +5496,8 @@ async function listGithubNotifications(token: string, all: boolean): Promise<Git
       number,
       unread: n.unread,
       updatedAt: Math.floor(new Date(n.updated_at).getTime() / 1000),
-      url
+      url,
+      host: 'github'
     }
   })
 }
@@ -5736,6 +5890,11 @@ export function registerHostingHandlers(): void {
     'hosting:prReview',
     (remoteUrl: string, tokens: HostTokens, number: number, event: PrReviewEvent, body: string) =>
       reviewPr(remoteUrl, tokens, number, event, body)
+  )
+  handleForRepo(
+    'hosting:prSubmitReview',
+    (remoteUrl: string, tokens: HostTokens, number: number, event: PrReviewEvent, body: string, comments: unknown, revision: unknown) =>
+      submitPrReview(remoteUrl, tokens, number, event, body, comments, validRevision(revision))
   )
   handleForRepo(
     'hosting:prSetState',

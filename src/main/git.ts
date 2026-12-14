@@ -2552,7 +2552,7 @@ async function rewriteWithEdits(
     }
     const headSha = (await runGit(repoPath, ['rev-parse', 'HEAD'])).trim()
     const newTip = conflicted ? null : (rewritten.get(headSha) ?? null)
-    return { newTip, steps }
+    return { newTip, steps, edited: rewritten.get(sha) ?? tip }
   } finally {
     await unlink(tmpIndex).catch(() => {})
     await unlink(tmpBlob).catch(() => {})
@@ -12018,10 +12018,10 @@ export const gitService = {
     })
     await guardSnapshot(repoPath)
     const oldHead = (await runGit(repoPath, ['rev-parse', 'HEAD'])).trim()
-    const { newTip, steps } = await rewriteWithEdits(repoPath, sha, edits, message)
+    const { newTip, steps, edited } = await rewriteWithEdits(repoPath, sha, edits, message)
     if (!newTip) throw new Error('The rewrite would conflict — see the preview.')
     await runGit(repoPath, ['reset', '--keep', newTip])
-    return { oldHead, newTip, rewritten: steps.length }
+    return { oldHead, newTip, rewritten: steps.length, edited }
   },
 
   /** Everything uncommitted, staged or not, as one diff against HEAD — for composing commits. */
@@ -12077,7 +12077,7 @@ export const gitService = {
     const plan = await planSplitCommit(repoPath, sha, patch, firstMessage)
     await runGit(repoPath, ['reset', '--keep', plan.newTip])
     const rewritten = Number((await runGit(repoPath, ['rev-list', '--count', `${plan.first}..${plan.newTip}`])).trim()) || 0
-    return { oldHead, newTip: plan.newTip, rewritten }
+    return { oldHead, newTip: plan.newTip, rewritten, edited: plan.second }
   },
 
   // ─── WIP snapshots ─────────────────────────────────────────────────────

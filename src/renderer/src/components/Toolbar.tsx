@@ -67,6 +67,7 @@ import { menuActionIcon } from '../lib/menuActionIcons'
 import { sortMenuByLabel } from '../lib/menuSort'
 import { useRepoStore, repoActions, type RepoData } from '../stores/repo'
 import { useUIStore } from '../stores/ui'
+import { usePendingKeys } from './usePendingKeys'
 import { openBranchCompare } from '../lib/branchCompare'
 import { useSettingsStore } from '../stores/settings'
 import { repoChatAvailable } from '../lib/repoChatUI'
@@ -112,6 +113,7 @@ const MORE_WIDTH = 64
 const SWITCH_LOADING_DELAY_MS = 150
 
 export function Toolbar({ repo }: { repo: RepoData }): React.JSX.Element {
+  const { isPending, trackPending } = usePendingKeys()
   const t = useT()
   const { undo, redo } = useRepoStore()
   const { openContextMenu, openModal, toggleTerminal, toggleSidebar, graphFilter, setGraphFilter, busy } = useUIStore()
@@ -768,9 +770,10 @@ export function Toolbar({ repo }: { repo: RepoData }): React.JSX.Element {
         <button
           className="tool-btn icon-only"
           title={interp(t('toolbar.refreshTitle'), { time: since(repo.lastRefreshAt) })}
-          onClick={() => void useRepoStore.getState().refresh(path)}
+          onClick={() => trackPending(`refresh:${path}`, () => useRepoStore.getState().refresh(path))}
+          aria-busy={isPending(`refresh:${path}`)}
         >
-          <RefreshCw size={16} />
+          <RefreshCw size={16} className={isPending(`refresh:${path}`) ? 'spin' : undefined} />
         </button>
         <button
           className={`tool-btn icon-only ${terminalOpen ? 'toggled' : ''}`}

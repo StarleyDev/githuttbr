@@ -88,9 +88,11 @@ de todos os serviços — em três pilhas: **aguardando sua revisão**, **seus**
 os demais, da atividade mais recente para a mais antiga, cada linha com o nome
 do repositório. Um clique abre a página do pull request, com um caminho de volta
 para cá. Os chips de grupo e a busca filtram como filtram os repositórios.
-Passe o mouse numa linha para ver o **ícone de link** da
+Cada linha termina com o **ícone de link** da
 [página de pull requests](pull-requests.md): ele copia o endereço do pull request
-sem abri-lo.
+sem abri-lo. **Selecionar** funciona como naquela página — marque linhas de
+vários repositórios e use **Copiar como lista** em lista simples, links em
+Markdown ou tabela em Markdown.
 
 Nada novo é consultado: os pull requests são os que as linhas dos repositórios
 já pediram aos serviços. Então um serviço que ainda não respondeu não acrescenta

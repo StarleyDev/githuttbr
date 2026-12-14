@@ -30,6 +30,8 @@ describe('newlyAwaitingReview', () => {
     expect(notifiesReviewRequests('github')).toBe(false)
     expect(notifiesReviewRequests('gitlab')).toBe(true)
     expect(notifiesReviewRequests('forgejo')).toBe(true)
+    expect(notifiesReviewRequests('azure')).toBe(true)
+    expect(notifiesReviewRequests('bitbucket')).toBe(true)
     expect(notifiesReviewRequests(null)).toBe(false)
   })
 })

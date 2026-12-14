@@ -1,4 +1,5 @@
-import type { PrLineAnchor } from '../../../shared/types'
+import type { PrDiffRevision, PrLineAnchor, PrPendingComment } from '../../../shared/types'
+import { isSameRevision } from '../../../shared/prLineAnchor'
 import { hasUnsavedEdit, isEditChanged, type CommentEditDraft } from './commentEdit'
 
 // Where a pull request page was, for the app session: the tab, the file, the
@@ -46,6 +47,8 @@ export interface PrViewState {
   /** The line comment being written, and its text (a ref the composer writes). */
   lineDraft: { anchor: PrLineAnchor } | null
   lineText: { current: string }
+  /** Line comments held for the review, sent with it. */
+  pending: PrPendingComment[]
   /** Texts whose place is gone, shown as a notice until copied or dismissed. */
   orphans: OrphanDraft[]
 }
@@ -70,6 +73,7 @@ export function createPrViewState(): PrViewState {
     editDrafts: {},
     lineDraft: null,
     lineText: { current: '' },
+    pending: [],
     orphans: []
   }
 }
@@ -81,6 +85,7 @@ export function hasUnsentDrafts(s: PrViewState): boolean {
     Object.values(s.replyDrafts).some((r) => r.trim()) ||
     !!s.lineText.current.trim() ||
     hasUnsavedEdit(s.editDrafts) ||
+    s.pending.length > 0 ||
     s.orphans.length > 0
   )
 }
@@ -97,6 +102,10 @@ export function getDraftsAsOrphans(s: PrViewState, pr?: number): OrphanDraft[] {
   if (s.lineDraft && s.lineText.current.trim()) {
     const a = s.lineDraft.anchor
     add({ kind: 'line', text: s.lineText.current, path: a.path, line: a.newLine ?? a.oldLine }, `${a.path}:${a.kind}`)
+  }
+  for (const c of s.pending) {
+    const a = c.anchor
+    add({ kind: 'line', text: c.body, path: a.path, line: a.newLine ?? a.oldLine }, `pending:${c.id}`)
   }
   for (const o of s.orphans) out.push({ ...o, ...(pr !== undefined && o.pr === undefined ? { pr } : {}) })
   return out
@@ -191,12 +200,13 @@ export function clampScrollTop(saved: number, scrollHeight: number, clientHeight
  * Move the drafts whose place is gone into `orphans`, so a refresh never drops
  * them silently: a reply to a thread that is not there any more, an edit of a
  * comment that was deleted (only one that changed something), a line comment
- * on a file the diff no longer lists. Each `alive` set is skipped when null —
+ * on a file the diff no longer lists, a pending review comment written on an
+ * older diff than `revision`. Each `alive` set is skipped when null —
  * that part of the page has not loaded, and absence proves nothing yet.
  */
 export function collectOrphanDrafts(
   s: PrViewState,
-  alive: { threadIds: Set<string> | null; commentKeys: Set<string> | null; filePaths: Set<string> | null }
+  alive: { threadIds: Set<string> | null; commentKeys: Set<string> | null; filePaths: Set<string> | null; revision?: PrDiffRevision | null }
 ): boolean {
   let moved = false
   if (alive.threadIds) {
@@ -233,6 +243,21 @@ export function collectOrphanDrafts(
     }
     s.lineDraft = null
     s.lineText.current = ''
+  }
+  // A pending comment cannot go with the review when its file left the diff, or
+  // when the diff it was written on is not the one shown now (a push since): its
+  // line numbers belong to the old one, and would land on other code.
+  if (alive.filePaths) {
+    const files = alive.filePaths
+    const now = alive.revision ?? null
+    const stays = (c: PrPendingComment): boolean =>
+      files.has(c.anchor.path) && (!now || !c.revision || isSameRevision(c.revision, now))
+    const gone = s.pending.filter((c) => !stays(c))
+    for (const c of gone) {
+      s.orphans.push({ id: orphanId('line', `pending:${c.id}`), kind: 'line', text: c.body, path: c.anchor.path, line: c.anchor.newLine ?? c.anchor.oldLine })
+      moved = true
+    }
+    if (gone.length) s.pending = s.pending.filter(stays)
   }
   return moved
 }

@@ -3,8 +3,8 @@ title: Página de pull requests
 category: Sincronização e vários repositórios
 order: 57
 summary: Todos os pull requests de um repositório numa página — por estado, filtrados por autor, revisor, destino e CI — ‹ › para percorrer a lista filtrada de dentro de um PR, os commits dele, as atualizações (cada push, o que mudou, o que é novo desde a sua última visita), e comentários numa linha do diff. A conversa como uma linha do tempo, com o que é novo desde a sua última visita.
-keywords: copiar link copiar endereço compartilhar link título referência cartão item de trabalho AB# número de issue dica pull requests lista página merge requests pr mr filtro autor revisor meus aguardando minha revisão revisão pedida ci falhando branch de destino rascunhos mesclados fechados busca triagem anterior próximo alt seta navegação checkout ir para branch de origem destino copiar nome da branch buscar fetch comentário de linha comentário inline comentário de revisão comentar na linha aba arquivos revisão de código aba commits lista de commits commits do pr histórico abrir commit copiar sha buscar branch do pr commits de pr de fork refs/pull head atualizações iterações pushes force push rebase histórico reescrito versões de diff o que mudou desde a última visita selo nova marcar como visto comparar atualização editor markdown barra formatação visualizar menção árvore de arquivos pastas visão em árvore visão de caminhos arquivos vistos marcar pasta como vista editar excluir apagar editado erro digitação renderizado comentários imagens pixel rastreamento imagem bloqueada clique carregar tarefas tabela bloco conversa linha do tempo threads abertas thread resolvida aprovou pediu alterações enviou commits papel revisor novo desde a última visita comparar dois commits selos de tipo ci por commit ver diff próximo não visto filtro não vistos com comentários progresso mudou
-source: 7b20937f39ee842303038f7c1edaddee7fb238d7
+keywords: copiar link copiar endereço compartilhar link título referência cartão item de trabalho AB# número de issue dica pull requests lista página merge requests pr mr filtro autor revisor meus aguardando minha revisão revisão pedida ci falhando branch de destino rascunhos mesclados fechados busca triagem anterior próximo alt seta navegação checkout ir para branch de origem destino copiar nome da branch buscar fetch comentário de linha comentário inline comentário de revisão comentar na linha aba arquivos revisão de código aba commits lista de commits commits do pr histórico abrir commit copiar sha buscar branch do pr commits de pr de fork refs/pull head atualizações iterações pushes force push rebase histórico reescrito versões de diff o que mudou desde a última visita selo nova marcar como visto comparar atualização editor markdown barra formatação visualizar menção árvore de arquivos pastas visão em árvore visão de caminhos arquivos vistos marcar pasta como vista editar excluir apagar editado erro digitação renderizado comentários imagens pixel rastreamento imagem bloqueada clique carregar tarefas tabela bloco conversa linha do tempo threads abertas thread resolvida aprovou pediu alterações enviou commits papel revisor novo desde a última visita comparar dois commits selos de tipo ci por commit ver diff próximo não visto filtro não vistos com comentários progresso mudou review pendente revisão pendente enviar review adicionar à review concluir review comentário de várias linhas intervalo de linhas shift clique
+source: 8bbe0e85d77cc9fd616383127c270bb56342bb92
 ---
 
 # Página de pull requests
@@ -142,13 +142,33 @@ clique abre a página do próprio pull request ([Hosting e pull
 requests](hosting.md)). Num host sem essa página, a linha abre o pull request
 no navegador.
 
-**Copiar o link sem abrir.** Passe o mouse numa linha e um **ícone de link**
-aparece no fim dela: ele copia o endereço do pull request no host, então mandar
-cinco links num canal são cinco cliques nesta página, e não cinco idas e voltas
-por cada pull request. Ele também aparece com o foco do teclado: com o foco na
-linha, o ícone é a próxima parada do Tab. O mesmo ícone está na caixa de entrada
+**Copiar o link sem abrir.** No fim de cada linha fica um **ícone de link**
+discreto, que acende no hover: ele copia o endereço do pull request no host,
+então mandar um link é um clique nesta página, e não uma ida e volta pelo pull
+request. Com o foco na linha, o ícone é a próxima parada do Tab. O mesmo ícone está na caixa de entrada
 de pull requests do [Mission Control](mission-control.md), e o menu do botão
 direito na barra lateral tem o mesmo *Copiar link*.
+
+**Copiar vários como lista.** **Selecionar**, no cabeçalho, transforma as linhas
+em caixas de seleção: um clique marca a linha em vez de abri-la, **Selecionar
+todos os exibidos** marca todas as linhas na tela, e **Copiar como lista** põe a
+seleção na área de transferência, uma linha cada — número, título, autor e link:
+
+```text
+- #128 feat: Add range-diff (ana) — https://github.com/o/r/pull/128
+- #131 fix: Resolve crash on empty repo (bruno) — https://github.com/o/r/pull/131
+```
+
+Essa é a **lista simples**; o seletor **Formato**, ao lado do botão, também gera
+**links em Markdown** (`- [#128 feat: Add range-diff](…) (ana)`) ou uma **tabela em
+Markdown** com uma coluna para número, título e autor, para um ticket ou as notas
+de versão. Colchetes e barras verticais no título são escapados para não quebrar o
+link nem a tabela. O formato fica guardado até o app fechar. O autor vai sem `@` na frente, então colar no Slack ou no Teams
+não notifica ninguém. A seleção sobrevive à troca de aba ou de filtro — marque
+alguns abertos e alguns mesclados e copie uma vez só — e some com **Cancelar** ou
+Esc. *Selecionar todos os exibidos* ignora o que não está na tela: uma seção
+*Outros* recolhida, ou linhas que um filtro esconde. O que o host não informou,
+como o autor, fica fora da linha em vez de aparecer vazio.
 
 Num [checkout de fork](hosting.md#your-pull-requests-on-the-parent-of-a-fork),
 os seus pull requests no repositório pai também aparecem, marcados *em
@@ -345,9 +365,8 @@ O que não faz:
   mandar, então essas linhas mostram a inicial.
 - **Mensagens longas no Azure DevOps** podem vir cortadas: a lista do Azure
   trunca a mensagem do commit, e o app mostra o que ele manda.
-- **bitbucket.org**: os pull requests abrem no navegador — o app ainda não tem
-  página para eles —, então esta aba não aparece lá, embora o app consiga ler a
-  lista.
+- **bitbucket.org** não lista commits depois que a branch de origem é apagada
+  (veja acima), então um pull request mesclado sem a branch fica com a aba vazia.
 
 ## Atualizações
 
@@ -483,8 +502,8 @@ de um force push são exatos, então o **Ver as mudanças** dele também é.
 - Um head reescrito pode ter **sumido do host** de vez (Azure e GitLab guardam;
   outros podem descartar). Aí nenhum dos lados consegue comparar, e a faixa
   avisa.
-- Pull requests do **bitbucket.org** abrem no navegador e não têm a aba
-  Atualizações.
+- O **bitbucket.org** não guarda o registro dos pushes de um pull request, então
+  a aba Atualizações dele diz que o host não consegue separá-los.
 
 ## Ler os arquivos
 
@@ -679,13 +698,72 @@ está, e ele volta à linha dele quando você retorna (veja *Ao voltar* acima).
 Olhar outro arquivo mantém o texto; para começar um em outra linha, envie ou
 cancele o primeiro.
 
+### Um intervalo de linhas
+
+Com a caixa de comentário aberta, dê **Shift+clique** em outra linha do mesmo
+arquivo e do mesmo lado para esticar o comentário por tudo o que está entre
+elas — a caixa passa a dizer *linhas 9–12*. Outro Shift+clique aumenta ou
+diminui o intervalo a partir da primeira linha. Uma linha do outro lado (uma
+linha removida quando a caixa está numa adicionada) ou de outro arquivo não
+estende: abre a caixa ali, como sempre.
+
+| Host | Como o intervalo é enviado |
+|---|---|
+| GitHub | Como comentário de várias linhas, destacado nelas no site |
+| Azure DevOps | Como uma thread que cobre essas linhas |
+| GitLab, Forgejo, Bitbucket Data Center, bitbucket.org | Na última linha, com `L9–L12` no topo do texto — `-L9–L12` para linhas removidas, numeradas no arquivo antigo —, já que esses hosts prendem um comentário a uma linha só |
+
+Um intervalo fica dentro de um mesmo trecho (hunk) do diff: o GitHub recusa um
+que atravesse dois, então um Shift+clique em outro trecho avisa e deixa o
+comentário como estava.
+
+### Review de uma vez só
+
+Publicar cada comentário assim que ele é escrito manda ao autor uma notificação
+por linha, e uma aprovação ou *Pedir mudanças* que chega à parte, sem dizer a
+quais comentários se refere. Uma review deveria chegar inteira.
+
+Ao lado de **Comentar**, a caixa da linha tem **Adicionar à review**. O
+comentário fica esperando embaixo da linha, marcado como **Pendente**, com
+**Editar** (volta para a caixa — **Cancelar** ali o devolve como estava) e um
+botão para tirar — nada está no host ainda.
+Adicione quantos precisar, em quaisquer arquivos. Enquanto houver algum:
+
+- A aba Arquivos diz quantos são, com **Concluir a review**, que leva à aba
+  Conversa.
+- Embaixo da caixa de comentário principal, uma linha diz quantos vão com a
+  review. **Aprovar**, **Pedir mudanças** e **Enviar review** (o botão
+  *Comentar*, renomeado) enviam todos, com o que estiver na caixa como resumo.
+
+O que cada host faz com ela:
+
+| Host | Enviada como |
+|---|---|
+| GitHub | **Uma review** com o veredito, o resumo e todos os comentários — chega tudo, ou nada |
+| GitLab, Azure DevOps, Bitbucket Data Center, Forgejo | Cada comentário por vez, depois o veredito (ou só o resumo, em *Enviar review*) |
+
+Nos hosts da segunda linha os comentários são pedidos separados. Se o host
+parar no meio — um push mudou o diff, falta uma permissão — os que foram estão
+no pull request, a mensagem diz quantos, e **só o resto continua pendente**:
+enviar de novo nunca publica um comentário duas vezes. A aprovação não é
+enviada depois de um comentário que falhou, então nunca chega sem os
+comentários dela.
+
+Comentários pendentes são texto não enviado e são guardados como qualquer outro:
+com **‹ ›**, outra aba ou outro pull request, até você fechá-lo. Cada um lembra
+o diff em que foi escrito. Quando um push muda o pull request, os números de
+linha daquele diff deixam de apontar para o mesmo código, então os pendentes
+escritos nele não são enviados: vão para o aviso no topo da página, junto com
+os outros textos cujo lugar sumiu, para você copiar de volta nas linhas certas.
+O mesmo acontece quando um push tira o arquivo deles do diff.
+
 O que não faz:
 
-- **Uma linha, enviada na hora.** Não há intervalo de linhas, nem revisão
-  pendente para juntar comentários e enviar depois, nem sugestão de alteração.
-  Cada comentário é publicado no momento em que você envia, como uma thread
-  própria (no Forgejo, como uma revisão com esse único comentário, já que o
-  Forgejo não tem uma chamada para um comentário avulso).
+- **Sem sugestão de alteração**, e sem rascunho no host: os comentários
+  pendentes vivem neste app, então o site (ou um colega) não os vê até você
+  enviar. Sem review, um comentário é publicado no momento em que você envia,
+  como uma thread própria (no Forgejo, como uma revisão com esse único
+  comentário, já que o Forgejo não tem uma chamada para um comentário avulso).
 - **O diff que você está vendo.** A aba Arquivos guarda em qual commit (no
   Azure DevOps, em qual iteração) o diff foi lido, e o comentário é enviado
   sobre ele. Quando o pull request andou desde então — um push, uma nova base
@@ -697,9 +775,8 @@ O que não faz:
 - **Recusado.** Sem permissão para comentar (um token só de leitura, uma conta
   que o repositório não deixa comentar), o host recusa e a mensagem diz que o
   motivo é esse.
-- **bitbucket.org**: os pull requests abrem no navegador — o app ainda não tem
-  página para eles — então um comentário de linha ali continua sendo feito no
-  site.
+- O **bitbucket.org** prende um comentário a uma linha só: um intervalo vai na
+  última linha, com as linhas nomeadas no topo do texto.
 - **Um arquivo sem diff** (binário, ou grande demais para o host incluir) não
   tem linhas para comentar.
 
@@ -930,8 +1007,6 @@ O que não faz:
   que ele pode ter sido excluído, ou que esta conta não consegue vê-lo, e a
   página lê o pull request de novo. Uma edição aberta num comentário que sumiu é
   descartada.
-- **bitbucket.org**: os pull requests abrem no navegador, então ainda não há
-  página para editar os comentários deles, embora o app saiba fazer a chamada.
 - **A descrição** do pull request e os resumos das revisões não são
   comentários, e não são editados aqui.
 
@@ -1009,6 +1084,27 @@ O que não faz:
 - **Estado mesclado em GitHub Enterprise Servers antigos**, que não informam
   quando um pull request foi mesclado: aparece como fechado.
 - **As linhas de commit do grafo** não mostram cartões.
+
+## No bitbucket.org
+
+Os pull requests do bitbucket.org abrem nesta página como os de qualquer outro
+host: conversa, threads de linha, arquivos, commits, checks, vereditos, merge e
+as ações da lateral. O que a API dele não oferece fica de fora, em vez de ser
+adivinhado:
+
+| Parte | No bitbucket.org |
+|---|---|
+| **Conflitos** | Não se sabe antes do merge — a API não diz —, então não há aviso de conflito; um merge que conflita é recusado pelo host |
+| **Aprovar / Pedir mudanças** | Lá são duas marcas separadas: marcar uma tira a outra, então a página nunca mostra as duas |
+| **Métodos de merge** | Merge commit, squash e *Rebase*, enviado como o fast-forward do bitbucket.org. Um merge que o bitbucket.org termina em segundo plano é esperado, por uns dez segundos, antes de a página reler |
+| **Recusar** | *Fechar* recusa (decline). Um pull request recusado **não pode ser reaberto** lá, então a página não oferece *Reabrir* |
+| **Checks** | Os status de build informados nos commits — Pipelines e qualquer CI externo. Os logs abrem no site deles |
+| **Aba Atualizações** | Indisponível: o bitbucket.org não guarda o registro dos pushes |
+| **Threads resolvidas** | Não aparecem — a API não diz se uma thread foi resolvida |
+| **Comentários pendentes de outras pessoas** | Comentários ainda pendentes na review de alguém no site não aparecem até a pessoa publicá-los |
+
+A credencial é o token Bitbucket do perfil (API token ou app password), o mesmo
+que a lista já usa.
 
 ## Limites
 

@@ -59,7 +59,8 @@ describe('Forgejo notifications', () => {
       number: 7,
       unread: true,
       updatedAt: Date.parse('2026-01-02T03:04:05Z') / 1000,
-      url: `${BASE}/studio/catalog/pulls/7`
+      url: `${BASE}/studio/catalog/pulls/7`,
+      host: 'forgejo'
     })
   })
 

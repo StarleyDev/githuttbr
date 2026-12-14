@@ -63,6 +63,8 @@ export interface GitHubNotification {
   unread: boolean
   updatedAt: number // unix seconds
   url: string // best-effort web URL to open
+  /** Whose inbox it came from: the page groups and filters by it. */
+  host: 'github' | 'forgejo'
 }
 
 /** One branch within a stack (chain of dependent branches). */
@@ -410,12 +412,17 @@ export interface CommitEditPreview {
   /** The would-be new HEAD; null when the cascade conflicts. */
   newTip: string | null
   steps: CommitEditStep[]
+  /** The edited commit's replacement — its new hash. */
+  edited: string
 }
 
 export interface CommitEditResult {
   oldHead: string
   newTip: string
   rewritten: number
+  /** The new hash of the commit that was edited (or, split, the part that kept
+   *  its message): what a selection on the old hash moves to. */
+  edited: string
 }
 
 /** Batched git facts for the single-commit context menu (amend / undo / reset / GitHub). */
@@ -1215,6 +1222,28 @@ export interface PrLineAnchor {
   oldLine: number | null
   /** The line in the new version — null for a deleted line. */
   newLine: number | null
+  /** A range's first line, on the anchor's own side (getAnchorSide); the anchor's
+   *  line is its last. Absent for a single line. */
+  startLine?: number
+}
+
+/** A line comment held back to go out with a review. */
+export interface PrPendingComment {
+  /** Stable while it waits: the page edits and removes it by this. */
+  id: string
+  anchor: PrLineAnchor
+  body: string
+  /** The diff its line numbers were read on; null when the page could not say. */
+  revision: PrDiffRevision | null
+}
+
+/** How far a review got: the comments that went, and the host's words if it stopped. */
+export interface PrReviewSubmitResult {
+  /** Pending comments posted, in order — the first `posted` are on the host. */
+  posted: number
+  /** The review itself (verdict and summary) went out. */
+  reviewed: boolean
+  error?: string
 }
 
 /** One CI check-run on a PR's head commit. */

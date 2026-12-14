@@ -114,6 +114,15 @@ A **descrição** do commit — tudo que vem abaixo do título — aparece logo 
 
 O autor, a mensagem e a busca de arquivos ficam no lugar enquanto você rola os arquivos.
 
+**Um commit reescrito continua selecionado.** Editar, mudar a mensagem, dividir,
+fazer amend, rebase ou squash dá um hash novo ao commit, e o antigo sai do log.
+Os detalhes acompanham o commit até o hash novo em vez de mostrar *Commit não
+encontrado* — inclusive num rebase feito pelo terminal. Ele é reconhecido pelo
+autor e pela data de autoria, que o rebase mantém, e pelo título quando ainda
+sobram dois; um squash, que faz um commit novo, passa para o commit que gerou.
+Quando nenhum commit bate sozinho — o commit foi descartado, ou dois são
+igualmente prováveis — o painel diz que ele sumiu em vez de mostrar um palpite.
+
 ![A descrição de um commit abaixo do título, com os trailers como etiquetas](../../screenshots/commit-body.webp)
 
 ![Percorrendo os detalhes de um commit](../../screenshots/clip-commit-details.webp)

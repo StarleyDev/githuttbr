@@ -18,6 +18,24 @@ export function getAnchorLine(anchor: PrLineAnchor): number {
 
 const isLine = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n > 0
 
+/** A range's first line, or the anchor's own line when it covers one. */
+export function getAnchorStartLine(anchor: PrLineAnchor): number {
+  return anchor.startLine ?? getAnchorLine(anchor)
+}
+
+/**
+ * For a host that anchors a comment to one line only (GitLab here, Forgejo,
+ * Bitbucket): the range it covered, in front of the text, so a reader still
+ * sees which lines were meant. `L12–L18` reads the same in every language;
+ * removed lines are `-L12–L18`, a unified diff's mark for the old file, since
+ * their numbers count there. The text unchanged for a single line.
+ */
+export function withRangeNote(anchor: PrLineAnchor, text: string): string {
+  if (anchor.startLine === undefined) return text
+  const old = getAnchorSide(anchor) === 'old' ? '-' : ''
+  return `\`${old}L${anchor.startLine}–L${getAnchorLine(anchor)}\`\n\n${text}`
+}
+
 /**
  * Whether an anchor off the IPC boundary is one a host can be asked to post on:
  * a path, a known kind, and the numbers that kind carries. A context line has
@@ -28,10 +46,17 @@ export function isValidLineAnchor(value: unknown): value is PrLineAnchor {
   const a = value as Record<string, unknown>
   if (typeof a.path !== 'string' || !a.path.trim()) return false
   if (a.oldPath !== undefined && (typeof a.oldPath !== 'string' || !a.oldPath.trim())) return false
-  if (a.kind === 'add') return isLine(a.newLine) && a.oldLine == null
-  if (a.kind === 'del') return isLine(a.oldLine) && a.newLine == null
-  if (a.kind === 'ctx') return isLine(a.oldLine) && isLine(a.newLine)
-  return false
+  const lines =
+    a.kind === 'add'
+      ? isLine(a.newLine) && a.oldLine == null
+      : a.kind === 'del'
+        ? isLine(a.oldLine) && a.newLine == null
+        : a.kind === 'ctx'
+          ? isLine(a.oldLine) && isLine(a.newLine)
+          : false
+  if (!lines) return false
+  // A range starts above its last line, on the same side.
+  return a.startLine === undefined || (isLine(a.startLine) && a.startLine < getAnchorLine(a as unknown as PrLineAnchor))
 }
 
 /** What main throws when the pull request moved after its diff was read. */

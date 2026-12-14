@@ -104,12 +104,16 @@ under the old one for a rollback, and prove it on real data from the previous
 release on KDE, GNOME, macOS and Windows. Mocked tests did not catch the key
 change in v4.52.0; they will not catch this one either.
 
-### A smaller installer
-Libraries the interface uses are bundled by Vite into the renderer, yet still
-ship again as runtime dependencies. Moving them to `devDependencies` should cut
-50–70 MB from each package. The cost is a careful check of the packaged
-`app.asar` and an install test of every package type, so it gets its own
-release.
+### A smaller installer — verify the move before a release
+The renderer-only libraries (React, three, lucide, framer-motion, highlight.js,
+xterm, DOMPurify, zustand, blobatar) moved to `devDependencies`: Vite already
+bundles them into the renderer, so they no longer ship a second time in
+`node_modules`. A Linux `--dir` package went from a 112 MB `app.asar` to 43 MB;
+every package main and preload load is still inside it, and
+`test/runtimeDeps.test.ts` keeps it that way. `marked` stays a dependency: the
+website's CI installs with `--omit=dev`. What is left is the part a build
+cannot prove — installing and starting each package type (AppImage, deb, rpm,
+dmg, NSIS) before the release that carries it.
 
 ---
 

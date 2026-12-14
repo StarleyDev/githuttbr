@@ -30,6 +30,8 @@ import { PrPreviewPage } from './components/PrPreviewPage'
 import { ToolPageView } from './components/ToolPageView'
 import { ConflictWorkspace } from './components/ConflictWorkspace'
 import { CommitDetails } from './components/CommitDetails'
+import { getStalePrRepos } from './lib/prAutoRefresh'
+import { useWorkspacePrsStore } from './stores/workspacePrs'
 import { StashDetails } from './components/StashDetails'
 import { CommitComposer } from './components/CommitComposer'
 import { TerminalContainer } from './components/TerminalContainer'
@@ -1096,6 +1098,39 @@ export default function App(): React.JSX.Element {
     const interval = setInterval(poll, minutes * 60_000)
     return () => clearInterval(interval)
   }, [settings.autoFetchMinutes, settings.activeProfileId])
+
+  // Re-read the open repositories' pull requests on their own: a list left on
+  // screen overnight otherwise still shows PRs merged hours ago. A minute tick
+  // plus a check whenever the window comes back — a machine that slept through
+  // the interval is caught up as soon as it is looked at. A repository seen for
+  // the first time was just read by `ensure`, so its clock starts now.
+  useEffect(() => {
+    const lastReadAt = new Map<string, number>()
+    const readStale = (): void => {
+      const { repos, refreshPRs } = useRepoStore.getState()
+      const now = Date.now()
+      const paths = Object.keys(repos).filter((p) => !repos[p].missingFolder && !repos[p].notGit)
+      for (const p of paths) if (!lastReadAt.has(p)) lastReadAt.set(p, now)
+      for (const p of lastReadAt.keys()) if (!repos[p]) lastReadAt.delete(p)
+      for (const p of getStalePrRepos(paths, lastReadAt, now)) {
+        lastReadAt.set(p, now)
+        void refreshPRs(p, { silent: true })
+      }
+      // The workspace's tabs not loaded yet: their review requests and your PRs' news (own TTL).
+      void useWorkspacePrsStore.getState().refreshWorkspacePrs()
+    }
+    const onVisible = (): void => {
+      if (document.visibilityState === 'visible') readStale()
+    }
+    const interval = setInterval(readStale, 60_000)
+    window.addEventListener('focus', readStale)
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      clearInterval(interval)
+      window.removeEventListener('focus', readStale)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [])
 
   // Optional periodic WIP snapshot — a silent safety net for uncommitted work.
   useEffect(() => {

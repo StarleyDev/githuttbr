@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronDown, GitPullRequest, Loader2, Plus, RefreshCw } from 'lucide-react'
+import { ChevronDown, GitPullRequest, ListChecks, Loader2, Plus, RefreshCw } from 'lucide-react'
 import type { CiStatus, PullRequest } from '../../../shared/types'
 import { countChecks } from '../../../shared/ciSummary'
 import { gitlabServerBases } from '../../../shared/gitlabInstance'
@@ -36,6 +36,9 @@ import { readableError } from '../lib/gitErrorHint'
 import { PageHead } from './PageHead'
 import { PrListRow } from './PrListRow'
 import { usePrFileCounts } from './usePrFileCounts'
+import { usePendingKeys } from './usePendingKeys'
+import { getPrSelectionKey, type PrCopyFormat } from '../lib/prCopyList'
+import { copyPrSelection, PrSelectBar } from './PrSelectBar'
 
 const TAB_KEY: Record<PrListTab, TranslationKey> = {
   open: 'prList.tabOpen',
@@ -103,7 +106,7 @@ export function PullRequestsPage({
 
   // The checks of heads the list came without (GitLab, Azure DevOps, Forgejo
   // carry none), asked through the cache the graph's badges use. Tied to the
-  // list they were read for: a new list — Refresh, or the periodic PR refresh —
+  // list they were read for: a new list — Refresh, or the periodic PR refresh (App.tsx) —
   // starts over, so a "running" head is asked again (main's cache keeps that
   // cheap). A head the host said nothing about is simply not shown: "no checks"
   // and "rate-limited" look the same from here, so neither is remembered.
@@ -228,10 +231,13 @@ export function PullRequestsPage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [repoLoaded, repoPath])
 
+  const { isPending, trackPending } = usePendingKeys()
   const refresh = (): void => {
-    void refreshPRs(repoPath)
-    if (finishedTab) void loadFinished(repoPath, true)
+    trackPending(`prs:${repoPath}`, () =>
+      Promise.all([refreshPRs(repoPath), finishedTab ? loadFinished(repoPath, true) : undefined])
+    )
   }
+  const refreshing = isPending(`prs:${repoPath}`) || reading || finishedHere?.status === 'loading'
 
   const open = (it: PrListItem): void => {
     if (!reviewable && !it.upstream) {
@@ -276,11 +282,50 @@ export function PullRequestsPage({
     </div>
   )
 
+  // Selection mode: the rows become checkboxes, to copy several pull requests
+  // as one list. Kept across tabs and filters — a pick is not lost by looking
+  // at another tab — and dropped with the repository.
+  const [selecting, setSelecting] = useState(false)
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
+  useEffect(() => {
+    setSelecting(false)
+    setSelected(new Set())
+  }, [repoPath])
+  const toggleSelected = (it: PrListItem): void =>
+    setSelected((cur) => {
+      const next = new Set(cur)
+      const key = getPrSelectionKey(it)
+      if (!next.delete(key)) next.add(key)
+      return next
+    })
+  const stopSelecting = (): void => {
+    setSelecting(false)
+    setSelected(new Set())
+  }
+  useEffect(() => {
+    if (!selecting) return
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key !== 'Escape' || e.defaultPrevented || useUIStore.getState().modal) return
+      setSelecting(false)
+      setSelected(new Set())
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [selecting])
+
   const renderCard = (list: PrListItem[]): React.JSX.Element => (
     <ul className="prl-card" aria-label={t('prList.title')}>
       {list.map((it) => (
         <li key={`${it.remoteUrl}#${it.pr.id}`}>
-          <PrListRow item={it} query={filters.query} me={me} now={now} visits={visits} onOpen={() => open(it)} />
+          <PrListRow
+            item={it}
+            query={filters.query}
+            me={me}
+            now={now}
+            visits={visits}
+            onOpen={() => open(it)}
+            selection={selecting ? { checked: selected.has(getPrSelectionKey(it)), onToggle: () => toggleSelected(it) } : undefined}
+          />
         </li>
       ))}
     </ul>
@@ -290,6 +335,28 @@ export function PullRequestsPage({
   // again each visit), and a search or a filter always shows what it kept.
   const triaged = !!triage && (triage.awaiting.length > 0 || triage.mine.length > 0)
   const othersShown = !triaged || active || othersOpen
+
+  // What "select all" picks: the rows on screen — a folded "Others" is not on screen.
+  const visibleRows = triage && triaged ? [...triage.awaiting, ...triage.mine, ...(othersShown ? triage.others : [])] : ordered
+  const allVisibleSelected = visibleRows.length > 0 && visibleRows.every((it) => selected.has(getPrSelectionKey(it)))
+  const selectAllVisible = (): void =>
+    setSelected((cur) => {
+      const next = new Set(cur)
+      for (const it of visibleRows) next.add(getPrSelectionKey(it))
+      return next
+    })
+  const copySelected = (format: PrCopyFormat): void => {
+    // In the order on screen, then picks from another tab or filter after them.
+    const pool = [...visibleRows, ...withCi, ...finishedItems]
+    const seen = new Set<string>()
+    const picked = pool.filter((it) => {
+      const key = getPrSelectionKey(it)
+      if (!selected.has(key) || seen.has(key)) return false
+      seen.add(key)
+      return true
+    })
+    copyPrSelection(picked, format)
+  }
 
   return (
     <div className="changelog-page prl-page">
@@ -310,10 +377,21 @@ export function PullRequestsPage({
               </span>
             </div>
             <span className="prl-header-gap" />
-            <button className="prl-btn" onClick={refresh} title={t('prList.refresh')}>
-              {finishedHere?.status === 'loading' && <RefreshCw size={12} className="spin" />}
+            <button className="prl-btn" onClick={refresh} title={t('prList.refresh')} disabled={refreshing} aria-busy={refreshing}>
+              <RefreshCw size={12} className={refreshing ? 'spin' : undefined} />
               {t('prList.refresh')}
             </button>
+            {ready && (
+              <button
+                className={`prl-btn ${selecting ? 'active' : ''}`}
+                aria-pressed={selecting}
+                onClick={() => (selecting ? stopSelecting() : setSelecting(true))}
+                title={t('prList.selectTitle')}
+              >
+                <ListChecks size={13} />
+                {t('prList.select')}
+              </button>
+            )}
             <button className="prl-btn primary" onClick={() => openModal({ kind: 'create-pr', repoPath })}>
               <Plus size={13} /> {t('prList.newPr')}
             </button>
@@ -436,6 +514,17 @@ export function PullRequestsPage({
                 )}
               </div>
             </div>
+          )}
+          {selecting && (
+            <PrSelectBar
+              count={selected.size}
+              shown={visibleRows.length}
+              allShownPicked={allVisibleSelected}
+              onPickShown={selectAllVisible}
+              onClear={() => setSelected(new Set())}
+              onCopy={copySelected}
+              onCancel={stopSelecting}
+            />
           )}
         </PageHead>
 

@@ -23,7 +23,10 @@ import {
   MoreHorizontal,
   Target,
   Pencil,
-  History, Link2 } from 'lucide-react'
+  History,
+  Link2,
+  ListPlus,
+  Trash2 } from 'lucide-react'
 import type {
   PageContent,
   PrCheck,
@@ -33,6 +36,7 @@ import type {
   PrDiffRevision,
   PrFilesFetchMode,
   PrLineAnchor,
+  PrPendingComment,
   PrMergeMethod,
   PrReviewEvent,
   PrReviewThread
@@ -98,9 +102,17 @@ import { usePrViewed } from './usePrViewed'
 import { guessLanguage } from '../lib/highlight'
 import { isSecretFile } from '../lib/secrets'
 import { useT, interp, type TranslationKey } from '../i18n'
+import { isBitbucketCloudRemote } from '../lib/hosting'
 import { readableError } from '../lib/gitErrorHint'
 import { parseDiff } from '../lib/diff'
 import { getLineAnchor, getThreadsByLine, isSameAnchor } from '../lib/prLineComment'
+import {
+  createPendingComment,
+  extendAnchorToRange,
+  getPendingAfterSubmit,
+  getPendingForFile,
+  isRangeInOneHunk
+} from '../lib/prPendingReview'
 import { getAnchorLine } from '../../../shared/prLineAnchor'
 import { MarkdownEditor, useRepoReferenceGetter } from './MarkdownEditor'
 import { collectMentionNames, type MarkdownReference } from '../lib/markdownEdit'
@@ -120,6 +132,7 @@ import {
 import { stripOuterNewlines } from '../../../shared/prCommentHandle'
 import { SidePaneHandle, useSidePaneWidth } from './SidePaneHandle'
 import { openPrPreview } from '../lib/prPreviewPage'
+import { usePendingKeys } from './usePendingKeys'
 
 type PrPage = Extract<PageContent, { type: 'pr' }>
 type Section = 'conversation' | 'commits' | 'updates' | 'files' | 'checks'
@@ -132,6 +145,7 @@ const SECTIONS: readonly Section[] = ['conversation', 'commits', 'updates', 'fil
 const NEVER_LOST = (): boolean => false
 
 /** No review threads: an update's own diff takes no line comments. */
+const NO_PENDING: PrPendingComment[] = []
 const NO_THREADS: PrReviewThread[] = []
 
 const REVIEW_KEY: Record<ReviewerState, TranslationKey> = {
@@ -184,6 +198,7 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
   // The list is fetching the PR's commits into this clone (main/prLocalFiles.ts).
   const [fetchingCommits, setFetchingCommits] = useState(false)
   const [loading, setLoading] = useState(true)
+  const { isPending, trackPending } = usePendingKeys()
   const [error, setError] = useState<string | null>(null)
   // Where this PR's page was when it was last left, and its unsent text
   // (lib/prViewState.ts). The boxes below write into it as they change.
@@ -223,11 +238,16 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
   const lineDraftText = view.lineText
   // Unsent texts whose place a refresh found gone: shown until copied or discarded.
   const [orphans, setOrphans] = useState<OrphanDraft[]>(view.orphans)
+  // Line comments held to go out with the review, in the order they were added.
+  const [pending, setPending] = useState<PrPendingComment[]>(view.pending)
+  // The pending comment back in the composer for an edit: restored if the edit is cancelled.
+  const editingPending = useRef<PrPendingComment | null>(null)
   useEffect(() => {
     view.section = section
     view.comment = comment
     view.lineDraft = lineDraft
-  }, [view, section, comment, lineDraft])
+    view.pending = pending
+  }, [view, section, comment, lineDraft, pending])
 
   // "Viewed" ticks, per file version: a push that changes a ticked file un-ticks it.
   const { viewed, changed: changedSinceViewed, setFilesViewed } = usePrViewed(remoteUrl, number, files)
@@ -285,6 +305,8 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
   }, [repoPath, remoteUrl, tokens, number, prUrl, prSource, prSourceRepo, imageCache, revHead, revBase, listCommits, revHead ? null : files])
   // Forgejo has no API to reply inside an existing line thread.
   const canReplyInThread = provider !== 'forgejo'
+  // bitbucket.org declines for good: a declined pull request cannot be reopened.
+  const canReopen = !isBitbucketCloudRemote(remoteUrl)
 
   // Bumped by every load, so the Commits tab re-reads with the rest of the page.
   const [reloads, setReloads] = useState(0)
@@ -314,9 +336,17 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
         .prFiles(repoPath, remoteUrl, tokens, number, fetchMode)
         .then((list) => {
           // A line comment on a file the diff no longer lists keeps its text, as a notice.
-          if (collectOrphanDrafts(view, { threadIds: null, commentKeys: null, filePaths: new Set(list.files.map((f) => f.filename)) })) {
+          // …and so does a pending comment whose file left, or that was written on the diff before a push.
+          const hadDraft = !!view.lineDraft
+          const filePaths = new Set(list.files.map((f) => f.filename))
+          if (collectOrphanDrafts(view, { threadIds: null, commentKeys: null, filePaths, revision: list.revision })) {
             setOrphans([...view.orphans])
-            setLineDraft(null)
+            // The page's copies follow what was moved — and only a box that was moved closes.
+            setPending(view.pending)
+            if (hadDraft && !view.lineDraft) {
+              editingPending.current = null
+              setLineDraft(null)
+            }
           }
           setFiles(list.files)
           setFilesRevision(list.revision)
@@ -419,17 +449,54 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
   }
 
   const submitComment = (): void => {
+    if (pending.length) return submitReview('COMMENT')
     if (!comment.trim()) return
     void act(
       () => hostingApi.prComment(repoPath, remoteUrl, tokens, number, comment.trim()).then(() => setComment('')),
       t('prDetail.commentPosted')
     )
   }
+  // With comments held, the verdict takes them along (submitReview); without, it goes alone as before.
   const review = (event: PrReviewEvent): void =>
-    void act(
-      () => hostingApi.prReview(repoPath, remoteUrl, tokens, number, event, comment.trim()).then(() => setComment('')),
-      t('prDetail.reviewSubmitted')
-    )
+    pending.length
+      ? submitReview(event)
+      : void act(
+          () => hostingApi.prReview(repoPath, remoteUrl, tokens, number, event, comment.trim()).then(() => setComment('')),
+          t('prDetail.reviewSubmitted')
+        )
+  /**
+   * The review with every pending line comment. What the host took leaves the
+   * list even when it stopped halfway — a retry sends only the rest.
+   */
+  const submitReview = (event: PrReviewEvent): void => {
+    const sent = pending
+    void act(async () => {
+      const res = await hostingApi.prSubmitReview(
+        repoPath,
+        remoteUrl,
+        tokens,
+        number,
+        event,
+        comment.trim(),
+        sent.map((c) => ({ anchor: c.anchor, body: c.body })),
+        filesRevision
+      )
+      setPending((cur) => {
+        const left = getPendingAfterSubmit(sent, res)
+        // Comments queued while it was on its way stay too.
+        return [...left, ...cur.filter((c) => !sent.includes(c))]
+      })
+      if (!res.reviewed) {
+        // The host's words, explained where the app knows them (a stale diff, a missing scope).
+        const why = res.error ? readableError(res.error, t, interp) : t('prPage.reviewFailed')
+        if (!res.posted) throw new Error(why)
+        // Some went: show them on their lines, and say what is left.
+        void load('none')
+        throw new Error(interp(t('prPage.reviewPartial'), { n: res.posted, total: sent.length, error: why }))
+      }
+      setComment('')
+    }, interp(t(sent.length === 1 ? 'prPage.reviewSentOne' : 'prPage.reviewSent'), { n: sent.length }))
+  }
   const merge = (): void =>
     void act(
       () =>
@@ -549,7 +616,15 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
   // A click on a line opens its composer — unless a comment already typed on
   // another line would be dropped by it: that one has to be posted or
   // cancelled first, and the toast says where it is.
-  const openLineDraft = (anchor: PrLineAnchor): void => {
+  const openLineDraft = (anchor: PrLineAnchor, extend = false, inOneHunk?: (range: PrLineAnchor) => boolean): void => {
+    // Shift+click on the open comment's file and side stretches it into a range —
+    // within one hunk, the only range GitHub takes.
+    const range = extend && lineDraft ? extendAnchorToRange(lineDraft.anchor, anchor) : null
+    if (range && inOneHunk && !inOneHunk(range)) {
+      toast('info', t('prPage.lineCommentRangeHunk'))
+      return
+    }
+    if (range) return setLineDraft({ anchor: range })
     if (lineDraft && isSameAnchor(lineDraft.anchor, anchor)) return
     if (lineDraft && lineDraftText.current.trim()) {
       toast('info', interp(t('prPage.lineCommentPending'), { path: lineDraft.anchor.path, line: String(getAnchorLine(lineDraft.anchor)) }))
@@ -558,9 +633,38 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
     lineDraftText.current = ''
     setLineDraft({ anchor })
   }
+  // Cancelling the edit of a pending comment puts it back as it was: only Remove drops one.
   const cancelLineDraft = (): void => {
+    const editing = editingPending.current
+    editingPending.current = null
+    if (editing) setPending((cur) => [...cur, editing])
     lineDraftText.current = ''
     setLineDraft(null)
+  }
+  // "Add to review": the comment waits, shown on its line, until the review goes.
+  // It belongs to the diff on screen — an edited one too: it was reread on this diff.
+  const queueLineDraft = (text: string): void => {
+    if (!lineDraft || !text.trim()) return
+    editingPending.current = null
+    setPending((cur) => [...cur, createPendingComment(lineDraft.anchor, text, filesRevision)])
+    lineDraftText.current = ''
+    setLineDraft(null)
+  }
+  const removePending = (id: string): void => setPending((cur) => cur.filter((c) => c.id !== id))
+  // Back into the composer — unless another comment is being written: that one first.
+  const editPending = (id: string): void => {
+    const c = pending.find((x) => x.id === id)
+    if (!c || busy) return
+    if (lineDraft && lineDraftText.current.trim()) {
+      toast('info', interp(t('prPage.lineCommentPending'), { path: lineDraft.anchor.path, line: String(getAnchorLine(lineDraft.anchor)) }))
+      return
+    }
+    // An empty box open elsewhere closes without a trace; one editing another pending puts it back.
+    if (editingPending.current) setPending((cur) => [...cur, editingPending.current!])
+    editingPending.current = c
+    lineDraftText.current = c.body
+    setLineDraft({ anchor: c.anchor })
+    removePending(id)
   }
   const postLineDraft = async (text: string): Promise<boolean> => {
     if (!lineDraft || !text.trim()) return false
@@ -570,6 +674,8 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
       t('prPage.lineCommentPosted')
     )
     if (ok) {
+      // A pending comment edited and then posted on its own is no longer pending.
+      editingPending.current = null
       lineDraftText.current = ''
       setLineDraft((d) => (d && isSameAnchor(d.anchor, anchor) ? null : d))
     }
@@ -848,9 +954,9 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
               {/* Each action its own hue (Settings → Themes → Icon colours, lib/iconTone.ts). */}
               <button className="icon-btn" data-tone="refresh" title={t('prPage.refresh')} onClick={() => {
                   setRefreshes((n) => n + 1)
-                  void load('refresh')
-                }} disabled={busy}>
-                <RefreshCw size={14} />
+                  trackPending('refresh', () => load('refresh'))
+                }} disabled={busy} aria-busy={isPending('refresh')}>
+                <RefreshCw size={14} className={isPending('refresh') ? 'spin' : undefined} />
               </button>
               {aiEnabled && pr && (
                 <button className="icon-btn" data-tone="ai" title={t('sidebar.aiPrReview')} onClick={reviewWithAi}>
@@ -1052,6 +1158,17 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
                 <p className="prp-muted prp-pad">{t('prPage.noFiles')}</p>
               ) : (
                 <>
+                {pending.length > 0 && (
+                  <p className="prp-side-note prp-files-banner prp-pending-banner" role="status">
+                    <ListPlus size={12} aria-hidden="true" />{' '}
+                    {pending.length === 1
+                      ? t('prPage.pendingBannerOne')
+                      : interp(t('prPage.pendingBanner'), { n: pending.length })}{' '}
+                    <button type="button" className="btn ghost tiny" onClick={() => setSection('conversation')}>
+                      {t('prPage.pendingFinish')}
+                    </button>
+                  </p>
+                )}
                 {(fetchingCommits || filesTruncated) && (
                   <p className="prp-side-note prp-files-banner" role="status">
                     {fetchingCommits && <Loader2 size={12} className="spin" aria-hidden="true" />}{' '}
@@ -1073,6 +1190,10 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
                   onOpenLineDraft={openLineDraft}
                   onCancelLineDraft={cancelLineDraft}
                   onPostLineDraft={postLineDraft}
+                  pending={pending}
+                  onQueueLineDraft={queueLineDraft}
+                  onEditPending={editPending}
+                  onRemovePending={removePending}
                   busy={busy}
                   mentions={mentions}
                   getReferences={getReferences}
@@ -1123,6 +1244,14 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
                     }
                   }}
                 />
+                {pending.length > 0 && (
+                  <p className="prp-pending-footer" role="status">
+                    <ListPlus size={12} aria-hidden="true" />{' '}
+                    {pending.length === 1
+                      ? t('prPage.pendingFooterOne')
+                      : interp(t('prPage.pendingFooter'), { n: pending.length })}
+                  </p>
+                )}
                 <div className="prp-composer-actions">
                   <button className="btn ghost small danger prd-reject" onClick={() => review('REQUEST_CHANGES')} disabled={busy}>
                     {t('prDetail.requestChanges')}
@@ -1130,8 +1259,8 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
                   <button className="btn ghost small prd-approve" onClick={() => review('APPROVE')} disabled={busy}>
                     {t('prDetail.approve')}
                   </button>
-                  <button className="btn ghost small" onClick={submitComment} disabled={busy || !comment.trim()}>
-                    {t('prDetail.comment')}
+                  <button className="btn ghost small" onClick={submitComment} disabled={busy || (!comment.trim() && !pending.length)}>
+                    {pending.length ? t('prPage.submitReview') : t('prDetail.comment')}
                   </button>
                 </div>
               </section>
@@ -1241,7 +1370,7 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
                 {!pr.merged && pr.state === 'closed' && pr.closedAt && (
                   <div className="prp-side-note">{interp(t('prPage.closedOn'), { date: fmtDate(pr.closedAt) })}</div>
                 )}
-                {!pr.merged && pr.state === 'closed' && (
+                {!pr.merged && pr.state === 'closed' && canReopen && (
                   <button className="btn ghost small prp-reopen" onClick={reopenPullRequest} disabled={busy}>
                     <GitPullRequest size={13} /> {t('prDetail.reopenPr')}
                   </button>
@@ -1630,6 +1759,7 @@ function LineCommentComposer({
   busy,
   onCancel,
   onPost,
+  onQueue,
   mentions,
   getReferences
 }: {
@@ -1638,6 +1768,8 @@ function LineCommentComposer({
   busy: boolean
   onCancel: () => void
   onPost: (text: string) => void
+  /** Hold the comment for the review instead of posting it now. */
+  onQueue?: (text: string) => void
   mentions: string[]
   getReferences: () => MarkdownReference[]
 }): React.JSX.Element {
@@ -1661,7 +1793,7 @@ function LineCommentComposer({
     })
   }
   const line = String(getAnchorLine(anchor))
-  const where = interp(t(anchor.kind === 'del' ? 'prPage.lineCommentOld' : 'prPage.lineCommentNew'), { line })
+  const where = getAnchorPlace(anchor, t)
   const label = interp(t('prPage.lineCommentLabel'), { path: anchor.path, line })
   return (
     <div
@@ -1697,14 +1829,66 @@ function LineCommentComposer({
         }}
       />
       <div className="prp-line-composer-actions">
-        <span className="prp-line-composer-hint">{t('prPage.lineCommentHint')}</span>
+        <span className="prp-line-composer-hint">
+          {t('prPage.lineCommentHint')} · {t('prPage.lineCommentRangeHint')}
+        </span>
         <button type="button" className="btn ghost tiny" onClick={onCancel}>
           {t('common.cancel')}
         </button>
+        {onQueue && (
+          <button
+            type="button"
+            className="btn ghost tiny"
+            title={t('prPage.lineCommentQueueTitle')}
+            onClick={() => onQueue(text)}
+            disabled={!text.trim()}
+          >
+            <ListPlus size={12} /> {t('prPage.lineCommentQueue')}
+          </button>
+        )}
         <button type="button" className="btn primary tiny" onClick={() => onPost(text)} disabled={busy || !text.trim()}>
           {busy ? <Loader2 size={12} className="spin" /> : <MessageSquare size={12} />} {t('prPage.lineCommentPost')}
         </button>
       </div>
+    </div>
+  )
+}
+
+/** Where a line comment sits, as the composer and a pending comment show it: one line or a range. */
+function getAnchorPlace(anchor: PrLineAnchor, t: ReturnType<typeof useT>): string {
+  const old = anchor.kind === 'del'
+  const to = String(getAnchorLine(anchor))
+  if (anchor.startLine === undefined) return interp(t(old ? 'prPage.lineCommentOld' : 'prPage.lineCommentNew'), { line: to })
+  return interp(t(old ? 'prPage.lineCommentRangeOld' : 'prPage.lineCommentRange'), { from: String(anchor.startLine), to })
+}
+
+/** A comment held for the review, under its line: not on the host yet, so editable and removable here. */
+function PendingLineComment({
+  comment,
+  busy,
+  onEdit,
+  onRemove
+}: {
+  comment: PrPendingComment
+  /** A review on its way: what it sends is fixed until it answers. */
+  busy: boolean
+  onEdit: () => void
+  onRemove: () => void
+}): React.JSX.Element {
+  const t = useT()
+  return (
+    <div className="prp-pending-comment" onClick={(e) => e.stopPropagation()}>
+      <div className="prp-pending-head">
+        <span className="prp-pending-badge">{t('prPage.pendingLabel')}</span>
+        <span className="prp-pending-where">{getAnchorPlace(comment.anchor, t)}</span>
+        <button type="button" className="btn ghost tiny" onClick={onEdit} disabled={busy}>
+          <Pencil size={11} /> {t('prPage.pendingEdit')}
+        </button>
+        <button type="button" className="btn ghost tiny" onClick={onRemove} disabled={busy} title={t('prPage.pendingRemove')} aria-label={t('prPage.pendingRemove')}>
+          <Trash2 size={11} />
+        </button>
+      </div>
+      <div className="prp-pending-body">{comment.body}</div>
     </div>
   )
 }
@@ -1927,6 +2111,10 @@ function FilesSection({
   onOpenLineDraft,
   onCancelLineDraft,
   onPostLineDraft,
+  pending = NO_PENDING,
+  onQueueLineDraft,
+  onEditPending,
+  onRemovePending,
   busy,
   mentions,
   getReferences,
@@ -1949,9 +2137,14 @@ function FilesSection({
   renderThread: (th: PrReviewThread) => React.ReactNode
   lineDraft: { anchor: PrLineAnchor } | null
   lineDraftText: React.RefObject<string>
-  onOpenLineDraft: (anchor: PrLineAnchor) => void
+  onOpenLineDraft: (anchor: PrLineAnchor, extend?: boolean, inOneHunk?: (range: PrLineAnchor) => boolean) => void
   onCancelLineDraft: () => void
   onPostLineDraft: (text: string) => Promise<boolean>
+  /** Line comments held for the review, drawn under their lines. */
+  pending?: PrPendingComment[]
+  onQueueLineDraft?: (text: string) => void
+  onEditPending?: (id: string) => void
+  onRemovePending?: (id: string) => void
   busy: boolean
   mentions: string[]
   getReferences: () => MarkdownReference[]
@@ -2062,6 +2255,7 @@ function FilesSection({
     [threads, file, lines]
   )
   const draftHere = !!file && !!lineDraft && lineDraft.anchor.path === file.filename
+  const canQueue = !!onQueueLineDraft
   const draftIdx = useMemo(
     () =>
       file && lineDraft && lineDraft.anchor.path === file.filename
@@ -2075,8 +2269,21 @@ function FilesSection({
 
   // The page's handlers change every render; the blocks under the lines must
   // not, or the diff would be rebuilt for nothing. The latest ones ride a ref.
-  const handlers = useRef({ onCancelLineDraft, onPostLineDraft, onOpenLineDraft })
-  handlers.current = { onCancelLineDraft, onPostLineDraft, onOpenLineDraft }
+  const handlers = useRef({ onCancelLineDraft, onPostLineDraft, onOpenLineDraft, onQueueLineDraft, onEditPending, onRemovePending })
+  handlers.current = { onCancelLineDraft, onPostLineDraft, onOpenLineDraft, onQueueLineDraft, onEditPending, onRemovePending }
+  // This file's held comments, each on the diff line its anchor names.
+  const pendingByLine = useMemo(() => {
+    const map = new Map<number, PrPendingComment[]>()
+    if (!file) return map
+    for (const c of getPendingForFile(pending, file.filename)) {
+      const idx = lines.findIndex((l) => {
+        const a = getLineAnchor(l, file)
+        return !!a && isSameAnchor(a, c.anchor)
+      })
+      if (idx >= 0) map.set(idx, [...(map.get(idx) ?? []), c])
+    }
+    return map
+  }, [pending, file, lines])
   // Closing the box puts the focus back on its line's "+" (or the diff), so a
   // keyboard user is where they were — not at the top of the page.
   const refocusLine = useCallback((idx: number): void => {
@@ -2107,14 +2314,39 @@ function FilesSection({
               if (ok && draftIdx >= 0) refocusLine(draftIdx)
             })
           }
+          onQueue={
+            canQueue
+              ? (text) => {
+                  handlers.current.onQueueLineDraft?.(text)
+                  if (draftIdx >= 0) refocusLine(draftIdx)
+                }
+              : undefined
+          }
         />
       ) : null,
-    [lineDraft, lineDraftText, busy, draftIdx, refocusLine, mentions, getReferences]
+    [lineDraft, lineDraftText, busy, draftIdx, refocusLine, mentions, getReferences, canQueue]
   )
   const lineExtras = useMemo(() => {
     const map = new Map<number, React.ReactNode>()
     for (const [idx, ths] of threadsByLine) {
       map.set(idx, <div className="prp-line-threads">{ths.map((th) => renderThread(th))}</div>)
+    }
+    for (const [idx, cs] of pendingByLine) {
+      map.set(
+        idx,
+        <>
+          {map.get(idx)}
+          {cs.map((c) => (
+            <PendingLineComment
+              key={c.id}
+              comment={c}
+              busy={busy}
+              onEdit={() => handlers.current.onEditPending?.(c.id)}
+              onRemove={() => handlers.current.onRemovePending?.(c.id)}
+            />
+          ))}
+        </>
+      )
     }
     if (draftIdx >= 0) {
       map.set(
@@ -2126,11 +2358,11 @@ function FilesSection({
       )
     }
     return map
-  }, [threadsByLine, renderThread, draftIdx, composer])
+  }, [threadsByLine, renderThread, draftIdx, composer, pendingByLine, busy])
   const commentOnLine = useCallback(
-    (idx: number): void => {
+    (idx: number, extend?: boolean): void => {
       const anchor = file && lines[idx] ? getLineAnchor(lines[idx], file) : null
-      if (anchor) handlers.current.onOpenLineDraft(anchor)
+      if (anchor) handlers.current.onOpenLineDraft(anchor, extend, (range) => isRangeInOneHunk(lines, range))
     },
     [file, lines]
   )

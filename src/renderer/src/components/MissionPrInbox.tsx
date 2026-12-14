@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { ListChecks } from 'lucide-react'
 import { gitlabServerBases } from '../../../shared/gitlabInstance'
 import { shellApi } from '../infrastructure/api'
 import { useSettingsStore } from '../stores/settings'
@@ -7,13 +8,17 @@ import { interp, useT } from '../i18n'
 import { getInboxSections, type HostingSummary, type InboxEntry } from '../lib/missionControl'
 import { bitbucketServerBasesOf, enterpriseBasesOf, isReviewableRemote } from '../lib/hosting'
 import { EMPTY_FILTERS } from '../lib/prList'
+import { getPrSelectionKey, type PrCopyFormat } from '../lib/prCopyList'
+import { useUIStore } from '../stores/ui'
 import { PrListRow } from './PrListRow'
+import { copyPrSelection, PrSelectBar } from './PrSelectBar'
 
 /**
  * Mission control's pull request inbox: every open pull request of the
  * repositories on screen, across hosts, in three piles — waiting for your
  * review, yours, the rest. Built from what the repository rows already read
- * from their hosts: switching to it asks nothing new.
+ * from their hosts: switching to it asks nothing new. **Select** turns the rows
+ * into checkboxes to copy several, across repositories, as one list.
  */
 export function MissionPrInbox({
   repos,
@@ -26,7 +31,24 @@ export function MissionPrInbox({
   const profiles = useSettingsStore((s) => s.settings.profiles)
   const visits = useSettingsStore((s) => s.settings.prVisits)
   const [othersOpen, setOthersOpen] = useState(true)
+  const [selecting, setSelecting] = useState(false)
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
   const now = Date.now()
+  const stopSelecting = (): void => {
+    setSelecting(false)
+    setSelected(new Set())
+  }
+  useEffect(() => {
+    if (!selecting) return
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key !== 'Escape' || e.defaultPrevented || useUIStore.getState().modal) return
+      e.preventDefault()
+      setSelecting(false)
+      setSelected(new Set())
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [selecting])
 
   const sections = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -76,6 +98,20 @@ export function MissionPrInbox({
             now={now}
             visits={visits}
             onOpen={() => open(e)}
+            selection={
+              selecting
+                ? {
+                    checked: selected.has(getPrSelectionKey(e)),
+                    onToggle: () =>
+                      setSelected((cur) => {
+                        const next = new Set(cur)
+                        const key = getPrSelectionKey(e)
+                        if (!next.delete(key)) next.add(key)
+                        return next
+                      })
+                  }
+                : undefined
+            }
           />
         </li>
       ))}
@@ -87,8 +123,47 @@ export function MissionPrInbox({
     return <p className="mc-inbox-empty">{t(query.trim() ? 'prList.noMatches' : 'mission.inboxEmpty')}</p>
   }
 
+  // On screen, in order: a folded "Others" is not picked by "select all".
+  const shown = [...sections.awaiting, ...sections.mine, ...(othersOpen ? sections.others : [])]
+  const allShownPicked = shown.every((e) => selected.has(getPrSelectionKey(e)))
+  const copy = (format: PrCopyFormat): void => {
+    const all = [...sections.awaiting, ...sections.mine, ...sections.others]
+    copyPrSelection(
+      all.filter((e) => selected.has(getPrSelectionKey(e))).map((e) => ({ pr: e.pr, remoteUrl: e.remoteUrl })),
+      format
+    )
+  }
+
   return (
     <div className="prl-page mc-inbox">
+      <div className="mc-inbox-tools">
+        <button
+          className={`prl-btn ${selecting ? 'active' : ''}`}
+          aria-pressed={selecting}
+          title={t('prList.selectTitle')}
+          onClick={() => (selecting ? stopSelecting() : setSelecting(true))}
+        >
+          <ListChecks size={13} />
+          {t('prList.select')}
+        </button>
+      </div>
+      {selecting && (
+        <PrSelectBar
+          count={selected.size}
+          shown={shown.length}
+          allShownPicked={allShownPicked}
+          onPickShown={() =>
+            setSelected((cur) => {
+              const next = new Set(cur)
+              for (const e of shown) next.add(getPrSelectionKey(e))
+              return next
+            })
+          }
+          onClear={() => setSelected(new Set())}
+          onCopy={copy}
+          onCancel={stopSelecting}
+        />
+      )}
       <div className="prl-sections">
         {sections.awaiting.length > 0 && (
           <section>

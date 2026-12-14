@@ -3,7 +3,7 @@ title: Pull requests page
 category: Sync & many repos
 order: 57
 summary: Every pull request of a repository on one page — by state, filtered by author, reviewer, target and CI — ‹ › to walk the filtered list from inside a PR, its commits, its updates (each push, what it changed, what is new since your last visit), and comments on a line of its diff. The conversation as one timeline, with what is new since your last visit.
-keywords: reference title hover card work item AB# issue number tooltip pull requests list page merge requests pr mr filter author reviewer mine awaiting my review review requested ci failing target branch drafts merged closed search triage copy link copy url share link previous next alt arrow navigation checkout branch go to source target branch copy branch name fetch line comment inline comment review comment diff comment comment on line files tab code review commits tab commit list pr commits commit history open commit copy sha fetch pr branch fork pr commits refs/pull head updates iterations pushes force push rebase history rewritten diff versions what changed since last visit new badge mark as seen compare update markdown editor toolbar preview mention file tree folder tree view path view viewed files mark folder viewed edit delete remove edited typo rendered comments images tracking pixel blocked image click load task table block conversation timeline open threads resolved thread approved requested changes pushed commits reviewer role new since last visit compare two commits commit type chips conventional commits ci per commit view diff next unviewed filter unviewed with comments review progress changed since viewed
+keywords: reference title hover card work item AB# issue number tooltip pull requests list page merge requests pr mr filter author reviewer mine awaiting my review review requested ci failing target branch drafts merged closed search triage copy link copy url share link copy list select multiple checkbox copy several pull requests previous next alt arrow navigation checkout branch go to source target branch copy branch name fetch line comment inline comment review comment diff comment comment on line files tab code review commits tab commit list pr commits commit history open commit copy sha fetch pr branch fork pr commits refs/pull head updates iterations pushes force push rebase history rewritten diff versions what changed since last visit new badge mark as seen compare update markdown editor toolbar preview mention file tree folder tree view path view viewed files mark folder viewed edit delete remove edited typo rendered comments images tracking pixel blocked image click load task table block conversation timeline open threads resolved thread approved requested changes pushed commits reviewer role new since last visit compare two commits commit type chips conventional commits ci per commit view diff next unviewed filter unviewed with comments review progress changed since viewed pending review batch review submit review add to review finish review multi-line comment line range shift click
 ---
 
 # Pull requests page
@@ -137,12 +137,32 @@ request walk them in the order drawn. A click opens the pull request's own
 page ([Hosting & pull requests](hosting.md)). On a host without that page, the
 row opens the pull request in the browser.
 
-**Copy a link without opening it.** Hover a row and a **link icon** appears at
-its end: it copies the pull request's address on the host, so sending five links
-to a channel is five clicks on this page rather than five round trips through
-each pull request. It shows on keyboard focus too: Tab onto a row and the
-icon is the next stop. The same icon is on [Mission Control](mission-control.md)'s
+**Copy a link without opening it.** At the end of every row sits a faint **link
+icon**, brighter on hover: it copies the pull request's address on the host, so
+sending a link is one click on this page rather than a round trip through the
+pull request. Tab onto a row and the icon is the next stop. The same icon is on [Mission Control](mission-control.md)'s
 pull request inbox, and the sidebar's right-click menu has the same *Copy link*.
+
+**Copy several as a list.** **Select**, in the header, turns the rows into
+checkboxes: a click picks a row instead of opening it, **Select all shown** picks
+every row on screen, and **Copy as list** puts the picks on the clipboard, one
+line each — number, title, author and link:
+
+```text
+- #128 feat: Add range-diff (ana) — https://github.com/o/r/pull/128
+- #131 fix: Resolve crash on empty repo (bruno) — https://github.com/o/r/pull/131
+```
+
+That is the **plain list**; the **Format** picker beside the button also writes
+**Markdown links** (`- [#128 feat: Add range-diff](…) (ana)`) or a **Markdown
+table** with a column each for the number, title and author, for a ticket or
+the release notes. Brackets and pipes in a title are escaped so they do not
+break the link or the table. The format is kept until the app closes. The author has no `@` in front, so pasting into Slack or Teams
+does not ping anyone. Picks survive a tab or a filter change — choose some open
+and some merged, then copy once — and go away with **Cancel** or Escape. *Select
+all shown* skips what is not on screen: a folded *Others* section, or rows a
+filter hides. What the host did not report, such as an author, is left out of
+the line rather than printed empty.
 
 In a [fork checkout](hosting.md#your-pull-requests-on-the-parent-of-a-fork), your pull requests on the parent are listed
 too, marked *on owner/repo*.
@@ -332,9 +352,8 @@ What it does not do:
   send, so those rows show the initial.
 - **Long messages on Azure DevOps** may be cut short: Azure's list truncates a
   commit's message, and the app shows what it sends.
-- **bitbucket.org** pull requests open in the browser — the app has no page for
-  them yet — so this tab is not reached there, although the app can read the
-  list.
+- **bitbucket.org** lists no commits once the source branch is deleted (see
+  above), so a merged pull request whose branch is gone has an empty tab.
 
 ## Updates
 
@@ -465,8 +484,8 @@ and after heads are exact, so its **View changes** is too.
 - A rewritten head can be **gone from the host** for good (Azure and GitLab
   keep it; others may collect it). Then neither side can compare, and the
   banner says so.
-- **bitbucket.org** pull requests open in the browser, and have no Updates
-  tab.
+- **bitbucket.org** keeps no record of a pull request's pushes, so its Updates
+  tab says the host cannot tell them apart.
 
 ## Reading the files
 
@@ -651,12 +670,68 @@ box's text: **‹ ›**, Alt+arrows or another tab leave it where it is, and it 
 back on its line when you return (see *Coming back* above). Looking at another
 file keeps it; to start one on another line, post or cancel the first.
 
+### A range of lines
+
+With a comment box open, **Shift+click** another line of the same file and side
+to stretch the comment over everything in between — the box then reads *lines
+9–12*. Shift+click again to grow or shrink it from its first line. A line on the
+other side (a deleted line when the box is on an added one) or in another file
+does not extend it; it opens there the usual way.
+
+| Host | How a range is sent |
+|---|---|
+| GitHub | As a multi-line comment, highlighted across the lines on the site |
+| Azure DevOps | As a thread spanning those lines |
+| GitLab, Forgejo, Bitbucket Data Center, bitbucket.org | On the last line, with `L9–L12` at the top of the text — `-L9–L12` for removed lines, numbered in the old file — since these hosts anchor a comment to one line |
+
+A range stays inside one hunk of the diff: GitHub refuses one across two, so a
+Shift+click into another hunk says so and leaves the comment as it was.
+
+### Review in one go
+
+Posting each comment the moment you write it sends the author one notification
+per line, and an approval or *Request changes* that arrives separately, with
+nothing to say which comments it is about. A review is meant to land as one.
+
+Next to **Comment**, the line box has **Add to review**. The comment then waits
+under its line, marked **Pending**, with **Edit** (back into the box — **Cancel**
+there puts it back as it was) and a remove button — nothing is on the host yet. Add as many as you need, across any
+files. While any wait:
+
+- The Files tab says how many, with **Finish the review**, which goes to the
+  Conversation tab.
+- Under the main comment box, a line says how many go with the review. **Approve**,
+  **Request changes** and **Send review** (the *Comment* button, renamed) send
+  them all, with whatever the box says as the summary.
+
+What each host does with it:
+
+| Host | Sent as |
+|---|---|
+| GitHub | **One review** holding the verdict, the summary and every comment — all of it lands, or none of it does |
+| GitLab, Azure DevOps, Bitbucket Data Center, Forgejo | Each comment in turn, then the verdict (or the summary alone, for *Send review*) |
+
+On the hosts in the second row the comments are separate requests. If the host
+stops partway — a push moved the diff, a permission is missing — the ones that
+went are on the pull request, the message says how many, and **only the rest stay
+pending**: sending again never posts a comment twice. An approval is not sent
+after a failed comment, so it never arrives without its comments.
+
+Pending comments are unsent text, and are kept like any other: through **‹ ›**,
+another tab or another pull request, until you close it. Each remembers the
+diff it was written on. When a push changes the pull request, the line numbers
+of that diff no longer point at the same code, so the pending comments written
+on it are not sent: they move to the notice at the top of the page, with the
+other texts whose place is gone, to copy back onto the right lines. The same
+happens when a push removes their file from the diff.
+
 What it does not do:
 
-- **One line, posted at once.** There is no range of lines, no pending review to
-  batch comments into and submit later, and no suggested change. Each comment is
-  published the moment you send it, as its own thread (on Forgejo, as a review
-  holding that one comment, since Forgejo has no single-comment call).
+- **No suggested change**, and no draft on the host: pending comments live in
+  this app, so the website (or a colleague) does not see them until you send.
+  Without a review, a comment is published the moment you send it, as its own
+  thread (on Forgejo, as a review holding that one comment, since Forgejo has no
+  single-comment call).
 - **The diff you are looking at.** The Files tab remembers which commit (on
   Azure DevOps, which iteration) its diff was read at, and a comment is sent
   against that. When the pull request has moved on since — a push, a new merge
@@ -668,8 +743,8 @@ What it does not do:
 - **Refused.** Without permission to comment (a read-only token, an account the
   repository does not let comment), the host refuses it and the message says
   that is the reason.
-- **bitbucket.org** pull requests open in the browser — the app has no page
-  for them yet — so a line comment there is still made on the website.
+- **bitbucket.org** anchors a comment to one line: a range goes on its last
+  line, named at the top of the text.
 - **A file without a diff** (binary, or too large for the host to include)
   has no lines to comment on.
 
@@ -884,8 +959,6 @@ What it does not do:
 - **Not found**: when the host does not find the comment, the message says it
   may have been deleted, or that this account cannot see it, and the page reads
   the pull request again. An edit open on a comment that is gone is dropped.
-- **bitbucket.org** pull requests open in the browser, so there is no page to
-  edit their comments on yet, although the app can make the call.
 - **The description** of the pull request and its reviews' summaries are not
   comments, and are not edited here.
 
@@ -961,6 +1034,26 @@ What it does not do:
 - **Merged state on older GitHub Enterprise Servers** that do not send when a
   pull request was merged: it reads as closed.
 - **The graph's** commit rows do not show cards.
+
+## On bitbucket.org
+
+bitbucket.org pull requests open in this page like every other host's: the
+conversation, line threads, files, commits, checks, verdicts, merge and the
+sidebar's actions. What its API does not offer is left out rather than guessed:
+
+| Part | On bitbucket.org |
+|---|---|
+| **Conflicts** | Not known before merging — the API does not say — so there is no conflict warning; a merge that conflicts is refused by the host |
+| **Approve / Request changes** | Two marks of their own there: setting one clears the other, so the page never shows both |
+| **Merge methods** | Merge commit, squash, and *Rebase*, sent as bitbucket.org's fast-forward. A merge bitbucket.org finishes in the background is waited for, about ten seconds, before the page reads it again |
+| **Decline** | *Close* declines it. A declined pull request **cannot be reopened** there, so the page offers no *Reopen* |
+| **Checks** | The build statuses reported on its commits — Pipelines and any external CI. Logs open on their site |
+| **Updates tab** | Not available: bitbucket.org keeps no record of pushes |
+| **Resolved threads** | Not shown — the API does not say whether a thread is resolved |
+| **Other people's pending comments** | Comments still pending in someone's review on the site are not shown until they publish them |
+
+The credential is the profile's Bitbucket token (an API token or app password),
+the same one the list already uses.
 
 ## Limits
 

@@ -105,6 +105,9 @@ import type {
   ReferenceQuery,
   ReferenceSummary,
   PrReviewEvent,
+  PrLineAnchor,
+  PrDiffRevision,
+  PrReviewSubmitResult,
   PrMergeMethod,
   IssueInfo,
   IssueDetail,
@@ -1505,6 +1508,18 @@ export const hostingApi = {
     >,
   prReview: (repoPath: string, remoteUrl: string, tokens: PrTokens, number: number, event: PrReviewEvent, body: string) =>
     window.api.hosting.prReview(repoPath, remoteUrl, tokens, number, event, body) as Promise<void>,
+  /** A review with the line comments held for it; never throws for a host's refusal — the result says how far it got. */
+  prSubmitReview: (
+    repoPath: string,
+    remoteUrl: string,
+    tokens: PrTokens,
+    number: number,
+    event: PrReviewEvent,
+    body: string,
+    comments: Array<{ anchor: PrLineAnchor; body: string }>,
+    revision: PrDiffRevision | null
+  ) =>
+    window.api.hosting.prSubmitReview(repoPath, remoteUrl, tokens, number, event, body, comments, revision) as Promise<PrReviewSubmitResult>,
   /** `options.bypassRules` merges past unmet requirements where the host allows it (`PrDetail.canBypassRules`). */
   prMerge: (
     repoPath: string,

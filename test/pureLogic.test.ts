@@ -9536,3 +9536,173 @@ describe('repository owners in the clone list', () => {
     expect(filterReposByOwner(repos, '')).toHaveLength(5)
   })
 })
+
+describe('notification feed across integrations', async () => {
+  const { buildNotificationFeed, getFeedBadges } = await import('../src/renderer/src/lib/notificationFeed')
+  const inbox = (id: string, host: 'github' | 'forgejo', at: number, unread = true) => ({
+    id, host, reason: '', title: id, type: 'PullRequest', repoFullName: 'a/b', repoUrl: '', number: 1, unread, updatedAt: at, url: ''
+  })
+  const pr = (id: number, extra: Record<string, unknown> = {}) =>
+    ({ id, title: `PR ${id}`, awaitingYou: true, updatedAt: '2026-01-01T00:00:10Z', ...extra }) as never
+
+  it('adds the review requests of hosts without an inbox, newest first', () => {
+    const feed = buildNotificationFeed([inbox('g1', 'github', 5), inbox('fj:1', 'forgejo', 2_000_000_000)], [
+      { path: '/r/lab', remoteUrl: 'https://gitlab.com/x/y.git', provider: 'gitlab', prs: [pr(7), pr(8, { awaitingYou: false })] },
+      { path: '/r/az', remoteUrl: 'https://dev.azure.com/o/p/_git/r', provider: 'azure', prs: [pr(3, { state: 'merged' })] }
+    ])
+    expect(feed.map((i) => i.host)).toEqual(['forgejo', 'gitlab', 'github'])
+  })
+
+  it('does not count GitHub or Forgejo PRs twice — their inbox already has them', () => {
+    const feed = buildNotificationFeed([], [
+      { path: '/r/gh', remoteUrl: 'git@github.com:a/b.git', provider: 'github', prs: [pr(1)] },
+      { path: '/r/fj', remoteUrl: 'https://codeberg.org/a/b.git', provider: 'forgejo', prs: [pr(2)] }
+    ])
+    expect(feed).toEqual([])
+  })
+
+  it('shows one row for a PR seen from two clones of the same remote', () => {
+    const remoteUrl = 'https://gitlab.com/x/y.git'
+    const feed = buildNotificationFeed([], [
+      { path: '/one', remoteUrl, provider: 'gitlab', prs: [pr(7)] },
+      { path: '/two', remoteUrl, provider: 'gitlab', prs: [pr(7)] }
+    ])
+    expect(feed).toHaveLength(1)
+  })
+
+  it('badges every connected integration, even at zero, and any with items', () => {
+    const feed = buildNotificationFeed([inbox('g1', 'github', 1, false)], [
+      { path: '/r', remoteUrl: 'https://bitbucket.org/a/b.git', provider: 'bitbucket', prs: [pr(4)] }
+    ])
+    const badges = getFeedBadges(feed, (h) => h === 'azure')
+    expect(badges).toEqual([
+      { host: 'github', count: 1, unread: 0 },
+      { host: 'azure', count: 0, unread: 0 },
+      { host: 'bitbucket', count: 1, unread: 1 }
+    ])
+  })
+})
+
+describe('PR auto-refresh', async () => {
+  const { getStalePrRepos, PR_AUTO_REFRESH_MS } = await import('../src/renderer/src/lib/prAutoRefresh')
+  it('reads a repo never read, or read longer ago than the TTL — a slept-through night included', () => {
+    const now = 10 * PR_AUTO_REFRESH_MS
+    const last = new Map([
+      ['/fresh', now - 1000],
+      ['/stale', now - PR_AUTO_REFRESH_MS],
+      ['/overnight', now - 9 * PR_AUTO_REFRESH_MS]
+    ])
+    expect(getStalePrRepos(['/fresh', '/stale', '/overnight', '/new'], last, now)).toEqual(['/stale', '/overnight', '/new'])
+  })
+})
+
+describe('notification bell', async () => {
+  const { countPendingReviews, getFeedRepos } = await import('../src/renderer/src/lib/notificationFeed')
+  it('counts review requests only from hosts without an inbox', () => {
+    const prs = [{ id: 1, title: 'a', awaitingYou: true }] as never
+    const repos = getFeedRepos({
+      '/lab': { remotes: [{ name: 'origin', url: 'https://gitlab.com/a/b.git' }], prProvider: 'gitlab', prs },
+      '/gh': { remotes: [{ name: 'origin', url: 'git@github.com:a/b.git' }], prProvider: 'github', prs }
+    })
+    expect(countPendingReviews(repos)).toBe(1)
+  })
+})
+
+describe('PR list copy', async () => {
+  const { formatPrCopyList, getPrSelectionKey } = await import('../src/renderer/src/lib/prCopyList')
+  const item = (id: number, extra: Record<string, unknown> = {}, remoteUrl = 'https://github.com/o/r.git') =>
+    ({ remoteUrl, pr: { id, title: `feat: thing ${id} `, author: 'ana', url: `https://github.com/o/r/pull/${id}`, ...extra } }) as never
+
+  it('writes one line per pull request — number, title, author, link — in the given order', () => {
+    expect(formatPrCopyList([item(12), item(7)])).toBe(
+      '- #12 feat: thing 12 (ana) — https://github.com/o/r/pull/12\n- #7 feat: thing 7 (ana) — https://github.com/o/r/pull/7'
+    )
+  })
+  it('leaves out what the host did not say instead of printing it empty', () => {
+    expect(formatPrCopyList([item(3, { author: '', url: '' })])).toBe('- #3 feat: thing 3')
+  })
+  it('writes Markdown links and a table, escaping what would break them', () => {
+    const odd = item(9, { title: 'fix: [wip] a | b' })
+    expect(formatPrCopyList([odd], 'markdown')).toBe('- [#9 fix: \\[wip\\] a | b](https://github.com/o/r/pull/9) (ana)')
+    expect(formatPrCopyList([odd], 'table', { pr: 'PR', title: 'Título', author: 'Autor' }).split('\n')).toEqual([
+      '| PR | Título | Autor |',
+      '| --- | --- | --- |',
+      '| [#9](https://github.com/o/r/pull/9) | fix: \\[wip\\] a \\| b | ana |'
+    ])
+  })
+  it('tells a fork and its parent apart when they share a number', () => {
+    expect(getPrSelectionKey(item(5))).not.toBe(getPrSelectionKey(item(5, {}, 'https://github.com/parent/r.git')))
+  })
+})
+
+describe('following a rewritten commit', async () => {
+  const { findRewrittenCommit, getFirstParentRun } = await import('../src/renderer/src/lib/commitFollow')
+  const c = (hash: string, extra: Record<string, unknown> = {}) =>
+    ({ hash, parents: [], author: 'Ana', email: 'ana@x', date: 100, refs: [], subject: 's', ...extra }) as never
+
+  it('follows a reworded or rebased commit to its new hash by author and author date', () => {
+    const before = [c('b', { date: 200 }), c('a', { subject: 'old words' })]
+    const after = [c('b2', { date: 200 }), c('a2', { subject: 'new words' })]
+    expect(findRewrittenCommit('a', before, after)).toBe('a2')
+  })
+  it('stays put when the commit is still there, or when a reset dropped it', () => {
+    expect(findRewrittenCommit('a', [c('a')], [c('a'), c('z', { date: 1 })])).toBeNull()
+    expect(findRewrittenCommit('a', [c('a')], [c('p', { date: 5 })])).toBeNull()
+  })
+  it('does not guess between two equal matches, unless the subject settles it', () => {
+    const before = [c('a', { subject: 'one' })]
+    expect(findRewrittenCommit('a', before, [c('x', { subject: 'two' }), c('y', { subject: 'three' })])).toBeNull()
+    expect(findRewrittenCommit('a', before, [c('x', { subject: 'one' }), c('y', { subject: 'three' })])).toBe('x')
+  })
+  it('lists the first-parent run a squash folds, and nothing when the base is not on it', () => {
+    const log = [c('h', { parents: ['m'] }), c('m', { parents: ['o'] }), c('o', { parents: ['r'] })]
+    expect(getFirstParentRun(log, 'h', 'o')).toEqual(['h', 'm', 'o'])
+    expect(getFirstParentRun(log, 'h', 'nope')).toEqual([])
+  })
+})
+
+describe('news about your own pull requests', async () => {
+  const { getMyPrChanges } = await import('../src/renderer/src/lib/myPrWatch')
+  const pr = (id: number, extra: Record<string, unknown> = {}) =>
+    ({ id, title: `PR ${id}`, url: `u/${id}`, byYou: true, reviews: [], ...extra }) as never
+
+  it('only primes on the first look — old approvals are not news', () => {
+    const first = getMyPrChanges(undefined, [pr(1, { reviews: [{ login: 'ana', verdict: 'approved' }] })])
+    expect(first.changes).toEqual([])
+    expect(first.left).toEqual([])
+  })
+  it('reports a new or flipped verdict, and leaves others alone', () => {
+    const { seen } = getMyPrChanges(undefined, [pr(1, { reviews: [{ login: 'ana', verdict: 'changes' }] }), pr(2, { byYou: false })])
+    const next = getMyPrChanges(seen, [
+      pr(1, { reviews: [{ login: 'ana', verdict: 'approved' }, { login: 'bia', verdict: 'changes' }] }),
+      pr(2, { byYou: false, reviews: [{ login: 'ana', verdict: 'approved' }] })
+    ])
+    expect(next.changes.map((c) => [c.number, c.who, c.kind])).toEqual([[1, 'ana', 'approved'], [1, 'bia', 'changes']])
+  })
+  it('names yours that left the open list, unless the list was a full first page', () => {
+    const { seen } = getMyPrChanges(undefined, [pr(1), pr(2)])
+    expect(getMyPrChanges(seen, [pr(2)]).left).toEqual([1])
+    const fullPage = Array.from({ length: 100 }, (_, i) => pr(1000 + i, { byYou: false }))
+    expect(getMyPrChanges(seen, fullPage).left).toEqual([])
+    // bitbucket.org's page is 50: a list of 50 there is a full page too.
+    const bbPage = Array.from({ length: 50 }, (_, i) => pr(2000 + i, { byYou: false }))
+    expect(getMyPrChanges(seen, bbPage).left).toEqual([1, 2])
+    expect(getMyPrChanges(seen, bbPage, 50).left).toEqual([])
+  })
+})
+
+describe('a Forgejo remote, over https or SSH', async () => {
+  const { isForgejoRemote } = await import('../src/renderer/src/lib/hosting')
+  const servers = ['https://git.example.corp', undefined]
+
+  it('names the server either way', () => {
+    expect(isForgejoRemote('https://git.example.corp/team/app.git', servers)).toBe(true)
+    expect(isForgejoRemote('git@git.example.corp:team/app.git', servers)).toBe(true)
+    expect(isForgejoRemote('ssh://git@git.example.corp/team/app.git', servers)).toBe(true)
+  })
+
+  it('another server is not one', () => {
+    expect(isForgejoRemote('git@gitlab.example.corp:team/app.git', servers)).toBe(false)
+    expect(isForgejoRemote('https://github.com/team/app.git', [])).toBe(false)
+  })
+})

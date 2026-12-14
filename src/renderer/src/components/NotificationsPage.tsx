@@ -15,8 +15,15 @@ import {
 import { hostingApi, shellApi } from '../infrastructure/api'
 import { useSettingsStore } from '../stores/settings'
 import { useUIStore } from '../stores/ui'
-import type { GitHubNotification } from '../../../shared/types'
+import { useRepoStore } from '../stores/repo'
+import { usePrEventsStore } from '../stores/prEvents'
+import type { GitHubNotification, RepoHost } from '../../../shared/types'
 import { useT, t as tr, interp, type TranslationKey } from '../i18n'
+import { HOST_PRODUCT_NAME } from '../lib/hosting'
+import { buildNotificationFeed, getFeedBadges, getFeedRepos, getWorkspaceFeedRepos, profileHasHost, type FeedItem } from '../lib/notificationFeed'
+import { useWorkspacePrsStore } from '../stores/workspacePrs'
+import { HOST_LOGO } from './HostLogos'
+import { MY_PR_EVENT_KEYS } from '../lib/myPrWatch'
 import { PageHead } from './PageHead'
 
 /** GitHub's `reason` field → its label's key (the key, not the text: a module
@@ -67,15 +74,24 @@ function timeLabel(sec: number): string {
   return new Date(sec * 1000).toLocaleDateString()
 }
 
-/** GitHub notifications inbox (token-level, across all repos). Page tab. */
+/**
+ * Every integration's notifications on one page: the GitHub and Forgejo
+ * inboxes (token-level, across all repos) plus, for the hosts without an
+ * inbox API, the open repositories' pull requests waiting for your review.
+ * A row of badges, one per integration, filters it. Page tab.
+ */
 export function NotificationsPage(): React.JSX.Element {
   const t = useT()
   const toast = useUIStore((s) => s.toast)
-  const token = useSettingsStore((s) => s.activeProfile().githubToken) ?? ''
+  const profile = useSettingsStore((s) => s.activeProfile())
+  const openPageTab = useSettingsStore((s) => s.openPageTab)
+  const token = profile.githubToken ?? ''
+  const repos = useRepoStore((s) => s.repos)
 
   const [items, setItems] = useState<GitHubNotification[]>([])
   const [showAll, setShowAll] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [hostFilter, setHostFilter] = useState<RepoHost | null>(null)
 
   // Always ask: main falls back to git's credential helper for github.com when
   // no token is typed in Settings, and answers [] when it holds nothing either.
@@ -90,14 +106,45 @@ export function NotificationsPage(): React.JSX.Element {
     }
   }
 
+  // The review requests come from the PR lists the open repositories already
+  // hold; a refresh here asks their hosts again instead of waiting for the poll.
+  const refreshAll = (): void => {
+    void refresh()
+    const store = useRepoStore.getState()
+    for (const path of Object.keys(store.repos)) void store.refreshPRs(path, { silent: true })
+    void useWorkspacePrsStore.getState().refreshWorkspacePrs(true)
+  }
+
   useEffect(() => {
     void refresh(showAll)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token, showAll])
 
+  const workspace = useWorkspacePrsStore((s) => s.byPath)
+  const workspaceBusy = useWorkspacePrsStore((s) => s.refreshing)
+  const feedRepos = useMemo(() => [...getFeedRepos(repos), ...getWorkspaceFeedRepos(workspace)], [repos, workspace])
+  // The workspace's other repositories, read on open (when due) — the open ones are already in the store.
+  useEffect(() => {
+    void useWorkspacePrsStore.getState().refreshWorkspacePrs()
+  }, [])
+  const prEvents = usePrEventsStore((s) => s.events)
+  const feed = useMemo(() => buildNotificationFeed(items, feedRepos, prEvents), [items, feedRepos, prEvents])
+  const badges = useMemo(() => getFeedBadges(feed, (h) => profileHasHost(profile, h)), [feed, profile])
+  const shown = hostFilter ? feed.filter((i) => i.host === hostFilter) : feed
+
   const open = (n: GitHubNotification): void => {
     void shellApi.openExternal(n.url)
     if (n.unread) void markRead(n)
+  }
+
+  const openItem = (item: FeedItem): void => {
+    if (item.kind === 'inbox') return open(item.n)
+    if (item.kind === 'event') {
+      const { e } = item
+      return openPageTab({ type: 'pr', repoPath: e.repoPath, remoteUrl: e.remoteUrl, number: e.number, title: e.title })
+    }
+    const { repoPath, remoteUrl, pr } = item
+    openPageTab({ type: 'pr', repoPath, remoteUrl, number: pr.id, title: pr.title })
   }
 
   const markRead = async (n: GitHubNotification): Promise<void> => {
@@ -118,6 +165,12 @@ export function NotificationsPage(): React.JSX.Element {
     if (!loading) setGithubUnread(unreadCount)
   }, [unreadCount, loading, setGithubUnread])
 
+  const emptyText = (): string => {
+    if (loading) return t('notif.loading')
+    if (hostFilter) return interp(t('notif.noneHost'), { host: HOST_PRODUCT_NAME[hostFilter] })
+    return showAll ? t('notif.noneAll') : t('notif.noneUnread')
+  }
+
   return (
     <div className="changelog-page">
       <motion.div
@@ -136,7 +189,7 @@ export function NotificationsPage(): React.JSX.Element {
               </div>
             </div>
           </header>
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 14 }}>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 10 }}>
             <div className="codesearch-tabs" style={{ margin: 0 }}>
               <button className={`codesearch-tab ${!showAll ? 'active' : ''}`} onClick={() => setShowAll(false)}>
                 {t('notif.unread')} {unreadCount > 0 ? `(${unreadCount})` : ''}
@@ -145,8 +198,8 @@ export function NotificationsPage(): React.JSX.Element {
                 {t('notif.all')}
               </button>
             </div>
-            <button className="btn ghost small" onClick={() => void refresh()} disabled={loading}>
-              <RefreshCw size={13} className={loading ? 'spin' : undefined} />
+            <button className="btn ghost small" onClick={refreshAll} disabled={loading}>
+              <RefreshCw size={13} className={loading || workspaceBusy ? 'spin' : undefined} />
               {t('notif.refresh')}
             </button>
             <button
@@ -159,43 +212,140 @@ export function NotificationsPage(): React.JSX.Element {
               {t('notif.markAllRead')}
             </button>
           </div>
+          {badges.length > 0 && (
+            <div className="notif-hosts" role="toolbar" aria-label={t('notif.hostsLabel')}>
+              <button
+                className={`notif-host ${hostFilter === null ? 'active' : ''}`}
+                aria-pressed={hostFilter === null}
+                onClick={() => setHostFilter(null)}
+              >
+                {t('notif.hostsAll')}
+                <span className="notif-host-count">{feed.length}</span>
+              </button>
+              {badges.map((b) => {
+                const Logo = HOST_LOGO[b.host]
+                const name = HOST_PRODUCT_NAME[b.host]
+                return (
+                  <button
+                    key={b.host}
+                    className={`notif-host ${hostFilter === b.host ? 'active' : ''}`}
+                    aria-pressed={hostFilter === b.host}
+                    title={interp(t('notif.hostTitle'), { host: name, n: b.count, unread: b.unread })}
+                    onClick={() => setHostFilter(hostFilter === b.host ? null : b.host)}
+                  >
+                    <Logo size={13} />
+                    {name}
+                    <span className={`notif-host-count ${b.unread > 0 ? 'unread' : ''}`}>{b.count}</span>
+                  </button>
+                )
+              })}
+            </div>
+          )}
         </PageHead>
 
-        {/* An empty list without a typed token may also mean the credential
-            helper had nothing for github.com — point at Settings either way. */}
-        {!token && !loading && items.length === 0 ? (
+        {/* No integration connected and nothing arrived (not even through the
+            credential helper's github.com fallback): point at Settings. */}
+        {!loading && badges.length === 0 ? (
           <p className="settings-hint">{t('notif.noToken')}</p>
-        ) : items.length === 0 ? (
-          <p className="settings-hint">{loading ? t('notif.loading') : showAll ? t('notif.noneAll') : t('notif.noneUnread')}</p>
+        ) : shown.length === 0 ? (
+          <p className="settings-hint">{emptyText()}</p>
         ) : (
           <div style={{ border: '1px solid var(--border-soft)', borderRadius: 8, overflow: 'hidden' }}>
-            {items.map((n, i) => (
-              <div key={n.id} className={`notif-row ${n.unread ? 'unread' : ''}`} style={{ borderTop: i === 0 ? 'none' : '1px solid var(--border-soft)' }}>
-                <span className="notif-dot" />
-                <span className="notif-type" title={n.type}>
-                  {typeIcon(n.type)}
-                </span>
-                <button className="notif-main" onClick={() => open(n)}>
-                  <span className="notif-title">{n.title}</span>
-                  <span className="notif-meta">
-                    <span className="notif-reason">{REASON_KEYS[n.reason] ? t(REASON_KEYS[n.reason]) : n.reason}</span>
-                    {' · '}
-                    {n.repoFullName}
-                    {n.number != null ? ` #${n.number}` : ''}
-                    {' · '}
-                    {timeLabel(n.updatedAt)}
+            {shown.map((item, i) => {
+              const Logo = HOST_LOGO[item.host]
+              const border = { borderTop: i === 0 ? 'none' : '1px solid var(--border-soft)' }
+              if (item.kind === 'event') {
+                const { e } = item
+                const repoName = e.repoPath.split(/[\\/]/).pop() ?? e.repoPath
+                return (
+                  <div key={e.key} className="notif-row unread" style={border}>
+                    <span className="notif-dot" />
+                    <span className="notif-type" title={HOST_PRODUCT_NAME[item.host]}>
+                      <Logo size={15} />
+                    </span>
+                    <button className="notif-main" onClick={() => openItem(item)}>
+                      <span className="notif-title">{e.title}</span>
+                      <span className="notif-meta">
+                        <span className="notif-reason">{interp(t(MY_PR_EVENT_KEYS[e.kind]), { who: e.who ?? '' })}</span>
+                        {' · '}
+                        {repoName}
+                        {` #${e.number}`}
+                        {' · '}
+                        {timeLabel(e.at)}
+                      </span>
+                    </button>
+                    <button
+                      className="notif-action"
+                      title={t('notif.dismiss')}
+                      onClick={() => usePrEventsStore.getState().dismissPrEvent(e.key)}
+                    >
+                      <Check size={14} />
+                    </button>
+                    <button className="notif-action" title={t('notif.openPr')} onClick={() => openItem(item)}>
+                      <GitPullRequest size={14} />
+                    </button>
+                  </div>
+                )
+              }
+              if (item.kind === 'review') {
+                const { pr } = item
+                const repoName = item.repoPath.split(/[\\/]/).pop() ?? item.repoPath
+                return (
+                  <div key={`r:${item.remoteUrl}:${pr.id}`} className="notif-row unread" style={border}>
+                    <span className="notif-dot" />
+                    <span className="notif-type" title={HOST_PRODUCT_NAME[item.host]}>
+                      <Logo size={15} />
+                    </span>
+                    <button className="notif-main" onClick={() => openItem(item)}>
+                      <span className="notif-title">{pr.title}</span>
+                      <span className="notif-meta">
+                        <span className="notif-reason">{t('notif.reviewRequested')}</span>
+                        {' · '}
+                        {repoName}
+                        {` #${pr.id}`}
+                        {item.at > 0 && <>{' · '}{timeLabel(item.at)}</>}
+                      </span>
+                    </button>
+                    <button className="notif-action" title={t('notif.openPr')} onClick={() => openItem(item)}>
+                      <GitPullRequest size={14} />
+                    </button>
+                  </div>
+                )
+              }
+              const { n } = item
+              return (
+                <div key={n.id} className={`notif-row ${n.unread ? 'unread' : ''}`} style={border}>
+                  <span className="notif-dot" />
+                  <span className="notif-type" title={`${HOST_PRODUCT_NAME[item.host]} · ${n.type}`}>
+                    {typeIcon(n.type)}
                   </span>
-                </button>
-                {n.unread && (
-                  <button className="notif-action" title={t('notif.markRead')} onClick={() => void markRead(n)}>
-                    <Check size={14} />
+                  <button className="notif-main" onClick={() => open(n)}>
+                    <span className="notif-title">{n.title}</span>
+                    <span className="notif-meta">
+                      <Logo size={11} className="notif-host-mark" />
+                      {REASON_KEYS[n.reason] && (
+                        <>
+                          <span className="notif-reason">{t(REASON_KEYS[n.reason])}</span>
+                          {' · '}
+                        </>
+                      )}
+                      {n.repoFullName}
+                      {n.number != null ? ` #${n.number}` : ''}
+                      {' · '}
+                      {timeLabel(n.updatedAt)}
+                    </span>
                   </button>
-                )}
-                <button className="notif-action" title={t('notif.openBrowser')} onClick={() => open(n)}>
-                  <ExternalLink size={14} />
-                </button>
-              </div>
-            ))}
+                  {n.unread && (
+                    <button className="notif-action" title={t('notif.markRead')} onClick={() => void markRead(n)}>
+                      <Check size={14} />
+                    </button>
+                  )}
+                  <button className="notif-action" title={t('notif.openBrowser')} onClick={() => open(n)}>
+                    <ExternalLink size={14} />
+                  </button>
+                </div>
+              )
+            })}
           </div>
         )}
       </motion.div>

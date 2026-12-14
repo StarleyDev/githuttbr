@@ -288,6 +288,8 @@ describe('split a commit', () => {
     expect(git(dir, 'show', 'HEAD~2:a.txt')).not.toContain('(feature)')
     expect(git(dir, 'show', 'HEAD~2:b.txt')).toBe('b')
     expect(res.oldHead).not.toBe(res.newTip)
+    // The part that kept the message: where a selection on the original moves.
+    expect(res.edited).toBe(git(dir, 'rev-parse', 'HEAD~1'))
     expect(git(dir, 'status', '--porcelain')).toBe('')
   })
 

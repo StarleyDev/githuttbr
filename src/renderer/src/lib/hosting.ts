@@ -107,6 +107,12 @@ export function repoIsGitHub(remotes: RemoteInfo[], enterprise: readonly string[
  * True when the repo's origin is on GitHub or on a Forgejo server some profile
  * names — the hosts whose issues, milestones and releases the sidebar lists.
  */
+/** Whether a remote is on one of these Forgejo servers — over https or SSH alike. */
+export function isForgejoRemote(url: string, forgejoUrls: readonly (string | undefined)[]): boolean {
+  const bases = forgejoUrls.map((u) => normalizeGitlabUrl(u)).filter((b): b is string => !!b)
+  return !!forgejoInstanceOf(url, bases)
+}
+
 export function repoHasIssueTracker(
   remotes: RemoteInfo[],
   forgejoUrls: readonly (string | undefined)[],
@@ -124,6 +130,11 @@ export function repoHasIssueTracker(
  * GitLab — gitlab.com or one of the self-managed `gitlabInstances` the
  * profiles list (their `gitlabServers`).
  */
+/** A remote on bitbucket.org itself — not a Data Center server, whatever its name. */
+export function isBitbucketCloudRemote(url: string | undefined | null): boolean {
+  return !!url && /(?:^|[/@.])bitbucket\.org[/:]/i.test(url)
+}
+
 export function isReviewableRemote(
   url: string | undefined | null,
   gitlabInstances: readonly string[] = [],
@@ -137,6 +148,7 @@ export function isReviewableRemote(
   if (githubInstanceOf(url, enterprise)) return true
   // Azure DevOps, current and legacy addresses (https and ssh).
   if (/(?:^|[/@.])dev\.azure\.com[/:]|\.visualstudio\.com\//i.test(url)) return true
+  if (isBitbucketCloudRemote(url)) return true
   const norm = (list: readonly string[]): string[] =>
     list.map((u) => normalizeGitlabUrl(u)).filter((u): u is string => !!u)
   return gitlabInstanceOf(url, norm(gitlabInstances)) !== null || forgejoInstanceOf(url, norm(forgejoInstances)) !== null

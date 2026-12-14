@@ -266,6 +266,13 @@ going to land. The row's actions appear on hover, so the title keeps the width.
 Reading the checks costs one request per pull request, and only when the list is
 refreshed.
 
+The list of every open repository is **refreshed on its own** every five
+minutes, and as soon as the window comes back into view when the last read is
+older than that — so a list left open overnight does not keep showing pull
+requests merged in the meantime. **Refresh** spins while the host answers. The
+automatic read costs one request per open repository every five minutes, the
+same budget Mission control spends.
+
 ## Your pull requests on the parent of a fork
 
 In a fork, the pull requests that matter are usually the ones you opened on the
@@ -895,23 +902,53 @@ for example) marks nothing.
 
 ![Pull requests waiting for your review, marked with an eye](../screenshots/pr-awaiting-review.webp)
 
-With **Settings → General → Desktop notifications** on, a GitLab or Forgejo pull request
-that *starts* waiting for you raises one; clicking it opens the PR page. The
+With **Settings → General → Desktop notifications** on, a GitLab, Forgejo, Azure DevOps
+or Bitbucket pull request that *starts* waiting for you raises one; clicking it opens the PR page. The
 first look at a repository only takes note of what is already waiting, so
 opening the app does not replay a backlog. GitHub's review requests are left to
 its notifications inbox, below, which already announces them.
 
-## Notifications — GitHub and Forgejo
+## Notifications — every integration
 
-Your whole inbox — review requests, mentions, CI activity — across every
-repository, with unread/all filters and mark-as-read. The toolbar bell carries
-an unread badge, and optional desktop notifications fire when a review is
-requested or CI finishes.
+One page for everything that wants your attention, whichever host it came
+from, so you do not have to open each integration to find out. Above the list,
+a row of badges — one per integration the profile is connected to, plus any
+that has something to show — counts what each one holds; clicking a badge
+filters the list to it, **Everything** brings the rest back.
 
-If the active profile has a Forgejo server, its notifications join the same
-list, newest first, and are marked read on that server. Forgejo does not say
-*why* you were notified, so those rows carry no reason, and they never raise a
-desktop notification — that is decided by the reason.
+| Integration | What lands on the page |
+|-------------|------------------------|
+| GitHub | The whole inbox — review requests, mentions, CI activity — across every repository, marked read on GitHub |
+| Forgejo | The active profile's server inbox, marked read on that server |
+| GitLab, Azure DevOps, Bitbucket | Pull requests waiting for your review, and news about the ones you opened — approved, changes requested, merged, closed — across the repositories in your tabs |
+
+The inbox rows keep the unread/all filters and mark-as-read. The bell in the
+title bar is always there, and its badge counts the inbox's unread plus the pending review requests from the
+other hosts. Optional desktop notifications fire when a review is requested or
+CI finishes.
+
+**News about your own pull requests.** Each time a repository's list is read,
+your open pull requests are compared with the last read: a reviewer who has
+just approved or asked for changes is news, and so is one of yours that left
+the open list — the host is asked once whether it was merged or closed. On
+GitLab, Azure DevOps and Bitbucket that news lands on this page (**✓** removes
+a row once seen); with desktop notifications on, each one also raises a desktop
+notification — on GitHub and Forgejo too, for the repositories you have
+opened, since their inboxes do not announce these.
+
+The limits: GitLab, Azure DevOps and Bitbucket expose no inbox this app reads,
+so their rows come from the pull request lists. Repositories in a tab are read
+whether or not you have opened them — the unopened ones every five minutes at
+most, one request each — but a repository in no tab is not watched. A review
+request stays until it is answered (there is nothing to mark read). News is
+noticed only while the app runs, from the second read on: the first read of
+each repository just remembers where things stand, so opening the app does
+not replay old approvals, and what happened while it was closed shows as the
+state it left (a merged PR is simply gone from the list). Clicking a row opens
+the pull request inside the app. Forgejo does not say *why*
+you were notified, so its rows carry no reason, and they never raise a desktop
+notification — that is decided by the reason. **Refresh** asks the inboxes and
+the open repositories' hosts again.
 
 ## Tokens
 

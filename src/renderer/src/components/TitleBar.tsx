@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { openLauncher } from '../launcherNav'
 import { Plus, FolderGit2, X, Minus, Square, Settings, Sparkles, FileText, Bell, BarChart3, BookOpen, ScrollText, CircleDot, Flag, GitPullRequest, Tag, Download, ArrowDownToLine, KeyRound, Folder, FolderOpen, FolderPlus, FolderTree, Trash2, Scale, Wrench, Ungroup, Workflow, History, BrushCleaning, Radar, GitCompare, FlaskConical, GitPullRequestArrow, Bug, CheckSquare, Boxes, Search, Camera, Users  } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -23,6 +23,9 @@ import { WorkspaceSwitcher } from './WorkspaceSwitcher'
 import { RepoTabLabel } from './RepoTabLabel'
 import { getWheelScroll } from '../lib/chipStrip'
 import { tabLabel } from '../lib/tabLabel'
+import { countPendingReviews, getFeedRepos, getWorkspaceFeedRepos } from '../lib/notificationFeed'
+import { useWorkspacePrsStore } from '../stores/workspacePrs'
+import { usePrEventsStore } from '../stores/prEvents'
 import { DEFAULT_GROUP_COLOR } from '../lib/repositoryMenu'
 import { pagesForRepo } from '../lib/tabPages'
 import { repoCloseStatus, tabCloseStatus, type TabStatus } from '../lib/tabClose'
@@ -143,8 +146,14 @@ export function TitleBar(): React.JSX.Element {
   } = useSettingsStore()
   const { openContextMenu, openModal } = useUIStore()
   const githubUnread = useUIStore((s) => s.githubUnread)
-  const hasGithubToken = useSettingsStore((s) => !!s.activeProfile().githubToken)
   const repos = useRepoStore((s) => s.repos)
+  const prEvents = usePrEventsStore((s) => s.events)
+  const workspacePrs = useWorkspacePrsStore((s) => s.byPath)
+  const pendingReviews = useMemo(
+    () => countPendingReviews([...getFeedRepos(repos), ...getWorkspaceFeedRepos(workspacePrs)], prEvents),
+    [repos, workspacePrs, prEvents]
+  )
+  const notifCount = githubUnread + pendingReviews
   const isMac = window.api.platform === 'darwin'
 
   // ── drag state ──────────────────────────────────────────────────────────
@@ -1570,18 +1579,16 @@ export function TitleBar(): React.JSX.Element {
         />
       )}
       <ProfileSwitcher />
-      {/* A typed token or a live inbox: the credential-helper fallback can
-          feed the badge without any token in Settings. */}
-      {(hasGithubToken || githubUnread > 0) && (
-        <button
+      {/* Always there: the page is the one place every integration reports to,
+          and without a connection it says how to add one. */}
+      <button
           className="titlebar-action notif-bell"
           title={t('titlebar.notifications')}
           onClick={() => useSettingsStore.getState().openPageTab({ type: 'notifications' })}
         >
           <Bell size={16} />
-          {githubUnread > 0 && <span className="notif-badge">{githubUnread > 99 ? '99+' : githubUnread}</span>}
+          {notifCount > 0 && <span className="notif-badge">{notifCount > 99 ? '99+' : notifCount}</span>}
         </button>
-      )}
       <button
         className="titlebar-action"
         title={t('titlebar.settings')}

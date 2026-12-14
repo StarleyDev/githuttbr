@@ -121,6 +121,15 @@ The commit's **description** — everything below its subject — shows under it
 
 The author, the message and the file search stay in place while you scroll the files.
 
+**A rewritten commit stays selected.** Editing, rewording, splitting, amending,
+rebasing or squashing gives a commit a new hash, and the old one leaves the
+log. The details follow it to its new hash instead of reading *Commit not
+found* — including a rebase run from a terminal. It is recognised by its author
+and author date, which a rebase keeps, and by its subject when that still leaves
+two; a squash, which commits anew, moves to the commit it produced. When no
+single commit matches — the commit was dropped, or two are equally likely — the
+panel says it is gone rather than showing a guess.
+
 ![A commit's description under its subject, with its trailers as chips](../screenshots/commit-body.webp)
 
 ![Walking through commit details](../screenshots/clip-commit-details.webp)

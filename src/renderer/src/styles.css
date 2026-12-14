@@ -17314,6 +17314,29 @@ input[type='range']:focus-visible {
 .prp-line-composer-hint { margin-inline-end: auto; font-size: 11px; color: var(--text-3); }
 .prp-line-threads + .prp-line-composer { margin-top: 8px; }
 
+/* A line comment held for the review: dashed, so it reads as not posted yet. */
+.prp-pending-comment {
+  margin: 6px 0;
+  padding: 6px 8px;
+  border: 1px dashed color-mix(in srgb, var(--accent) 55%, transparent);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  font-family: var(--font-ui, inherit);
+  white-space: normal;
+}
+.prp-pending-head { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-3); }
+.prp-pending-where { margin-inline-end: auto; }
+.prp-pending-badge {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+  color: var(--text-1);
+  font-weight: 600;
+}
+.prp-pending-body { margin-top: 4px; font-size: 12px; white-space: pre-wrap; word-break: break-word; }
+.prp-pending-banner { display: flex; align-items: center; gap: 4px; }
+.prp-pending-footer { display: flex; align-items: center; gap: 4px; margin: 4px 0 0; font-size: 11px; color: var(--text-3); }
+
 .diff-line.line-selected,
 .diff-split-cell.line-selected {
   box-shadow: inset 3px 0 0 var(--accent);
@@ -19688,6 +19711,34 @@ html:has(.repo-switcher) .titlebar {
 .notif-row.unread .notif-title { font-weight: 600; }
 .notif-meta { font-size: 11px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .notif-reason { color: var(--text-1); }
+.notif-host-mark { vertical-align: -1px; margin-inline-end: 5px; }
+
+/* One badge per integration: the page's filter. */
+.notif-hosts { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.notif-host {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 6px 3px 10px;
+  border: 1px solid var(--border-soft);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-1);
+  font-size: 12px;
+  cursor: pointer;
+}
+.notif-host:hover { color: var(--text-0); border-color: var(--border); }
+.notif-host.active { color: var(--text-0); border-color: var(--accent); background: var(--accent-soft); }
+.notif-host-count {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--bg-2);
+  color: var(--text-2);
+  font-size: 11px;
+  text-align: center;
+}
+.notif-host-count.unread { background: var(--accent); color: #fff; }
 .notif-action {
   display: inline-flex;
   align-items: center;
@@ -25186,6 +25237,8 @@ button.pck-chip:hover { color: var(--text-0); }
 .prl-btn:hover { color: var(--text-0); background: var(--bg-4); }
 .prl-btn.primary { background: var(--accent); color: #fff; font-weight: 600; }
 .prl-btn.primary:hover { background: color-mix(in srgb, var(--accent) 85%, #fff); }
+.prl-btn.active { background: color-mix(in srgb, var(--accent) 24%, var(--bg-1)); color: var(--text-0); }
+.prl-btn:disabled { opacity: 0.5; cursor: default; }
 .prl-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .prl-seg { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; font-size: 12.5px; }
 .prl-seg-btn {
@@ -25246,15 +25299,32 @@ button.pck-chip:hover { color: var(--text-0); }
 .prl-card .prl-row { padding-inline-end: 44px; }
 .prl-row-wrap { position: relative; }
 .prl-row-wrap:hover > .prl-row { background: var(--bg-2); }
-/* Shown on hover or keyboard focus only: thirty link icons at rest would be noise. */
+/* Always there, faint at rest: hidden until hover, nobody found it. Full on hover or focus. */
 .prl-copy {
   position: absolute; inset-inline-end: 10px; top: 50%; transform: translateY(-50%);
   /* The icon-btn's own transitions kept: this rule replaces the whole property. */
-  opacity: 0; transition: opacity 0.12s, background 0.12s, color 0.12s;
+  opacity: 0.45; transition: opacity 0.12s, background 0.12s, color 0.12s;
 }
-/* Focus anywhere in the row shows it, so tabbing onto a row announces the stop after it. */
+/* Focus anywhere in the row brightens it, so tabbing onto a row announces the stop after it. */
 .prl-row-wrap:hover > .prl-copy, .prl-row-wrap:focus-within > .prl-copy { opacity: 1; }
 @media (hover: none) { .prl-copy { opacity: 1; } }
+/* Selection mode: the box in the dot's cell, the picked row tinted. */
+.prl-check {
+  width: 14px; height: 14px; border-radius: 3px; flex-shrink: 0;
+  border: 1.5px solid var(--text-2); display: inline-flex; align-items: center; justify-content: center;
+}
+.prl-check.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.prl-card .prl-row.prl-row-checked { background: var(--accent-soft); }
+.prl-select-bar {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 7px 12px; margin-bottom: 10px; border-radius: 8px;
+  background: var(--accent-soft); font-size: 12.5px; color: var(--text-1);
+}
+.prl-select-bar .prl-select-count { font-weight: 600; color: var(--text-0); }
+.prl-select-bar .prl-select-gap { flex: 1; }
+.prl-select-format { display: inline-flex; align-items: center; gap: 6px; }
+.mc-inbox-tools { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+.prl-select-format select { font: inherit; font-size: 12px; }
 .prl-dot-cell { display: flex; align-items: center; }
 .prl-dot { width: 8px; height: 8px; border-radius: 50%; background: color-mix(in srgb, var(--accent) 75%, var(--text-0)); }
 .prl-card .prl-num { font-family: inherit; font-size: 12.5px; color: var(--green); font-variant-numeric: tabular-nums; }

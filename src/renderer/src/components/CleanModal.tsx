@@ -29,9 +29,12 @@ export function CleanModal({ repoPath }: { repoPath: string }): React.JSX.Elemen
   const [chosen, setChosen] = useState<Set<string>>(new Set())
   const [trash, setTrash] = useState(true)
   const [running, setRunning] = useState(false)
+  const [scanning, setScanning] = useState(false)
 
   const load = useCallback(async (): Promise<void> => {
+    setScanning(true)
     const found = await gitApi.cleanPreview(repoPath).catch(() => ({ entries: [], truncated: false }))
+    setScanning(false)
     setPreview(found)
     // Untracked paths start selected, ignored ones never do: an ignored path is
     // as often a local .env as it is build output.
@@ -147,8 +150,8 @@ export function CleanModal({ repoPath }: { repoPath: string }): React.JSX.Elemen
         <span className="settings-hint clean-total">
           {interp(t('clean.selected'), { n: String(selected.length), size: fmtBytes(bytes) })}
         </span>
-        <button className="btn ghost" type="button" disabled={running} onClick={() => void load()}>
-          <RefreshCw size={13} /> {t('clean.rescan')}
+        <button className="btn ghost" type="button" disabled={running || scanning} onClick={() => void load()}>
+          <RefreshCw size={13} className={scanning ? 'spin' : undefined} /> {t('clean.rescan')}
         </button>
         <button className="btn danger" type="button" disabled={!selected.length || running} onClick={remove}>
           {running ? <Loader2 size={13} className="spin" /> : <Trash2 size={13} />}{' '}

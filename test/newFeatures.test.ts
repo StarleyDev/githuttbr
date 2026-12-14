@@ -407,6 +407,8 @@ describe('commit editing (bisect-bug playground)', () => {
     expect(g(R, ['log', '--format=%s'])).toBe(before) // subjects preserved
     const newTarget = g(R, ['log', '--format=%H', '--', 'README.md'])
     expect(g(R, ['show', `${newTarget}:README.md`])).toContain('Edited three weeks later.')
+    // The details panel follows the edited commit to this hash.
+    expect(res.edited).toBe(newTarget)
   })
 
   it('lists the commits above and lets an edit reach a file the commit did not touch', async () => {

@@ -18,7 +18,7 @@ import type {
 } from '../shared/types'
 import { decodeFileBytes, type FileBytesVerdict } from '../shared/prFileText'
 import { diffFileVersions } from '../shared/prFileDiff'
-import { getAnchorLine, getAnchorSide, LINE_COMMENT_STALE } from '../shared/prLineAnchor'
+import { getAnchorLine, getAnchorSide, getAnchorStartLine, LINE_COMMENT_STALE } from '../shared/prLineAnchor'
 import { finishPrCommits, PR_COMMITS_MAX, type RawPrCommit } from '../shared/prCommits'
 import { finishPrUpdates, keepFirstListing, toUpdateCommits, type PrUpdateDraft } from '../shared/prUpdates'
 import { isEditedAfter } from '../shared/prCommentHandle'
@@ -770,35 +770,50 @@ export async function azurePrRevision(ado: Ado, r: AzureRepo, id: number): Promi
  * with itself; the change's tracking id is what keeps the thread on its line
  * when the branch moves on — sent when the iteration lists the file.
  */
+/**
+ * The last iteration and its changes, read once for every comment of one
+ * review: twenty held comments are one read, not twenty. Pass a fresh object
+ * per review — it is never reused across calls that may straddle a push.
+ */
+export interface AzureLineContext {
+  read?: Promise<{ last: { id: number } | undefined; changes: AzChange[] }>
+}
+
 export async function azureCommentOnLine(
   ado: Ado,
   r: AzureRepo,
   id: number,
   anchor: PrLineAnchor,
   body: string,
-  read: PrDiffRevision | null
+  read: PrDiffRevision | null,
+  context: AzureLineContext = {}
 ): Promise<void> {
   const base = `${repoApi(r)}/pullrequests/${id}`
-  const its = await ado<{ value?: Array<{ id: number }> }>(`${base}/iterations?${V}`)
-  const last = (its.value ?? [])[(its.value ?? []).length - 1]
+  context.read ??= (async () => {
+    const its = await ado<{ value?: Array<{ id: number }> }>(`${base}/iterations?${V}`)
+    const last = (its.value ?? [])[(its.value ?? []).length - 1]
+    const changes = last
+      ? await ado<{ changeEntries?: AzChange[] }>(`${base}/iterations/${last.id}/changes?$top=2000&${V}`)
+          .then((c) => c.changeEntries ?? [])
+          .catch(() => [] as AzChange[])
+      : []
+    return { last, changes }
+  })()
+  const { last, changes } = await context.read
   // A push since the diff loaded made a new iteration: its line numbers may not be these.
   if (read?.iteration !== undefined && last && read.iteration !== last.id) throw new Error(LINE_COMMENT_STALE)
   const filePath = `/${anchor.path.replace(/^\//, '')}`
-  let changeTrackingId: number | undefined
-  if (last) {
-    const changes = await ado<{ changeEntries?: AzChange[] }>(`${base}/iterations/${last.id}/changes?$top=2000&${V}`).catch(
-      () => ({ changeEntries: [] as AzChange[] })
-    )
-    changeTrackingId = (changes.changeEntries ?? []).find((c) => c.item?.path === filePath)?.changeTrackingId
-  }
+  const changeTrackingId = changes.find((c) => c.item?.path === filePath)?.changeTrackingId
   const at = { line: getAnchorLine(anchor), offset: 1 }
+  // A range starts at its first line: Azure DevOps draws the comment across all of them.
+  const from = { line: getAnchorStartLine(anchor), offset: 1 }
   const side = getAnchorSide(anchor) === 'old' ? 'left' : 'right'
   await ado(`${base}/threads?${V}`, {
     method: 'POST',
     body: JSON.stringify({
       comments: [{ parentCommentId: 0, content: body, commentType: 1 }],
       status: 1,
-      threadContext: { filePath, [`${side}FileStart`]: at, [`${side}FileEnd`]: at },
+      threadContext: { filePath, [`${side}FileStart`]: from, [`${side}FileEnd`]: at },
       ...(last
         ? {
             pullRequestThreadContext: {

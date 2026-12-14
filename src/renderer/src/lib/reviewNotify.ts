@@ -17,12 +17,13 @@ export function newlyAwaitingReview(
 }
 
 /**
- * Hosts whose review requests this raises a desktop notification for. GitHub's
- * already arrive through its notifications inbox, which notifies on its own —
- * announcing them here too would say everything twice.
+ * Hosts whose review requests this raises a desktop notification for: every
+ * one but GitHub, whose requests already arrive through its notifications
+ * inbox, which notifies on its own — announcing them here too would say
+ * everything twice. Forgejo's inbox names no reason, so its requests are told here.
  */
 export function notifiesReviewRequests(provider: HostingProvider): boolean {
-  return provider === 'gitlab' || provider === 'forgejo'
+  return provider !== null && provider !== 'github'
 }
 
 /**

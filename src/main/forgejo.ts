@@ -1097,7 +1097,8 @@ export function mapForgejoNotification(n: FjNotification): GitHubNotification {
     number: /^\d+$/.test(tail) ? Number(tail) : null,
     unread: n.unread,
     updatedAt: Math.floor(new Date(n.updated_at).getTime() / 1000),
-    url: htmlUrl || n.repository?.html_url || ''
+    url: htmlUrl || n.repository?.html_url || '',
+    host: 'forgejo'
   }
 }
 

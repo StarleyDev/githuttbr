@@ -1,4 +1,4 @@
-import { Link2 } from 'lucide-react'
+import { Check, Link2 } from 'lucide-react'
 import type { PullRequest } from '../../../shared/types'
 import { interp, useT } from '../i18n'
 import { highlightParts, type PrListItem } from '../lib/prList'
@@ -20,6 +20,9 @@ const REVIEW_GLYPH: Record<PrReviewTone, string> = { green: '✓', red: '✕', y
  *
  * Beside the row, not inside it (a button cannot hold a button): copying the
  * link, so a batch of links to paste elsewhere does not mean opening each one.
+ *
+ * In selection mode (`selection`) the whole row is the checkbox — a click picks
+ * it instead of opening it, and the dot's cell shows the box.
  */
 export function PrListRow({
   item,
@@ -27,7 +30,8 @@ export function PrListRow({
   me,
   now,
   visits,
-  onOpen
+  onOpen,
+  selection
 }: {
   item: PrListItem
   query: string
@@ -35,6 +39,7 @@ export function PrListRow({
   now: number
   visits: Record<string, number> | undefined
   onOpen: () => void
+  selection?: { checked: boolean; onToggle: () => void }
 }): React.JSX.Element {
   const t = useT()
   const { pr } = item
@@ -56,9 +61,20 @@ export function PrListRow({
   }
   return (
     <div className="prl-row-wrap">
-      <button className={`prl-row ${draft ? 'prl-row-draft' : ''}`} onClick={onOpen} title={`#${pr.id} ${pr.title}`}>
+      <button
+        className={`prl-row ${draft ? 'prl-row-draft' : ''} ${selection?.checked ? 'prl-row-checked' : ''}`}
+        onClick={selection ? selection.onToggle : onOpen}
+        title={`#${pr.id} ${pr.title}`}
+        {...(selection ? { role: 'checkbox', 'aria-checked': selection.checked } : {})}
+      >
         <span className="prl-dot-cell">
-          {fresh && <span className="prl-dot" title={t('prList.newActivity')} aria-label={t('prList.newActivity')} />}
+          {selection ? (
+            <span className={`prl-check ${selection.checked ? 'on' : ''}`} aria-hidden="true">
+              {selection.checked && <Check size={11} strokeWidth={3} />}
+            </span>
+          ) : (
+            fresh && <span className="prl-dot" title={t('prList.newActivity')} aria-label={t('prList.newActivity')} />
+          )}
         </span>
         <span className={`prl-num prl-num-${draft ? 'draft' : state}`}>#{pr.id}</span>
         <span className="prl-title">

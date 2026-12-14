@@ -162,7 +162,8 @@ export function DiffViewer({
   busy?: boolean
   /** Offer a comment on any line — a "+" in its gutter, a click on the row, a
    *  menu entry. Called with the line's index into `parseDiff(diff)`. */
-  onCommentLine?: (idx: number) => void
+  /** `extend`: Shift was held — the PR page stretches an open comment into a range. */
+  onCommentLine?: (idx: number, extend?: boolean) => void
   /** Blocks drawn under given lines, keyed by index into `parseDiff(diff)` —
    *  a pull request's review threads and its comment composer. */
   lineExtras?: Map<number, React.ReactNode>
@@ -346,7 +347,7 @@ export function DiffViewer({
         aria-label={commentLabel(idx)}
         onClick={(e) => {
           e.stopPropagation()
-          onCommentLine(idx)
+          onCommentLine(idx, e.shiftKey)
         }}
       >
         <Plus size={11} />
@@ -363,10 +364,12 @@ export function DiffViewer({
       ? (e) => {
           window.clearTimeout(pendingComment.current)
           if (e.detail > 1) return
+          const extend = e.shiftKey
           pendingComment.current = window.setTimeout(() => {
             const sel = window.getSelection()
-            if (sel && !sel.isCollapsed && viewerRef.current?.contains(sel.anchorNode)) return
-            onCommentLine(idx)
+            // Shift+click selects text on its own way: a range of lines is the point, not a copy.
+            if (!extend && sel && !sel.isCollapsed && viewerRef.current?.contains(sel.anchorNode)) return
+            onCommentLine(idx, extend)
           }, 250)
         }
       : undefined
