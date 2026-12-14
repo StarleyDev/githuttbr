@@ -1,5 +1,15 @@
 
 
+## [4.94.1](https://github.com/StarleyDev/githuttbr/compare/v4.94.0...v4.94.1) (2026-12-14)
+
+### Bug Fixes
+
+* **pr:** show GitHub's reason for a refused review, and keep pending comments a push did not touch ([7585af3](https://github.com/StarleyDev/githuttbr/commit/7585af345d623f6f4be04315bd863e36fd4eabd9))
+  - A refused review or comment shows GitHub's own reason — approving your own pull request, a line outside the diff — instead of "Unprocessable Entity"
+  - A pending comment stays after a push that left its file's diff unchanged, and moves to the notice only when that diff changed
+  - A pending comment opened with Edit survives leaving the pull request, and Cancel still puts it back
+  - The roadmap and the website catch up with the review in one go and bitbucket.org pull requests
+
 ## [4.94.0](https://github.com/StarleyDev/githuttbr/compare/v4.93.0...v4.94.0) (2026-12-14)
 
 ### Features
