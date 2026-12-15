@@ -839,6 +839,7 @@ export const ptBR: Dict = {
   'notif.noneAll': 'Nenhuma notificação.',
   'notif.noneUnread': 'Nenhuma notificação não lida. 🎉',
   'notif.markRead': 'Marcar como lida',
+  'notif.notCloned': '{repo} não está clonado aqui, então o pull request abriu no navegador.',
   'notif.openBrowser': 'Abrir no navegador',
 
   // Atalhos e cheatsheet

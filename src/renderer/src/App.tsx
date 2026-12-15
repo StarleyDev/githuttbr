@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { GitMerge, Loader2, FolderOpen, Download, ArrowDownToLine, MessageSquare, X, CheckSquare, Stethoscope, CircleX, TriangleAlert, Info, ListTodo } from 'lucide-react'
 import { takeAccountsNotice, useSettingsStore } from './stores/settings'
 import { useRepoStore, repoActions, type RepoData } from './stores/repo'
+import { openNotification } from './stores/notificationPr'
 import { useUIStore } from './stores/ui'
 import { DEFAULT_CUSTOM_ICON_PALETTE, tabActiveRepoPath, tabRepos, type ConflictOpKind, type GroupTab, type PageTab, type PageContent, type SettingsErrorKind } from '../../shared/types'
 import { useT, t as tr, interp } from './i18n'
@@ -1084,7 +1085,10 @@ export default function App(): React.JSX.Element {
               n.reason === 'review_requested' ? tr('notif.reviewRequested') : tr('notif.ciActivity')
             try {
               const note = new Notification(`${heading} · ${n.repoFullName}`, { body: n.title })
-              note.onclick = () => void window.api.openExternal(n.url)
+              note.onclick = () => {
+                void openNotification(n)
+                void hostingApi.markNotificationRead(token, n.id).catch(() => {})
+              }
             } catch {
               // OS notifications unavailable / denied — ignore, keep polling.
             }

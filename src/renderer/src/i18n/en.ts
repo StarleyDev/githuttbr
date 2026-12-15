@@ -831,6 +831,7 @@ export const en = {
   'notif.noneAll': 'No notifications.',
   'notif.noneUnread': 'No unread notifications. 🎉',
   'notif.markRead': 'Mark as read',
+  'notif.notCloned': '{repo} is not cloned here, so its pull request opened in the browser.',
   'notif.openBrowser': 'Open in browser',
 
   // Cheatsheet + shortcuts

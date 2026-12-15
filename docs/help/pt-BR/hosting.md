@@ -4,7 +4,7 @@ category: Sincronização e vários repositórios
 order: 56
 summary: Crie PRs em qualquer lugar; revise e faça merge deles no GitHub e no GitLab.
 keywords: ignorar regras bypass rules contornar proteção de branch merge sem esperar os requisitos sobrepor políticas de branch bypass policy force merge forçar merge merge de admin fechar pull request reabrir abandonar recusar rascunho pronto para revisão marcar como pronto mover para rascunho trocar branch de destino trocar target mudar base retarget destino errado pull request PR merge request revisores responsáveis labels pedir revisão GitHub GitLab Bitbucket Azure DevOps revisão review aprovar merge issues GitHub Enterprise Server GHES self-hosted on-premises self-managed servidores GitLab várias instâncias do GitLab Data Center Stash HTTP access token
-source: 833ee7c27c4bf0e67f4a0acad8a86b7ac45bd42c
+source: 72a61938af58954391c360546327f8bd54451fc5
 ---
 
 # Hosting e pull requests
@@ -954,6 +954,14 @@ cada uma também dispara uma notificação de desktop — no GitHub e no Forgejo
 também, para os repositórios que você abriu, já que as caixas de entrada deles não
 avisam disso.
 
+**Abrir uma.** Clicar na linha de um pull request — ou na notificação de desktop
+dele — abre [dentro do app](pull-requests.md); os botões da linha copiam o link ou
+abrem no host. A caixa de entrada cobre repositórios que você pode não ter aqui: o
+app procura um clone com um remote daquele repositório (o `upstream` de um fork
+vale) entre os abertos, as abas de todos os workspaces e os recentes, e quando não
+há nenhum abre o navegador, dizendo o motivo. Issues, releases e o resto abrem no
+navegador.
+
 Os limites: GitLab, Azure DevOps e Bitbucket não expõem uma caixa de entrada que o
 app leia, então as linhas deles vêm das listas de pull requests. Os repositórios
 nas abas são lidos mesmo que você não os tenha aberto — os não abertos a cada
@@ -963,7 +971,7 @@ marcar como lido). As novidades só são percebidas com o app aberto, a partir d
 segunda leitura: a primeira leitura de cada repositório só registra como as
 coisas estão, então abrir o app não repete aprovações antigas, e o que aconteceu
 com ele fechado aparece como o estado que ficou (um PR mesclado simplesmente sai
-da lista). Clicar numa linha abre o pull request dentro do app. O Forgejo não diz *por que* você
+da lista). O Forgejo não diz *por que* você
 foi notificado, então as linhas dele não têm motivo, e nunca disparam notificação
 de desktop — isso é decidido pelo motivo. **Atualizar** consulta de novo as caixas
 de entrada e os hosts dos repositórios abertos.

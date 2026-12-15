@@ -10,13 +10,16 @@ import {
   Tag,
   GitCommit,
   MessagesSquare,
-  ExternalLink
+  ExternalLink,
+  Link2
 } from 'lucide-react'
 import { hostingApi, shellApi } from '../infrastructure/api'
 import { useSettingsStore } from '../stores/settings'
 import { useUIStore } from '../stores/ui'
 import { useRepoStore } from '../stores/repo'
 import { usePrEventsStore } from '../stores/prEvents'
+import { openNotification } from '../stores/notificationPr'
+import { isPrNotification } from '../lib/notificationPr'
 import type { GitHubNotification, RepoHost } from '../../../shared/types'
 import { useT, t as tr, interp, type TranslationKey } from '../i18n'
 import { HOST_PRODUCT_NAME } from '../lib/hosting'
@@ -72,6 +75,56 @@ function timeLabel(sec: number): string {
   const d = Math.round(h / 24)
   if (d < 7) return interp(tr('time.daysAgo'), { n: d })
   return new Date(sec * 1000).toLocaleDateString()
+}
+
+/** The same three on every pull request's row: copy its link, see it on the host, open it here. */
+function PrLinkActions({
+  number,
+  url,
+  onOpen,
+  onOpenInBrowser
+}: {
+  number: number
+  /** Empty when the host gave none: there is nothing to copy or to visit then. */
+  url: string
+  onOpen: () => void
+  onOpenInBrowser?: () => void
+}): React.JSX.Element {
+  const t = useT()
+  const copyLink = (): void => {
+    const toast = useUIStore.getState().toast
+    navigator.clipboard.writeText(url).then(
+      () => toast('success', interp(t('prList.linkCopied'), { id: number })),
+      () => toast('error', t('prList.linkCopyFailed'))
+    )
+  }
+  return (
+    <>
+      {url && (
+        <>
+          <button
+            className="notif-action"
+            title={t('prList.copyLink')}
+            aria-label={interp(t('prList.copyLinkTo'), { id: number })}
+            onClick={copyLink}
+          >
+            <Link2 size={14} />
+          </button>
+          <button
+            className="notif-action"
+            title={t('notif.openBrowser')}
+            aria-label={t('notif.openBrowser')}
+            onClick={onOpenInBrowser ?? (() => void shellApi.openExternal(url))}
+          >
+            <ExternalLink size={14} />
+          </button>
+        </>
+      )}
+      <button className="notif-action" title={t('notif.openPr')} aria-label={t('notif.openPr')} onClick={onOpen}>
+        <GitPullRequest size={14} />
+      </button>
+    </>
+  )
 }
 
 /**
@@ -133,6 +186,10 @@ export function NotificationsPage(): React.JSX.Element {
   const shown = hostFilter ? feed.filter((i) => i.host === hostFilter) : feed
 
   const open = (n: GitHubNotification): void => {
+    void openNotification(n)
+    if (n.unread) void markRead(n)
+  }
+  const openInBrowser = (n: GitHubNotification): void => {
     void shellApi.openExternal(n.url)
     if (n.unread) void markRead(n)
   }
@@ -281,9 +338,7 @@ export function NotificationsPage(): React.JSX.Element {
                     >
                       <Check size={14} />
                     </button>
-                    <button className="notif-action" title={t('notif.openPr')} onClick={() => openItem(item)}>
-                      <GitPullRequest size={14} />
-                    </button>
+                    <PrLinkActions number={e.number} url={e.url} onOpen={() => openItem(item)} />
                   </div>
                 )
               }
@@ -306,9 +361,7 @@ export function NotificationsPage(): React.JSX.Element {
                         {item.at > 0 && <>{' · '}{timeLabel(item.at)}</>}
                       </span>
                     </button>
-                    <button className="notif-action" title={t('notif.openPr')} onClick={() => openItem(item)}>
-                      <GitPullRequest size={14} />
-                    </button>
+                    <PrLinkActions number={pr.id} url={pr.url} onOpen={() => openItem(item)} />
                   </div>
                 )
               }
@@ -340,9 +393,18 @@ export function NotificationsPage(): React.JSX.Element {
                       <Check size={14} />
                     </button>
                   )}
-                  <button className="notif-action" title={t('notif.openBrowser')} onClick={() => open(n)}>
-                    <ExternalLink size={14} />
-                  </button>
+                  {isPrNotification(n) ? (
+                    <PrLinkActions number={n.number} url={n.url} onOpen={() => open(n)} onOpenInBrowser={() => openInBrowser(n)} />
+                  ) : (
+                    <button
+                      className="notif-action"
+                      title={t('notif.openBrowser')}
+                      aria-label={t('notif.openBrowser')}
+                      onClick={() => openInBrowser(n)}
+                    >
+                      <ExternalLink size={14} />
+                    </button>
+                  )}
                 </div>
               )
             })}

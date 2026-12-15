@@ -936,6 +936,14 @@ a row once seen); with desktop notifications on, each one also raises a desktop
 notification — on GitHub and Forgejo too, for the repositories you have
 opened, since their inboxes do not announce these.
 
+**Opening one.** Clicking a pull request's row — or its desktop notification —
+opens it [inside the app](pull-requests.md); buttons on the row copy its link or
+open it on the host instead. An inbox covers repositories you may not have here:
+the app looks for a clone with a remote of that repository (a fork's `upstream`
+counts) among the open ones, the tabs of every workspace and the recent ones, and
+when there is none the browser opens, saying why. Issues, releases and the rest
+open in the browser.
+
 The limits: GitLab, Azure DevOps and Bitbucket expose no inbox this app reads,
 so their rows come from the pull request lists. Repositories in a tab are read
 whether or not you have opened them — the unopened ones every five minutes at
@@ -944,8 +952,7 @@ request stays until it is answered (there is nothing to mark read). News is
 noticed only while the app runs, from the second read on: the first read of
 each repository just remembers where things stand, so opening the app does
 not replay old approvals, and what happened while it was closed shows as the
-state it left (a merged PR is simply gone from the list). Clicking a row opens
-the pull request inside the app. Forgejo does not say *why*
+state it left (a merged PR is simply gone from the list). Forgejo does not say *why*
 you were notified, so its rows carry no reason, and they never raise a desktop
 notification — that is decided by the reason. **Refresh** asks the inboxes and
 the open repositories' hosts again.
