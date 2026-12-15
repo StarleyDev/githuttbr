@@ -1,5 +1,6 @@
 import type { PrDiffRevision, PrLineAnchor, PrPendingComment } from '../../../shared/types'
 import { isSameRevision } from '../../../shared/prLineAnchor'
+import { createCommentUploads, replaceUploadPlaceholder, type CommentUploads } from './prAttachments'
 import { hasUnsavedEdit, isEditChanged, type CommentEditDraft } from './commentEdit'
 
 // Where a pull request page was, for the app session: the tab, the file, the
@@ -53,6 +54,8 @@ export interface PrViewState {
   editingPending: PrPendingComment | null
   /** Texts whose place is gone, shown as a notice until copied or dismissed. */
   orphans: OrphanDraft[]
+  /** Files on their way to the host from any of the boxes. */
+  uploads: CommentUploads
 }
 
 /** How many pull requests keep their place. */
@@ -77,8 +80,25 @@ export function createPrViewState(): PrViewState {
     lineText: { current: '' },
     pending: [],
     editingPending: null,
-    orphans: []
+    orphans: [],
+    uploads: createCommentUploads()
   }
+}
+
+/**
+ * An upload ended: swap its placeholder in every text of the state, then tell
+ * the boxes on screen, which hold copies of their own. A box that is not there
+ * — another file, another tab — finds the link when it comes back.
+ */
+export function settleUpload(s: PrViewState, placeholder: string, markdown: string): void {
+  const swap = (text: string): string => replaceUploadPlaceholder(text, placeholder, markdown)
+  s.uploads.active.delete(placeholder)
+  s.comment = swap(s.comment)
+  for (const id of Object.keys(s.replyDrafts)) s.replyDrafts[id] = swap(s.replyDrafts[id])
+  for (const [key, d] of Object.entries(s.editDrafts)) s.editDrafts[key] = { ...d, text: swap(d.text) }
+  s.lineText.current = swap(s.lineText.current)
+  s.orphans = s.orphans.map((o) => ({ ...o, text: swap(o.text) }))
+  for (const tell of [...s.uploads.listeners]) tell(placeholder, markdown)
 }
 
 /** Whether a page state holds text nobody sent, in any of its boxes. */

@@ -378,6 +378,14 @@ const api = {
       ipcRenderer.invoke('hosting:getReferenceSummaries', repoPath, remoteUrl, tokens, queries),
     prComment: (repoPath: string, remoteUrl: string, tokens: unknown, number: number, body: string): Promise<unknown> =>
       ipcRenderer.invoke('hosting:prComment', repoPath, remoteUrl, tokens, number, body),
+    prUploadAttachment: (
+      repoPath: string,
+      remoteUrl: string,
+      tokens: unknown,
+      number: number,
+      name: string,
+      bytes: Uint8Array
+    ): Promise<unknown> => ipcRenderer.invoke('hosting:prUploadAttachment', repoPath, remoteUrl, tokens, number, name, bytes),
     prReplyReviewComment: (
       repoPath: string,
       remoteUrl: string,

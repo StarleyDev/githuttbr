@@ -52,7 +52,8 @@ async function fjResponse(url: string, token: string, init?: RequestInit): Promi
     headers: {
       Authorization: `token ${token}`,
       Accept: 'application/json',
-      ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
+      // JSON only for a JSON body: an upload's FormData sets its own multipart type.
+      ...(typeof init?.body === 'string' ? { 'Content-Type': 'application/json' } : {}),
       ...(init?.headers as Record<string, string>)
     }
   })
@@ -745,6 +746,29 @@ export async function readTail(res: Response, max: number): Promise<string> {
   if (!cut) return text
   const nl = text.indexOf('\n')
   return nl >= 0 ? text.slice(nl + 1) : text
+}
+
+/**
+ * Upload a file for a comment (issueCreateIssueAttachment). Forgejo's API has
+ * no free-standing upload: the file is attached to the pull request itself, so
+ * it also shows in the PR's attachment list — the comment links to it. The
+ * instance's ALLOWED_TYPES and MAX_SIZE decide what it takes.
+ */
+export async function forgejoUploadAttachment(
+  base: string,
+  owner: string,
+  repo: string,
+  token: string,
+  number: number,
+  name: string,
+  bytes: Uint8Array
+): Promise<string> {
+  const form = new FormData()
+  form.append('attachment', new Blob([bytes]), name)
+  const url = `${repoApi(base, owner, repo)}/issues/${number}/assets?name=${encodeURIComponent(name)}`
+  const res = await fjJson<{ browser_download_url?: unknown }>(url, token, { method: 'POST', body: form })
+  if (typeof res?.browser_download_url !== 'string') throw new Error('Forgejo: the upload returned no address.')
+  return res.browser_download_url
 }
 
 export async function forgejoComment(base: string, owner: string, repo: string, token: string, number: number, body: string): Promise<void> {

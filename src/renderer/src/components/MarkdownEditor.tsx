@@ -10,6 +10,7 @@ import {
   Italic,
   Link,
   List,
+  Paperclip,
   ListOrdered,
   ListTodo,
   TextQuote
@@ -17,6 +18,11 @@ import {
 import { MarkdownHtml } from './MarkdownHtml'
 import { RemoteMarkdown, useRemotePreviewScope } from './RemoteMarkdown'
 import { MarkdownCheatSheet } from './MarkdownCheatSheet'
+import { useCommentAttachScope } from './CommentAttachments'
+import { getAttachmentRefusal, getCaretAfterSwap, getUploadPlaceholder, replaceUploadPlaceholder } from '../lib/prAttachments'
+import { getAttachmentName } from '../../../shared/prAttachment'
+import { isSecretFile } from '../../../shared/secretFiles'
+import { readableError } from '../lib/gitErrorHint'
 import { useT, interp, type TranslationKey } from '../i18n'
 import { useRepoStore } from '../stores/repo'
 import { useSettingsStore } from '../stores/settings'
@@ -261,6 +267,39 @@ export function MarkdownEditor({
   const [popupAt, setPopupAt] = useState<React.CSSProperties | null>(null)
   // A list closed with Escape stays closed until the @ or # it belonged to changes.
   const dismissed = useRef<number | null>(null)
+  // Files pasted or dropped go to the host when the page offers it (CommentAttachments).
+  const attachScope = useCommentAttachScope()
+  const filePicker = useRef<HTMLInputElement | null>(null)
+  // An upload ends after renders the text went on through: its placeholder is
+  // swapped in the latest text, through the latest owner.
+  const latest = useRef({ value, onChange })
+  latest.current = { value, onChange }
+  const caretAfterSwap = useRef<[number, number] | null>(null)
+  useEffect(
+    () =>
+      attachScope?.subscribe((placeholder, markdown) => {
+        const { value: now, onChange: set } = latest.current
+        const next = replaceUploadPlaceholder(now, placeholder, markdown)
+        if (next === now) return
+        const el = ref.current
+        if (el && document.activeElement === el) {
+          const at = now.indexOf(placeholder)
+          const move = (caret: number): number => getCaretAfterSwap(caret, at, next.length - now.length)
+          const [start, end] = caretAfterSwap.current ?? [el.selectionStart, el.selectionEnd]
+          caretAfterSwap.current = [move(start), move(end)]
+        }
+        // Two uploads can end before the next render: the second starts from here.
+        latest.current = { value: next, onChange: set }
+        set(next)
+      }),
+    [attachScope]
+  )
+  // A value set from outside sends the caret to the end, under whoever is still typing.
+  useLayoutEffect(() => {
+    const caret = caretAfterSwap.current
+    caretAfterSwap.current = null
+    if (caret) ref.current?.setSelectionRange(caret[0], caret[1])
+  }, [value])
 
   const setRefs = (el: HTMLTextAreaElement | null): void => {
     ref.current = el
@@ -354,6 +393,70 @@ export function MarkdownEditor({
     if (!el) return
     applyEdit(el, editForTool(tool, { value: el.value, selStart: el.selectionStart, selEnd: el.selectionEnd }, t))
     setCompletion(null)
+  }
+
+  /**
+   * Send files to the host: each holds its place in the text with a
+   * placeholder at the caret, swapped for its link when the host has it, or
+   * taken out (with a toast saying why) when it refuses. A file that looks
+   * like it holds credentials (.env, a private key) waits for a confirm first:
+   * a drop is easy to aim wrong, and once on the host it is out of your hands.
+   */
+  const attachFiles = (files: File[], confirmed = false): void => {
+    const el = ref.current
+    if (!el || !attachScope) return
+    const secrets = files.map((f) => getAttachmentName(f.name)).filter((n) => isSecretFile(n))
+    if (!confirmed && secrets.length) {
+      useUIStore.getState().openDialog({
+        kind: 'confirm',
+        title: t('mdEditor.attachSecretTitle'),
+        message: interp(t('mdEditor.attachSecretMessage'), { names: secrets.join(', ') }),
+        highlight: secrets,
+        danger: true,
+        confirmLabel: t('mdEditor.attachSecretConfirm'),
+        onConfirm: () => attachFiles(files, true)
+      })
+      return
+    }
+    const toast = useUIStore.getState().toast
+    for (const file of files) {
+      const name = getAttachmentName(file.name)
+      const refusal = getAttachmentRefusal(file)
+      if (refusal) {
+        toast('error', `${name}: ${interp(t(refusal.key), refusal.vars ?? {})}`)
+        continue
+      }
+      const placeholder = getUploadPlaceholder(interp(t('mdEditor.uploading'), { name }))
+      const text = `${placeholder} `
+      const start = el.selectionStart
+      applyEdit(el, { start, end: el.selectionEnd, text, selStart: start + text.length, selEnd: start + text.length })
+      attachScope.attach(file, placeholder).catch((err: unknown) => {
+        const why = readableError(err instanceof Error ? err.message : String(err), t, interp)
+        toast('error', interp(t('mdEditor.attachFailed'), { name, error: why }))
+      })
+    }
+  }
+
+  const handlePaste = (e: React.ClipboardEvent<HTMLTextAreaElement>): void => {
+    const files = Array.from(e.clipboardData.files)
+    if (!attachScope || !files.length) return
+    e.preventDefault()
+    attachFiles(files)
+  }
+
+  const handleDragOver = (e: React.DragEvent<HTMLTextAreaElement>): void => {
+    if (!attachScope || !e.dataTransfer.types.includes('Files')) return
+    e.preventDefault()
+    e.dataTransfer.dropEffect = 'copy'
+  }
+
+  const handleDrop = (e: React.DragEvent<HTMLTextAreaElement>): void => {
+    const files = Array.from(e.dataTransfer.files)
+    if (!attachScope || !files.length) return
+    e.preventDefault()
+    e.stopPropagation()
+    ref.current?.focus()
+    attachFiles(files)
   }
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>): void => {
@@ -570,6 +673,33 @@ export function MarkdownEditor({
                 ))}
               </div>
             )}
+            {attachScope && (
+              <>
+                <button
+                  type="button"
+                  className="icon-btn mde-tool"
+                  title={t('mdEditor.attachHint')}
+                  aria-label={t('mdEditor.attachHint')}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => filePicker.current?.click()}
+                >
+                  <Paperclip size={14} />
+                </button>
+                <input
+                  ref={filePicker}
+                  type="file"
+                  multiple
+                  hidden
+                  onChange={(e) => {
+                    const files = Array.from(e.currentTarget.files ?? [])
+                    // Cleared, so choosing the same file again still fires a change.
+                    e.currentTarget.value = ''
+                    ref.current?.focus()
+                    attachFiles(files)
+                  }}
+                />
+              </>
+            )}
             {/* The cheat sheet, from the bar's end: the box has no line under it. */}
             <button
               type="button"
@@ -612,6 +742,9 @@ export function MarkdownEditor({
           }}
           onSelect={refreshCompletion}
           onKeyDown={handleKeyDown}
+          onPaste={handlePaste}
+          onDragOver={handleDragOver}
+          onDrop={handleDrop}
         />
       </div>
       {/* Always in the DOM, so the Preview tab's aria-controls names a real element. */}

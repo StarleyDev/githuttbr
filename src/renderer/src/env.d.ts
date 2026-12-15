@@ -289,6 +289,14 @@ interface PreloadApi {
     workItem(repoPath: string, remoteUrl: string, tokens: unknown, id: number): Promise<unknown>
     getReferenceSummaries(repoPath: string, remoteUrl: string, tokens: unknown, queries: unknown): Promise<unknown>
     prComment(repoPath: string, remoteUrl: string, tokens: unknown, number: number, body: string): Promise<unknown>
+    prUploadAttachment(
+      repoPath: string,
+      remoteUrl: string,
+      tokens: unknown,
+      number: number,
+      name: string,
+      bytes: Uint8Array
+    ): Promise<unknown>
     prReplyReviewComment(
       repoPath: string,
       remoteUrl: string,

@@ -100,8 +100,10 @@ import {
   listForgejoNotifications,
   markForgejoNotificationRead,
   markAllForgejoNotificationsRead,
-  FORGEJO_NOTIFICATION
+  FORGEJO_NOTIFICATION,
+  forgejoUploadAttachment
 } from './forgejo'
+import { getAttachmentMarkdown, getAttachmentName, MAX_ATTACHMENT_BYTES } from '../shared/prAttachment'
 import { knownForgejoInstances, knownGithubEnterpriseInstances, knownGitlabInstances } from './gitlabInstances'
 import {
   GITHUB_COM,
@@ -293,7 +295,8 @@ import {
   type AdoBytes,
   type AdoPage,
   type AdoText,
-  type AzureRepo
+  type AzureRepo,
+  azureUploadAttachment
 } from './azurePr'
 import { ensurePrCommits, getLocalMergeBase, readPrFileFromClone, readPrFilesFromClone, type PrFetchMode } from './prLocalFiles'
 import { withNoPatchReasons } from '../shared/prFileDiff'
@@ -435,7 +438,8 @@ export async function adoJson<T>(url: string, token: string, init?: RequestInit,
     headers: {
       Authorization: azureAuth(token),
       Accept: 'application/json',
-      ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
+      // JSON only for a JSON body: an attachment's bytes name their own type.
+      ...(typeof init?.body === 'string' ? { 'Content-Type': 'application/json' } : {}),
       ...(init?.headers as Record<string, string>)
     }
   })
@@ -1880,7 +1884,8 @@ export async function glJson<T>(
     redirect: 'error',
     headers: {
       ...gitlabAuth(auth),
-      ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
+      // JSON only for a JSON body: an upload's FormData sets its own multipart type.
+      ...(typeof init?.body === 'string' ? { 'Content-Type': 'application/json' } : {}),
       ...(init?.headers as Record<string, string>)
     }
   })
@@ -3895,6 +3900,47 @@ async function commentOnPr(
   })
 }
 
+/**
+ * Upload a file pasted or dropped into a pull request comment, and answer with
+ * the Markdown that shows it. GitLab, Azure DevOps and Forgejo have an upload
+ * API; GitHub has no public one for comment attachments and Bitbucket neither
+ * on bitbucket.org nor in a form its comments render, so those refuse — the
+ * page does not offer it there (lib/prAttachments.ts).
+ */
+async function uploadPrAttachment(
+  remoteUrl: string,
+  tokens: HostTokens,
+  number: number,
+  rawName: unknown,
+  bytes: unknown
+): Promise<string> {
+  // What crossed the IPC boundary is checked here, whatever the page already did.
+  if (!(bytes instanceof Uint8Array)) throw new Error('Not a file.')
+  if (bytes.byteLength === 0) throw new Error('The file is empty.')
+  if (bytes.byteLength > MAX_ATTACHMENT_BYTES) throw new Error('The file is larger than 25 MB.')
+  const name = getAttachmentName(typeof rawName === 'string' ? rawName : '')
+  const provider = parseRemoteUrl(remoteUrl)?.provider
+  if (provider === 'gitlab') {
+    const { base, auth } = await glProjectOf(remoteUrl, tokens.gitlab)
+    const form = new FormData()
+    form.append('file', new Blob([bytes]), name)
+    const res = await glJson<{ markdown?: unknown; url?: unknown }>(`${base}/uploads`, auth, { method: 'POST', body: form })
+    // GitLab's own Markdown carries the project-relative address its notes resolve.
+    if (typeof res?.markdown === 'string' && res.markdown) return res.markdown
+    if (typeof res?.url === 'string') return getAttachmentMarkdown(name, res.url)
+    throw new Error('GitLab: the upload returned no address.')
+  }
+  if (provider === 'forgejo') {
+    const f = await fjRepoOf(remoteUrl, tokens.forgejo)
+    return getAttachmentMarkdown(name, await forgejoUploadAttachment(f.base, f.owner, f.repo, f.token, number, name, bytes))
+  }
+  if (provider === 'azure') {
+    const a = await azRepoOf(remoteUrl, tokens.azure)
+    return getAttachmentMarkdown(name, await azureUploadAttachment(a.ado, a.repo, number, name, bytes))
+  }
+  throw new Error('This host has no API to attach a file to a comment.')
+}
+
 async function reviewPr(
   remoteUrl: string,
   tokens: HostTokens,
@@ -5806,6 +5852,9 @@ export function registerHostingHandlers(): void {
   )
   handleForRepo('hosting:prComment', (remoteUrl: string, tokens: HostTokens, number: number, body: string) =>
     commentOnPr(remoteUrl, tokens, number, body)
+  )
+  handleForRepo('hosting:prUploadAttachment', (remoteUrl: string, tokens: HostTokens, number: number, name: unknown, bytes: unknown) =>
+    uploadPrAttachment(remoteUrl, tokens, number, name, bytes)
   )
   handleForRepo(
     'hosting:prReplyReviewComment',

@@ -4,7 +4,7 @@ category: Sincronização e vários repositórios
 order: 57.5
 summary: O editor de Markdown por trás de toda caixa de comentário — Escrever / Visualizar, uma barra de formatação com os atalhos do GitHub, listas que continuam no Enter e sugestões de @menção / #referência.
 keywords: editor markdown caixa de comentário barra de ferramentas negrito itálico código link citação título lista com marcadores numerada tarefas checklist visualizar escrever atalho menção arroba referência cerquilha número da issue autocompletar resposta descrição do pull request corpo da issue
-source: e4cc0fedcb421039a457c53a6b4bc09940b6056e
+source: 211178ae24d5792946a38c9335fcd7fb7cf98834
 ---
 
 # Escrever comentários
@@ -114,11 +114,41 @@ página do pull request — o app pergunta antes. Nos diálogos de novo pull
 request e nova issue o guia rápido não tem esse link, já que o manual abriria
 atrás do diálogo.
 
+## Imagens e arquivos
+
+Uma captura de tela diz o que um parágrafo não diz. Num pull request hospedado
+no **GitLab**, **Azure DevOps** ou **Forgejo**, cole uma imagem em qualquer
+caixa de comentário, arraste arquivos para ela ou escolha-os pelo clipe da barra
+de ferramentas. Cada arquivo vai para o host na hora: um marcador *Enviando…*
+guarda o lugar dele no texto e vira o link quando o host responde — uma imagem
+aparece no próprio comentário, qualquer outro arquivo como link. O envio do
+comentário espera todos os uploads terminarem, então um comentário nunca sai
+com um marcador no meio.
+
+| Host | Onde o arquivo fica |
+|---|---|
+| GitLab | Nos uploads do projeto, como no site |
+| Azure DevOps | Nos anexos do pull request |
+| Forgejo / Gitea | Nos anexos do pull request — por isso ele também aparece na lista de anexos do pull request |
+
+O arquivo é enviado quando é colado ou arrastado, não quando o comentário é
+enviado: apagar o link depois deixa o arquivo no host. Valem os limites do
+próprio host — o tamanho máximo e, no Forgejo, os tipos de arquivo que o
+administrador permitiu — e uma recusa volta com as palavras dele. O app recusa
+um arquivo vazio ou maior que 25 MB antes de lê-lo, e pergunta antes de enviar
+um que pareça conter credenciais (`.env`, uma chave privada, `credentials.json`):
+é fácil errar o alvo ao arrastar, e no host o arquivo pode ser baixado por todos
+que leem o pull request. Você pode ir para outro arquivo, aba ou pull request
+durante um envio: o link estará no texto quando voltar.
+
 ## Limites
 
-- **Sem anexos.** Arrastar um arquivo ou colar uma imagem na caixa não faz
-  upload: o GitHub não tem API pública para anexos de comentário, então não há
-  onde colocar o arquivo. Envie pelo site e cole o link.
+- **Sem anexos no GitHub nem no Bitbucket, e nenhum fora dos pull requests.**
+  O GitHub não tem API pública para anexos de comentário, e o Bitbucket nenhuma
+  que os comentários dele mostrem; lá o clipe não aparece e uma imagem colada
+  não é enviada: envie pelo site e cole o link. Comentários de issue e as
+  descrições de novo pull request ou issue ainda não aceitam arquivos em nenhum
+  host.
 - **Só quem e o que já está carregado.** O @ não busca os usuários do host, e o
   # não busca todas as issues — uma pessoa que não participou da conversa, ou
   uma issue fechada que a barra lateral não leu, não aparece. Você ainda pode

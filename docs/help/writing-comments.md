@@ -3,7 +3,7 @@ title: Writing comments
 category: Sync & many repos
 order: 57.5
 summary: The Markdown editor behind every comment box — Write / Preview, a formatting toolbar with GitHub's shortcuts, lists that continue on Enter, and @mention / #reference completion.
-keywords: markdown editor comment box toolbar bold italic code link quote heading bulleted numbered task list checklist preview write shortcut mention at sign reference hash issue number autocomplete reply pull request description issue body
+keywords: attach attachment upload image screenshot paste drop file paperclip markdown editor comment box toolbar bold italic code link quote heading bulleted numbered task list checklist preview write shortcut mention at sign reference hash issue number autocomplete reply pull request description issue body
 ---
 
 # Writing comments
@@ -111,11 +111,39 @@ pull request page — the app asks first. Inside the new pull request and new
 issue dialogs the sheet has no such link, since the handbook would open behind
 the dialog.
 
+## Images and files
+
+A screenshot says what a paragraph cannot. On a pull request hosted on
+**GitLab**, **Azure DevOps** or **Forgejo**, paste an image into any comment
+box, drop files on it, or pick them with the paperclip on the toolbar. Each
+file goes to the host at once: an *Uploading…* placeholder holds its place in
+the text and becomes its link when the host answers — an image shown inline,
+any other file as a link. Sending waits until every upload has finished, so a
+comment never goes out with a placeholder in it.
+
+| Host | Where the file lives |
+|---|---|
+| GitLab | The project's uploads, as on the website |
+| Azure DevOps | The pull request's attachments |
+| Forgejo / Gitea | The pull request's attachments — so it also shows in the pull request's attachment list |
+
+A file is uploaded when it is pasted or dropped, not when the comment is sent:
+deleting its link afterwards leaves the file on the host. The host's own limits
+apply — its maximum size and, on Forgejo, the file types its administrator
+allowed — and a refusal comes back in its words. The app refuses an empty file
+and one over 25 MB before reading it, and asks before uploading one that looks
+like it holds credentials (`.env`, a private key, `credentials.json`): a drop is
+easy to aim wrong, and on the host the file is readable by everyone who can
+read the pull request. You can move to another file, tab or pull request while
+a file uploads: the link is in the text when you come back.
+
 ## Limits
 
-- **No attachments.** Dragging a file or pasting an image into the box does not
-  upload it: GitHub has no public API for comment attachments, so there is
-  nowhere to put the file. Upload it on the website and paste the link.
+- **No attachments on GitHub or Bitbucket, and none outside pull requests.**
+  GitHub has no public API for comment attachments, and Bitbucket none its
+  comments show, so there the paperclip is not offered and a pasted image is
+  not uploaded: upload it on the website and paste the link. Issue comments and
+  new pull request or issue descriptions do not take files on any host yet.
 - **Only who and what is already loaded.** @ does not search the host's users,
   and # does not search all issues — a person who has not taken part in the
   conversation, or a closed issue the sidebar did not read, is not offered. You

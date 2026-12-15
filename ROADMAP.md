@@ -38,10 +38,10 @@ verdict (as one review on GitHub, one by one elsewhere), editing and deleting
 your own, rendered comments, the files as a tree, updates per push and
 image diffs. What is still missing:
 
-- **Images and files in a comment.** Pasting a screenshot into a comment needs
-  each host's upload API. GitHub has no public one for comment attachments,
-  so this would work on GitLab, Azure and Forgejo and not on the host most
-  people use — which is why it has waited.
+- **Images and files on GitHub, and outside pull requests.** A pasted or
+  dropped file is uploaded on GitLab, Azure DevOps and Forgejo pull requests.
+  GitHub has no public API for comment attachments, so there it still means the
+  website; issue comments and new descriptions do not take files yet.
 - **A range of lines on GitLab, natively.** GitLab anchors a range by a
   `line_code` built from both sides' line counters, which an added line's
   anchor does not carry; until that is worked out against a real GitLab, a

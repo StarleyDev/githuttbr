@@ -90,6 +90,7 @@ import {
   collectOrphanDrafts,
   getPrViewKey,
   prViewStates,
+  settleUpload,
   type OrphanDraft,
   type PrViewState
 } from '../lib/prViewState'
@@ -118,6 +119,8 @@ import { MarkdownEditor, useRepoReferenceGetter } from './MarkdownEditor'
 import { collectMentionNames, type MarkdownReference } from '../lib/markdownEdit'
 import { EditableComment } from './EditableComment'
 import { RemoteMarkdown, RemotePreviewProvider } from './RemoteMarkdown'
+import { CommentAttachProvider, type CommentAttachScope } from './CommentAttachments'
+import { canAttachToPrComments, replaceUploadPlaceholder, type UploadListener } from '../lib/prAttachments'
 import {
   getCommentKey,
   getCommentKeys,
@@ -210,7 +213,11 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
   })
   const [section, setSection] = useState<Section>(() => (SECTIONS.includes(view.section as Section) ? (view.section as Section) : 'conversation'))
   const [comment, setComment] = useState(view.comment)
-  const [busy, setBusy] = useState(false)
+  const [acting, setBusy] = useState(false)
+  // Files on their way to the host from a comment box: nothing is sent while
+  // one is, or the comment would go out with its "Uploading…" placeholder.
+  const [uploads, setUploads] = useState(view.uploads.active.size)
+  const busy = acting || uploads > 0
   // The target field while it is being changed: what is typed in it, null when it is not open.
   const [targetDraft, setTargetDraft] = useState<string | null>(null)
   const [mergeMethod, setMergeMethod] = useState<PrMergeMethod>('merge')
@@ -752,6 +759,42 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
   const web = remoteWebUrl(remoteUrl)
   // `#12` / `!12` / `AB#12` get a hover card with the title (components/ReferenceLink.tsx).
   const refHost = useMemo(() => getReferenceHost(remoteUrl, provider), [remoteUrl, provider])
+  // A pasted or dropped file goes to the host, where it has an upload API (lib/prAttachments.ts).
+  const attachScope = useMemo<CommentAttachScope | null>(
+    () =>
+      canAttachToPrComments(provider)
+        ? {
+            attach: async (file, placeholder) => {
+              view.uploads.active.add(placeholder)
+              setUploads(view.uploads.active.size)
+              let markdown = ''
+              try {
+                const bytes = new Uint8Array(await file.arrayBuffer())
+                markdown = await hostingApi.prUploadAttachment(repoPath, remoteUrl, tokens, number, file.name, bytes)
+              } finally {
+                settleUpload(view, placeholder, markdown)
+              }
+            },
+            subscribe: (listener) => {
+              view.uploads.listeners.add(listener)
+              return () => void view.uploads.listeners.delete(listener)
+            }
+          }
+        : null,
+    [provider, repoPath, remoteUrl, tokens, number, view]
+  )
+  // The page's own copies: the comment is kept here while its box is on another
+  // section, and an upload started before leaving the page may end on this one.
+  useEffect(() => {
+    const onSettled: UploadListener = (placeholder, markdown) => {
+      setUploads(view.uploads.active.size)
+      setComment((c) => replaceUploadPlaceholder(c, placeholder, markdown))
+      setOrphans(view.orphans)
+    }
+    view.uploads.listeners.add(onSettled)
+    setUploads(view.uploads.active.size)
+    return () => void view.uploads.listeners.delete(onSettled)
+  }, [view])
   const linkOptions = getReferenceAutolinkOptions(refHost)
   const threadCard = useCallback(
     (th: PrReviewThread, withLocation: boolean): React.JSX.Element | null =>
@@ -1602,7 +1645,7 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
   return (
     <ReferenceScope repoPath={repoPath} remoteUrl={remoteUrl} host={refHost}>
       <RemotePreviewProvider repoWebUrl={web} linkOptions={linkOptions}>
-        {content}
+        <CommentAttachProvider scope={attachScope}>{content}</CommentAttachProvider>
       </RemotePreviewProvider>
     </ReferenceScope>
   )
@@ -1854,7 +1897,7 @@ function LineCommentComposer({
             className="btn ghost tiny"
             title={t('prPage.lineCommentQueueTitle')}
             onClick={() => onQueue(text)}
-            disabled={!text.trim()}
+            disabled={busy || !text.trim()}
           >
             <ListPlus size={12} /> {t('prPage.lineCommentQueue')}
           </button>

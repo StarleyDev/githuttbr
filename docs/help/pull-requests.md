@@ -819,8 +819,9 @@ comment on a line — is the same Markdown editor: **Write / Preview** tabs, a
 formatting toolbar with GitHub's shortcuts, lists that continue on Enter, and
 **@** / **#** completion from the people and pull requests already on screen.
 A thread reply is the exception: a one-line field with no toolbar, where Enter
-sends and Shift+Enter adds a line. [Writing comments](writing-comments.md)
-has the details and the limits.
+sends and Shift+Enter adds a line. On GitLab, Azure DevOps and Forgejo, a
+pasted or dropped image or file is [uploaded and linked](writing-comments.md#images-and-files).
+[Writing comments](writing-comments.md) has the details and the limits.
 
 ## How comments are shown
 

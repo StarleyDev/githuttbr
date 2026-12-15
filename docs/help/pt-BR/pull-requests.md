@@ -4,7 +4,7 @@ category: Sincronização e vários repositórios
 order: 57
 summary: Todos os pull requests de um repositório numa página — por estado, filtrados por autor, revisor, destino e CI — ‹ › para percorrer a lista filtrada de dentro de um PR, os commits dele, as atualizações (cada push, o que mudou, o que é novo desde a sua última visita), e comentários numa linha do diff. A conversa como uma linha do tempo, com o que é novo desde a sua última visita.
 keywords: copiar link copiar endereço compartilhar link título referência cartão item de trabalho AB# número de issue dica pull requests lista página merge requests pr mr filtro autor revisor meus aguardando minha revisão revisão pedida ci falhando branch de destino rascunhos mesclados fechados busca triagem anterior próximo alt seta navegação checkout ir para branch de origem destino copiar nome da branch buscar fetch comentário de linha comentário inline comentário de revisão comentar na linha aba arquivos revisão de código aba commits lista de commits commits do pr histórico abrir commit copiar sha buscar branch do pr commits de pr de fork refs/pull head atualizações iterações pushes force push rebase histórico reescrito versões de diff o que mudou desde a última visita selo nova marcar como visto comparar atualização editor markdown barra formatação visualizar menção árvore de arquivos pastas visão em árvore visão de caminhos arquivos vistos marcar pasta como vista editar excluir apagar editado erro digitação renderizado comentários imagens pixel rastreamento imagem bloqueada clique carregar tarefas tabela bloco conversa linha do tempo threads abertas thread resolvida aprovou pediu alterações enviou commits papel revisor novo desde a última visita comparar dois commits selos de tipo ci por commit ver diff próximo não visto filtro não vistos com comentários progresso mudou review pendente revisão pendente enviar review adicionar à review concluir review comentário de várias linhas intervalo de linhas shift clique
-source: 45f7577aa30f659f799e7f9abd0072c4c8ff1cba
+source: 20565fc36096c134d5128b2cb73e6deb3eea34b8
 ---
 
 # Página de pull requests
@@ -859,7 +859,9 @@ comentário numa linha — é o mesmo editor de Markdown: abas **Escrever /
 Visualizar**, uma barra de formatação com os atalhos do GitHub, listas que
 continuam no Enter e sugestões de **@** / **#** a partir das pessoas e dos pull
 requests que já estão na tela. A resposta de thread é a exceção: um campo de uma
-linha, sem barra, em que Enter envia e Shift+Enter quebra a linha.
+linha, sem barra, em que Enter envia e Shift+Enter quebra a linha. No GitLab,
+Azure DevOps e Forgejo, uma imagem ou arquivo colado ou arrastado é
+[enviado e vira link](writing-comments.md#imagens-e-arquivos).
 [Escrever comentários](writing-comments.md) tem os detalhes e os
 limites.
 

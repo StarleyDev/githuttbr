@@ -9723,3 +9723,103 @@ describe('undoing a commit or an amend', async () => {
     expect(getCommitUndoPlan(true, null)).toEqual({ resetTo: 'HEAD~1', redoAmends: false })
   })
 })
+
+describe('files attached to a pull request comment', async () => {
+  const { getAttachmentName, getAttachmentMarkdown, isImageAttachment } = await import('../src/shared/prAttachment')
+  const { canAttachToPrComments, getAttachmentRefusal, getUploadPlaceholder, replaceUploadPlaceholder } = await import(
+    '../src/renderer/src/lib/prAttachments'
+  )
+
+  it('only hosts with an upload API take files', () => {
+    expect(['gitlab', 'azure', 'forgejo'].map((p) => canAttachToPrComments(p as never))).toEqual([true, true, true])
+    expect(['github', 'bitbucket', null, undefined].map((p) => canAttachToPrComments(p as never))).toEqual([false, false, false, false])
+  })
+
+  it('a name keeps its last part, without control characters, and is never empty', () => {
+    expect(getAttachmentName('C:\\Users\\me\\shot.png')).toBe('shot.png')
+    expect(getAttachmentName('../../etc/passwd')).toBe('passwd')
+    expect(getAttachmentName('a\u0000b\nc.txt')).toBe('abc.txt')
+    expect(getAttachmentName('')).toBe('file')
+    expect(getAttachmentName('..')).toBe('file')
+    expect(getAttachmentName(`${'x'.repeat(200)}.png`)).toHaveLength(120)
+    expect(getAttachmentName(`${'x'.repeat(200)}.png`).endsWith('.png')).toBe(true)
+  })
+
+  it('an image shows inline, anything else is a link; the name cannot break out of the link text', () => {
+    expect(isImageAttachment('a.PNG')).toBe(true)
+    expect(isImageAttachment('a.pdf')).toBe(false)
+    expect(getAttachmentMarkdown('a.png', 'https://h/a.png')).toBe('![a.png](https://h/a.png)')
+    expect(getAttachmentMarkdown('log.txt', 'https://h/l')).toBe('[log.txt](https://h/l)')
+    expect(getAttachmentMarkdown('x](evil).png', 'https://h/x')).toBe('![x\\](evil).png](https://h/x)')
+    expect(getAttachmentMarkdown('a.png', 'https://h/my file (1).png')).toBe('![a.png](<https://h/my file (1).png>)')
+  })
+
+  it('an empty or too large file is refused before it is read', () => {
+    expect(getAttachmentRefusal({ size: 0 })?.key).toBe('mdEditor.attachEmpty')
+    expect(getAttachmentRefusal({ size: 26 * 1024 * 1024 })).toEqual({ key: 'mdEditor.attachTooBig', vars: { mb: '25' } })
+    expect(getAttachmentRefusal({ size: 10 })).toBeNull()
+  })
+
+  it('the placeholder is swapped for the link, removed on failure, and left alone once deleted', () => {
+    const p = getUploadPlaceholder('Uploading a[1].png…')
+    expect(p).toMatch(/^!\[Uploading a\\\[1\\\]\.png…\]\(upload-\d+\)$/)
+    const text = `Look: ${p} here`
+    expect(replaceUploadPlaceholder(text, p, '![a](u)')).toBe('Look: ![a](u) here')
+    expect(replaceUploadPlaceholder(text, p, '')).toBe('Look: here')
+    expect(replaceUploadPlaceholder('Look: here', p, '![a](u)')).toBe('Look: here')
+  })
+})
+
+describe('uploads that outlive their comment box', async () => {
+  const { createPrViewState, settleUpload } = await import('../src/renderer/src/lib/prViewState')
+  const { getCaretAfterSwap, getUploadPlaceholder } = await import('../src/renderer/src/lib/prAttachments')
+
+  it('two files of the same name each get their own link, in whatever order they end', () => {
+    const s = createPrViewState()
+    const a = getUploadPlaceholder('Uploading image.png…')
+    const b = getUploadPlaceholder('Uploading image.png…')
+    expect(a).not.toBe(b)
+    s.comment = `${a} then ${b}`
+    s.uploads.active.add(a).add(b)
+    settleUpload(s, b, '![](B)')
+    settleUpload(s, a, '![](A)')
+    expect(s.comment).toBe('![](A) then ![](B)')
+    expect(s.uploads.active.size).toBe(0)
+  })
+
+  it('the link reaches every kind of box while none is on screen; a failure takes the placeholder out', () => {
+    const p = getUploadPlaceholder('x')
+    const fill = (): ReturnType<typeof createPrViewState> => {
+      const s = createPrViewState()
+      s.comment = s.replyDrafts['1'] = s.lineText.current = `see ${p} ok`
+      s.editDrafts['c:1'] = { text: `see ${p} ok`, original: 'see' }
+      s.orphans = [{ id: 'o', kind: 'line', text: `see ${p} ok` }]
+      return s
+    }
+    for (const [markdown, want] of [['![](u)', 'see ![](u) ok'], ['', 'see ok']]) {
+      const s = fill()
+      settleUpload(s, p, markdown)
+      expect([s.comment, s.replyDrafts['1'], s.lineText.current, s.editDrafts['c:1'].text, s.orphans[0].text]).toEqual(
+        Array(5).fill(want)
+      )
+      expect(s.editDrafts['c:1'].original).toBe('see')
+    }
+  })
+
+  it('boxes on screen are told, after the state already holds the link', () => {
+    const s = createPrViewState()
+    const p = getUploadPlaceholder('x')
+    s.comment = p
+    s.uploads.active.add(p)
+    const heard: unknown[] = []
+    s.uploads.listeners.add((placeholder, markdown) => heard.push([placeholder, markdown, s.comment, s.uploads.active.size]))
+    settleUpload(s, p, 'L')
+    expect(heard).toEqual([[p, 'L', 'L', 0]])
+  })
+
+  it('the caret keeps its place in the words', () => {
+    expect(getCaretAfterSwap(3, 5, -4)).toBe(3)
+    expect(getCaretAfterSwap(20, 5, -4)).toBe(16)
+    expect(getCaretAfterSwap(6, 5, -10)).toBe(5)
+  })
+})

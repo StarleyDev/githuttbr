@@ -1382,6 +1382,9 @@ export const hostingApi = {
     window.api.hosting.getReferenceSummaries(repoPath, remoteUrl, tokens, queries) as Promise<ReferenceSummary[]>,
   prComment: (repoPath: string, remoteUrl: string, tokens: PrTokens, number: number, body: string) =>
     window.api.hosting.prComment(repoPath, remoteUrl, tokens, number, body) as Promise<void>,
+  /** Upload a file for a comment; resolves to the Markdown that shows it. */
+  prUploadAttachment: (repoPath: string, remoteUrl: string, tokens: PrTokens, number: number, name: string, bytes: Uint8Array) =>
+    window.api.hosting.prUploadAttachment(repoPath, remoteUrl, tokens, number, name, bytes) as Promise<string>,
   prReplyReviewComment: (
     repoPath: string,
     remoteUrl: string,

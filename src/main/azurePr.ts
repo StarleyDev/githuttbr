@@ -742,6 +742,20 @@ async function diffAzureChanges(
   return files
 }
 
+/**
+ * Upload a file for a comment (Pull Request Attachments - Create): the bytes
+ * as the body, the name in the path. Azure keeps it with the pull request and
+ * answers with the address a comment links to.
+ */
+export async function azureUploadAttachment(ado: Ado, r: AzureRepo, id: number, name: string, bytes: Uint8Array): Promise<string> {
+  const res = await ado<{ url?: unknown }>(
+    `${repoApi(r)}/pullRequests/${id}/attachments/${encodeURIComponent(name)}?api-version=7.1-preview.1`,
+    { method: 'POST', body: bytes, headers: { 'Content-Type': 'application/octet-stream' } }
+  )
+  if (typeof res?.url !== 'string') throw new Error('Azure DevOps: the upload returned no address.')
+  return res.url
+}
+
 export async function azureComment(ado: Ado, r: AzureRepo, id: number, body: string): Promise<void> {
   await ado(`${repoApi(r)}/pullrequests/${id}/threads?${V}`, {
     method: 'POST',
