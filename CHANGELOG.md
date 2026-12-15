@@ -1,5 +1,20 @@
 
 
+## [4.97.0](https://github.com/StarleyDev/githuttbr/compare/v4.96.0...v4.97.0) (2026-12-15)
+
+### Features
+
+* **notifications:** read the inbox again when the window comes back ([70b7b4b](https://github.com/StarleyDev/githuttbr/commit/70b7b4b45439b0cfa89a5b7e0d3010b25780d730))
+  - Coming back to the window updates the bell and the notifications page, at most once every 30 seconds
+  - A notification just marked as read is not brought back by an older answer
+  - Switching profiles no longer lets the previous account's answer set off desktop notifications for the new one
+
+### Bug Fixes
+
+* **pr:** offer only the merge methods the repository allows ([27c3bcb](https://github.com/StarleyDev/githuttbr/commit/27c3bcb9b94167ecac6ace6b8423ecb8e627ca59))
+  - On GitHub and Forgejo the merge box lists only the methods the repository allows and starts on the first one: a squash-only repository no longer fails with "Merge commits are not allowed on this repository"
+  - A branch rule that narrows the methods further is not read: the host may still refuse there
+
 ## [4.96.0](https://github.com/StarleyDev/githuttbr/compare/v4.95.0...v4.96.0) (2026-12-15)
 
 ### Features
