@@ -1,5 +1,25 @@
 
 
+## [4.96.0](https://github.com/StarleyDev/githuttbr/compare/v4.95.0...v4.96.0) (2026-12-15)
+
+### Features
+
+* **pr:** count the conflicts in the sidebar and resolve them with a plain merge ([1908b0b](https://github.com/StarleyDev/githuttbr/commit/1908b0bf9703674fb3aad01c15865f254f8ef368))
+  - The pull request's sidebar says how many files conflict instead of listing them; clicking it opens the Files tab narrowed to the files in conflict
+  - "Resolve here" always starts as a plain merge commit: the squash or "ours" last used in the merge dialog no longer carries over
+* **pr:** show which files conflict with the target branch ([330b84b](https://github.com/StarleyDev/githuttbr/commit/330b84b8f70b9cde04b3ad459952bc4870863ec7))
+  - When the host says a pull request conflicts, its page now lists the files in conflict and why, next to the warning
+  - Files in conflict are marked in the Files tab, with a filter for them and both sides' lines above the diff
+  - "Resolve here" checks out the pull request's branch and opens the merge dialog with the target branch picked; nothing is merged until you confirm
+  - The conflicts are worked out by git in memory: your files, index and branches are not touched
+
+### Bug Fixes
+
+* **notifications:** open a pull request inside the app ([39f5824](https://github.com/StarleyDev/githuttbr/commit/39f5824e9f4fe3699e7c59bd8ba82430e58f359a))
+  - Clicking a pull request in the notifications page, or its desktop notification, opens it in the app instead of the browser - GitHub and Forgejo rows used to leave the app
+  - Every pull request row has buttons to copy its link, open it on the host and open it here
+  - A repository that is not cloned here still opens in the browser, and says why
+
 ## [4.95.0](https://github.com/StarleyDev/githuttbr/compare/v4.94.1...v4.95.0) (2026-12-15)
 
 ### Features
