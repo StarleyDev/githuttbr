@@ -9996,16 +9996,11 @@ export const gitService = {
       // -M: detect renames so moved files report R (with old→new paths) instead
       // of an unrelated A/D pair. diff-tree is plumbing and ignores diff.renames.
       // -z: paths as they are (parseNameStatusZ says why).
-      const out = await git.raw(['diff-tree', '--no-commit-id', '--name-status', '-z', '-M', '-r', '--root', '-m', '--first-parent', hash])
-      const seen = new Set<string>()
-      const files: FileEntry[] = []
-      for (const { code, path } of parseNameStatusZ(out)) {
-        // -m prints the commit id between parents' lists; it is no status.
-        if (seen.has(path) || !/^[A-Z]/.test(code)) continue
-        seen.add(path)
-        files.push({ path, status: mapStatusCode(code[0]) })
-      }
-      return files
+      // --diff-merges: a merge lists what changed against its first parent, as
+      // `commitFileDiff` shows it. diff-tree ignores `--first-parent`, and `-m`
+      // lists every parent's differences — files whose diff then came back empty.
+      const out = await git.raw(['diff-tree', '--no-commit-id', '--name-status', '-z', '-M', '-r', '--root', '--diff-merges=first-parent', hash])
+      return parseNameStatusZ(out).map(({ code, path }) => ({ path, status: mapStatusCode(code[0]) }))
     })
   },
 

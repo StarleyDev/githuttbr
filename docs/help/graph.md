@@ -117,6 +117,11 @@ The file list multi-selects with the usual gestures
 after one confirmation it overwrites the working copies, and touches neither
 HEAD nor the index.
 
+A **merge commit** lists what it brought into the branch it was made on: the
+differences against its first parent, the same ones each file's diff shows. What
+that branch already had is in its own commits, and a merge that changed nothing
+there lists no files.
+
 The commit's **description** — everything below its subject — shows under it, its hand-wrapped lines joined to fit the panel (list items and indented lines stay as written). It shows up to six lines and scrolls inside; drag the handle under it to make it taller, up to half the panel — the height is remembered, and a double-click brings back six lines. The trailers git keeps at the end, such as `Refs:`, become chips as written; co-authors already show as avatars in their own row above. A commit with no description shows only its subject.
 
 The author, the message and the file search stay in place while you scroll the files.

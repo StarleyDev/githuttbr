@@ -110,6 +110,11 @@ A lista de arquivos se seleciona em grupo com os gestos de sempre (clique com
 como este commit os tinha: depois de uma única confirmação sobrescreve as
 cópias de trabalho, sem tocar em HEAD nem no índice.
 
+Um **commit de merge** lista o que ele trouxe para a branch em que foi feito: as
+diferenças contra o primeiro pai, as mesmas que o diff de cada arquivo mostra. O
+que a branch já tinha está nos commits dela, e um merge que não mudou nada ali
+não lista arquivos.
+
 A **descrição** do commit — tudo que vem abaixo do título — aparece logo embaixo dele, com as linhas quebradas à mão juntadas para caber no painel (itens de lista e linhas recuadas ficam como foram escritos). Ela mostra até seis linhas e rola por dentro; arraste a alça embaixo dela para aumentar, até a metade do painel — a altura fica lembrada, e um duplo clique volta a seis linhas. Os trailers que o git guarda no fim, como `Refs:`, viram etiquetas do jeito que foram escritos; os coautores já aparecem como avatares na linha própria acima. Um commit sem descrição mostra só o título.
 
 O autor, a mensagem e a busca de arquivos ficam no lugar enquanto você rola os arquivos.
