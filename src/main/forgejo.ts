@@ -21,6 +21,9 @@ import type {
   PrLineAnchor,
   PrMergeMethod,
   PrMergeOptions,
+  PrMetaField,
+  PrPickerOptions,
+  PrPickerPerson,
   PrReview,
   PrReviewEvent,
   PrReviewThread,
@@ -30,6 +33,9 @@ import type {
   RemoteRepo
 } from '../shared/types'
 import { HttpStatusError } from './httpStatusError'
+import { collectPickerOptions, PICKER_MAX_PAGES, splitViewer } from './prMeta'
+import { forgejoLabel, forgejoPrMeta } from './prMetaEdit'
+import { PR_META_FIELDS, prMetaSupport, sortLabels, uniqueById } from '../shared/prMeta'
 import { isoToMs } from './ciRuns'
 import { getAnchorLine, getAnchorSide } from '../shared/prLineAnchor'
 import { finishPrCommits, orderOldestFirst, PR_COMMITS_MAX, type RawPrCommit } from '../shared/prCommits'
@@ -203,7 +209,66 @@ export async function createForgejoPull(
       body: JSON.stringify({ head: opts.source, base: opts.target, title: opts.draft ? `WIP: ${opts.title}` : opts.title, body: opts.body })
     }
   )
-  return { url: d.html_url, number: d.number }
+  // The pull exists from here on: a pick Forgejo refuses is reported, never thrown.
+  const meta = forgejoPrMeta(repoApi(base, owner, repo), d.number, (url, init) => fjJson(url, token, init))
+  const metaFailed: PrMetaField[] = []
+  for (const field of PR_META_FIELDS) {
+    const add = opts[field]
+    if (!add?.length) continue
+    const missing = await meta.applyChange({ field, add, remove: [] }).catch(() => add)
+    if (missing.length) metaFailed.push(field)
+  }
+  return { url: d.html_url, number: d.number, ...(metaFailed.length ? { metaFailed } : {}) }
+}
+
+/**
+ * Reviewers, assignees and labels this repository takes. The server lists who
+ * can be asked for each; labels are the repository's and its organization's
+ * (an owner that is a user has none, and answers 404).
+ */
+export async function forgejoPickerOptions(base: string, owner: string, repo: string, token: string): Promise<PrPickerOptions> {
+  const r = repoApi(base, owner, repo)
+  const people = async (kind: 'reviewers' | 'assignees'): Promise<PrPickerPerson[]> =>
+    uniqueById(
+      ((await fjJson<FjUser[] | null>(`${r}/${kind}`, token)) ?? []).map((u) => ({
+        id: u.login,
+        login: u.login,
+        ...(u.avatar_url ? { avatarUrl: u.avatar_url } : {})
+      }))
+    )
+  let viewer: PrPickerPerson | undefined
+  const options = await collectPickerOptions(
+    prMetaSupport('forgejo'),
+    {
+      reviewers: async () => {
+        const [all, me] = await Promise.all([
+          people('reviewers'),
+          fjJson<FjUser>(`${api(base)}/user`, token).catch(() => null)
+        ])
+        return splitViewer(all, me?.login, (p) => (viewer = p))
+      },
+      assignees: () => people('assignees'),
+      labels: async (partial) => {
+        const [own, shared] = await Promise.all([
+          fjList<{ id: number; name: string; color?: string }>(`${r}/labels`, token, PICKER_MAX_PAGES, partial),
+          fjList<{ id: number; name: string; color?: string }>(
+            `${api(base)}/orgs/${encodeURIComponent(owner)}/labels`,
+            token,
+            PICKER_MAX_PAGES,
+            partial
+          ).catch((err: unknown) => {
+            // 404: the owner is a user. Anything else hid labels that exist, so the list says so.
+            if (!(err instanceof HttpStatusError) || err.status !== 404) partial()
+            return []
+          })
+        ])
+        return sortLabels(uniqueById([...own, ...shared].map(forgejoLabel)))
+      }
+    },
+    // A person's id is their login. Labels go by id, so a new name cannot be typed.
+    { people: true }
+  )
+  return { ...options, ...(viewer ? { viewer } : {}) }
 }
 
 /** The page that opens a new pull request in the browser. */

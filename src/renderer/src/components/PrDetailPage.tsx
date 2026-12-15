@@ -39,6 +39,8 @@ import type {
   PrLineAnchor,
   PrPendingComment,
   PrMergeMethod,
+  PrMetaChange,
+  PrMetaField,
   PrReviewEvent,
   PrReviewThread
 } from '../../../shared/types'
@@ -65,6 +67,9 @@ import { sendPendingSettingsSave, useSettingsStore } from '../stores/settings'
 import { repoActions, useRepoStore } from '../stores/repo'
 import { remoteForPrUrl } from '../lib/prBranchGo'
 import { getPrTargetChoice, getPrTargetOptions } from '../lib/prTarget'
+import { canEditPrMeta, getUndoChange } from '../lib/prMetaEdit'
+import { PrMetaEditor } from './PrMetaEditor'
+import { resolveRemoteProvider, serverRegistryOf } from '../../../shared/remoteProvider'
 import { RefPicker, type RefOption } from './RefPicker'
 import { remoteWebUrl, type AutolinkOptions } from '../lib/autolink'
 import { getReferenceHost } from '../lib/references'
@@ -196,6 +201,7 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
   const t = useT()
   const toast = useUIStore((s) => s.toast)
   const profile = useSettingsStore((s) => s.activeProfile())
+  const profiles = useSettingsStore((s) => s.settings.profiles)
   const provider = useRepoStore((s) => s.repos[repoPath]?.prProvider)
 
   const [pr, setPr] = useState<PrDetail | null>(null)
@@ -237,6 +243,8 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
   const busy = acting || uploads > 0
   // The target field while it is being changed: what is typed in it, null when it is not open.
   const [targetDraft, setTargetDraft] = useState<string | null>(null)
+  // The sidebar field being edited — one at a time, so a save is never about two things.
+  const [metaField, setMetaField] = useState<PrMetaField | null>(null)
   // Null until one is picked: the repository's first allowed method then applies.
   const [pickedMethod, setPickedMethod] = useState<PrMergeMethod | null>(null)
   // Merging past unmet requirements is a choice made for one pull request:
@@ -248,6 +256,7 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
     setBypassReason('')
     setPickedMethod(null)
     setTargetDraft(null)
+    setMetaField(null)
   }, [repoPath, number])
   // Per-thread reply drafts, keyed by the thread root id (GitHub comment id or
   // GitLab discussion id). Text being typed lives in the box itself; these refs
@@ -621,6 +630,62 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
       }
     })
   }
+  /**
+   * Adds and takes off reviewers, assignees or labels, and offers the way back.
+   * The page is read again even after a refusal: a host that takes one call per
+   * name may have applied some of them before saying no.
+   */
+  const savePrMeta = async (change: PrMetaChange, getNames: (ids: string[]) => string, canUndo = true): Promise<void> => {
+    setBusy(true)
+    try {
+      const missing = await hostingApi.editPrMeta(repoPath, remoteUrl, tokens, number, change)
+      setMetaField(null)
+      const undo = canUndo ? getUndoChange(change, missing) : null
+      const toastOpts = undo
+        ? { action: { label: t('toolbar.undo'), run: () => void savePrMeta(undo, getNames, false) } }
+        : undefined
+      if (missing.length) toast('info', interp(t('prPage.metaLeftOut'), { names: getNames(missing) }), toastOpts)
+      else toast('success', t(META_SAVED_KEY[change.field]), toastOpts)
+    } catch (err) {
+      toast('error', readableError(err instanceof Error ? err.message : String(err), t, interp))
+    }
+    try {
+      await load('none')
+      void useRepoStore.getState().refreshPRs(repoPath, { silent: true })
+    } finally {
+      setBusy(false)
+    }
+  }
+  // The host is told by the remote's address: the list that names `provider` may
+  // not have been read yet (a pull request opened from a notification).
+  const metaProvider = resolveRemoteProvider(remoteUrl, serverRegistryOf(profiles))?.provider ?? provider
+  const metaEditButton = (field: PrMetaField): React.JSX.Element | undefined =>
+    pr && metaField !== field && canEditPrMeta(metaProvider, field, pr) ? (
+      <button
+        type="button"
+        className="icon-btn prp-target-edit"
+        title={t(META_EDIT_KEY[field])}
+        aria-label={t(META_EDIT_KEY[field])}
+        onClick={() => setMetaField(field)}
+        disabled={busy}
+      >
+        <Pencil size={12} />
+      </button>
+    ) : undefined
+  const metaEditor = (field: PrMetaField): React.JSX.Element => (
+    <PrMetaEditor
+      key={`${number}:${field}`}
+      repoPath={repoPath}
+      remoteUrl={remoteUrl}
+      tokens={tokens}
+      number={number}
+      field={field}
+      label={t(META_LABEL_KEY[field])}
+      busy={busy}
+      onSave={(change, getNames) => void savePrMeta(change, getNames)}
+      onClose={() => setMetaField(null)}
+    />
+  )
   /**
    * Reply in a review thread. True once the host took the reply — even when
    * reading the page again fails after it — so the card never offers the
@@ -1526,8 +1591,10 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
                 {canMerge && unmet && <div className="prp-side-note prp-warn">{t('prPage.requirementsUnmetLong')}</div>}
               </Field>
 
-              <Field label={t('prPage.reviewers')}>
-                {reviewers.length === 0 ? (
+              <Field label={t('prPage.reviewers')} action={metaEditButton('reviewers')}>
+                {metaField === 'reviewers' ? (
+                  metaEditor('reviewers')
+                ) : reviewers.length === 0 ? (
                   <span className="issue-none">{t('prPage.noReviewers')}</span>
                 ) : (
                   <ul className="prp-list">
@@ -1547,8 +1614,10 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
               </Field>
 
               {pr.assignees !== undefined && (
-                <Field label={t('prPage.assignees')}>
-                  {pr.assignees.length === 0 ? (
+                <Field label={t('prPage.assignees')} action={metaEditButton('assignees')}>
+                  {metaField === 'assignees' ? (
+                    metaEditor('assignees')
+                  ) : pr.assignees.length === 0 ? (
                     <span className="issue-none">{t('common.none')}</span>
                   ) : (
                     <ul className="prp-list">
@@ -1564,8 +1633,10 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
               )}
 
               {pr.labels !== undefined && (
-                <Field label={t('prPage.labels')}>
-                  {pr.labels.length === 0 ? (
+                <Field label={t('prPage.labels')} action={metaEditButton('labels')}>
+                  {metaField === 'labels' ? (
+                    metaEditor('labels')
+                  ) : pr.labels.length === 0 ? (
                     <span className="issue-none">{t('common.none')}</span>
                   ) : (
                     <span className="issue-labels">
@@ -2172,11 +2243,37 @@ function BranchGoButton({
   )
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }): React.JSX.Element {
+const META_LABEL_KEY: Record<PrMetaField, TranslationKey> = {
+  reviewers: 'prPage.reviewers',
+  assignees: 'prPage.assignees',
+  labels: 'prPage.labels'
+}
+const META_EDIT_KEY: Record<PrMetaField, TranslationKey> = {
+  reviewers: 'prPage.editReviewers',
+  assignees: 'prPage.editAssignees',
+  labels: 'prPage.editLabels'
+}
+const META_SAVED_KEY: Record<PrMetaField, TranslationKey> = {
+  reviewers: 'prPage.reviewersSaved',
+  assignees: 'prPage.assigneesSaved',
+  labels: 'prPage.labelsSaved'
+}
+
+/** One sidebar row. `action` sits at the end of its title — the pencil of a field that can be edited. */
+function Field({
+  label,
+  action,
+  children
+}: {
+  label: string
+  action?: React.ReactNode
+  children: React.ReactNode
+}): React.JSX.Element {
   return (
     <div className="issue-field prp-field">
       <div className="issue-field-label">
         {label}
+        {action}
       </div>
       <div className="issue-field-val">{children}</div>
     </div>

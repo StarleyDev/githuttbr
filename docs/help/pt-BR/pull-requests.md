@@ -4,7 +4,7 @@ category: Sincronização e vários repositórios
 order: 57
 summary: Todos os pull requests de um repositório numa página — por estado, filtrados por autor, revisor, destino e CI — ‹ › para percorrer a lista filtrada de dentro de um PR, os commits dele, as atualizações (cada push, o que mudou, o que é novo desde a sua última visita), e comentários numa linha do diff. A conversa como uma linha do tempo, com o que é novo desde a sua última visita.
 keywords: copiar link copiar endereço compartilhar link título referência cartão item de trabalho AB# número de issue dica pull requests lista página merge requests pr mr filtro autor revisor meus aguardando minha revisão revisão pedida ci falhando branch de destino rascunhos mesclados fechados busca triagem anterior próximo alt seta navegação checkout ir para branch de origem destino copiar nome da branch buscar fetch comentário de linha comentário inline comentário de revisão comentar na linha aba arquivos revisão de código aba commits lista de commits commits do pr histórico abrir commit copiar sha buscar branch do pr commits de pr de fork refs/pull head atualizações iterações pushes force push rebase histórico reescrito versões de diff o que mudou desde a última visita selo nova marcar como visto comparar atualização editor markdown barra formatação visualizar menção árvore de arquivos pastas visão em árvore visão de caminhos arquivos vistos marcar pasta como vista editar excluir apagar editado erro digitação renderizado comentários imagens pixel rastreamento imagem bloqueada clique carregar tarefas tabela bloco conversa linha do tempo threads abertas thread resolvida aprovou pediu alterações enviou commits papel revisor novo desde a última visita comparar dois commits selos de tipo ci por commit ver diff próximo não visto filtro não vistos com comentários progresso mudou review pendente revisão pendente enviar review adicionar à review concluir review comentário de várias linhas intervalo de linhas shift clique conflito conflitos arquivos em conflito conflita com a branch de destino resolver conflito não pode mesclar
-source: a2d1c22ebf37c1d7b7e65bc017c8c1cb6f8a70bc
+source: 3303d8b554254207803a4ad5bd7d973764cf7214
 ---
 
 # Página de pull requests
@@ -848,6 +848,42 @@ as que ainda esperam resposta. Uma thread **resolvida** se recolhe numa linha �
 Os **Revisores** da barra lateral dizem o veredito de cada pessoa por escrito —
 **✓ aprovou** ou **pediu alterações** — e um relógio para quem ainda não
 respondeu.
+
+### Editando revisores, responsáveis e labels
+
+Um pull request aberto sem revisor não precisa ser corrigido no site do host. O
+**lápis** ao lado de **Revisores**, **Responsáveis** ou **Labels** na barra
+lateral abre o campo: o que já está lá aparece em etiquetas que dá para tirar, e
+digitar encontra mais, com as mesmas listas do
+[diálogo de criação](hosting.md#revisores-responsáveis-e-labels). **Salvar** envia
+só o que você adicionou e tirou, então quem outra pessoa adicionou nesse
+meio-tempo continua. A mensagem de confirmação tem um **Desfazer**.
+
+| Host | Revisores | Responsáveis | Labels |
+|---|---|---|---|
+| **GitHub**, GitHub Enterprise Server | ✓ | ✓ | ✓ |
+| **GitLab** | ✓ | ✓ | ✓ |
+| **Forgejo**, Gitea | ✓ | ✓ | ✓ |
+| **Azure DevOps** | ✓ | — | ✓ |
+| **bitbucket.org**, Bitbucket Data Center | ✓ | — | — |
+
+O traço é um campo que os pull requests daquele host não têm.
+
+*Limites:*
+
+- **Pedir uma revisão não aprova nada**, e GitHub, Forgejo e Bitbucket não deixam
+  o autor aprovar o próprio pull request. Onde a branch exige uma aprovação,
+  outra pessoa precisa dar.
+- **Quem pode editar é o host que decide.** Quando ele recusa, as palavras dele
+  são mostradas.
+- **Revisores só podem ser editados com o pull request aberto.** Responsáveis e
+  labels também num fechado ou já mesclado, menos no Azure DevOps.
+- **Remover quem já revisou** descarta o parecer da pessoa no Azure DevOps e no
+  Bitbucket, e Desfazer não o traz de volta: pede uma nova revisão. O app
+  pergunta antes. No GitHub, quem já respondeu sai da lista de pedidos; adicione
+  de novo para pedir outra vez.
+- **O GitLab Free mantém um revisor e um responsável.** Os outros são
+  descartados sem erro, então o app lê a resposta e diz quem ficou de fora.
 
 ### Novo desde a sua última visita
 

@@ -123,6 +123,8 @@ import type {
   CreateRepoOpts,
   CreatePrOpts,
   CreatePrResult,
+  PrMetaChange,
+  PrMetaPicks,
   PrPickerOptions,
   WorktreeInfo,
   WorktreeStatus,
@@ -1551,6 +1553,12 @@ export const hostingApi = {
   prSetDraft: (repoPath: string, remoteUrl: string, tokens: PrTokens, number: number, draft: boolean) =>
     window.api.hosting.prSetDraft(repoPath, remoteUrl, tokens, number, draft) as Promise<void>,
   /** Points an open pull request at another target branch; it keeps its number and conversation. */
+  /** Who and what is on a pull request now, named by the ids its host takes back. */
+  getPrMeta: (repoPath: string, remoteUrl: string, tokens: PrTokens, number: number) =>
+    window.api.hosting.getPrMeta(repoPath, remoteUrl, tokens, number) as Promise<PrMetaPicks>,
+  /** Adds and takes off reviewers, assignees or labels. Resolves to the ids the host silently left out. */
+  editPrMeta: (repoPath: string, remoteUrl: string, tokens: PrTokens, number: number, change: PrMetaChange) =>
+    window.api.hosting.editPrMeta(repoPath, remoteUrl, tokens, number, change) as Promise<string[]>,
   prSetTarget: (repoPath: string, remoteUrl: string, tokens: PrTokens, number: number, target: string) =>
     window.api.hosting.prSetTarget(repoPath, remoteUrl, tokens, number, target) as Promise<void>,
   listNotifications: (token: string, all?: boolean) =>

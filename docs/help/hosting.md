@@ -173,12 +173,13 @@ repository's host supports:
 | **Azure DevOps** | ✓ | — | ✓ | The project's teams and their members; labels are typed freely |
 | **Bitbucket** (bitbucket.org) | ✓ | — | — | The workspace's members, else the repository's default reviewers |
 | **Bitbucket Data Center** | ✓ | — | — | The users who can read the repository |
-| **Forgejo** | — | — | — | No fields are shown |
+| **Forgejo**, Gitea | ✓ | ✓ | ✓ | Who the server says can review or be assigned; the repository's labels and its organization's |
 
 How each one is set:
 
 - **GitHub** opens the pull request first and then requests the reviewers,
   adds the assignees and applies the labels — three calls after the create.
+  **Forgejo** works the same way.
 - **GitLab**, **Azure DevOps** reviewers and both **Bitbucket**s send them
   with the create itself. Azure labels follow, one call each.
 - If **Azure DevOps** or either **Bitbucket** refuses the create over its
@@ -193,8 +194,8 @@ How each one is set:
 
 *Limits:*
 
-- **You are not offered as your own reviewer** on GitHub or Bitbucket: both
-  refuse the author. GitLab and Azure DevOps allow it, so there you are listed.
+- **You are not offered as your own reviewer** on GitHub, Bitbucket or Forgejo:
+  they refuse the author. GitLab and Azure DevOps allow it, so there you are listed.
 - **The lists stop at a thousand** people or labels, read 100 at a time. Azure
   DevOps reads the members of the project's first ten teams (up to 500 each);
   every team is still offered as a reviewer itself. A Bitbucket Data Center
@@ -207,7 +208,7 @@ How each one is set:
 - **New labels can be typed** on GitHub, GitLab and Azure DevOps: a name that
   is not in the list is offered as *Add “…”*, and the host creates the label.
   Azure DevOps has no label list to read at all, so there the field is typed
-  only. It has no assignees.
+  only. It has no assignees. Forgejo takes only labels that already exist.
 - **Bitbucket has no assignees or labels** on pull requests, cloud or Data
   Center.
 - **A list the token may not read** — a GitLab token without the right scope,
@@ -228,6 +229,9 @@ How each one is set:
   the retry above), and a host that leaves a picked reviewer off. Reviewers the
   host adds on its own — Bitbucket's default reviewers, say — do not count
   towards your picks: each pick is looked for by name or id.
+
+Forgot one, or changed your mind? All three can be
+[edited on the open pull request](pull-requests.md#editing-reviewers-assignees-and-labels).
 
 Works on **GitHub, GitLab, Bitbucket and Azure DevOps**. Open PRs/MRs for all
 four are listed in the sidebar.
@@ -858,7 +862,7 @@ From then on, remotes on that server are Forgejo:
 |-------|-----|
 | Push and fetch | Signed in with the profile's token |
 | Open pull requests | Listed in the sidebar, and open in the [pull request page](#reviewing--github-and-gitlab): conversation, each file's diff, checks (commit statuses, including Forgejo Actions), comment, approve, request changes, and merge / squash / rebase |
-| Create a pull request | From the app; a draft is marked with the `WIP:` prefix Forgejo uses |
+| Create a pull request | From the app, with reviewers, assignees and labels; a draft is marked with the `WIP:` prefix Forgejo uses |
 | Clone browser, create repository | Against that server, under your account or an organization |
 
 A check that is a **Forgejo Actions** job shows its log under the row, colours

@@ -1,7 +1,7 @@
-import type { HostingProvider, PrMetaField, PrPickerLabel, PrPickerPerson } from './types'
+import type { HostingProvider, PrMetaChange, PrMetaField, PrPickerLabel, PrPickerPerson } from './types'
 
 /**
- * Reviewers, assignees and labels on a new pull request: which host takes
+ * Reviewers, assignees and labels on a pull request: which host takes
  * which, and the small normalisations every provider's answer goes through.
  * Pure, so the provider table is testable without a server.
  */
@@ -15,16 +15,17 @@ const yes = (reviewers: boolean, assignees: boolean, labels: boolean): Record<Pr
 })
 
 /**
- * The fields a host's API can set when a PR is opened.
- * - GitHub (and Enterprise Server), GitLab: all three.
+ * The fields a host's API can set, when a PR is opened or on one already open.
+ * - GitHub (and Enterprise Server), GitLab, Forgejo: all three.
  * - Azure DevOps: reviewers and labels; it has no assignees.
  * - Bitbucket (cloud and Data Center): reviewers only.
- * - Forgejo, or a host not recognised: none — the dialog shows no field.
+ * - A host not recognised: none — the dialog shows no field.
  */
 export function prMetaSupport(provider: HostingProvider): Record<PrMetaField, boolean> {
   switch (provider) {
     case 'github':
     case 'gitlab':
+    case 'forgejo':
       return yes(true, true, true)
     case 'azure':
       return yes(true, false, true)
@@ -81,4 +82,15 @@ export function cleanPrMeta<T extends { reviewers?: unknown; assignees?: unknown
     if (p) out[field] = p
   }
   return out
+}
+
+/** An edit off the IPC boundary: a known field and clean id lists, or an error. */
+export function readPrMetaChange(value: unknown): PrMetaChange {
+  const c = value as { field?: unknown; add?: unknown; remove?: unknown } | null
+  const field = PR_META_FIELDS.find((f) => f === c?.field)
+  if (!field) throw new Error('Invalid pull request field.')
+  const add = picks(c?.add) ?? []
+  const remove = (picks(c?.remove) ?? []).filter((id) => !add.includes(id))
+  if (!add.length && !remove.length) throw new Error('Nothing to change.')
+  return { field, add, remove }
 }

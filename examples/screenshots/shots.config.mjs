@@ -1977,6 +1977,44 @@ export const shots = [
     }
   },
   {
+    // The sidebar's Labels field open for editing: what is on the pull request as
+    // chips, and the choices under it. Faked host, no network.
+    out: 'pr-edit-labels',
+    repos: ['octopus-merge'],
+    themes: ['dark'],
+    drive: async (page, repos, app) => {
+      await app.evaluate(({ ipcMain }) => {
+        for (const method of ['prDetail', 'prChecks', 'prFiles', 'getPrMeta', 'prPickerOptions']) ipcMain.removeHandler('hosting:' + method)
+        ipcMain.handle('hosting:prDetail', () => ({
+          number: 42, title: 'Add workspace search', author: 'sam', source: 'workspace-search', target: 'main',
+          body: 'Search filenames across open repositories from the command palette.',
+          state: 'open', draft: false, merged: false, mergeable: true, url: 'https://github.com/example/workspace/pull/42',
+          comments: [], reviews: [], reviewThreads: [], commits: 3, changedFiles: 3, additions: 11, deletions: 3,
+          requestedReviewers: [{ login: 'ana' }], assignees: [{ login: 'sam' }], labels: [{ name: 'feature', color: 'a2eeef' }]
+        }))
+        ipcMain.handle('hosting:prChecks', () => [])
+        ipcMain.handle('hosting:prFiles', () => ({ revision: { headSha: 'c0ffee42' }, files: [] }))
+        ipcMain.handle('hosting:getPrMeta', () => ({
+          reviewers: [{ id: 'ana', login: 'ana' }], assignees: [{ id: 'sam', login: 'sam' }],
+          labels: [{ id: 'feature', name: 'feature', color: '#a2eeef' }], authorId: 'sam'
+        }))
+        ipcMain.handle('hosting:prPickerOptions', () => ({
+          supports: { reviewers: true, assignees: true, labels: true }, freeLabels: true, failed: [],
+          reviewers: [{ id: 'ana', login: 'ana' }], assignees: [{ id: 'sam', login: 'sam' }],
+          labels: [['bug', '#d73a4a'], ['documentation', '#0075ca'], ['feature', '#a2eeef'], ['search', '#7057ff']]
+            .map(([name, color]) => ({ id: name, name, color }))
+        }))
+      })
+      await page.evaluate((repoPath) => window.__shot.settings.getState().openPageTab({
+        type: 'pr', repoPath, remoteUrl: 'https://github.com/example/workspace.git', number: 42, title: 'Add workspace search'
+      }), repos['octopus-merge'])
+      await page.locator('.prp-field:has(.issue-labels) .prp-target-edit').click()
+      await page.locator('.prp-meta-edit input').click()
+      await page.locator('.prmeta-pop').waitFor()
+      await page.waitForTimeout(300)
+    }
+  },
+  {
     // The Files tab in Tree view: a PR's files under their folders, each folder
     // with its summed +/- and viewed count, one folder folded and fully viewed,
     // another partly viewed; above them the viewed progress, "next unviewed"

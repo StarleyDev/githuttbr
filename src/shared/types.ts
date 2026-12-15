@@ -1907,6 +1907,26 @@ export interface PrPickerOptions {
   failed: PrMetaField[]
   /** Fields whose list was read only in part (a cap, or a part that failed): someone may be missing. */
   partial?: PrMetaField[]
+  /** The signed-in account, left out of `reviewers` because a host refuses a PR's own author. On someone else's PR they can review. */
+  viewer?: PrPickerPerson
+}
+
+/** Who and what is on an open pull request, named by the ids the host's API takes back. */
+export interface PrMetaPicks {
+  reviewers: PrPickerPerson[]
+  assignees: PrPickerPerson[]
+  labels: PrPickerLabel[]
+  /** The PR's author, where the host refuses them as a reviewer. */
+  authorId?: string
+  /** Reviewers whose verdict is lost when they are taken off (Azure DevOps, Bitbucket). */
+  answered?: string[]
+}
+
+/** One edit of a pull request's reviewers, assignees or labels: ids to add and ids to take off. */
+export interface PrMetaChange {
+  field: PrMetaField
+  add: string[]
+  remove: string[]
 }
 
 export interface BlameLine {

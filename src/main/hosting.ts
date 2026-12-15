@@ -101,7 +101,8 @@ import {
   markForgejoNotificationRead,
   markAllForgejoNotificationsRead,
   FORGEJO_NOTIFICATION,
-  forgejoUploadAttachment
+  forgejoUploadAttachment,
+  forgejoPickerOptions
 } from './forgejo'
 import { getAttachmentMarkdown, getAttachmentName, MAX_ATTACHMENT_BYTES } from '../shared/prAttachment'
 import { knownForgejoInstances, knownGithubEnterpriseInstances, knownGitlabInstances } from './gitlabInstances'
@@ -161,6 +162,7 @@ import {
   bbsPullDetail,
   bbsPullFiles,
   bbsReview,
+  bbsPrMeta,
   bbsPickerOptions,
   bbsWhoAmI,
   createBbsPull,
@@ -184,7 +186,8 @@ import {
   type BbCloudRepo
 } from './bitbucketCloud'
 import { noreplyEmail } from '../shared/profileAvatar'
-import { cleanPrMeta, prMetaSupport } from '../shared/prMeta'
+import { azurePrMeta, bitbucketPrMeta, forgejoPrMeta, githubPrMeta, gitlabPrMeta, type PrMetaApi } from './prMetaEdit'
+import { cleanPrMeta, prMetaSupport, readPrMetaChange } from '../shared/prMeta'
 import {
   applyAzureLabels,
   applyGithubPrMeta,
@@ -1846,6 +1849,10 @@ async function prPickerOptions(remoteUrl: string, tokens: HostTokens): Promise<P
     refuseUnreadableDataCenter(remoteUrl)
     if (!auth) throw await noCredential('Bitbucket', remoteUrl)
     return bitbucketPickerOptions(parsed.owner, parsed.repo, bitbucketCloudJson(bitbucketAuthFor(auth)))
+  }
+  if (parsed.provider === 'forgejo') {
+    if (!auth || !parsed.base) throw await noCredential('Forgejo', remoteUrl)
+    return forgejoPickerOptions(parsed.base, parsed.owner, parsed.repo, auth.token)
   }
   if (!auth) throw await noCredential('Azure DevOps', remoteUrl)
   // A plain read, never withAzureRetry: a token without the Project and Team
@@ -4175,6 +4182,48 @@ async function setPullRequestTarget(remoteUrl: string, tokens: HostTokens, numbe
   await ghJson(`${api}/pulls/${number}`, token, { method: 'PATCH', body: JSON.stringify({ base: target }) })
 }
 
+/** Reading and editing the reviewers, assignees and labels of one open pull request, on its host. */
+async function prMetaOf(remoteUrl: string, tokens: HostTokens, number: unknown): Promise<PrMetaApi> {
+  if (typeof number !== 'number' || !Number.isInteger(number) || number <= 0) throw new Error('Invalid pull request number.')
+  const provider = parseRemoteUrl(remoteUrl)?.provider
+  if (provider === 'gitlab') {
+    const g = await glProjectOf(remoteUrl, tokens.gitlab)
+    return gitlabPrMeta(g.base, number, (u, i) => glJson(u, g.auth, i))
+  }
+  if (isBbs(remoteUrl)) {
+    const b = await bbsRepoOf(remoteUrl)
+    return bbsPrMeta(b.repo, b.token, number)
+  }
+  const c = await bbCloudRepoOf(remoteUrl, tokens)
+  if (c) {
+    const api = `https://api.bitbucket.org/2.0/repositories/${encodeURIComponent(c.owner)}/${encodeURIComponent(c.repo)}`
+    return bitbucketPrMeta(api, number, bitbucketCloudJson(c.authorization))
+  }
+  if (provider === 'forgejo') {
+    const f = await fjRepoOf(remoteUrl, tokens.forgejo)
+    const api = `${f.base}/api/v1/repos/${encodeURIComponent(f.owner)}/${encodeURIComponent(f.repo)}`
+    return forgejoPrMeta(api, number, (u, i) => fjJson(u, f.token, i))
+  }
+  if (provider === 'azure') {
+    const a = await azRepoOf(remoteUrl, tokens.azure)
+    const api =
+      `https://dev.azure.com/${encodeURIComponent(a.repo.org)}/${encodeURIComponent(a.repo.project)}` +
+      `/_apis/git/repositories/${encodeURIComponent(a.repo.repo)}`
+    // `optional`, not `ado`: a refused edit must not drop the user's git login.
+    return azurePrMeta(api, number, a.optional)
+  }
+  const { owner, token, api } = await ghRepoOf(remoteUrl, tokens.github)
+  return githubPrMeta(api, owner, number, (u, i) => ghJson(u, token, i))
+}
+
+async function editPrMeta(remoteUrl: string, tokens: HostTokens, number: unknown, value: unknown): Promise<string[]> {
+  const change = readPrMetaChange(value)
+  if (!prMetaSupport(parseRemoteUrl(remoteUrl)?.provider ?? null)[change.field]) {
+    throw new Error(`This host's pull requests have no ${change.field}.`)
+  }
+  return (await prMetaOf(remoteUrl, tokens, number)).applyChange(change)
+}
+
 async function listIssues(
   remoteUrl: string,
   tokens: { github?: string }
@@ -5991,6 +6040,12 @@ export function registerHostingHandlers(): void {
     if (typeof target !== 'string' || !isPlainBranchName(target)) throw new Error('Invalid target branch.')
     return setPullRequestTarget(remoteUrl, tokens, number, target)
   })
+  handleForRepo('hosting:getPrMeta', async (remoteUrl: string, tokens: HostTokens, number: unknown) =>
+    (await prMetaOf(remoteUrl, tokens, number)).getPicks()
+  )
+  handleForRepo('hosting:editPrMeta', (remoteUrl: string, tokens: HostTokens, number: unknown, change: unknown) =>
+    editPrMeta(remoteUrl, tokens, number, change)
+  )
   handleForRepo(
     'hosting:prMerge',
     (remoteUrl: string, tokens: HostTokens, number: number, method: PrMergeMethod, options: unknown) =>

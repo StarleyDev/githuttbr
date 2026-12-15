@@ -813,6 +813,41 @@ src/palette.tsx:18 · 2 comments* — and a click unfolds it. **Comments · Revi
 The sidebar's **Reviewers** say each person's verdict in words — **✓ approved**
 or **requested changes** — and a clock for someone still to answer.
 
+### Editing reviewers, assignees and labels
+
+A pull request opened without a reviewer does not have to be fixed on the host's
+site. The **pencil** beside **Reviewers**, **Assignees** or **Labels** in the
+sidebar opens the field: what is there shows as chips you can take off, and
+typing finds more, with the same lists as
+[the create dialog](hosting.md#reviewers-assignees-and-labels). **Save** sends only
+what you added and removed, so someone added by another person meanwhile stays.
+The message that confirms it has an **Undo**.
+
+| Host | Reviewers | Assignees | Labels |
+|---|---|---|---|
+| **GitHub**, GitHub Enterprise Server | ✓ | ✓ | ✓ |
+| **GitLab** | ✓ | ✓ | ✓ |
+| **Forgejo**, Gitea | ✓ | ✓ | ✓ |
+| **Azure DevOps** | ✓ | — | ✓ |
+| **bitbucket.org**, Bitbucket Data Center | ✓ | — | — |
+
+A dash is a field that host's pull requests do not have.
+
+*Limits:*
+
+- **Asking for a review does not approve anything**, and GitHub, Forgejo and
+  Bitbucket do not let the author approve their own pull request. Where the
+  branch requires an approval, someone else has to give it.
+- **The host decides who may edit.** When it refuses, its own words are shown.
+- **Reviewers can be edited only while the pull request is open.** Assignees and
+  labels also on a closed or merged one, except on Azure DevOps.
+- **Removing someone who already reviewed** drops their verdict on Azure DevOps
+  and Bitbucket, and Undo does not bring it back: it asks for a new review. The
+  app asks before doing it. On GitHub, someone who answered is no longer in the
+  list of people asked; add them to ask again.
+- **GitLab Free keeps one reviewer and one assignee.** The others are dropped
+  without an error, so the app reads the answer and names who was left out.
+
 ### New since your last visit
 
 When you leave a pull request's page (another page, another tab, closing it,

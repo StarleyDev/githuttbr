@@ -4,7 +4,7 @@ category: Sincronização e vários repositórios
 order: 56
 summary: Crie PRs em qualquer lugar; revise e faça merge deles no GitHub e no GitLab.
 keywords: ignorar regras bypass rules contornar proteção de branch merge sem esperar os requisitos sobrepor políticas de branch bypass policy force merge forçar merge merge de admin fechar pull request reabrir abandonar recusar rascunho pronto para revisão marcar como pronto mover para rascunho trocar branch de destino trocar target mudar base retarget destino errado pull request PR merge request revisores responsáveis labels pedir revisão GitHub GitLab Bitbucket Azure DevOps revisão review aprovar merge issues GitHub Enterprise Server GHES self-hosted on-premises self-managed servidores GitLab várias instâncias do GitLab Data Center Stash HTTP access token
-source: d919b58d41948eb89bb63f87b3df5b9da054f04d
+source: a424f6739ed9ced5dc66e6aa2b34afe87580bc7d
 ---
 
 # Hosting e pull requests
@@ -173,12 +173,13 @@ host do repositório suporta:
 | **Azure DevOps** | ✓ | — | ✓ | Os times do projeto e os membros deles; labels são digitadas livremente |
 | **Bitbucket** (bitbucket.org) | ✓ | — | — | Os membros do workspace, senão os revisores padrão do repositório |
 | **Bitbucket Data Center** | ✓ | — | — | Os usuários que podem ler o repositório |
-| **Forgejo** | — | — | — | Nenhum campo é mostrado |
+| **Forgejo**, Gitea | ✓ | ✓ | ✓ | Quem o servidor diz que pode revisar ou ser responsável; as labels do repositório e as da organização |
 
 Como cada um é aplicado:
 
 - O **GitHub** abre o pull request primeiro e depois pede os revisores,
   adiciona os responsáveis e aplica as labels — três chamadas depois da criação.
+  O **Forgejo** funciona do mesmo jeito.
 - **GitLab**, os revisores do **Azure DevOps** e os dois **Bitbucket** enviam
   tudo junto com a própria criação. As labels do Azure vêm depois, uma chamada
   cada.
@@ -195,8 +196,8 @@ Como cada um é aplicado:
 
 *Limites:*
 
-- **Você não aparece como seu próprio revisor** no GitHub nem no Bitbucket: os
-  dois recusam o autor. GitLab e Azure DevOps permitem, então lá você aparece.
+- **Você não aparece como seu próprio revisor** no GitHub, no Bitbucket nem no
+  Forgejo: eles recusam o autor. GitLab e Azure DevOps permitem, então lá você aparece.
 - **As listas param em mil** pessoas ou labels, lidas de 100 em 100. O Azure
   DevOps lê os membros dos dez primeiros times do projeto (até 500 cada); todo
   time continua sendo oferecido como revisor. Uma lista do Bitbucket Data Center
@@ -209,7 +210,7 @@ Como cada um é aplicado:
 - **Labels novas podem ser digitadas** no GitHub, no GitLab e no Azure DevOps: um
   nome que não está na lista é oferecido como *Adicionar “…”*, e o host cria a
   label. O Azure DevOps não tem lista de labels para ler, então lá o campo é só
-  digitado. Ele não tem responsáveis.
+  digitado. Ele não tem responsáveis. O Forgejo só aceita labels que já existem.
 - **O Bitbucket não tem responsáveis nem labels** em pull requests, nem na nuvem
   nem no Data Center.
 - **Uma lista que o token não pode ler** — um token do GitLab sem o escopo
@@ -231,6 +232,9 @@ Como cada um é aplicado:
   de fora um revisor escolhido. Revisores que o host adiciona sozinho — os
   revisores padrão do Bitbucket, por exemplo — não contam como escolhas suas:
   cada escolha é procurada pelo nome ou pelo id.
+
+Esqueceu um, ou mudou de ideia? Os três podem ser
+[editados no pull request aberto](pull-requests.md#editando-revisores-responsáveis-e-labels).
 
 Funciona no **GitHub, GitLab, Bitbucket e Azure DevOps**. PRs/MRs abertos dos
 quatro são listados na barra lateral.
@@ -873,7 +877,7 @@ A partir daí, os remotes nesse servidor são Forgejo:
 |----------|------|
 | Push e fetch | Login com o token do perfil |
 | Pull requests abertos | Listados na sidebar, e abrem na [página do pull request](#revisando--github-e-gitlab): conversa, diff de cada arquivo, checks (status de commit, incluindo o Forgejo Actions), comentar, aprovar, pedir mudanças, e merge / squash / rebase |
-| Criar pull request | Pelo app; um rascunho leva o prefixo `WIP:` que o Forgejo usa |
+| Criar pull request | Pelo app, com revisores, responsáveis e labels; um rascunho leva o prefixo `WIP:` que o Forgejo usa |
 | Navegador de clone, criar repositório | Nesse servidor, na sua conta ou numa organização |
 
 Uma check que é um job do **Forgejo Actions** mostra o log embaixo da linha,

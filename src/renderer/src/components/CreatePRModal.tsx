@@ -31,12 +31,13 @@ import { announcePrCreated } from '../stores/prCreated'
 import { collectMentionNames } from '../lib/markdownEdit'
 import { MarkdownEditor, useRepoReferenceGetter } from './MarkdownEditor'
 import {
-  createPickerCache,
   freeEntry,
+  getPickerPlaceholder,
   labelItem,
   NO_PICKS,
   personItem,
   pickerCacheKey,
+  prPickerCache,
   picksForAccount,
   picksToSend,
   shownFields,
@@ -50,22 +51,12 @@ import { interpNodes } from './ConflictWorkspace'
 import type { MergePreviewResult, PrComparison, PrMetaField, PrPickerOptions } from '../../../shared/types'
 import { getBoundProfileId } from '../../../shared/repoPathKey'
 
-// Choices read once per repository + remote + account, and reused for a few
-// minutes, so reopening the dialog does not walk the host's lists again.
-const pickerCache = createPickerCache()
-
 const FIELD_LABEL: Record<PrMetaField, TranslationKey> = {
   reviewers: 'createPR.reviewersLabel',
   assignees: 'createPR.assigneesLabel',
   labels: 'createPR.labelsLabel'
 }
 const FIELD_ICON: Record<PrMetaField, typeof Eye> = { reviewers: Eye, assignees: User, labels: Tag }
-
-/** A free field says so: a label to type on a host that creates them, a login when the list failed. */
-function placeholderFor(meta: PrPickerOptions | null, f: PrMetaField): TranslationKey {
-  if (!freeEntry(meta, f)) return 'createPR.pickerAdd'
-  return f === 'labels' ? 'createPR.labelsFreePlaceholder' : 'createPR.peopleFreePlaceholder'
-}
 
 /** Best guess at the base branch when none is supplied — never the source itself. */
 function guessTarget(branches: string[], source: string): string {
@@ -270,7 +261,7 @@ export function CreatePRModal({ spec }: { spec: Extract<ModalSpec, { kind: 'crea
       setMeta(null)
     }
     setMetaState('loading')
-    pickerCache
+    prPickerCache
       .get(cacheKey, () => hostingApi.prPickerOptions(spec.repoPath, remoteUrl, tokens))
       .then(
         (o) => {
@@ -557,7 +548,7 @@ export function CreatePRModal({ spec }: { spec: Extract<ModalSpec, { kind: 'crea
                     items={f === 'labels' ? labelRows : people[f]}
                     value={picked[f]}
                     onChange={(next) => setPicked((p) => ({ ...p, [f]: next }))}
-                    placeholder={t(placeholderFor(meta, f))}
+                    placeholder={t(getPickerPlaceholder(meta, f))}
                     placeholderAlways
                     failed={!!meta?.failed.includes(f)}
                     partial={!!meta?.partial?.includes(f)}

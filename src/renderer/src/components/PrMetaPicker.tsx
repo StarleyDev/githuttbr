@@ -6,7 +6,7 @@ import { useT, interp } from '../i18n'
 import { filterPicker, freeLabelCandidate, pickerKey, typedEntry, type PickerItem } from '../lib/prPicker'
 
 /**
- * A multi-select for the create-PR dialog: picked rows as removable chips,
+ * A multi-select for a new or open PR's people and labels: picked rows as removable chips,
  * type to filter, ↑/↓/Enter to pick, Backspace on an empty field to drop the
  * last chip, Escape to close the list without closing the dialog. The list is
  * drawn in a portal, as RefPicker's is, because the dialog scrolls and clips.
@@ -22,6 +22,7 @@ export function PrMetaPicker({
   onChange,
   placeholder,
   failed,
+  failedHint,
   partial,
   allowFree,
   people,
@@ -35,6 +36,8 @@ export function PrMetaPicker({
   onChange: (next: string[]) => void
   placeholder: string
   failed: boolean
+  /** Said when the list could not be read and nothing can be typed, in place of the create dialog's words. */
+  failedHint?: string
   /** The list was read only in part: someone may be missing from it. */
   partial?: boolean
   /** What was typed can be added as is — a label the host creates, or a login when the list failed. */
@@ -194,7 +197,7 @@ export function PrMetaPicker({
           onKeyDown={onKeyDown}
         />
       </div>
-      {failed && <p className="prmeta-hint">{t(allowFree ? 'createPR.pickerFailedTyped' : 'createPR.pickerFailed')}</p>}
+      {failed && <p className="prmeta-hint">{allowFree ? t('createPR.pickerFailedTyped') : (failedHint ?? t('createPR.pickerFailed'))}</p>}
       {!failed && partial && <p className="prmeta-hint">{t('createPR.pickerPartial')}</p>}
       {open &&
         !disabled &&

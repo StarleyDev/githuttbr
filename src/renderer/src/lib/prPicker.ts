@@ -1,8 +1,9 @@
 import { PR_META_FIELDS } from '../../../shared/prMeta'
+import type { TranslationKey } from '../i18n'
 import type { PrMetaField, PrPickerLabel, PrPickerOptions, PrPickerPerson } from '../../../shared/types'
 
 /**
- * The create-PR dialog's reviewer / assignee / label pickers, minus React:
+ * The reviewer / assignee / label pickers of a new or open PR, minus React:
  * one row shape for people and labels, the type-to-filter match, and a short
  * per-remote cache so reopening the dialog does not walk the lists again.
  */
@@ -86,6 +87,12 @@ export function freeEntry(options: PrPickerOptions | null, field: PrMetaField): 
   if (!options) return false
   if (field === 'labels') return !!options.freeLabels
   return !!options.freePeople && options.failed.includes(field)
+}
+
+/** A free field says so: a label to type on a host that creates them, a login when the list failed. */
+export function getPickerPlaceholder(meta: PrPickerOptions | null, f: PrMetaField): TranslationKey {
+  if (!freeEntry(meta, f)) return 'createPR.pickerAdd'
+  return f === 'labels' ? 'createPR.labelsFreePlaceholder' : 'createPR.peopleFreePlaceholder'
 }
 
 /** The empty picks, one list per field. */
@@ -250,3 +257,10 @@ export function createPickerCache(now: () => number = Date.now): {
     clear: () => entries.clear()
   }
 }
+
+/**
+ * Choices read once per repository + remote + account, and reused for a few
+ * minutes: reopening the create dialog, or editing one field after another on a
+ * PR, does not walk the host's lists again.
+ */
+export const prPickerCache = createPickerCache()

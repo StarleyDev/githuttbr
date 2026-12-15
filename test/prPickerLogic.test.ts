@@ -42,7 +42,7 @@ describe('prMetaSupport — which host takes which field', () => {
     expect(row('gitlab')).toBe('yyy')
     expect(row('azure')).toBe('y-y')
     expect(row('bitbucket')).toBe('y--')
-    expect(row('forgejo')).toBe('---')
+    expect(row('forgejo')).toBe('yyy')
     expect(row(null)).toBe('---')
   })
 })

@@ -1,6 +1,7 @@
 import { countChecks } from './ciSummary'
-import { bbsReviewerIds, collectPickerOptions, createWithoutRejectedReviewers, PICKER_MAX_PAGES, reviewersMissing } from './prMeta'
-import { prMetaSupport, uniqueById, withoutSelf } from '../shared/prMeta'
+import { bbsReviewerIds, collectPickerOptions, createWithoutRejectedReviewers, PICKER_MAX_PAGES, reviewersMissing, splitViewer } from './prMeta'
+import { mergeIds, type PrMetaApi } from './prMetaEdit'
+import { prMetaSupport, uniqueById } from '../shared/prMeta'
 import { splitUnifiedDiff } from './forgejo'
 import { getAnchorLine, getAnchorSide } from '../shared/prLineAnchor'
 import { finishPrCommits, type RawPrCommit } from '../shared/prCommits'
@@ -1007,7 +1008,8 @@ export async function createBbsPull(repo: BitbucketServerRepo, token: string, op
 export async function bbsPickerOptions(repo: BitbucketServerRepo, token: string): Promise<PrPickerOptions> {
   const api = bitbucketServerEndpoints(repo.base).apiBase
   const filter = `permission.1=REPO_READ&permission.1.projectKey=${enc(repo.projectKey)}&permission.1.repositorySlug=${enc(repo.repoSlug)}`
-  return collectPickerOptions(
+  let viewer: PrPickerPerson | undefined
+  const options = await collectPickerOptions(
     prMetaSupport('bitbucket'),
     {
       reviewers: async (partial) => {
@@ -1018,12 +1020,54 @@ export async function bbsPickerOptions(repo: BitbucketServerRepo, token: string)
         const people = users.flatMap((u): PrPickerPerson[] =>
           u.name ? [{ id: u.name, login: u.name, ...(u.displayName ? { name: u.displayName } : {}) }] : []
         )
-        return withoutSelf(uniqueById(people), me?.name)
+        return splitViewer(uniqueById(people), me?.name, (p) => (viewer = p))
       }
     },
     // A reviewer is a user name, so one can be typed when the list could not be read.
     { people: true }
   )
+  return { ...options, ...(viewer ? { viewer } : {}) }
+}
+
+/**
+ * The reviewers of an open pull request. The update takes the whole list, with
+ * the version it was read at: a change in between is refused, never overwritten.
+ */
+export function bbsPrMeta(repo: BitbucketServerRepo, token: string, id: number): PrMetaApi {
+  const url = `${bbsRepoApi(repo)}/pull-requests/${id}`
+  const names = (pr: BbsPull): string[] => (pr.reviewers ?? []).flatMap((r) => (r.user?.name ? [r.user.name] : []))
+  return {
+    getPicks: async () => {
+      const pr = await bbsJson<BbsPull>(url, token)
+      const pending = new Set(pendingReviewers(pr))
+      const answered = (pr.reviewers ?? []).flatMap((r) => (r.user?.name && !pending.has(r) ? [r.user.name] : []))
+      return {
+        reviewers: (pr.reviewers ?? []).flatMap((r): PrPickerPerson[] =>
+          r.user?.name
+            ? [{ id: r.user.name, login: r.user.name, ...(r.user.displayName ? { name: r.user.displayName } : {}) }]
+            : []
+        ),
+        assignees: [],
+        labels: [],
+        ...(answered.length ? { answered } : {}),
+        ...(pr.author?.user?.name ? { authorId: pr.author.user.name } : {})
+      }
+    },
+    applyChange: async (change) => {
+      const pr = await bbsJson<BbsPull>(url, token)
+      const d = await bbsJson<BbsPull | null>(url, token, {
+        method: 'PUT',
+        body: JSON.stringify({
+          version: pr.version ?? 0,
+          title: pr.title,
+          description: pr.description ?? '',
+          reviewers: mergeIds(names(pr), change).map((name) => ({ user: { name } }))
+        })
+      })
+      const got = d?.reviewers ? bbsReviewerIds(d.reviewers).map((n) => n.toLowerCase()) : null
+      return got ? change.add.filter((n) => !got.includes(n.toLowerCase())) : []
+    }
+  }
 }
 
 interface BbsCommit {

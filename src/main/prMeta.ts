@@ -3,9 +3,10 @@ import type { CreatePrOpts, PrMetaField, PrPickerLabel, PrPickerOptions, PrPicke
 
 /**
  * Reviewers, assignees and labels for a new pull request — reading the choices
- * and setting the picks, per host. Every function takes a `Json` caller that
- * already carries the repository's credential (built in hosting.ts), so nothing
- * here knows how auth works, and nothing here imports hosting.
+ * and setting the picks, per host (prMetaEdit.ts edits them on an open one).
+ * Every function takes a `Json` caller that already carries the repository's
+ * credential (built in hosting.ts), so nothing here knows how auth works, and
+ * nothing here imports hosting.
  *
  * Endpoints:
  *   GitHub   GET  /repos/{o}/{r}/assignees, /repos/{o}/{r}/labels, /user
@@ -17,7 +18,8 @@ import type { CreatePrOpts, PrMetaField, PrPickerLabel, PrPickerOptions, PrPicke
  *            reviewers on create; POST …/pullRequests/{id}/labels per label
  *   bitbucket.org  GET /2.0/workspaces/{ws}/members (else the repository's
  *            default reviewers), /2.0/user; reviewers on create
- * Bitbucket Data Center lives in bitbucketServer.ts beside the rest of its API.
+ * Bitbucket Data Center lives in bitbucketServer.ts and Forgejo in forgejo.ts,
+ * each beside the rest of its API.
  */
 
 export type Json = <T>(url: string, init?: RequestInit) => Promise<T>
@@ -82,6 +84,21 @@ export async function collectPickerOptions(
   }
 }
 
+/**
+ * `people` without the signed-in account, which is remembered for `viewer`: the
+ * create dialog must not offer it, the editor of someone else's PR may.
+ */
+export function splitViewer(
+  people: PrPickerPerson[],
+  self: string | null | undefined,
+  remember: (viewer: PrPickerPerson) => void
+): PrPickerPerson[] {
+  const others = withoutSelf(people, self)
+  const me = others.length < people.length ? people.find((p) => !others.includes(p)) : undefined
+  if (me) remember(me)
+  return others
+}
+
 /** Memoise one async read, so reviewers and assignees share a single walk of the same list. */
 function once<T>(load: () => Promise<T>): () => Promise<T> {
   let p: Promise<T> | null = null
@@ -114,12 +131,13 @@ export async function githubPickerOptions(repoApi: string, apiBase: string, json
     if (peoplePartial) partial()
     return all
   }
-  return collectPickerOptions(
+  let viewer: PrPickerPerson | undefined
+  const options = await collectPickerOptions(
     prMetaSupport('github'),
     {
       reviewers: async (partial) => {
         const [all, me] = await Promise.all([shared(partial), json<GhUser>(`${apiBase}/user`).catch(() => null)])
-        return withoutSelf(all, me?.login)
+        return splitViewer(all, me?.login, (p) => (viewer = p))
       },
       assignees: shared,
       labels: async (partial) =>
@@ -132,6 +150,7 @@ export async function githubPickerOptions(repoApi: string, apiBase: string, json
     // GitHub creates a label added by a name it does not know, and takes a login as a person's id.
     { labels: true, people: true }
   )
+  return { ...options, ...(viewer ? { viewer } : {}) }
 }
 
 /** A GitHub login as typed: `@ana` is how people write one, and GitHub wants `ana`. */
@@ -434,7 +453,8 @@ const bbPerson = (u: BbUser): PrPickerPerson | null =>
  */
 export async function bitbucketPickerOptions(workspace: string, repo: string, json: Json): Promise<PrPickerOptions> {
   const ws = encodeURIComponent(workspace)
-  return collectPickerOptions(
+  let viewer: PrPickerPerson | undefined
+  const options = await collectPickerOptions(
     prMetaSupport('bitbucket'),
     {
       reviewers: async (partial) => {
@@ -450,10 +470,11 @@ export async function bitbucketPickerOptions(workspace: string, repo: string, js
             return defaults
           })
         const me = await json<BbUser>(`${BB_API}/user`).catch(() => null)
-        return withoutSelf(uniqueById(users.flatMap((u) => bbPerson(u) ?? [])), me?.uuid)
+        return splitViewer(uniqueById(users.flatMap((u) => bbPerson(u) ?? [])), me?.uuid, (p) => (viewer = p))
       }
     }
   )
+  return { ...options, ...(viewer ? { viewer } : {}) }
 }
 
 /** The reviewers of a bitbucket.org create body — empty when none were picked. */

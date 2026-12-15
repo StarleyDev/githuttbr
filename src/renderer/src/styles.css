@@ -24569,6 +24569,11 @@ button.pck-chip:hover { color: var(--text-0); }
 /* Quiet until wanted: the pencil stays out of the way of the branch link beside it. */
 .prp-target-edit { width: 20px; height: 20px; opacity: 0.6; }
 .prp-target-edit:hover, .prp-target-edit:focus-visible { opacity: 1; }
+/* The pencil of a sidebar field sits at the end of its title, without making the title taller. */
+.issue-field-label .prp-target-edit { margin: -3px 0 -3px auto; }
+.prp-meta-edit { display: flex; flex-direction: column; gap: 8px; }
+.prp-meta-edit .prmeta-control { margin-top: 0; }
+.prp-meta-actions { display: flex; justify-content: flex-end; gap: 6px; }
 /* The picker takes the row the target name had, so the field does not jump. */
 .prp-target-picker { display: flex; align-items: center; gap: 4px; flex: 1 1 140px; min-width: 0; }
 .prp-target-picker .refpick { flex: 1; }
