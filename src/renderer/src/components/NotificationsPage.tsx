@@ -25,6 +25,8 @@ import { useT, t as tr, interp, type TranslationKey } from '../i18n'
 import { HOST_PRODUCT_NAME } from '../lib/hosting'
 import { buildNotificationFeed, getFeedBadges, getFeedRepos, getWorkspaceFeedRepos, profileHasHost, type FeedItem } from '../lib/notificationFeed'
 import { useWorkspacePrsStore } from '../stores/workspacePrs'
+import { startInboxRead, trackInboxMark } from '../lib/inboxMarks'
+import { createGapGuard, INBOX_RETURN_GAP_MS, subscribeWindowReturn } from '../lib/windowReturn'
 import { HOST_LOGO } from './HostLogos'
 import { MY_PR_EVENT_KEYS } from '../lib/myPrWatch'
 import { PageHead } from './PageHead'
@@ -173,6 +175,26 @@ export function NotificationsPage(): React.JSX.Element {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token, showAll])
 
+  // Coming back to the window re-reads the list too, not only the bell's count:
+  // quietly, so the rows stay put and a lost connection raises no toast.
+  useEffect(() => {
+    let left = false
+    const rereadInbox = (): void => {
+      const isCurrent = startInboxRead()
+      void hostingApi
+        .listNotifications(token, showAll)
+        .then((list) => {
+          if (!left && isCurrent()) setItems(list)
+        })
+        .catch(() => {})
+    }
+    const offReturn = subscribeWindowReturn(createGapGuard(rereadInbox, INBOX_RETURN_GAP_MS))
+    return () => {
+      left = true
+      offReturn()
+    }
+  }, [token, showAll])
+
   const workspace = useWorkspacePrsStore((s) => s.byPath)
   const workspaceBusy = useWorkspacePrsStore((s) => s.refreshing)
   const feedRepos = useMemo(() => [...getFeedRepos(repos), ...getWorkspaceFeedRepos(workspace)], [repos, workspace])
@@ -206,11 +228,11 @@ export function NotificationsPage(): React.JSX.Element {
 
   const markRead = async (n: GitHubNotification): Promise<void> => {
     setItems((cur) => cur.map((x) => (x.id === n.id ? { ...x, unread: false } : x)))
-    await hostingApi.markNotificationRead(token, n.id).catch(() => {})
+    await trackInboxMark(() => hostingApi.markNotificationRead(token, n.id)).catch(() => {})
   }
 
   const markAllRead = async (): Promise<void> => {
-    await hostingApi.markAllNotificationsRead(token).catch(() => {})
+    await trackInboxMark(() => hostingApi.markAllNotificationsRead(token)).catch(() => {})
     setItems((cur) => cur.map((x) => ({ ...x, unread: false })))
     toast('success', t('notif.markedAll'))
   }

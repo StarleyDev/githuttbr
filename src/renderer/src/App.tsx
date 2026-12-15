@@ -32,6 +32,8 @@ import { ToolPageView } from './components/ToolPageView'
 import { ConflictWorkspace } from './components/ConflictWorkspace'
 import { CommitDetails } from './components/CommitDetails'
 import { getStalePrRepos } from './lib/prAutoRefresh'
+import { startInboxRead, trackInboxMark } from './lib/inboxMarks'
+import { createGapGuard, INBOX_RETURN_GAP_MS, subscribeWindowReturn } from './lib/windowReturn'
 import { useWorkspacePrsStore } from './stores/workspacePrs'
 import { StashDetails } from './components/StashDetails'
 import { CommitComposer } from './components/CommitComposer'
@@ -1057,7 +1059,8 @@ export default function App(): React.JSX.Element {
   }, [activeRepoPath, settings.autoFetchMinutes])
 
   // Poll the GitHub notifications inbox for an unread count (toolbar bell badge).
-  // Initial fetch on load + repeat on the auto-fetch cadence; silent on failure.
+  // Initial fetch on load, on the auto-fetch cadence and whenever the window
+  // comes back; silent on failure.
   // Optionally raises an OS notification for new review-requested / CI items.
   const notifSeen = useRef<Set<string>>(new Set())
   const notifPrimed = useRef(false)
@@ -1069,11 +1072,15 @@ export default function App(): React.JSX.Element {
     // doesn't replay the new account's whole inbox as desktop notifications.
     notifSeen.current = new Set()
     notifPrimed.current = false
+    // An answer for the profile just left must not prime the new one's seen-set.
+    let left = false
     const poll = (): void => {
+      const isCurrent = startInboxRead()
       void hostingApi
         .listNotifications(token, false)
         .then((items) => {
-          useUIStore.getState().setGithubUnread(items.length)
+          if (left) return
+          if (isCurrent()) useUIStore.getState().setGithubUnread(items.length)
           const notify = useSettingsStore.getState().settings.desktopNotifications
           for (const n of items) {
             if (notifSeen.current.has(n.id)) continue
@@ -1087,7 +1094,7 @@ export default function App(): React.JSX.Element {
               const note = new Notification(`${heading} · ${n.repoFullName}`, { body: n.title })
               note.onclick = () => {
                 void openNotification(n)
-                void hostingApi.markNotificationRead(token, n.id).catch(() => {})
+                void trackInboxMark(() => hostingApi.markNotificationRead(token, n.id)).catch(() => {})
               }
             } catch {
               // OS notifications unavailable / denied — ignore, keep polling.
@@ -1097,10 +1104,16 @@ export default function App(): React.JSX.Element {
         })
         .catch(() => {})
     }
-    poll()
+    const pollIfDue = createGapGuard(poll, INBOX_RETURN_GAP_MS)
+    pollIfDue()
     const minutes = Math.max(settings.autoFetchMinutes ?? 0, 5)
-    const interval = setInterval(poll, minutes * 60_000)
-    return () => clearInterval(interval)
+    const interval = setInterval(pollIfDue, minutes * 60_000)
+    const offReturn = subscribeWindowReturn(pollIfDue)
+    return () => {
+      left = true
+      clearInterval(interval)
+      offReturn()
+    }
   }, [settings.autoFetchMinutes, settings.activeProfileId])
 
   // Re-read the open repositories' pull requests on their own: a list left on
