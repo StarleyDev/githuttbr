@@ -444,6 +444,14 @@ const api = {
       ref: string,
       inputs?: unknown
     ): Promise<unknown> => ipcRenderer.invoke('hosting:ciDispatch', repoPath, remoteUrl, tokens, workflowId, ref, inputs),
+    getPrConflicts: (
+      repoPath: string,
+      remoteUrl: string,
+      tokens: unknown,
+      number: number,
+      target: string,
+      fetchMode?: unknown
+    ): Promise<unknown> => ipcRenderer.invoke('hosting:getPrConflicts', repoPath, remoteUrl, tokens, number, target, fetchMode),
     prDiffCommits: (repoPath: string, remoteUrl: string, tokens: unknown, number: number): Promise<unknown> =>
       ipcRenderer.invoke('hosting:prDiffCommits', repoPath, remoteUrl, tokens, number),
     prFileContent: (repoPath: string, remoteUrl: string, tokens: unknown, sha: string, path: string): Promise<unknown> =>

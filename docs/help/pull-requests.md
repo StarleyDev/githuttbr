@@ -3,7 +3,7 @@ title: Pull requests page
 category: Sync & many repos
 order: 57
 summary: Every pull request of a repository on one page — by state, filtered by author, reviewer, target and CI — ‹ › to walk the filtered list from inside a PR, its commits, its updates (each push, what it changed, what is new since your last visit), and comments on a line of its diff. The conversation as one timeline, with what is new since your last visit.
-keywords: reference title hover card work item AB# issue number tooltip pull requests list page merge requests pr mr filter author reviewer mine awaiting my review review requested ci failing target branch drafts merged closed search triage copy link copy url share link copy list select multiple checkbox copy several pull requests previous next alt arrow navigation checkout branch go to source target branch copy branch name fetch line comment inline comment review comment diff comment comment on line files tab code review commits tab commit list pr commits commit history open commit copy sha fetch pr branch fork pr commits refs/pull head updates iterations pushes force push rebase history rewritten diff versions what changed since last visit new badge mark as seen compare update markdown editor toolbar preview mention file tree folder tree view path view viewed files mark folder viewed edit delete remove edited typo rendered comments images tracking pixel blocked image click load task table block conversation timeline open threads resolved thread approved requested changes pushed commits reviewer role new since last visit compare two commits commit type chips conventional commits ci per commit view diff next unviewed filter unviewed with comments review progress changed since viewed pending review batch review submit review add to review finish review multi-line comment line range shift click
+keywords: reference title hover card work item AB# issue number tooltip pull requests list page merge requests pr mr filter author reviewer mine awaiting my review review requested ci failing target branch drafts merged closed search triage copy link copy url share link copy list select multiple checkbox copy several pull requests previous next alt arrow navigation checkout branch go to source target branch copy branch name fetch line comment inline comment review comment diff comment comment on line files tab code review commits tab commit list pr commits commit history open commit copy sha fetch pr branch fork pr commits refs/pull head updates iterations pushes force push rebase history rewritten diff versions what changed since last visit new badge mark as seen compare update markdown editor toolbar preview mention file tree folder tree view path view viewed files mark folder viewed edit delete remove edited typo rendered comments images tracking pixel blocked image click load task table block conversation timeline open threads resolved thread approved requested changes pushed commits reviewer role new since last visit compare two commits commit type chips conventional commits ci per commit view diff next unviewed filter unviewed with comments review progress changed since viewed pending review batch review submit review add to review finish review multi-line comment line range shift click conflict conflicts conflicting files merge conflict target branch resolve cannot merge
 ---
 
 # Pull requests page
@@ -503,8 +503,9 @@ back; an update's own diff (Updates tab) never ticks anything, since one push
 is not the whole file. The two options sit one over the other.
 The time is yours to set, from 3 to 300 seconds, in **Settings › Git & sync ›
 Pull request review**, where the same switch lives. **Show** narrows the list
-to **Unviewed** files or files **With comments** (any review conversation on
-them), and back to **All**. The **Search files** box over the list keeps the
+to **Unviewed** files, files **With comments** (any review conversation on
+them) or, when there are any, files [**In conflict**](#what-conflicts-with-the-target-branch),
+and back to **All**. The **Search files** box over the list keeps the
 files whose path holds every word typed, in any order — `api test` finds
 `src/api/client.test.ts`, and a renamed file is found by its old path too;
 Escape clears it. Previous / Next unviewed step through what it shows.
@@ -622,6 +623,38 @@ left out by the host — shows **—** instead of **+0 −0**, which would read 
 "nothing changed". A binary file and a pure rename show their real **+0 −0**,
 and when the host counts the lines anyway (GitHub does, even for a patch it
 leaves out), the counts are shown.
+
+## What conflicts with the target branch
+
+A host tells you *that* a pull request conflicts, rarely *where*. When it says
+so, the page works out the rest: under **Has conflicts with the target branch**,
+in the sidebar, it lists every file in conflict and why — both sides changed the
+same lines (and in how many places), one side deleted what the other changed, a
+binary file changed on both. Click one to open it in the **Files** tab.
+
+There, a file in conflict wears a red **Conflict** mark in the list (a folded
+folder shows how many it holds), **Show › In conflict** narrows the list to them,
+and above its diff each place is shown with **both sides' lines**: this pull
+request's and the target's. Secret-looking files keep their values masked.
+
+**Resolve here…** fetches both branches, checks out the pull request's branch and
+opens [Merge with options](merge-options.md) with the target already picked.
+Nothing is merged until you press *Merge* there; the files that stop it go to the
+[conflict editor](conflicts.md), and the pull request is updated when you push.
+
+How it is worked out: the app asks the remote where the target branch is now,
+fetches the two commits if this clone lacks them, and has git merge them **in its
+object database**. Your files, your index and your branches are not touched.
+
+| Limit | What happens |
+|---|---|
+| **The host decides** | It is asked only when the host reports a conflict. Where the host does not say ([bitbucket.org](#on-bitbucketorg)), nothing is listed |
+| **Git here may disagree** | Your git can follow a rename, or use a merge driver, that the host does not; the host's answer can also be old. The page then says it merges clean here |
+| **The commits must be reachable** | No matching remote, offline, or a server that will not hand out a commit by id: the page says which, and **Refresh** tries again |
+| **Forks** | Conflicts are listed, but the branch is not yours to check out from here, so there is no *Resolve here* |
+| **Your branch is behind** | *Resolve here* stops after the checkout and asks you to pull first. If the branch is open in another worktree, it goes there and stops |
+| **Size** | Lines are read for the first 100 files, up to 1 MB each, 20 places per file and 60 lines per side. The rest are named, not shown |
+| **Old git** | Needs git 2.38 or newer; an older one is quoted in its own words |
 
 ## Commenting on a line
 

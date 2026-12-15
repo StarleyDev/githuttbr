@@ -33,6 +33,7 @@ import type {
   PrCommentHandle,
   PrDetail,
   PrFile,
+  PrConflictFile,
   PrDiffRevision,
   PrFilesFetchMode,
   PrLineAnchor,
@@ -80,6 +81,8 @@ import {
 } from '../lib/prSummary'
 import { DiffViewer } from './DiffViewer'
 import { PrFileList } from './PrFileList'
+import { PrConflictDetail, PrConflictSummary, usePrConflicts } from './PrConflicts'
+import { matchPrConflicts } from '../lib/prConflicts'
 import { PrFilesProgress } from './PrFilesProgress'
 import { filterPrFiles, type PrFileFilter } from '../lib/prFilesProgress'
 import { PrNoPatchNotice } from './PrNoPatchNotice'
@@ -149,6 +152,7 @@ const NEVER_LOST = (): boolean => false
 
 /** No review threads: an update's own diff takes no line comments. */
 const NO_PENDING: PrPendingComment[] = []
+const NO_FILE_CONFLICTS: ReadonlyMap<string, PrConflictFile> = new Map()
 const NO_THREADS: PrReviewThread[] = []
 
 const REVIEW_KEY: Record<ReviewerState, TranslationKey> = {
@@ -331,6 +335,9 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
   // Bumped by the Refresh button only: the Updates tab re-reads its pushes then,
   // not after every comment or review the page posts.
   const [refreshes, setRefreshes] = useState(0)
+  // Bumped when the files were read by the first load or a Refresh. The conflicts wait for
+  // it: both may fetch commits, and the second would give up on the repository's lock.
+  const [fileFetches, setFileFetches] = useState(0)
   // `fetchMode`: the first load may fetch the PR's missing commits once, Refresh again; a reload after a write never.
   const load = useCallback(async (fetchMode: PrFilesFetchMode = 'none', change?: PrStateChange): Promise<void> => {
     setError(null)
@@ -377,6 +384,9 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
           setFilesRevision(null)
           setFilesCommits(null)
           setFilesTruncated(false)
+        })
+        .finally(() => {
+          if (fetchMode !== 'none') setFileFetches((n) => n + 1)
         })
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err))
@@ -901,10 +911,30 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
   const bypassing = canBypass && bypassRules
   const mergeBlocked = pr?.mergeable === false || blockers.length > 0 || refused || (unmet && !bypassing)
   const counts = checks ? checkCounts(checks) : null
+  // The host only says that it conflicts; which files, and where, is worked out here.
+  const conflicts = usePrConflicts(
+    { repoPath, remoteUrl, tokens, number, target: prTarget },
+    canMerge && pr?.mergeable === false,
+    fileFetches,
+    revHead
+  )
+  const conflictMatch = useMemo(() => matchPrConflicts(files ?? [], conflicts.report), [files, conflicts.report])
+  const resolveConflicts = async (): Promise<void> => {
+    if (!useRepoStore.getState().repos[repoPath]) await useRepoStore.getState().ensure(repoPath)
+    const remote = remoteForPrUrl(useRepoStore.getState().repos[repoPath]?.remotes ?? [], remoteUrl)
+    if (!remote) {
+      toast('info', interp(t('prPage.noRemoteForBranch'), { url: remoteUrl }))
+      return
+    }
+    await repoActions.startPrConflictMerge(repoPath, remote, prSource, prTarget)
+  }
   // The Checks tab (PrChecksSection.tsx): a failed test's file opens in the Files tab, whole-PR diff.
   const prFileNames = useMemo(() => files?.map((f) => f.filename) ?? null, [files])
+  const [fileToOpen, setFileToOpen] = useState<{ file: string } | null>(null)
   const showPrFile = (file: string): void => {
     view.selectedFile = file
+    // The Files tab reads that once, as it opens; already open, it is told.
+    setFileToOpen({ file })
     setUpdateView(null)
     setSection('files')
   }
@@ -1240,6 +1270,9 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
                   repoPath={repoPath}
                   prUrl={pr.url}
                   threads={pr.reviewThreads}
+                  conflicts={conflictMatch.byFile}
+                  prTarget={pr.target}
+                  fileToOpen={fileToOpen}
                   renderThread={renderFileThread}
                   lineDraft={lineDraft}
                   lineDraftText={lineDraftText}
@@ -1431,7 +1464,26 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
                     <GitPullRequest size={13} /> {t('prDetail.reopenPr')}
                   </button>
                 )}
-                {canMerge && pr.mergeable === false && <div className="prp-side-note prp-warn">{t('prPage.conflicts')}</div>}
+                {canMerge && pr.mergeable === false && (
+                  <>
+                    <div className="prp-side-note prp-warn">{t('prPage.conflicts')}</div>
+                    <PrConflictSummary
+                      // Told apart from the list's own files, so it waits for the list.
+                      report={files ? conflicts.report : null}
+                      loading={conflicts.loading || fileFetches === 0}
+                      match={conflictMatch}
+                      target={pr.target}
+                      onOpenFile={showPrFile}
+                      onResolve={pr.sourceRepo ? undefined : () => trackPending('resolve', resolveConflicts)}
+                      resolveHint={
+                        pr.sourceRepo
+                          ? t('prConflicts.resolveFork')
+                          : interp(t('prConflicts.resolveTitle'), { source: pr.source, target: pr.target })
+                      }
+                      busy={busy || isPending('resolve')}
+                    />
+                  </>
+                )}
                 {/* The vetoes are the server's own copy (its merge checks), shown as it words them. */}
                 {canMerge &&
                   blockers.map((b, i) => (
@@ -2179,7 +2231,10 @@ function FilesSection({
   view,
   prSource,
   onFileDiffRead,
-  onReloadFiles
+  onReloadFiles,
+  conflicts = NO_FILE_CONFLICTS,
+  prTarget = '',
+  fileToOpen = null
 }: {
   files: PrFile[]
   viewed: Set<string>
@@ -2216,6 +2271,11 @@ function FilesSection({
   onFileDiffRead?: (read: PrFile) => void
   /** Read the list again — after the notice fetched the PR's commits. */
   onReloadFiles?: () => void
+  /** Files that conflict with the target branch, and that branch's name. */
+  conflicts?: ReadonlyMap<string, PrConflictFile>
+  prTarget?: string
+  /** A file picked outside this tab; a new object each time, so the same file can be asked for again. */
+  fileToOpen?: { file: string } | null
 }): React.JSX.Element {
   const t = useT()
   // The file list's speech-bubble counts; only recomputed when the threads change.
@@ -2224,14 +2284,26 @@ function FilesSection({
   const [selected, setSelected] = useState<string>(() =>
     view.selectedFile && files.some((f) => f.filename === view.selectedFile) ? view.selectedFile : (files[0]?.filename ?? '')
   )
+  // Not on mount: the remembered file is already this one, or a later pick of the reader's.
+  const openedFor = useRef(fileToOpen)
+  useEffect(() => {
+    if (!fileToOpen || openedFor.current === fileToOpen) return
+    openedFor.current = fileToOpen
+    setSelected(fileToOpen.file)
+  }, [fileToOpen])
   const file = files.find((f) => f.filename === selected) ?? files[0]
   const diffRef = useRef<HTMLDivElement>(null)
   const [filter, setFilter] = useState<PrFileFilter>('all')
   const [query, setQuery] = useState('')
   const shownFiles = useMemo(
-    () => filterFilesByQuery(filterPrFiles(files, filter, viewed, threadCounts), query),
-    [files, filter, viewed, threadCounts, query]
+    () => filterFilesByQuery(filterPrFiles(files, filter, viewed, threadCounts, conflicts), query),
+    [files, filter, viewed, threadCounts, conflicts, query]
   )
+  // Resolved by a push: the filter's button goes with the last conflict, so the list must not stay empty behind it.
+  useEffect(() => {
+    if (!conflicts.size) setFilter((cur) => (cur === 'conflicts' ? 'all' : cur))
+  }, [conflicts])
+  const conflict = file ? conflicts.get(file.filename) : undefined
   useEffect(() => {
     if (file) view.selectedFile = file.filename
   }, [view, file])
@@ -2431,6 +2503,7 @@ function FilesSection({
         viewed={viewed}
         selected={file?.filename ?? ''}
         filter={filter}
+        hasConflicts={conflicts.size > 0}
         onFilterChange={setFilter}
         onSelectFile={setSelected}
         onSetFilesViewed={onSetFilesViewed}
@@ -2441,6 +2514,7 @@ function FilesSection({
           viewed={viewed}
           changedSinceViewed={changedSinceViewed}
           threadCounts={threadCounts}
+          conflicts={conflicts}
           selected={file?.filename ?? ''}
           prKey={prUrl}
           onSelectFile={setSelected}
@@ -2501,6 +2575,7 @@ function FilesSection({
                   {t('prPage.markViewed')}
                 </label>
               </div>
+              {conflict && <PrConflictDetail key={`conflict:${file.filename}`} conflict={conflict} source={prSource} target={prTarget} />}
               {/* A draft whose line is gone from a refreshed diff stays, above it. */}
               {draftHere && draftIdx < 0 && file.patch && <div className="diff-line-extra">{composer}</div>}
               {imageFile && imageSource && (

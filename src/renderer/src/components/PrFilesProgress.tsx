@@ -11,6 +11,8 @@ const FILTERS: { id: PrFileFilter; labelKey: TranslationKey }[] = [
   { id: 'unviewed', labelKey: 'prFiles.filterUnviewed' },
   { id: 'commented', labelKey: 'prFiles.filterCommented' }
 ]
+// Offered only while there are conflicts to filter by.
+const CONFLICTS_FILTER = { id: 'conflicts' as const, labelKey: 'prFiles.filterConflicts' as const }
 
 /**
  * The Files tab's header line: how far the review has come (viewed of total,
@@ -24,6 +26,7 @@ export function PrFilesProgress({
   viewed,
   selected,
   filter,
+  hasConflicts = false,
   onFilterChange,
   onSelectFile,
   onSetFilesViewed
@@ -36,6 +39,8 @@ export function PrFilesProgress({
   /** The filename whose diff is open. */
   selected: string
   filter: PrFileFilter
+  /** Some listed file conflicts with the target branch. */
+  hasConflicts?: boolean
   onFilterChange: (filter: PrFileFilter) => void
   onSelectFile: (filename: string) => void
   /** Marks files viewed — "Next" uses it when "Mark as viewed when moving on" is on. */
@@ -124,7 +129,7 @@ export function PrFilesProgress({
         {t('prFiles.filterLabel')}
       </span>
       <span className="prf-filter" role="radiogroup" aria-labelledby="prf-filter-label">
-        {FILTERS.map((f) => (
+        {(hasConflicts ? [...FILTERS, CONFLICTS_FILTER] : FILTERS).map((f) => (
           <button
             key={f.id}
             type="button"

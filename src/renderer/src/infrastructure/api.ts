@@ -1483,6 +1483,18 @@ export const hostingApi = {
   /** Told when the Files tab's quiet fetch of a PR's commits starts and ends. Returns the unsubscribe. */
   onPrFilesFetching: (cb: (p: import('../../../shared/types').PrFilesFetching) => void): (() => void) =>
     window.api.hosting.onPrFilesFetching(cb as (p: unknown) => void),
+  /** Which files, and which lines, conflict with the target branch — merged in this clone's object database. */
+  getPrConflicts: (
+    repoPath: string,
+    remoteUrl: string,
+    tokens: PrTokens,
+    number: number,
+    target: string,
+    fetchMode: import('../../../shared/types').PrFilesFetchMode
+  ) =>
+    window.api.hosting.getPrConflicts(repoPath, remoteUrl, tokens, number, target, fetchMode) as Promise<
+      import('../../../shared/types').PrConflictReport
+    >,
   /** One file's diff read on demand — this clone first, then the host. Always the file back, with a reason when still no patch. */
   prFileDiff: (repoPath: string, remoteUrl: string, tokens: PrTokens, request: import('../../../shared/types').PrFileDiffRequest) =>
     window.api.hosting.prFileDiff(repoPath, remoteUrl, tokens, request) as Promise<import('../../../shared/types').PrFile>,

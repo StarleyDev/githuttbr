@@ -3,8 +3,8 @@ title: Página de pull requests
 category: Sincronização e vários repositórios
 order: 57
 summary: Todos os pull requests de um repositório numa página — por estado, filtrados por autor, revisor, destino e CI — ‹ › para percorrer a lista filtrada de dentro de um PR, os commits dele, as atualizações (cada push, o que mudou, o que é novo desde a sua última visita), e comentários numa linha do diff. A conversa como uma linha do tempo, com o que é novo desde a sua última visita.
-keywords: copiar link copiar endereço compartilhar link título referência cartão item de trabalho AB# número de issue dica pull requests lista página merge requests pr mr filtro autor revisor meus aguardando minha revisão revisão pedida ci falhando branch de destino rascunhos mesclados fechados busca triagem anterior próximo alt seta navegação checkout ir para branch de origem destino copiar nome da branch buscar fetch comentário de linha comentário inline comentário de revisão comentar na linha aba arquivos revisão de código aba commits lista de commits commits do pr histórico abrir commit copiar sha buscar branch do pr commits de pr de fork refs/pull head atualizações iterações pushes force push rebase histórico reescrito versões de diff o que mudou desde a última visita selo nova marcar como visto comparar atualização editor markdown barra formatação visualizar menção árvore de arquivos pastas visão em árvore visão de caminhos arquivos vistos marcar pasta como vista editar excluir apagar editado erro digitação renderizado comentários imagens pixel rastreamento imagem bloqueada clique carregar tarefas tabela bloco conversa linha do tempo threads abertas thread resolvida aprovou pediu alterações enviou commits papel revisor novo desde a última visita comparar dois commits selos de tipo ci por commit ver diff próximo não visto filtro não vistos com comentários progresso mudou review pendente revisão pendente enviar review adicionar à review concluir review comentário de várias linhas intervalo de linhas shift clique
-source: 20565fc36096c134d5128b2cb73e6deb3eea34b8
+keywords: copiar link copiar endereço compartilhar link título referência cartão item de trabalho AB# número de issue dica pull requests lista página merge requests pr mr filtro autor revisor meus aguardando minha revisão revisão pedida ci falhando branch de destino rascunhos mesclados fechados busca triagem anterior próximo alt seta navegação checkout ir para branch de origem destino copiar nome da branch buscar fetch comentário de linha comentário inline comentário de revisão comentar na linha aba arquivos revisão de código aba commits lista de commits commits do pr histórico abrir commit copiar sha buscar branch do pr commits de pr de fork refs/pull head atualizações iterações pushes force push rebase histórico reescrito versões de diff o que mudou desde a última visita selo nova marcar como visto comparar atualização editor markdown barra formatação visualizar menção árvore de arquivos pastas visão em árvore visão de caminhos arquivos vistos marcar pasta como vista editar excluir apagar editado erro digitação renderizado comentários imagens pixel rastreamento imagem bloqueada clique carregar tarefas tabela bloco conversa linha do tempo threads abertas thread resolvida aprovou pediu alterações enviou commits papel revisor novo desde a última visita comparar dois commits selos de tipo ci por commit ver diff próximo não visto filtro não vistos com comentários progresso mudou review pendente revisão pendente enviar review adicionar à review concluir review comentário de várias linhas intervalo de linhas shift clique conflito conflitos arquivos em conflito conflita com a branch de destino resolver conflito não pode mesclar
+source: b0d4d378e3e1977c3c6b1b5c597ac3df4358af5a
 ---
 
 # Página de pull requests
@@ -521,8 +521,9 @@ para a contagem, e ela recomeça quando a janela volta; o diff de uma
 atualização (aba Atualizações) não marca nada, porque um push não é o arquivo
 inteiro. As duas opções ficam uma sobre a outra. O tempo é você
 quem escolhe, de 3 a 300 segundos, em **Configurações › Git e sincronização ›
-Revisão de pull requests**, onde fica a mesma chave. **Mostrar** reduz a lista aos arquivos **Não vistos** ou
-**Com comentários** (qualquer conversa de revisão neles), e volta para
+Revisão de pull requests**, onde fica a mesma chave. **Mostrar** reduz a lista aos arquivos **Não vistos**,
+**Com comentários** (qualquer conversa de revisão neles) ou, quando há algum,
+[**Em conflito**](#o-que-conflita-com-a-branch-de-destino), e volta para
 **Todos**. A caixa **Buscar arquivos** acima da lista deixa os arquivos cujo
 caminho tem todas as palavras digitadas, em qualquer ordem — `api test` acha
 `src/api/client.test.ts`, e um arquivo renomeado também é achado pelo caminho
@@ -647,6 +648,41 @@ possível carregar, deixado de fora pelo host — mostra **—** em vez de
 **+0 −0**, que leria como "nada mudou". Um arquivo binário e um rename puro
 mostram o **+0 −0** real, e quando o host conta as linhas mesmo assim (o GitHub
 conta, até num patch que ele deixa de fora), as contagens aparecem.
+
+## O que conflita com a branch de destino
+
+O host diz *que* um pull request conflita, mas raramente *onde*. Quando ele diz,
+a página descobre o resto: embaixo de **Tem conflitos com a branch de destino**,
+na lateral, ela lista cada arquivo em conflito e o motivo — os dois lados
+alteraram as mesmas linhas (e em quantos pontos), um lado excluiu o que o outro
+alterou, um arquivo binário alterado nos dois. Clique em um para abri-lo na aba
+**Arquivos**.
+
+Lá, o arquivo em conflito leva uma marca vermelha **Conflito** na lista (uma
+pasta recolhida mostra quantos tem), **Mostrar › Em conflito** reduz a lista a
+eles, e acima do diff cada ponto aparece com **as linhas dos dois lados**: as
+deste pull request e as do destino. Arquivos com cara de segredo continuam com
+os valores mascarados.
+
+**Resolver aqui…** busca as duas branches, faz checkout da branch do pull request
+e abre as [Opções de merge](merge-options.md) com o destino já escolhido. Nada é
+mesclado até você apertar *Merge* lá; os arquivos que travarem vão para o
+[editor de conflitos](conflicts.md), e o pull request é atualizado quando você
+faz push.
+
+Como é calculado: o app pergunta ao remote onde a branch de destino está agora,
+busca os dois commits se este clone não os tiver, e manda o git mesclá-los **no
+banco de objetos**. Seus arquivos, seu index e suas branches não são tocados.
+
+| Limite | O que acontece |
+|---|---|
+| **Quem decide é o host** | Só é calculado quando o host informa conflito. Onde ele não informa ([bitbucket.org](#no-bitbucketorg)), nada é listado |
+| **O git daqui pode discordar** | O seu git pode seguir uma renomeação, ou usar um merge driver, que o host não usa; a resposta do host também pode estar velha. A página então diz que aqui mescla sem conflitos |
+| **Os commits precisam estar acessíveis** | Sem remote correspondente, sem rede, ou com um servidor que não entrega commit por id: a página diz qual foi o caso, e **Atualizar** tenta de novo |
+| **Forks** | Os conflitos são listados, mas não dá para fazer checkout da branch por aqui, então não há *Resolver aqui* |
+| **Sua branch está atrás** | *Resolver aqui* para depois do checkout e pede um pull antes. Se a branch estiver aberta em outro worktree, vai para ele e para |
+| **Tamanho** | As linhas são lidas nos primeiros 100 arquivos, até 1 MB cada, 20 pontos por arquivo e 60 linhas por lado. O resto é citado, não mostrado |
+| **Git antigo** | Precisa do git 2.38 ou mais novo; a recusa de um mais antigo aparece nas palavras dele |
 
 ## Comentar numa linha
 

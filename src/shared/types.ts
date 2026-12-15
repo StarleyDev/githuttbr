@@ -1369,6 +1369,42 @@ export interface PrDiffCommits {
   baseKind: 'mergeBase' | 'targetTip'
 }
 
+/** One place git could not merge: what each side has there. */
+export interface PrConflictBlock {
+  /** The target branch's lines, and the pull request's. Empty: that side has nothing there. */
+  target: string[]
+  source: string[]
+  /** Lines of each side left out because the block is long. */
+  targetMore: number
+  sourceMore: number
+  /** Where the pull request's lines start in its own version; null when that is not one certain place. */
+  sourceLine: number | null
+}
+
+/** One file that conflicts when the pull request is merged into its target. */
+export interface PrConflictFile {
+  path: string
+  /** git's own names for it: `contents`, `modify/delete`, `rename/rename`… */
+  kinds: string[]
+  /** Whether each side still has a file at this path. */
+  inSource: boolean
+  inTarget: boolean
+  blocks: PrConflictBlock[]
+  /** Blocks in all — `blocks` is capped. Null when the file was not read (binary, too large, past the cap). */
+  blockCount: number | null
+}
+
+/**
+ * What conflicts between a pull request and its target, worked out in this
+ * clone's object database. `clean` is a real answer — the host said it
+ * conflicts and git here disagrees; `unavailable` is none.
+ */
+export type PrConflictReport =
+  | { status: 'conflicts'; headSha: string; targetSha: string; files: PrConflictFile[] }
+  | { status: 'clean'; headSha: string; targetSha: string }
+  | { status: 'unavailable'; reason: 'noRemote' | 'noHead' | 'noTarget' | 'noCommits' }
+  | { status: 'unavailable'; reason: 'gitFailed'; message: string }
+
 /** One commit of a pull request, as its host lists it. */
 export interface PrCommit {
   sha: string

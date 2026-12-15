@@ -140,6 +140,7 @@ import {
   type PrDiffCommits,
   type PrImageContent
 } from '../shared/prImage'
+import type { PrConflictReport } from '../shared/types'
 import {
   bbsPullCommits,
   bbsPullUpdates,
@@ -298,7 +299,7 @@ import {
   type AzureRepo,
   azureUploadAttachment
 } from './azurePr'
-import { ensurePrCommits, getLocalMergeBase, readPrFileFromClone, readPrFilesFromClone, type PrFetchMode } from './prLocalFiles'
+import { ensurePrCommits, getLocalMergeBase, readPrConflicts, readPrFileFromClone, readPrFilesFromClone, type PrFetchMode } from './prLocalFiles'
 import { withNoPatchReasons } from '../shared/prFileDiff'
 import { PrFileCountCache, getPrFileCounts, parsePrFileCountRequests } from './prFileCounts'
 import {
@@ -5890,6 +5891,16 @@ export function registerHostingHandlers(): void {
       return hostingRepo.run(asRepoPath(repoPath), () =>
         pullRequestFileList(remoteUrl, tokens, number, parseFetchMode(fetchMode), onFetching)
       )
+    }
+  )
+  // What conflicts with the target branch: the host names the head, this clone does the merge.
+  handleForRepo(
+    'hosting:getPrConflicts',
+    async (remoteUrl: string, tokens: HostTokens, number: number, target: unknown, fetchMode?: unknown): Promise<PrConflictReport> => {
+      const repoPath = hostingRepo.getStore()
+      if (!repoPath) return { status: 'unavailable', reason: 'noRemote' }
+      const revision = await pullRequestRevision(remoteUrl, tokens, number).catch(() => null)
+      return readPrConflicts(repoPath, remoteUrl, revision?.headSha ?? null, typeof target === 'string' ? target : '', parseFetchMode(fetchMode))
     }
   )
   handleForRepo('hosting:prFileDiff', (remoteUrl: string, tokens: HostTokens, request: unknown) =>

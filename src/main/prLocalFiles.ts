@@ -1,5 +1,5 @@
-import type { PrDiffCommits, PrFile, PrFilesFetchMode, RemoteInfo } from '../shared/types'
-import { fetchCommitsByIdQuietly, gitService, withRepoLock, withRepoLockWithin } from './git'
+import type { PrConflictReport, PrDiffCommits, PrFile, PrFilesFetchMode, RemoteInfo } from '../shared/types'
+import { fetchCommitsByIdQuietly, gitService, readRemoteBranchTipQuietly, withRepoLock, withRepoLockWithin } from './git'
 import { holdRepoWatches } from './watcher'
 
 /**
@@ -234,5 +234,48 @@ export async function readPrFileFromClone(
     return files.find((f) => f.filename === paths[0]) ?? files[0] ?? null
   } catch {
     return null
+  }
+}
+
+/**
+ * What conflicts between a pull request's head and its target branch, from
+ * this clone: the target's tip asked of the remote now (the host's answers name
+ * the merge base, or a tip that can be old), both commits brought here as
+ * `mode` allows, then an in-memory merge. Never throws for something missing —
+ * the report says what it was.
+ */
+export async function readPrConflicts(
+  repoPath: string,
+  remoteUrl: string,
+  headSha: string | null,
+  target: string,
+  mode: PrFetchMode
+): Promise<PrConflictReport> {
+  const remotes = await withRepoLock(repoPath, 'remotes', () => gitService.remotes(repoPath)).catch(() => [] as RemoteInfo[])
+  const remote = findRemoteForUrl(remotes, remoteUrl)
+  return remote ? readConflictsFrom(repoPath, remote, headSha, target, mode) : { status: 'unavailable', reason: 'noRemote' }
+}
+
+/** readPrConflicts with the remote already known. */
+export async function readConflictsFrom(
+  repoPath: string,
+  remote: string,
+  headSha: string | null,
+  target: string,
+  mode: PrFetchMode
+): Promise<PrConflictReport> {
+  if (!isFullSha(headSha)) return { status: 'unavailable', reason: 'noHead' }
+  const targetSha = await readRemoteBranchTipQuietly(repoPath, remote, target).catch(() => null)
+  if (!targetSha) return { status: 'unavailable', reason: 'noTarget' }
+  if (!(await ensureCommitsFrom(repoPath, () => Promise.resolve(remote), [headSha, targetSha], mode))) {
+    return { status: 'unavailable', reason: 'noCommits' }
+  }
+  try {
+    const found = await withRepoLock(repoPath, 'getMergeConflicts', () => gitService.getMergeConflicts(repoPath, headSha, targetSha))
+    if ('error' in found) return { status: 'unavailable', reason: 'gitFailed', message: found.error }
+    if (!found.files.length) return { status: 'clean', headSha, targetSha }
+    return { status: 'conflicts', headSha, targetSha, files: found.files }
+  } catch (err) {
+    return { status: 'unavailable', reason: 'gitFailed', message: err instanceof Error ? err.message : String(err) }
   }
 }

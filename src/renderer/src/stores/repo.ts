@@ -1897,6 +1897,36 @@ export const repoActions = {
     }),
 
   /**
+   * Start resolving a pull request's conflicts: both branches fetched, the
+   * source checked out, then the merge dialog with the target picked. The merge
+   * itself is the dialog's button — nothing is merged by getting here. Stops
+   * when the source did not end up checked out (it lives in another worktree,
+   * or git refused), or is behind the remote: merged as it is, the result could
+   * not be pushed.
+   */
+  startPrConflictMerge: async (path: string, remote: string, source: string, target: string): Promise<void> => {
+    if (!(await repoActions.fetchPrBranch(path, remote, target))) return
+    if (!(await repoActions.fetchPrBranch(path, remote, source))) return
+    await repoActions.checkoutPrBranch(path, source, remote)
+    const branches = useRepoStore.getState().repos[path]?.branches
+    if (branches?.current !== source) return
+    // Against the branch just fetched, not the local one's upstream: it may track nothing, or another branch.
+    const behind = await gitApi
+      .compareBranches(path, `refs/heads/${source}`, `refs/remotes/${remote}/${source}`)
+      .then((c) => c.behindCommits.length)
+      .catch((err: unknown) => {
+        toast('error', err instanceof Error ? err.message : String(err), { repoPath: path })
+        return null
+      })
+    if (behind === null) return
+    if (behind > 0) {
+      toast('info', interp(t('act.prSourceBehind'), { branch: source, n: String(behind) }), { repoPath: path })
+      return
+    }
+    useUIStore.getState().openModal({ kind: 'merge-options', repoPath: path, source: `${remote}/${target}` })
+  },
+
+  /**
    * A pull request from a fork: its branch is on no remote here, but the
    * target repository mirrors its head under a well-known ref. Fetch that into
    * `<remote>/pr/<number>`, so its commits can be opened in the repository's

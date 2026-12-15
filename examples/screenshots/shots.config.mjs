@@ -1933,6 +1933,50 @@ export const shots = [
     }
   },
   {
+    // A pull request the host says conflicts: the files listed in the sidebar,
+    // marked in the list, and both sides' lines above the diff. Faked host.
+    out: 'pr-conflicts',
+    repos: ['octopus-merge'],
+    themes: ['dark'],
+    drive: async (page, repos, app) => {
+      await app.evaluate(({ ipcMain }) => {
+        for (const method of ['prDetail', 'prChecks', 'prFiles', 'getPrConflicts']) ipcMain.removeHandler('hosting:' + method)
+        const headSha = 'c0ffee42'
+        ipcMain.handle('hosting:prDetail', () => ({
+          number: 42, title: 'Add workspace search', author: 'sam', source: 'workspace-search', target: 'main',
+          body: 'Search filenames across open repositories from the command palette.',
+          state: 'open', draft: false, merged: false, mergeable: false, url: 'https://github.com/example/workspace/pull/42',
+          comments: [], reviews: [], reviewThreads: [], commits: 3, changedFiles: 3, additions: 11, deletions: 3
+        }))
+        ipcMain.handle('hosting:prChecks', () => [])
+        ipcMain.handle('hosting:prFiles', () => ({ revision: { headSha }, files: [
+          { filename: 'src/search.ts', status: 'modified', additions: 3, deletions: 2, patch: [
+            '@@ -1,5 +1,6 @@', " import { listFiles } from './files'", '',
+            '-export function search(query: string): string[] {', '-  return listFiles().filter((f) => f.includes(query))',
+            '+export function search(query: string, limit = 50): string[] {', '+  const q = query.trim()',
+            '+  return listFiles().filter((f) => f.includes(q)).slice(0, limit)', ' }'
+          ].join('\n') },
+          { filename: 'src/palette.ts', status: 'modified', additions: 7, deletions: 0, patch: '@@ -1 +1 @@\n-a\n+b' },
+          { filename: 'src/legacy/find.ts', status: 'modified', additions: 1, deletions: 1, patch: '@@ -1 +1 @@\n-a\n+b' }
+        ] }))
+        ipcMain.handle('hosting:getPrConflicts', () => ({ status: 'conflicts', headSha, targetSha: 'decade00', files: [
+          { path: 'src/search.ts', kinds: ['contents'], inSource: true, inTarget: true, blockCount: 1, blocks: [{
+            source: ['export function search(query: string, limit = 50): string[] {', '  const q = query.trim()'],
+            target: ['export function search(query: string): string[] {', '  const q = query.toLowerCase()'],
+            sourceMore: 0, targetMore: 0, sourceLine: 3
+          }] },
+          { path: 'src/legacy/find.ts', kinds: ['modify/delete'], inSource: true, inTarget: false, blockCount: 0, blocks: [] }
+        ] }))
+      })
+      await page.evaluate((repoPath) => window.__shot.settings.getState().openPageTab({
+        type: 'pr', repoPath, remoteUrl: 'https://github.com/example/workspace.git', number: 42, title: 'Add workspace search'
+      }), repos['octopus-merge'])
+      await page.locator('button.prc-file').first().click()
+      await page.locator('.prc-detail').waitFor()
+      await page.waitForTimeout(300)
+    }
+  },
+  {
     // The Files tab in Tree view: a PR's files under their folders, each folder
     // with its summed +/- and viewed count, one folder folded and fully viewed,
     // another partly viewed; above them the viewed progress, "next unviewed"

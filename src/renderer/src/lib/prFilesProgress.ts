@@ -2,16 +2,18 @@ import type { PrFile } from '../../../shared/types'
 import { buildFileTree, getVisibleTreeRows } from './fileTree'
 
 /** Which files the Files tab lists: every one, those not viewed yet, or those with review conversations. */
-export type PrFileFilter = 'all' | 'unviewed' | 'commented'
+export type PrFileFilter = 'all' | 'unviewed' | 'commented' | 'conflicts'
 
 export function filterPrFiles(
   files: PrFile[],
   filter: PrFileFilter,
   viewed: ReadonlySet<string>,
-  threadCounts: ReadonlyMap<string, number>
+  threadCounts: ReadonlyMap<string, number>,
+  conflicts?: ReadonlyMap<string, unknown>
 ): PrFile[] {
   if (filter === 'unviewed') return files.filter((f) => !viewed.has(f.filename))
   if (filter === 'commented') return files.filter((f) => (threadCounts.get(f.filename) ?? 0) > 0)
+  if (filter === 'conflicts') return files.filter((f) => conflicts?.has(f.filename))
   return files
 }
 

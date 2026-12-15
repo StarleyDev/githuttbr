@@ -19,6 +19,7 @@ import { ViewToggle } from './CommitComposer'
 import { useT, interp, type TranslationKey } from '../i18n'
 import { hasKnownLineCounts } from '../lib/prNoPatch'
 import { useSidePaneWidth } from './SidePaneHandle'
+import { PrConflictBadge } from './PrConflicts'
 
 type PrTreeNode = FileTreeNode<PrFile>
 
@@ -56,6 +57,8 @@ function fileStatusOf(status: string): { letter: string; labelKey: TranslationKe
 
 const NO_TOTALS: FolderTotals<PrFile> = { additions: 0, deletions: 0, files: [] }
 
+const NO_CONFLICT_FILES: ReadonlyMap<string, unknown> = new Map()
+
 const indentOf = (level: number): number => 4 + (level - 1) * 14
 
 const FileRow = memo(function FileRow({
@@ -66,6 +69,7 @@ const FileRow = memo(function FileRow({
   isSelected,
   isViewed,
   isChanged,
+  isConflicting,
   threadCount,
   onSelectFile,
   onSetFilesViewed
@@ -78,6 +82,8 @@ const FileRow = memo(function FileRow({
   isViewed: boolean
   /** Ticked once, then changed by a push: not viewed any more. */
   isChanged: boolean
+  /** Conflicts with the target branch. */
+  isConflicting: boolean
   /** Review conversations on this file. */
   threadCount: number
   onSelectFile: (filename: string) => void
@@ -116,6 +122,7 @@ const FileRow = memo(function FileRow({
       <span className="prd-file-name" title={file.filename}>
         {label}
       </span>
+      {isConflicting && <PrConflictBadge />}
       {isChanged && (
         <span className="prf-changed" title={t('prPage.changedSinceViewed')}>
           {t('prFiles.changedPill')}
@@ -143,6 +150,7 @@ const FolderRow = memo(function FolderRow({
   isCollapsed,
   totals,
   viewedCount,
+  conflictCount,
   onToggleFolder,
   onSetFilesViewed
 }: {
@@ -152,6 +160,8 @@ const FolderRow = memo(function FolderRow({
   isCollapsed: boolean
   totals: FolderTotals<PrFile>
   viewedCount: number
+  /** Files under it that conflict with the target branch. */
+  conflictCount: number
   onToggleFolder: (path: string) => void
   onSetFilesViewed: (filenames: string[], viewed: boolean) => void
 }): React.JSX.Element {
@@ -203,6 +213,8 @@ const FolderRow = memo(function FolderRow({
         <FolderOpen size={13} className="prp-folder-icon" />
       )}
       <span className="prd-file-name prp-folder-name">{node.name}</span>
+      {/* Open, the files below carry the mark themselves. */}
+      {isCollapsed && conflictCount > 0 && <PrConflictBadge count={conflictCount} />}
       <span
         className="prp-folder-viewed"
         title={interp(t('prPage.folderViewed'), { viewed: viewedCount, total })}
@@ -227,6 +239,7 @@ export const PrFileList = memo(function PrFileList({
   viewed,
   changedSinceViewed,
   threadCounts,
+  conflicts = NO_CONFLICT_FILES,
   selected,
   prKey,
   onSelectFile,
@@ -243,6 +256,8 @@ export const PrFileList = memo(function PrFileList({
   changedSinceViewed: Set<string>
   /** Review conversations per file path (getThreadCountsByPath). */
   threadCounts: ReadonlyMap<string, number>
+  /** Files that conflict with the target branch, by name. */
+  conflicts?: ReadonlyMap<string, unknown>
   /** The filename whose diff is open. */
   selected: string
   /** Identifies the pull request, to remember its collapsed folders. */
@@ -284,6 +299,12 @@ export const PrFileList = memo(function PrFileList({
     }
     return out
   }, [totals, viewed])
+  const conflictsByFolder = useMemo(() => {
+    const out = new Map<string, number>()
+    if (!conflicts.size) return out
+    for (const [path, sum] of totals) out.set(path, sum.files.filter((f) => conflicts.has(f.filename)).length)
+    return out
+  }, [totals, conflicts])
   const rows = useMemo<FileTreeRow<PrFile>[]>(
     () =>
       view === 'tree'
@@ -426,6 +447,7 @@ export const PrFileList = memo(function PrFileList({
               isSelected={node.file.filename === selected}
               isViewed={viewed.has(node.file.filename)}
               isChanged={changedSinceViewed.has(node.file.filename)}
+              isConflicting={conflicts.has(node.file.filename)}
               threadCount={threadCounts.get(node.file.filename) ?? 0}
               onSelectFile={onSelectFile}
               onSetFilesViewed={onSetFilesViewed}
@@ -439,6 +461,7 @@ export const PrFileList = memo(function PrFileList({
               isCollapsed={collapsed.has(node.path)}
               totals={totals.get(node.path) ?? NO_TOTALS}
               viewedCount={viewedByFolder.get(node.path) ?? 0}
+              conflictCount={conflictsByFolder.get(node.path) ?? 0}
               onToggleFolder={toggleFolder}
               onSetFilesViewed={onSetFilesViewed}
             />

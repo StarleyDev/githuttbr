@@ -30,6 +30,7 @@ import type {
   BlameLine,
   RadarFile,
   RadarFileContent,
+  PrConflictFile,
   RadarPairResult,
   RadarRebaseResult,
   ApplyPrediction,
@@ -239,6 +240,12 @@ import {
   parseUnmergedPathsZ,
   type MergeTreeZ
 } from '../shared/conflictRadar'
+import {
+  buildConflictBlock,
+  CONFLICT_BLOCKS_PER_FILE,
+  CONFLICT_FILES_READ,
+  parseMergedConflictBlocks
+} from '../shared/prConflicts'
 import { parseRangeDiff } from '../shared/rangeDiff'
 import {
   conflictKindOf,
@@ -1794,6 +1801,10 @@ async function checkFetchById(repoPath: string, remote: string, shas: unknown): 
   return wanted as string[]
 }
 
+/** A network read nobody clicked never asks anything. SSH_ASKPASS_REQUIRE=never: OpenSSH
+ *  pops no passphrase dialog of its own; the ssh command itself is untouched. */
+const QUIET_NETWORK_ENV = { GCM_INTERACTIVE: 'never', GIT_TERMINAL_PROMPT: '0', SSH_ASKPASS_REQUIRE: 'never' }
+
 /** How long the Files tab's background fetch by id may take before the host's API is asked instead. */
 export const QUIET_FETCH_TIMEOUT_MS = 20_000
 
@@ -1817,8 +1828,7 @@ export async function fetchCommitsByIdQuietly(
   timeoutMs = QUIET_FETCH_TIMEOUT_MS
 ): Promise<boolean> {
   const wanted = await checkFetchById(repoPath, remote, shas)
-  // SSH_ASKPASS_REQUIRE=never: OpenSSH never pops its own passphrase dialog; the ssh command itself is untouched.
-  const env = { GCM_INTERACTIVE: 'never', GIT_TERMINAL_PROMPT: '0', SSH_ASKPASS_REQUIRE: 'never' }
+  const env = QUIET_NETWORK_ENV
   const slow = ['-c', 'http.lowSpeedLimit=1000', '-c', 'http.lowSpeedTime=15']
   // One attempt, whatever happens: the flag is chosen by version, never by retrying after a failure.
   const modern = await gitHasNoWriteFetchHead()
@@ -1844,11 +1854,39 @@ export async function fetchCommitsByIdQuietly(
   return (await gitService.getLocalCommits(repoPath, wanted)).length === wanted.length
 }
 
+/**
+ * The commit `branch` is at on `remote` right now — not what this clone last
+ * fetched of it. Quiet like fetchCommitsByIdQuietly: no prompt, a ceiling, and
+ * null for every failure.
+ */
+export async function readRemoteBranchTipQuietly(
+  repoPath: string,
+  remote: string,
+  branch: string,
+  timeoutMs = QUIET_FETCH_TIMEOUT_MS
+): Promise<string | null> {
+  if (!branch || /[\0\s]/.test(branch)) return null
+  await assertConfiguredRemote(repoPath, remote)
+  const ref = `refs/heads/${branch}`
+  const result = await withRemoteAuth(repoPath, remote, 'fetch', () =>
+    runGitBounded(repoPath, ['ls-remote', '--heads', '--', remote, ref], QUIET_NETWORK_ENV, timeoutMs, true)
+  )
+  if (result.code !== 0) return null
+  // ls-remote matches by suffix, so the ref is compared whole.
+  for (const line of (result.stdout ?? '').split('\n')) {
+    const [sha, name] = line.split('\t')
+    if (name?.trim() === ref && GIT_OBJECT_ID.test(sha)) return sha
+  }
+  return null
+}
+
 /** What one bounded git run ended with. `killed`: the timeout stopped it. */
 export interface BoundedGitResult {
   code: number | null
   killed: boolean
   stderr: string
+  /** Only when the caller asked for it. */
+  stdout?: string
 }
 
 /** Told of every quiet fetch's outcome — for the tests, which count attempts. */
@@ -1879,16 +1917,26 @@ export function gitHasNoWriteFetchHead(): Promise<boolean> {
  * is, and the helper is bounded by `http.lowSpeedTime` instead. Never rejects:
  * the caller reads `code`, `killed` and `stderr`.
  */
-function runGitBounded(repoPath: string, args: string[], extraEnv: NodeJS.ProcessEnv, timeoutMs: number): Promise<BoundedGitResult> {
+function runGitBounded(
+  repoPath: string,
+  args: string[],
+  extraEnv: NodeJS.ProcessEnv,
+  timeoutMs: number,
+  withStdout = false
+): Promise<BoundedGitResult> {
   return new Promise((resolve) => {
     const posix = process.platform !== 'win32'
     const child = spawn('git', ['-C', repoPath, ...args], {
       env: { ...noPromptEnv(), ...(remoteAuthEnv.getStore() ?? {}), ...extraEnv },
       detached: posix,
-      stdio: ['ignore', 'ignore', 'pipe']
+      stdio: ['ignore', withStdout ? 'pipe' : 'ignore', 'pipe']
     })
     let stderr = ''
+    let stdout = ''
     let killed = false
+    child.stdout?.on('data', (d: Buffer) => {
+      if (stdout.length < 65536) stdout += d.toString()
+    })
     child.stderr?.on('data', (d: Buffer) => {
       if (stderr.length < 8192) stderr += d.toString()
     })
@@ -1903,7 +1951,7 @@ function runGitBounded(repoPath: string, args: string[], extraEnv: NodeJS.Proces
     }, timeoutMs)
     const done = (code: number | null): void => {
       clearTimeout(timer)
-      resolve({ code: killed ? null : code, killed, stderr: redactCredentials(stderr.trim()) })
+      resolve({ code: killed ? null : code, killed, stderr: redactCredentials(stderr.trim()), ...(withStdout ? { stdout } : {}) })
     }
     child.on('error', () => done(-1))
     child.on('close', (code) => done(code))
@@ -2739,6 +2787,25 @@ async function radarBlob(repoPath: string, oid: string): Promise<{ text: string 
   const buf = stdout as unknown as Buffer
   if (buf.subarray(0, 8000).includes(0)) return { text: null, binary: true, tooLarge: false }
   return { text: buf.toString('utf8'), binary: false, tooLarge: false }
+}
+
+/** The blobs `treeish` has at `paths` (literal), by path. A submodule or a folder is not one. */
+async function readTreeBlobs(repoPath: string, treeish: string, paths: string[]): Promise<Map<string, string>> {
+  const blobs = new Map<string, string>()
+  // In slices: a merge can conflict on more paths than one command line holds.
+  for (let i = 0; i < paths.length; i += 200) {
+    const out = await runGit(
+      repoPath,
+      ['--literal-pathspecs', 'ls-tree', '-z', '--full-tree', treeish, '--', ...paths.slice(i, i + 200)],
+      undefined,
+      16 * 1024 * 1024
+    )
+    for (const entry of out.split('\0')) {
+      const m = /^\d+ blob ([0-9a-f]+)\t(.+)$/s.exec(entry)
+      if (m) blobs.set(m[2], m[1])
+    }
+  }
+  return blobs
 }
 
 /** How far back absorb may reach: your unpublished commits, and no further. */
@@ -3936,6 +4003,46 @@ export const gitService = {
       commitsCapped: sourceCommits.length >= RADAR_LOG_LIMIT || targetCommits.length >= RADAR_LOG_LIMIT,
       active
     }
+  },
+
+  /**
+   * What conflicts when `sourceSha` is merged into `targetSha`, with the lines
+   * of each side. `merge-tree` writes the merged files — conflict markers
+   * included — as objects, so the places read here are git's own, not worked
+   * out from two diffs; the working tree and the index are never touched.
+   */
+  async getMergeConflicts(
+    repoPath: string,
+    sourceSha: string,
+    targetSha: string
+  ): Promise<{ files: PrConflictFile[] } | { error: string }> {
+    if (!GIT_OBJECT_ID.test(sourceSha) || !GIT_OBJECT_ID.test(targetSha)) throw new Error('Commits are compared by their full ids.')
+    const merged = await mergeTreeZ(repoPath, [targetSha, sourceSha])
+    if (merged.status === 'error') return { error: merged.message || 'merge-tree failed' }
+    if (merged.status === 'clean') return { files: [] }
+    const [inMerged, inSource, inTarget] = await Promise.all(
+      [merged.tree, sourceSha, targetSha].map((tree) => readTreeBlobs(repoPath, tree, merged.files))
+    )
+    const files: PrConflictFile[] = []
+    for (const [i, path] of merged.files.entries()) {
+      const kinds = merged.conflicts.get(path) ?? []
+      const file: PrConflictFile = {
+        path, kinds, inSource: inSource.has(path), inTarget: inTarget.has(path), blocks: [], blockCount: null
+      }
+      files.push(file)
+      const blob = inMerged.get(path)
+      if (!blob || i >= CONFLICT_FILES_READ) continue
+      const text = (await radarBlob(repoPath, blob)).text
+      if (text === null) continue
+      const blocks = parseMergedConflictBlocks(text, targetSha, sourceSha)
+      file.blockCount = blocks.length
+      if (!blocks.length) continue
+      const own = inSource.get(path)
+      const ownText = own ? (await radarBlob(repoPath, own)).text : null
+      const ownLines = ownText === null ? [] : ownText.split(/\r?\n/)
+      file.blocks = blocks.slice(0, CONFLICT_BLOCKS_PER_FILE).map((b) => buildConflictBlock(b, ownLines))
+    }
+    return { files }
   },
 
   /**
@@ -12529,6 +12636,7 @@ const READ_METHODS = new Set<string>([
   'mergePreview',
   // The conflict radar's pair view and rebase simulation: loose objects only.
   'scanConflictPair',
+  'getMergeConflicts',
   'getConflictPairFile',
   'simulateRebase',
   'predictApplyConflicts',

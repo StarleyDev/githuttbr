@@ -331,6 +331,7 @@ interface PreloadApi {
     ciRunAction(repoPath: string, remoteUrl: string, tokens: unknown, runId: string, action: string): Promise<unknown>
     ciWorkflows(repoPath: string, remoteUrl: string, tokens: unknown): Promise<unknown>
     ciDispatch(repoPath: string, remoteUrl: string, tokens: unknown, workflowId: string, ref: string, inputs?: unknown): Promise<unknown>
+    getPrConflicts(repoPath: string, remoteUrl: string, tokens: unknown, number: number, target: string, fetchMode?: unknown): Promise<unknown>
     prDiffCommits(repoPath: string, remoteUrl: string, tokens: unknown, number: number): Promise<unknown>
     prFileContent(repoPath: string, remoteUrl: string, tokens: unknown, sha: string, path: string): Promise<unknown>
     prCheckLog(repoPath: string, remoteUrl: string, tokens: unknown, url: string): Promise<unknown>
