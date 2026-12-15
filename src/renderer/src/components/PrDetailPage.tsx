@@ -118,6 +118,7 @@ import {
   isRangeInOneHunk
 } from '../lib/prPendingReview'
 import { getAnchorLine } from '../../../shared/prLineAnchor'
+import { getEffectiveMergeMethod, getOfferedMergeMethods } from '../../../shared/prMergeMethods'
 import { MarkdownEditor, useRepoReferenceGetter } from './MarkdownEditor'
 import { collectMentionNames, type MarkdownReference } from '../lib/markdownEdit'
 import { EditableComment } from './EditableComment'
@@ -160,6 +161,12 @@ interface PrFileRequest {
 }
 const NO_FILE_CONFLICTS: ReadonlyMap<string, PrConflictFile> = new Map()
 const NO_THREADS: PrReviewThread[] = []
+
+const MERGE_METHOD_LABELS: Record<PrMergeMethod, TranslationKey> = {
+  merge: 'prDetail.mergeCommit',
+  squash: 'prDetail.squash',
+  rebase: 'prDetail.rebase'
+}
 
 const REVIEW_KEY: Record<ReviewerState, TranslationKey> = {
   APPROVED: 'prPage.reviewApproved',
@@ -230,7 +237,8 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
   const busy = acting || uploads > 0
   // The target field while it is being changed: what is typed in it, null when it is not open.
   const [targetDraft, setTargetDraft] = useState<string | null>(null)
-  const [mergeMethod, setMergeMethod] = useState<PrMergeMethod>('merge')
+  // Null until one is picked: the repository's first allowed method then applies.
+  const [pickedMethod, setPickedMethod] = useState<PrMergeMethod | null>(null)
   // Merging past unmet requirements is a choice made for one pull request:
   // it never carries over to the next one opened in this page.
   const [bypassRules, setBypassRules] = useState(false)
@@ -238,6 +246,7 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
   useEffect(() => {
     setBypassRules(false)
     setBypassReason('')
+    setPickedMethod(null)
     setTargetDraft(null)
   }, [repoPath, number])
   // Per-thread reply drafts, keyed by the thread root id (GitHub comment id or
@@ -907,6 +916,9 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
 
   const status = pr ? prStatus(pr) : null
   const canMerge = !!pr && pr.state === 'open' && !pr.merged
+  // Only what the repository allows: a refused method would fail on the host after the click.
+  const mergeMethods = getOfferedMergeMethods(pr?.mergeMethods, provider)
+  const mergeMethod = getEffectiveMergeMethod(pickedMethod, mergeMethods)
   // A merge-check veto blocks the merge without being a conflict (Bitbucket Data Center).
   const blockers = pr?.mergeBlockers ?? []
   const refused = !!pr?.mergeRefused
@@ -1393,11 +1405,12 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
                     </span>
                   </div>
                   <div className="prd-merge">
-                    <select value={mergeMethod} onChange={(e) => setMergeMethod(e.target.value as PrMergeMethod)}>
-                      <option value="merge">{t('prDetail.mergeCommit')}</option>
-                      <option value="squash">{t('prDetail.squash')}</option>
-                      {/* GitLab's merge API has no per-request rebase; the project setting decides. */}
-                      {provider !== 'gitlab' && <option value="rebase">{t('prDetail.rebase')}</option>}
+                    <select value={mergeMethod} onChange={(e) => setPickedMethod(e.target.value as PrMergeMethod)}>
+                      {mergeMethods.map((m) => (
+                        <option key={m} value={m}>
+                          {t(MERGE_METHOD_LABELS[m])}
+                        </option>
+                      ))}
                     </select>
                     <button
                       className={`btn small ${bypassing ? 'danger' : 'primary'}`}

@@ -1551,6 +1551,11 @@ export interface PrDetail {
    * such override — GitLab, Bitbucket — or when the viewer may not use it.
    */
   canBypassRules?: boolean
+  /**
+   * The merge methods the repository's settings allow (GitHub, Forgejo).
+   * Absent when the host does not say: every method is offered and it answers.
+   */
+  mergeMethods?: PrMergeMethod[]
   url: string
   comments: PrComment[]
   reviews: PrReview[]

@@ -454,6 +454,18 @@ Limits:
 - It is GitHuttBr's to change one pull request. To retarget a whole chain,
   [stacks](stacks.md) does it on Submit.
 
+### Which merge methods are offered
+
+A repository can turn merge commits, squash or rebase off. On GitHub and Forgejo
+the merge box lists **only the methods the repository allows** and starts on the
+first of them, so a squash-only repository opens on **Squash** instead of
+failing with *Merge commits are not allowed on this repository*.
+
+The limits: this reads the repository's settings, not a branch rule or ruleset
+that narrows the methods further, so there the host may still refuse. Where the
+app cannot tell (the other hosts, or a token GitHub's GraphQL API refuses), every
+method the host has is listed and the host answers.
+
 ### Merging past unmet requirements
 
 A hotfix that cannot wait for the second approval, a required check that is
@@ -924,7 +936,9 @@ filters the list to it, **Everything** brings the rest back.
 
 The inbox rows keep the unread/all filters and mark-as-read. The bell in the
 title bar is always there, and its badge counts the inbox's unread plus the pending review requests from the
-other hosts. Optional desktop notifications fire when a review is requested or
+other hosts. The GitHub and Forgejo inboxes are read when the app opens, every
+five minutes (or at the automatic fetch interval, when that is longer) and when
+you come back to the window, at most once every 30 seconds. Optional desktop notifications fire when a review is requested or
 CI finishes.
 
 **News about your own pull requests.** Each time a repository's list is read,

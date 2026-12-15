@@ -35,6 +35,7 @@ import { getAnchorLine, getAnchorSide } from '../shared/prLineAnchor'
 import { finishPrCommits, orderOldestFirst, PR_COMMITS_MAX, type RawPrCommit } from '../shared/prCommits'
 import { finishPrUpdates, groupForgejoPushes, singleUpdate, type ForgejoPush } from '../shared/prUpdates'
 import { isEditedAfter } from '../shared/prCommentHandle'
+import { getAllowedMergeMethods } from '../shared/prMergeMethods'
 
 /**
  * Forgejo (and Gitea, whose API it shares) — `/api/v1` on the instance's own
@@ -542,8 +543,14 @@ export async function forgejoPullDetail(
       token
     ).catch(() => []),
     fjJson<FjReview[]>(`${r}/pulls/${number}/reviews?limit=50`, token).catch(() => [] as FjReview[]),
-    // Only a repository admin may force a merge past the branch protection.
-    fjJson<{ permissions?: { admin?: boolean } }>(r, token).catch(() => null)
+    // Only a repository admin may force a merge past the branch protection;
+    // the settings also say which merge methods are allowed.
+    fjJson<{
+      permissions?: { admin?: boolean }
+      allow_merge_commits?: boolean
+      allow_squash_merge?: boolean
+      allow_rebase?: boolean
+    }>(r, token).catch(() => null)
   ])
   // Line comments hang off each review; one request per review that has any.
   const reviewThreads: PrReviewThread[] = []
@@ -576,6 +583,11 @@ export async function forgejoPullDetail(
 
   const headRepo = pr.head?.repo?.full_name
   const baseRepo = pr.base?.repo?.full_name
+  const mergeMethods = getAllowedMergeMethods({
+    merge: repoInfo?.allow_merge_commits,
+    squash: repoInfo?.allow_squash_merge,
+    rebase: repoInfo?.allow_rebase
+  })
   return {
     number: pr.number,
     title: pr.title,
@@ -590,6 +602,7 @@ export async function forgejoPullDetail(
     // Forgejo does not say whether the protection's requirements are met, so
     // the force merge is offered to an admin whenever the PR is open.
     ...(pr.state === 'open' && !pr.merged && repoInfo?.permissions?.admin ? { canBypassRules: true } : {}),
+    ...(mergeMethods ? { mergeMethods } : {}),
     url: pr.html_url,
     comments: comments.map(mapForgejoComment),
     reviews: reviews.flatMap((rv) => {

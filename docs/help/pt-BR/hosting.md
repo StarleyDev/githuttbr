@@ -4,7 +4,7 @@ category: Sincronização e vários repositórios
 order: 56
 summary: Crie PRs em qualquer lugar; revise e faça merge deles no GitHub e no GitLab.
 keywords: ignorar regras bypass rules contornar proteção de branch merge sem esperar os requisitos sobrepor políticas de branch bypass policy force merge forçar merge merge de admin fechar pull request reabrir abandonar recusar rascunho pronto para revisão marcar como pronto mover para rascunho trocar branch de destino trocar target mudar base retarget destino errado pull request PR merge request revisores responsáveis labels pedir revisão GitHub GitLab Bitbucket Azure DevOps revisão review aprovar merge issues GitHub Enterprise Server GHES self-hosted on-premises self-managed servidores GitLab várias instâncias do GitLab Data Center Stash HTTP access token
-source: 72a61938af58954391c360546327f8bd54451fc5
+source: d919b58d41948eb89bb63f87b3df5b9da054f04d
 ---
 
 # Hosting e pull requests
@@ -458,6 +458,18 @@ Limites:
   que você queria.
 - Aqui se troca um pull request por vez. Para trocar o destino de uma cadeia
   inteira, as [stacks](stacks.md) fazem isso no Submit.
+
+### Quais métodos de merge aparecem
+
+Um repositório pode desligar merge commit, squash ou rebase. No GitHub e no
+Forgejo, a caixa de merge lista **só os métodos que o repositório permite** e
+começa no primeiro deles: um repositório que só aceita squash já abre em
+**Squash**, em vez de falhar com *Merge commits are not allowed on this repository*.
+
+Os limites: isso lê as configurações do repositório, não uma regra de branch ou
+ruleset que restrinja ainda mais os métodos, então nesse caso o host ainda pode
+recusar. Onde o app não tem como saber (os outros hosts, ou um token que a API
+GraphQL do GitHub recusa), todos os métodos do host aparecem e o host responde.
 
 ### Merge sem esperar os requisitos
 
@@ -941,7 +953,10 @@ por ela, e **Tudo** traz o resto de volta.
 
 As linhas das caixas de entrada mantêm os filtros de não lidas/todas e o marcar
 como lida. O sino da barra de título fica sempre visível, e o selo dele soma as não lidas da caixa de entrada com os
-pedidos de revisão pendentes dos outros hosts. Notificações de desktop opcionais
+pedidos de revisão pendentes dos outros hosts. As caixas de entrada do GitHub e do
+Forgejo são lidas quando o app abre, a cada cinco minutos (ou no intervalo do fetch
+automático, quando ele é maior) e quando você volta para a janela, no máximo uma
+vez a cada 30 segundos. Notificações de desktop opcionais
 disparam quando uma revisão é pedida ou o CI termina.
 
 **Novidades dos seus pull requests.** A cada leitura da lista de um repositório,

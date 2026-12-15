@@ -1,5 +1,6 @@
 import { HttpStatusError } from './httpStatusError'
-import type { PrListComment, PrListReview } from '../shared/types'
+import { getAllowedMergeMethods } from '../shared/prMergeMethods'
+import type { PrListComment, PrListReview, PrMergeMethod } from '../shared/types'
 
 /**
  * GitHub's GraphQL API, for the few things REST cannot do: reply in a review
@@ -228,30 +229,48 @@ export async function getReviewThreadResolution(
 // ── Merging past unmet requirements ──────────────────────────────────────────
 
 const MERGE_OVERRIDE_QUERY = `query($owner:String!,$repo:String!,$number:Int!){
-  repository(owner:$owner,name:$repo){ pullRequest(number:$number){ mergeStateStatus viewerCanMergeAsAdmin } }
+  repository(owner:$owner,name:$repo){
+    mergeCommitAllowed squashMergeAllowed rebaseMergeAllowed
+    pullRequest(number:$number){ mergeStateStatus viewerCanMergeAsAdmin }
+  }
 }`
 
 interface MergeOverrideAnswer {
-  repository?: { pullRequest?: { mergeStateStatus?: string | null; viewerCanMergeAsAdmin?: boolean | null } | null } | null
+  repository?: {
+    mergeCommitAllowed?: boolean | null
+    squashMergeAllowed?: boolean | null
+    rebaseMergeAllowed?: boolean | null
+    pullRequest?: { mergeStateStatus?: string | null; viewerCanMergeAsAdmin?: boolean | null } | null
+  } | null
 }
 
 /**
  * Whether GitHub blocks the merge for unmet requirements (required reviews,
  * checks, rulesets) and whether the viewer may bypass them — the "Merge without
- * waiting for requirements to be met" box. REST says neither. A server without
+ * waiting for requirements to be met" box. Also the merge methods the repository
+ * allows, which REST only tells those who can push. A server without
  * the field (an older GitHub Enterprise) fails the query; the caller then
- * leaves both out and the page behaves as it did.
+ * leaves them all out and the page behaves as it did.
  */
 export async function getMergeOverride(
   post: GithubGraphqlPost,
   owner: string,
   repo: string,
   number: number
-): Promise<{ requirementsUnmet: boolean; canBypassRules: boolean }> {
+): Promise<{ requirementsUnmet: boolean; canBypassRules: boolean; mergeMethods?: PrMergeMethod[] }> {
   const data = await post<MergeOverrideAnswer>(MERGE_OVERRIDE_QUERY, { owner, repo, number })
   const pr = data.repository?.pullRequest
   const blocked = pr?.mergeStateStatus === 'BLOCKED'
-  return { requirementsUnmet: blocked, canBypassRules: blocked && pr?.viewerCanMergeAsAdmin === true }
+  const mergeMethods = getAllowedMergeMethods({
+    merge: data.repository?.mergeCommitAllowed,
+    squash: data.repository?.squashMergeAllowed,
+    rebase: data.repository?.rebaseMergeAllowed
+  })
+  return {
+    requirementsUnmet: blocked,
+    canBypassRules: blocked && pr?.viewerCanMergeAsAdmin === true,
+    ...(mergeMethods ? { mergeMethods } : {})
+  }
 }
 
 // ── What the pull request list shows beyond REST ─────────────────────────────

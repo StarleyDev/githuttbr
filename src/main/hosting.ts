@@ -2527,7 +2527,7 @@ async function pullRequestDetail(
     // Resolved or not is GraphQL only. A failure (a token without GraphQL, a
     // limit) leaves every thread unknown: the page shows no pill, nothing breaks.
     getReviewThreadResolution(graphql, owner, repo, number).catch(() => new Map<number, boolean>()),
-    // Same: a failure leaves the bypass box out, and Merge behaves as before.
+    // Same: a failure leaves the bypass box out and offers every merge method.
     getMergeOverride(graphql, owner, repo, number).catch(() => null)
   ])
 
@@ -2609,6 +2609,7 @@ async function pullRequestDetail(
     mergeable: pr.mergeable,
     ...(pr.state === 'open' && override?.requirementsUnmet ? { requirementsUnmet: true } : {}),
     ...(pr.state === 'open' && override?.canBypassRules ? { canBypassRules: true } : {}),
+    ...(override?.mergeMethods ? { mergeMethods: override.mergeMethods } : {}),
     url: pr.html_url,
     comments: comments.map(mapGhIssueComment),
     reviews: reviews
