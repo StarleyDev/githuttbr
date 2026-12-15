@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { GitMerge, Loader2, TriangleAlert } from 'lucide-react'
+import { FileDiff, GitMerge, Loader2, TriangleAlert } from 'lucide-react'
 import type { PrConflictBlock, PrConflictFile, PrConflictReport } from '../../../shared/types'
 import { hostingApi } from '../infrastructure/api'
 import { useT, interp, type TranslationKey } from '../i18n'
-import { getConflictReason, type PrConflictMatch } from '../lib/prConflicts'
+import { getConflictReason } from '../lib/prConflicts'
 import { isSecretFile, maskSecretLine } from '../lib/secrets'
 import { useSettingsStore } from '../stores/settings'
 
@@ -74,22 +74,21 @@ const UNAVAILABLE_KEY: Record<Extract<PrConflictReport, { status: 'unavailable' 
   gitFailed: 'prConflicts.gitFailed'
 }
 
-/** Beside the page's "has conflicts" warning: which files, and the way to resolve them. */
+/** Beside the page's "has conflicts" warning: how many files, the way to them and the way to
+ *  resolve them. The list itself is the Files tab's — a hundred rows do not fit a sidebar. */
 export function PrConflictSummary({
   report,
   loading,
-  match,
   target,
-  onOpenFile,
+  onOpenFiles,
   onResolve,
   resolveHint,
   busy
 }: {
   report: PrConflictReport | null
   loading: boolean
-  match: PrConflictMatch
   target: string
-  onOpenFile: (filename: string) => void
+  onOpenFiles: () => void
   /** Absent when the source branch cannot be checked out from here (a fork). */
   onResolve?: () => void
   resolveHint: string
@@ -114,30 +113,12 @@ export function PrConflictSummary({
     )
   }
   if (report.status === 'clean') return <div className="prp-side-note">{interp(t('prConflicts.clean'), { branch: target })}</div>
+  const count = report.files.length
   return (
     <div className="prc-summary">
-      <ul className="prc-files" aria-label={t('prConflicts.listLabel')}>
-        {[...match.byFile].map(([filename, c]) => {
-          const reason = getConflictReason(c)
-          return (
-            <li key={filename}>
-              <button type="button" className="prc-file" title={filename} onClick={() => onOpenFile(filename)}>
-                <span className="prc-file-name">{filename}</span>
-                <span className="prc-file-why">{interp(t(reason.key), reason.vars)}</span>
-              </button>
-            </li>
-          )
-        })}
-        {match.outside.map((c) => {
-          const reason = getConflictReason(c)
-          return (
-            <li key={`outside:${c.path}`} className="prc-file is-outside" title={t('prConflicts.outsideHint')}>
-              <span className="prc-file-name">{c.path}</span>
-              <span className="prc-file-why">{interp(t(reason.key), reason.vars)}</span>
-            </li>
-          )
-        })}
-      </ul>
+      <button type="button" className="btn ghost small" onClick={onOpenFiles} title={t('prConflicts.openFilesTitle')}>
+        <FileDiff size={13} /> {count === 1 ? t('prConflicts.openFilesOne') : interp(t('prConflicts.openFiles'), { n: count })}
+      </button>
       {onResolve && (
         <button type="button" className="btn ghost small" onClick={onResolve} disabled={busy} title={resolveHint}>
           <GitMerge size={13} /> {t('prConflicts.resolve')}
@@ -145,6 +126,27 @@ export function PrConflictSummary({
       )}
       {!onResolve && <div className="prp-side-note">{resolveHint}</div>}
     </div>
+  )
+}
+
+/** Over the Files tab: conflicting paths its list has no row for. Folded, as there can be many. */
+export function PrConflictsOutside({ conflicts }: { conflicts: PrConflictFile[] }): React.JSX.Element | null {
+  const t = useT()
+  if (!conflicts.length) return null
+  return (
+    <details className="prc-outside">
+      <summary>{interp(t('prConflicts.outside'), { n: conflicts.length })}</summary>
+      <ul>
+        {conflicts.map((c) => {
+          const reason = getConflictReason(c)
+          return (
+            <li key={c.path}>
+              <code>{c.path}</code> <span className="prp-side-note">{interp(t(reason.key), reason.vars)}</span>
+            </li>
+          )
+        })}
+      </ul>
+    </details>
   )
 }
 

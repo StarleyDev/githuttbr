@@ -17,8 +17,7 @@ vi.mock('../src/renderer/src/i18n', async () => {
   }
 })
 
-import { PrConflictDetail, PrConflictSummary } from '../src/renderer/src/components/PrConflicts'
-import { matchPrConflicts } from '../src/renderer/src/lib/prConflicts'
+import { PrConflictDetail, PrConflictsOutside, PrConflictSummary } from '../src/renderer/src/components/PrConflicts'
 
 const conflict = (path: string, source: string[], target: string[]): PrConflictFile => ({
   path, kinds: ['contents'], inSource: true, inTarget: true, blockCount: 1,
@@ -28,7 +27,7 @@ const detail = (c: PrConflictFile): string => renderToStaticMarkup(createElement
 const summary = (report: PrConflictReport | null, loading = false, onResolve?: () => void): string =>
   renderToStaticMarkup(
     createElement(PrConflictSummary, {
-      report, loading, match: matchPrConflicts([], report), target: 'main', onOpenFile: () => undefined, onResolve, resolveHint: 'the hint', busy: false
+      report, loading, target: 'main', onOpenFiles: () => undefined, onResolve, resolveHint: 'the hint', busy: false
     })
   )
 
@@ -45,13 +44,24 @@ describe('a pull request’s conflicts on screen', () => {
     expect(html).toContain('API_KEY')
     expect(html).not.toMatch(/pr-value|main-value/)
   })
-  it('names the files, with Resolve only where the branch can be checked out', () => {
+  it('counts the files, with Resolve only where the branch can be checked out', () => {
     const report: PrConflictReport = { status: 'conflicts', headSha: 'h', targetSha: 't', files: [conflict('src/a.ts', ['x'], ['y'])] }
     expect(summary(report, false, () => undefined)).toContain('Resolve here')
     const fork = summary(report)
-    expect(fork).toContain('src/a.ts')
+    expect(fork).toContain('1 file in conflict')
     expect(fork).not.toContain('Resolve here')
     expect(fork).toContain('the hint')
+  })
+  it('stays one line however many files conflict', () => {
+    const files = Array.from({ length: 100 }, (_, i) => conflict(`src/f${i}.ts`, ['x'], ['y']))
+    const html = summary({ status: 'conflicts', headSha: 'h', targetSha: 't', files })
+    expect(html).toContain('100 files in conflict')
+    expect(html).not.toContain('src/f')
+  })
+  it('names the paths the file list has no row for, and nothing when there are none', () => {
+    const render = (conflicts: PrConflictFile[]): string => renderToStaticMarkup(createElement(PrConflictsOutside, { conflicts }))
+    expect(render([conflict('old/name.ts', ['x'], ['y'])])).toContain('old/name.ts')
+    expect(render([])).toBe('')
   })
   it('says why there is no list', () => {
     expect(summary(null, true)).toContain('Looking for what conflicts')

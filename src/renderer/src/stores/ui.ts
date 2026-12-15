@@ -335,7 +335,7 @@ export type ModalSpec =
   | { kind: 'clean'; repoPath: string }
   | { kind: 'export'; repoPath: string; tab?: 'bundle' | 'archive' }
   | { kind: 'maintenance'; repoPath: string }
-  | { kind: 'merge-options'; repoPath: string; source?: string }
+  | { kind: 'merge-options'; repoPath: string; source?: string; resolvingPr?: boolean }
   /** Push several local branches in one go; `preselect` is a sidebar selection. */
   | { kind: 'push-branches'; repoPath: string; preselect?: string[] }
   | { kind: 'attributes'; repoPath: string }

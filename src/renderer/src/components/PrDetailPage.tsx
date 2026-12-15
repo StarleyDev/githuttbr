@@ -81,7 +81,7 @@ import {
 } from '../lib/prSummary'
 import { DiffViewer } from './DiffViewer'
 import { PrFileList } from './PrFileList'
-import { PrConflictDetail, PrConflictSummary, usePrConflicts } from './PrConflicts'
+import { PrConflictDetail, PrConflictsOutside, PrConflictSummary, usePrConflicts } from './PrConflicts'
 import { matchPrConflicts } from '../lib/prConflicts'
 import { PrFilesProgress } from './PrFilesProgress'
 import { filterPrFiles, type PrFileFilter } from '../lib/prFilesProgress'
@@ -152,6 +152,12 @@ const NEVER_LOST = (): boolean => false
 
 /** No review threads: an update's own diff takes no line comments. */
 const NO_PENDING: PrPendingComment[] = []
+/** A file for the Files tab to open, asked from elsewhere on the page. */
+interface PrFileRequest {
+  file: string
+  /** Narrow the list to the files in conflict too. */
+  conflictsOnly?: boolean
+}
 const NO_FILE_CONFLICTS: ReadonlyMap<string, PrConflictFile> = new Map()
 const NO_THREADS: PrReviewThread[] = []
 
@@ -930,11 +936,23 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
   }
   // The Checks tab (PrChecksSection.tsx): a failed test's file opens in the Files tab, whole-PR diff.
   const prFileNames = useMemo(() => files?.map((f) => f.filename) ?? null, [files])
-  const [fileToOpen, setFileToOpen] = useState<{ file: string } | null>(null)
+  const [fileToOpen, setFileToOpen] = useState<PrFileRequest | null>(null)
+  const clearFileToOpen = useCallback(() => setFileToOpen(null), [])
   const showPrFile = (file: string): void => {
     view.selectedFile = file
     // The Files tab reads that once, as it opens; already open, it is told.
     setFileToOpen({ file })
+    setUpdateView(null)
+    setSection('files')
+  }
+  // The sidebar's count leads here: the list narrowed to the conflicts, on the first of them.
+  const showConflictFiles = (): void => {
+    const first = files?.find((f) => conflictMatch.byFile.has(f.filename))
+    if (first) {
+      showPrFile(first.filename)
+      setFileToOpen({ file: first.filename, conflictsOnly: true })
+      return
+    }
     setUpdateView(null)
     setSection('files')
   }
@@ -1261,6 +1279,7 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
                     {fetchingCommits ? t('prPage.fetchingPrCommits') : interp(t('prPage.filesTruncated'), { n: String(files.length) })}
                   </p>
                 )}
+                <PrConflictsOutside conflicts={conflictMatch.outside} />
                 <FilesSection
                   files={files}
                   viewed={viewed}
@@ -1273,6 +1292,7 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
                   conflicts={conflictMatch.byFile}
                   prTarget={pr.target}
                   fileToOpen={fileToOpen}
+                  onFileOpened={clearFileToOpen}
                   renderThread={renderFileThread}
                   lineDraft={lineDraft}
                   lineDraftText={lineDraftText}
@@ -1468,12 +1488,10 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
                   <>
                     <div className="prp-side-note prp-warn">{t('prPage.conflicts')}</div>
                     <PrConflictSummary
-                      // Told apart from the list's own files, so it waits for the list.
-                      report={files ? conflicts.report : null}
+                      report={conflicts.report}
                       loading={conflicts.loading || fileFetches === 0}
-                      match={conflictMatch}
                       target={pr.target}
-                      onOpenFile={showPrFile}
+                      onOpenFiles={showConflictFiles}
                       onResolve={pr.sourceRepo ? undefined : () => trackPending('resolve', resolveConflicts)}
                       resolveHint={
                         pr.sourceRepo
@@ -2234,7 +2252,8 @@ function FilesSection({
   onReloadFiles,
   conflicts = NO_FILE_CONFLICTS,
   prTarget = '',
-  fileToOpen = null
+  fileToOpen = null,
+  onFileOpened
 }: {
   files: PrFile[]
   viewed: Set<string>
@@ -2274,8 +2293,9 @@ function FilesSection({
   /** Files that conflict with the target branch, and that branch's name. */
   conflicts?: ReadonlyMap<string, PrConflictFile>
   prTarget?: string
-  /** A file picked outside this tab; a new object each time, so the same file can be asked for again. */
-  fileToOpen?: { file: string } | null
+  /** A file picked outside this tab, until it is open (`onFileOpened`). */
+  fileToOpen?: PrFileRequest | null
+  onFileOpened?: () => void
 }): React.JSX.Element {
   const t = useT()
   // The file list's speech-bubble counts; only recomputed when the threads change.
@@ -2284,17 +2304,20 @@ function FilesSection({
   const [selected, setSelected] = useState<string>(() =>
     view.selectedFile && files.some((f) => f.filename === view.selectedFile) ? view.selectedFile : (files[0]?.filename ?? '')
   )
-  // Not on mount: the remembered file is already this one, or a later pick of the reader's.
-  const openedFor = useRef(fileToOpen)
-  useEffect(() => {
-    if (!fileToOpen || openedFor.current === fileToOpen) return
-    openedFor.current = fileToOpen
-    setSelected(fileToOpen.file)
-  }, [fileToOpen])
   const file = files.find((f) => f.filename === selected) ?? files[0]
   const diffRef = useRef<HTMLDivElement>(null)
   const [filter, setFilter] = useState<PrFileFilter>('all')
   const [query, setQuery] = useState('')
+  // Taken once and let go, so coming back to the tab later keeps the reader's own place.
+  useEffect(() => {
+    if (!fileToOpen) return
+    setSelected(fileToOpen.file)
+    if (fileToOpen.conflictsOnly) {
+      setFilter('conflicts')
+      setQuery('')
+    }
+    onFileOpened?.()
+  }, [fileToOpen, onFileOpened])
   const shownFiles = useMemo(
     () => filterFilesByQuery(filterPrFiles(files, filter, viewed, threadCounts, conflicts), query),
     [files, filter, viewed, threadCounts, conflicts, query]

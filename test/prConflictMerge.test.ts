@@ -43,7 +43,7 @@ describe('startPrConflictMerge', () => {
     install('feature', 0)
     await start()
     expect(gitApi.fetchRemoteBranch.mock.calls.map((c) => c[2])).toEqual(['main', 'feature'])
-    expect(ui.openModal).toHaveBeenCalledWith({ kind: 'merge-options', repoPath: PATH, source: 'origin/main' })
+    expect(ui.openModal).toHaveBeenCalledWith({ kind: 'merge-options', repoPath: PATH, source: 'origin/main', resolvingPr: true })
   })
   it('stops when the local branch is behind: the merge could not be pushed', async () => {
     install('feature', 2)

@@ -1923,7 +1923,12 @@ export const repoActions = {
       toast('info', interp(t('act.prSourceBehind'), { branch: source, n: String(behind) }), { repoPath: path })
       return
     }
-    useUIStore.getState().openModal({ kind: 'merge-options', repoPath: path, source: `${remote}/${target}` })
+    useUIStore.getState().openModal({
+      kind: 'merge-options',
+      repoPath: path,
+      source: `${remote}/${target}`,
+      resolvingPr: true
+    })
   },
 
   /**

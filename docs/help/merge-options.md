@@ -110,6 +110,8 @@ clash comes from a rename or a directory move further up.
 - **The dialog remembers your switches per repository** and opens with the
   last ones used there; it never changes the plain **Merge into current** entry
   or the drag-and-drop menu, which always run a plain merge.
+  Opened from a pull request's [*Resolve here*](pull-requests.md#what-conflicts-with-the-target-branch),
+  it starts as a plain merge instead and remembers nothing.
 - **Undo still works**: a merge run with options records the same undo entry,
   which resets to `ORIG_HEAD`.
 - **Octopus merges** (more than two branches at once) are not offered here.

@@ -4,7 +4,7 @@ category: Sincronização e vários repositórios
 order: 57
 summary: Todos os pull requests de um repositório numa página — por estado, filtrados por autor, revisor, destino e CI — ‹ › para percorrer a lista filtrada de dentro de um PR, os commits dele, as atualizações (cada push, o que mudou, o que é novo desde a sua última visita), e comentários numa linha do diff. A conversa como uma linha do tempo, com o que é novo desde a sua última visita.
 keywords: copiar link copiar endereço compartilhar link título referência cartão item de trabalho AB# número de issue dica pull requests lista página merge requests pr mr filtro autor revisor meus aguardando minha revisão revisão pedida ci falhando branch de destino rascunhos mesclados fechados busca triagem anterior próximo alt seta navegação checkout ir para branch de origem destino copiar nome da branch buscar fetch comentário de linha comentário inline comentário de revisão comentar na linha aba arquivos revisão de código aba commits lista de commits commits do pr histórico abrir commit copiar sha buscar branch do pr commits de pr de fork refs/pull head atualizações iterações pushes force push rebase histórico reescrito versões de diff o que mudou desde a última visita selo nova marcar como visto comparar atualização editor markdown barra formatação visualizar menção árvore de arquivos pastas visão em árvore visão de caminhos arquivos vistos marcar pasta como vista editar excluir apagar editado erro digitação renderizado comentários imagens pixel rastreamento imagem bloqueada clique carregar tarefas tabela bloco conversa linha do tempo threads abertas thread resolvida aprovou pediu alterações enviou commits papel revisor novo desde a última visita comparar dois commits selos de tipo ci por commit ver diff próximo não visto filtro não vistos com comentários progresso mudou review pendente revisão pendente enviar review adicionar à review concluir review comentário de várias linhas intervalo de linhas shift clique conflito conflitos arquivos em conflito conflita com a branch de destino resolver conflito não pode mesclar
-source: b0d4d378e3e1977c3c6b1b5c597ac3df4358af5a
+source: a2d1c22ebf37c1d7b7e65bc017c8c1cb6f8a70bc
 ---
 
 # Página de pull requests
@@ -653,20 +653,22 @@ conta, até num patch que ele deixa de fora), as contagens aparecem.
 
 O host diz *que* um pull request conflita, mas raramente *onde*. Quando ele diz,
 a página descobre o resto: embaixo de **Tem conflitos com a branch de destino**,
-na lateral, ela lista cada arquivo em conflito e o motivo — os dois lados
-alteraram as mesmas linhas (e em quantos pontos), um lado excluiu o que o outro
-alterou, um arquivo binário alterado nos dois. Clique em um para abri-lo na aba
-**Arquivos**.
+na lateral, ela diz quantos arquivos estão em conflito. Clique na contagem e a
+aba **Arquivos** abre só com eles, no primeiro.
 
 Lá, o arquivo em conflito leva uma marca vermelha **Conflito** na lista (uma
-pasta recolhida mostra quantos tem), **Mostrar › Em conflito** reduz a lista a
-eles, e acima do diff cada ponto aparece com **as linhas dos dois lados**: as
-deste pull request e as do destino. Arquivos com cara de segredo continuam com
-os valores mascarados.
+pasta recolhida mostra quantos tem), e **Mostrar › Em conflito** liga e desliga
+esse filtro. Acima do diff a página diz o motivo — os dois lados alteraram as
+mesmas linhas, um lado excluiu o que o outro alterou, um arquivo binário alterado
+nos dois — e mostra cada ponto com **as linhas dos dois lados**: as deste pull
+request e as do destino. Arquivos com cara de segredo continuam com os valores
+mascarados. Um caminho em conflito que não está entre os arquivos do pull request
+é citado numa linha recolhida acima da lista.
 
 **Resolver aqui…** busca as duas branches, faz checkout da branch do pull request
-e abre as [Opções de merge](merge-options.md) com o destino já escolhido. Nada é
-mesclado até você apertar *Merge* lá; os arquivos que travarem vão para o
+e abre as [Opções de merge](merge-options.md) com o destino já escolhido, como um
+merge commit comum, sejam quais forem as últimas opções usadas ali — um squash não
+registraria o merge, e o host continuaria apontando o conflito. Nada é mesclado até você apertar *Merge* lá; os arquivos que travarem vão para o
 [editor de conflitos](conflicts.md), e o pull request é atualizado quando você
 faz push.
 

@@ -110,6 +110,8 @@ acima.
 - **O diálogo lembra suas opções por repositório** e abre com as últimas usadas
   ali; ele nunca muda a entrada simples **Fazer merge na atual** nem o menu de
   arrastar e soltar, que sempre fazem um merge simples.
+  Aberto pelo [*Resolver aqui*](pull-requests.md#o-que-conflita-com-a-branch-de-destino)
+  de um pull request, ele começa como um merge comum e não lembra nada.
 - **O Desfazer continua funcionando**: um merge rodado com opções registra a mesma
   entrada de undo, que reseta para `ORIG_HEAD`.
 - **Merges polvo** (mais de duas branches de uma vez) não são oferecidos aqui.

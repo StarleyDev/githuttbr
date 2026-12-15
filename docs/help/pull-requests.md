@@ -628,17 +628,21 @@ leaves out), the counts are shown.
 
 A host tells you *that* a pull request conflicts, rarely *where*. When it says
 so, the page works out the rest: under **Has conflicts with the target branch**,
-in the sidebar, it lists every file in conflict and why — both sides changed the
-same lines (and in how many places), one side deleted what the other changed, a
-binary file changed on both. Click one to open it in the **Files** tab.
+in the sidebar, it says how many files are in conflict. Click the count and the
+**Files** tab opens narrowed to them, on the first one.
 
 There, a file in conflict wears a red **Conflict** mark in the list (a folded
-folder shows how many it holds), **Show › In conflict** narrows the list to them,
-and above its diff each place is shown with **both sides' lines**: this pull
-request's and the target's. Secret-looking files keep their values masked.
+folder shows how many it holds), and **Show › In conflict** turns the narrowing
+on and off. Above its diff the page says why — both sides changed the same lines,
+one side deleted what the other changed, a binary file changed on both — and
+shows each place with **both sides' lines**: this pull request's and the
+target's. Secret-looking files keep their values masked. A path in conflict that
+is not among the pull request's files is named in a folded line over the list.
 
 **Resolve here…** fetches both branches, checks out the pull request's branch and
-opens [Merge with options](merge-options.md) with the target already picked.
+opens [Merge with options](merge-options.md) with the target already picked, as a
+plain merge commit whatever switches you last used there — a squash would not
+record the merge, and the host would go on reporting the conflict.
 Nothing is merged until you press *Merge* there; the files that stop it go to the
 [conflict editor](conflicts.md), and the pull request is updated when you push.
 

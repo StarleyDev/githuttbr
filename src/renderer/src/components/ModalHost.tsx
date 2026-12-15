@@ -2718,7 +2718,7 @@ export function ModalHost(): React.JSX.Element {
                 <PushBranchesModal repoPath={modal.repoPath} preselect={modal.preselect} />
               )}
               {modal.kind === 'merge-options' && (
-                <MergeOptionsModal repoPath={modal.repoPath} source={modal.source} />
+                <MergeOptionsModal repoPath={modal.repoPath} source={modal.source} resolvingPr={modal.resolvingPr} />
               )}
               {modal.kind === 'attributes' && <AttributesModal repoPath={modal.repoPath} />}
               {modal.kind === 'credentials' && <CredentialsModal repoPath={modal.repoPath} />}

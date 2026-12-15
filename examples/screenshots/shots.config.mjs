@@ -1933,8 +1933,8 @@ export const shots = [
     }
   },
   {
-    // A pull request the host says conflicts: the files listed in the sidebar,
-    // marked in the list, and both sides' lines above the diff. Faked host.
+    // A pull request the host says conflicts: the count in the sidebar,
+    // the files marked in the list, and both sides' lines above the diff. Faked host.
     out: 'pr-conflicts',
     repos: ['octopus-merge'],
     themes: ['dark'],
@@ -1971,7 +1971,7 @@ export const shots = [
       await page.evaluate((repoPath) => window.__shot.settings.getState().openPageTab({
         type: 'pr', repoPath, remoteUrl: 'https://github.com/example/workspace.git', number: 42, title: 'Add workspace search'
       }), repos['octopus-merge'])
-      await page.locator('button.prc-file').first().click()
+      await page.locator('.prc-summary button').first().click()
       await page.locator('.prc-detail').waitFor()
       await page.waitForTimeout(300)
     }
