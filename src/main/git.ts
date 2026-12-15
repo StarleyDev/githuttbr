@@ -4931,6 +4931,7 @@ export const gitService = {
       child.stderr.on('data', (d: Buffer) => (err += d.toString()))
       child.on('error', reject)
       child.on('close', (code) => (code === 0 ? resolve() : reject(new Error(err.trim() || 'git update-index failed'))))
+      child.stdin.on('error', () => undefined) // git may exit without reading stdin
       child.stdin.end(lines.map((l) => l + '\0').join(''))
     })
   },

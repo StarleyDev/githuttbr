@@ -29,6 +29,7 @@ export function gitBytes(
     child.on('close', (code) =>
       code === 0 ? resolve(Buffer.concat(out)) : reject(new Error(Buffer.concat(err).toString().trim() || `git exited with ${code}`))
     )
+    child.stdin.on('error', () => undefined) // git may exit without reading stdin
     child.stdin.end(input ?? '')
   })
 }
