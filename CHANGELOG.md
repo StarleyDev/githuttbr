@@ -1,5 +1,15 @@
 
 
+## [4.98.0](https://github.com/StarleyDev/githuttbr/compare/v4.97.1...v4.98.0) (2026-12-15)
+
+### Features
+
+* **pr:** edit reviewers, assignees and labels of an open pull request ([af7e39c](https://github.com/StarleyDev/githuttbr/commit/af7e39c5f4639a4c1062a4c13ef31475fe4383e3))
+  - A pencil beside Reviewers, Assignees and Labels in the pull request's sidebar adds and takes them off, with Undo: GitHub, GitLab and Forgejo all three, Azure DevOps reviewers and labels, Bitbucket reviewers
+  - Only what you added and removed is sent, so someone added by another person meanwhile stays
+  - Removing someone who already reviewed asks first where the host drops their verdict, and people the host silently left out are named
+  - Creating a pull request on Forgejo offers reviewers, assignees and labels
+
 ## [4.97.1](https://github.com/StarleyDev/githuttbr/compare/v4.97.0...v4.97.1) (2026-12-15)
 
 ### Bug Fixes
