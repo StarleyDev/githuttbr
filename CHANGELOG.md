@@ -1,5 +1,14 @@
 
 
+## [4.95.0](https://github.com/StarleyDev/githuttbr/compare/v4.94.1...v4.95.0) (2026-12-15)
+
+### Features
+
+* **pr:** attach images and files to pull request comments ([55ec990](https://github.com/StarleyDev/githuttbr/commit/55ec990a889363a4c5e737fc8387a31ad7ffeb48))
+  - Paste, drop or pick a file in any comment box of a pull request on GitLab, Azure DevOps or Forgejo: it is uploaded to the host and linked in the text, an image shown inline
+  - Sending waits for the uploads, and they go on while you look at another file, tab or pull request: the link is in the text when you come back
+  - A file that looks like it holds credentials (.env, a private key) is uploaded only after a confirm
+
 ## [4.94.1](https://github.com/StarleyDev/githuttbr/compare/v4.94.0...v4.94.1) (2026-12-14)
 
 ### Bug Fixes
