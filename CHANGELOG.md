@@ -1,5 +1,15 @@
 
 
+## [4.97.1](https://github.com/StarleyDev/githuttbr/compare/v4.97.0...v4.97.1) (2026-12-15)
+
+### Bug Fixes
+
+* **commits:** list only the files a merge commit has a diff for ([17db370](https://github.com/StarleyDev/githuttbr/commit/17db370a3818eb2edad347bb5956d199241a949e))
+  - A merge commit lists what it brought into its branch, the same comparison each file's diff makes: no more files that open on "No changes to display"
+  - A merge that changed nothing on its branch lists no files
+* **git:** survive a git that exits before reading its input ([7577acc](https://github.com/StarleyDev/githuttbr/commit/7577acc76f790bb6ea9c9f19eab381f5db08694c))
+  - Purging text from history, splitting a commit and undoing a conflict resolution report git's own error instead of raising an unhandled one
+
 ## [4.97.0](https://github.com/StarleyDev/githuttbr/compare/v4.96.0...v4.97.0) (2026-12-15)
 
 ### Features
