@@ -3,7 +3,7 @@ title: Resolving conflicts
 category: Working with changes
 order: 32
 summary: One screen for the whole conflicted step — every file, the common ancestor, an answer per conflict, and the finish line.
-keywords: conflict resolver merge conflicts ours theirs base common ancestor resolve markers three-way modify delete rename rerere reuse recorded resolution remember replay finish continue abort
+keywords: vscode vs code external editor outside stale banner conflict resolver merge conflicts ours theirs base common ancestor resolve markers three-way modify delete rename rerere reuse recorded resolution remember replay finish continue abort
 ---
 
 # Resolving conflicts
@@ -25,6 +25,7 @@ Under the bar, one chip per file this step stopped on:
 | Green with ✓ | Resolved — staged, nothing left to decide |
 | Outlined | The file you are on |
 | A red number | How many conflict blocks the file still holds |
+| *ready* | No markers left, but not staged yet — settled [in another editor](#resolving-in-another-editor) |
 | A label | A conflict with no text to merge: *deleted on one side*, *renamed on both sides*, *added on one side* |
 
 Resolved chips come first and open ones after, each run in name order, so the
@@ -131,6 +132,30 @@ with the commit, author and age of each side.
 git records no link between a renamed original and its two new names, so the
 card pairs them by content. When it cannot tell — several renames at once, and
 the files changed too — it says so, and the new names appear as their own chips.
+
+## Resolving in another editor
+
+Accepting the changes in VS Code and saving settles the **file**, but not the
+conflict as git sees it: git lists a file as conflicted until it is **staged**.
+GitHuttBr re-reads the files whenever one is saved, so it can tell the two apart:
+
+![Two files settled in another editor, waiting to be marked as resolved](../screenshots/conflict-outside.webp)
+
+| You did, outside | GitHuttBr shows |
+|---|---|
+| Saved the file with no markers left | Its chip reads *ready*, and **Mark *n* as resolved** stages every such file at once, with an undo entry |
+| Staged it too | The file counts as resolved, and the resolver moves to the next one |
+| Staged everything, no commit yet | A green banner with **Finish the merge** — the merge is open until its commit exists |
+| Committed or aborted | The banner goes away |
+
+If the file is open in the resolver, it reloads by itself. When you had already
+made choices there, it asks instead: **Load from disk** or **Keep my choices**.
+
+*Ready* means only that the markers are gone; whether the result is right is
+yours to check. It is never shown where missing markers do not mean anybody
+answered: a binary file, a conflict over the file mode alone, a resolution rerere
+replayed, or a path whose attributes keep markers out (`-merge`) or change their
+length (`conflict-marker-size`).
 
 ## Finishing
 

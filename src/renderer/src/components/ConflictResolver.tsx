@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
-import { Boxes, Check, ChevronDown, ChevronUp, ExternalLink, GitMerge, LayoutList, Link2, Lock, Minus, Pencil, Plus, RotateCcw, Sparkles, Loader2, Unlink2, WrapText } from 'lucide-react'
+import { Boxes, Check, ChevronDown, ChevronUp, ExternalLink, FileWarning, GitMerge, LayoutList, Link2, Lock, Minus, Pencil, Plus, RotateCcw, Sparkles, Loader2, Unlink2, WrapText } from 'lucide-react'
 import { gitApi, aiApi, diffToolApi } from '../infrastructure/api'
 import { useSettingsStore } from '../stores/settings'
 import { useUIStore, type ConflictViewState } from '../stores/ui'
@@ -29,7 +29,7 @@ import {
   type ConflictLineSide as Side,
 } from '../lib/conflict'
 import type { ConflictCommit, ConflictFileInfo, ConflictRefInfo, ConflictVersions } from '../../../shared/types'
-import { conflictKindKey } from '../lib/conflictWorkspace'
+import { conflictKindKey, getDiskChangeAction } from '../lib/conflictWorkspace'
 import { ConflictResultBlocks } from './ConflictResultBlocks'
 import { TimeAgoLabel } from './PrConversationTimeline'
 import { isPbxprojPath, mergePbxproj } from '../../../shared/pbxproj'
@@ -85,6 +85,12 @@ export function ConflictResolver({
   const [content, setContent] = useState<string | null>(null)
   const [versions, setVersions] = useState<ConflictVersions | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const refreshedAt = useRepoStore((s) => s.repos[view.repoPath]?.lastRefreshAt)
+  // The file's bytes as this editor last took them in, and what another program
+  // has written since, held back while there are choices here to lose.
+  const diskContent = useRef<string | null>(null)
+  const [diskChange, setDiskChange] = useState<ConflictVersions | null>(null)
+  const hasWork = useRef(false)
   const [hunks, setHunks] = useState<Hunk[]>([])
   const [oursContent, setOursContent] = useState('')
   const [theirsContent, setTheirsContent] = useState('')
@@ -193,45 +199,75 @@ export function ConflictResolver({
     }
   }
 
-  useEffect(() => {
-    let cancelled = false
-    setContent(null)
-    setHistory(null)
-    setVersions(null)
-    setError(null)
-    setHunks([])
+  /** Start the file over from `v`, as it is on disk: no picks, no edits. */
+  const loadVersions = (v: ConflictVersions): void => {
+    diskContent.current = v.content
+    setDiskChange(null)
     setSelected(new Set())
     setTouched(new Set())
     setEditedHunks(new Set())
     setTextMode(false)
     setActiveHunk(0)
+    setVersions(v)
+    setContent(v.content)
+    const { hunks: parsed, oursContent: oc, theirsContent: tc } = parseHunks(v.content)
+    setHunks(parsed)
+    setOursContent(oc)
+    setTheirsContent(tc)
+    const fresh = assemble(parsed, oc, new Set())
+    setEditOutput(fresh.text)
+    setAssembled(fresh)
+  }
+
+  useEffect(() => {
+    let cancelled = false
+    diskContent.current = null
+    setDiskChange(null)
+    setContent(null)
+    setHistory(null)
+    setVersions(null)
+    setError(null)
+    setHunks([])
     void gitApi
       .conflictCommits(repoPath, file)
       .then((h) => !cancelled && setHistory(h))
       .catch(() => !cancelled && setHistory([]))
     void gitApi
       .conflictVersions(repoPath, file)
-      .then((v) => {
-        if (cancelled) return
-        setVersions(v)
-        setContent(v.content)
-        const { hunks: parsed, oursContent: oc, theirsContent: tc } = parseHunks(v.content)
-        setHunks(parsed)
-        setOursContent(oc)
-        setTheirsContent(tc)
-        const fresh = assemble(parsed, oc, new Set())
-        setEditOutput(fresh.text)
-        setAssembled(fresh)
-      })
+      .then((v) => !cancelled && loadVersions(v))
       .catch((err) => !cancelled && setError(err instanceof Error ? err.message : String(err)))
     return () => {
       cancelled = true
     }
   }, [repoPath, file])
 
+  /** Compare the file on disk with what is open here, and load it or ask. Says
+   *  whether it was unchanged — the only case in which saving overwrites nothing. */
+  const checkDisk = async (isCurrent: () => boolean = () => true): Promise<boolean> => {
+    const v = await gitApi.conflictVersions(repoPath, file).catch(() => null)
+    if (!v || !isCurrent() || diskContent.current === null) return true
+    const action = getDiskChangeAction(diskContent.current, v, hasWork.current)
+    if (action === 'reload') loadVersions(v)
+    else setDiskChange(action === 'ask' ? v : null)
+    return action === 'none'
+  }
+
+  // The same file may be open in another editor: every refresh is a chance that
+  // it was saved there.
+  useEffect(() => {
+    let cancelled = false
+    void checkDisk(() => !cancelled)
+    return () => {
+      cancelled = true
+    }
+    // checkDisk reads refs; only a refresh should trigger it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [refreshedAt])
+
   const resolvedCount = touched.size
   const allResolved = hunks.length > 0 && resolvedCount === hunks.length
   const textEdited = editOutput !== assembled.text
+  hasWork.current = touched.size > 0 || textEdited || aiResolving
   const showCards = !textMode && !textEdited
   const hasBase = versions?.base != null
   const showBase = baseOn && hasBase
@@ -473,11 +509,23 @@ export function ConflictResolver({
   const save = async (): Promise<void> => {
     setSaving(true)
     try {
+      if (!(await checkDisk())) return
       const counts = countChoices(hunks, selected, touched, editedHunks, textEdited)
       if (await repoActions.conflictSaveResolution(repoPath, file, editOutput)) {
         recordConflictChoices(repoPath, file, counts)
         onResolved(file)
       }
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  /** Stage the file exactly as it is on disk — nothing here is written over it. */
+  const stageAsIs = async (): Promise<void> => {
+    setSaving(true)
+    try {
+      const label = interp(t('conflict.resolvedFile'), { file })
+      if (await repoActions.conflictResolvePaths(repoPath, label, [file], [])) onResolved(file)
     } finally {
       setSaving(false)
     }
@@ -532,7 +580,7 @@ export function ConflictResolver({
         <div className="fv-body">
           <div className="graph-empty">
             <GitMerge size={36} strokeWidth={1.2} />
-            <span>{replayed ? t('rerere.replayed') : t('conflict.noMarkers')}</span>
+            <span>{replayed ? t('rerere.replayed') : info?.settled ? t('conflict.settledFile') : t('conflict.noMarkers')}</span>
             <div className="conflict-empty-actions">
               {replayed && (
                 <button
@@ -558,8 +606,8 @@ export function ConflictResolver({
               <button className="btn danger small" disabled={saving} onClick={() => void takeSide('delete')}>
                 {t('conflict.deleteFile')}
               </button>
-              <button className="btn primary small" disabled={saving} onClick={() => void save()}>
-                {t('conflict.stageAsIs')}
+              <button className="btn primary small" disabled={saving} onClick={() => void stageAsIs()}>
+                {info?.settled ? interp(t('conflictWs.markResolved'), { file: file.split('/').pop() ?? file }) : t('conflict.stageAsIs')}
               </button>
             </div>
           </div>
@@ -639,6 +687,30 @@ export function ConflictResolver({
           </span>
         </div>
       </div>
+
+      {diskChange && (
+        <div className="conflict-pbx" role="status">
+          <div className="cp-head">
+            <FileWarning size={13} />
+            <strong>{t('conflict.diskChanged')}</strong>
+          </div>
+          <p className="cp-line">{t('conflict.diskChangedWhy')}</p>
+          <div className="cp-actions">
+            <button className="btn small" onClick={() => loadVersions(diskChange)}>
+              {t('conflict.diskLoad')}
+            </button>
+            <button
+              className="btn ghost small"
+              onClick={() => {
+                diskContent.current = diskChange.content
+                setDiskChange(null)
+              }}
+            >
+              {t('conflict.diskKeep')}
+            </button>
+          </div>
+        </div>
+      )}
 
       {lockfile && (
         <div className="conflict-pbx">

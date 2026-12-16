@@ -1,14 +1,15 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { ConflictBanner } from './components/ConflictBanner'
 import { SplitCommitView } from './components/SplitCommitView'
 import { VerticalTabsColumn } from './components/VerticalTabsColumn'
 import { CODE_FONTS, UI_FONTS, getFontOption, getFontStack } from './lib/appFonts'
 import { AnimatePresence, motion } from 'framer-motion'
-import { GitMerge, Loader2, FolderOpen, Download, ArrowDownToLine, MessageSquare, X, CheckSquare, Stethoscope, CircleX, TriangleAlert, Info, ListTodo } from 'lucide-react'
+import { Loader2, FolderOpen, Download, ArrowDownToLine, MessageSquare, X, CheckSquare, Stethoscope, CircleX, TriangleAlert, Info, ListTodo } from 'lucide-react'
 import { takeAccountsNotice, useSettingsStore } from './stores/settings'
 import { useRepoStore, repoActions, type RepoData } from './stores/repo'
 import { openNotification } from './stores/notificationPr'
 import { useUIStore } from './stores/ui'
-import { DEFAULT_CUSTOM_ICON_PALETTE, tabActiveRepoPath, tabRepos, type ConflictOpKind, type GroupTab, type PageTab, type PageContent, type SettingsErrorKind } from '../../shared/types'
+import { DEFAULT_CUSTOM_ICON_PALETTE, tabActiveRepoPath, tabRepos, type GroupTab, type PageTab, type PageContent, type SettingsErrorKind } from '../../shared/types'
 import { useT, t as tr, interp } from './i18n'
 import { applyDirection } from './i18n/direction'
 import { todoSummary } from './lib/todos'
@@ -403,68 +404,6 @@ function PageView({ tab }: { tab: PageTab }): React.JSX.Element {
     default:
       return <Welcome />
   }
-}
-
-function ConflictBanner({ repo }: { repo: RepoData }): React.JSX.Element | null {
-  const t = useT()
-  const setConflictView = useUIStore((s) => s.setConflictView)
-  const select = useRepoStore((s) => s.select)
-  // The conflict workspace carries its own operation bar; two would compete.
-  const workspaceOpen = useUIStore((s) => s.conflictView?.repoPath === repo.path)
-  if (!repo.mergeState || workspaceOpen) return null
-  const conflicted = repo.status?.conflicted ?? []
-  const verbs: Record<ConflictOpKind, string> = {
-    merge: t('conflict.opMerge'),
-    'cherry-pick': t('conflict.opCherryPick'),
-    rebase: t('conflict.opRebase'),
-    revert: t('conflict.opRevert')
-  }
-  const ctx = repo.conflictContext
-  return (
-    <div className="conflict-banner">
-      <GitMerge size={15} />
-      <span>
-        {ctx?.source && ctx?.target ? (
-          <strong className="conflict-merging">
-            {verbs[ctx.kind]} <span className="conflict-ref src">{ctx.source}</span>{' '}
-            {ctx.kind === 'rebase' ? t('conflict.onto') : t('conflict.into')}{' '}
-            <span className="conflict-ref tgt">{ctx.target}</span>
-          </strong>
-        ) : (
-          <strong>{interp(t('conflict.inProgress'), { kind: verbs[repo.mergeState] })}</strong>
-        )}
-        {conflicted.length > 0
-          ? ` — ${interp(t('conflict.toResolve'), { n: String(conflicted.length) })}`
-          : ` — ${interp(t('conflict.readyToContinue'), { kind: verbs[repo.mergeState] })}`}
-      </span>
-      <div className="conflict-banner-actions">
-        <button
-          className="btn ghost small"
-          disabled={conflicted.length === 0}
-          onClick={() => {
-            select(repo.path, { type: 'wip' })
-            if (conflicted[0]) setConflictView({ repoPath: repo.path, file: conflicted[0].path })
-          }}
-        >
-          {t('conflict.resolveFiles')}
-        </button>
-        <button
-          className="btn primary small"
-          disabled={conflicted.length > 0}
-          title={conflicted.length > 0 ? t('conflict.resolveFirst') : interp(t('conflict.continueTitle'), { kind: verbs[repo.mergeState] })}
-          onClick={() => void repoActions.conflictContinue(repo.path, repo.mergeState!)}
-        >
-          {t('conflict.continue')}
-        </button>
-        <button
-          className="btn danger small"
-          onClick={() => void repoActions.conflictAbort(repo.path, repo.mergeState!)}
-        >
-          {t('conflict.abort')}
-        </button>
-      </div>
-    </div>
-  )
 }
 
 /**

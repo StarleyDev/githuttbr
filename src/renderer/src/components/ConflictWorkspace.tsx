@@ -1,6 +1,5 @@
-import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Check, GitMerge, X } from 'lucide-react'
-import { gitApi } from '../infrastructure/api'
+import { Fragment, useEffect, useMemo, useRef, type ReactNode } from 'react'
+import { Check, CheckCheck, GitMerge, X } from 'lucide-react'
 import { useUIStore, type ConflictViewState } from '../stores/ui'
 import { repoActions, useRepoStore } from '../stores/repo'
 import { interp, useT, type TranslationKey } from '../i18n'
@@ -8,11 +7,14 @@ import {
   conflictKindKey,
   conflictProgress,
   conflictSessionKey,
+  getSettledPaths,
   lineByLine,
   nextOpenFile,
   stripEntries
 } from '../lib/conflictWorkspace'
-import type { ConflictOpKind, ConflictOverview } from '../../../shared/types'
+import type { ConflictOpKind } from '../../../shared/types'
+import { useConflictOverview } from '../lib/useConflictOverview'
+import { confirmConflictAbort } from './conflictOps'
 import { ConflictResolver } from './ConflictResolver'
 import { ConflictPathCard } from './ConflictPathCard'
 import { ConflictDoneCard } from './ConflictDoneCard'
@@ -40,12 +42,6 @@ const CONTINUE_KEYS: Record<ConflictOpKind, TranslationKey> = {
   'cherry-pick': 'conflictWs.continueCherryPick',
   revert: 'conflictWs.continueRevert'
 }
-const ABORT_TITLE_KEYS: Record<ConflictOpKind, TranslationKey> = {
-  merge: 'conflictWs.abortTitleMerge',
-  rebase: 'conflictWs.abortTitleRebase',
-  'cherry-pick': 'conflictWs.abortTitleCherryPick',
-  revert: 'conflictWs.abortTitleRevert'
-}
 
 /**
  * The whole conflicted step on one screen: what is being merged into what and
@@ -57,35 +53,26 @@ export function ConflictWorkspace({ view }: { view: ConflictViewState }): React.
   const t = useT()
   const { repoPath, file } = view
   const setConflictView = useUIStore((s) => s.setConflictView)
-  const openModal = useUIStore((s) => s.openModal)
   const trackConflictFiles = useUIStore((s) => s.trackConflictFiles)
   const session = useUIStore((s) => s.conflictSessions[repoPath])
   const ctx = useRepoStore((s) => s.repos[repoPath]?.conflictContext ?? null)
   const mergeState = useRepoStore((s) => s.repos[repoPath]?.mergeState ?? null)
   const conflicted = useRepoStore((s) => s.repos[repoPath]?.status?.conflicted)
-  // The paths as one string: a refresh may hand back a new array, and only a
-  // change of membership is worth asking git again.
-  const conflictedKey = useMemo(() => (conflicted ?? []).map((f) => f.path).join('\n'), [conflicted])
-  const [overview, setOverview] = useState<ConflictOverview | null>(null)
+  const overview = useConflictOverview(repoPath)
   const sessionKey = conflictSessionKey(mergeState, ctx?.theirs?.sha)
 
+  // Filed under the key of the moment a new overview lands, and only then: the
+  // next rebase step changes the key first, while the overview on screen is
+  // still the last step's, whose files must not count in the new one.
+  const sessionKeyRef = useRef(sessionKey)
+  sessionKeyRef.current = sessionKey
   useEffect(() => {
-    let cancelled = false
-    void gitApi
-      .conflictOverview(repoPath)
-      .then((o) => {
-        if (cancelled) return
-        setOverview(o)
-        trackConflictFiles(repoPath, sessionKey, o.files, o.listed)
-      })
-      .catch(() => !cancelled && setOverview({ files: [], listed: [] }))
-    return () => {
-      cancelled = true
-    }
-  }, [repoPath, conflictedKey, sessionKey, trackConflictFiles])
+    if (overview) trackConflictFiles(repoPath, sessionKeyRef.current, overview.files, overview.listed)
+  }, [repoPath, overview, trackConflictFiles])
 
   const entries = useMemo(() => stripEntries(session, overview?.files ?? []), [session, overview])
   const progress = conflictProgress(entries)
+  const settledCount = getSettledPaths(overview?.files ?? []).length
   const openCount = overview?.files.filter((f) => !f.renameOf).length ?? 0
   const allDone = overview !== null && openCount === 0
   // A rename/rename half opens its original's card: that is where it is settled.
@@ -93,15 +80,18 @@ export function ConflictWorkspace({ view }: { view: ConflictViewState }): React.
   const current = info?.renameOf ? overview?.files.find((f) => f.path === info.renameOf) : info
 
   // Once a file is resolved, move on to the next one as soon as the overview
-  // shows it gone — rather than closing on the user mid-operation.
+  // shows it gone — rather than closing on the user mid-operation. A file staged
+  // elsewhere (an editor, a terminal) counts too, once status agrees it is gone:
+  // a file just conflicted again may reach status before the overview.
   const advanceFrom = useRef<string | null>(null)
   useEffect(() => {
-    const from = advanceFrom.current
+    const gone = !!conflicted && !conflicted.some((f) => f.path === file)
+    const from = advanceFrom.current ?? (gone ? file : null)
     if (!from || !overview || overview.files.some((f) => f.path === from)) return
     advanceFrom.current = null
     const next = nextOpenFile(entries, from)
     if (next && next !== from) setConflictView({ repoPath, file: next })
-  }, [overview, entries, repoPath, setConflictView])
+  }, [overview, entries, conflicted, file, repoPath, setConflictView])
 
   // Nothing in progress and nothing conflicted: the step finished (or was
   // aborted) somewhere — the composer, a terminal. There is nothing to show.
@@ -116,18 +106,7 @@ export function ConflictWorkspace({ view }: { view: ConflictViewState }): React.
   }
 
   const abort = (): void => {
-    if (!mergeState) return
-    openModal({
-      kind: 'confirm',
-      danger: true,
-      title: t(ABORT_TITLE_KEYS[mergeState]),
-      message: interp(t('conflictWs.abortMessage'), { target: ctx?.target || 'HEAD' }),
-      highlight: [ctx?.target || 'HEAD'],
-      confirmLabel: t('conflict.abort'),
-      onConfirm: () => {
-        void repoActions.conflictAbort(repoPath, mergeState).then((ok) => ok && setConflictView(null))
-      }
-    })
+    if (mergeState) confirmConflictAbort(repoPath, mergeState, ctx?.target ?? '', () => setConflictView(null))
   }
 
   const pct = progress.total > 0 ? Math.round((progress.resolved / progress.total) * 100) : 0
@@ -166,6 +145,15 @@ export function ConflictWorkspace({ view }: { view: ConflictViewState }): React.
           </span>
         )}
         <span className="cw-spacer" />
+        {settledCount > 0 && (
+          <button
+            className="btn small"
+            title={t('conflict.stageSettledHint')}
+            onClick={() => void repoActions.conflictStageSettled(repoPath)}
+          >
+            <CheckCheck size={13} /> {interp(t('conflict.stageSettled'), { n: settledCount })}
+          </button>
+        )}
         {mergeState && (
           <>
             <button className="btn ghost small" onClick={abort}>
@@ -202,7 +190,11 @@ export function ConflictWorkspace({ view }: { view: ConflictViewState }): React.
                 onClick={() => goTo(e.path)}
               >
                 {e.path.split('/').pop()}
-                {e.info && lineByLine(e.info.kind) ? (
+                {e.info?.settled ? (
+                  <span className="cw-settled" title={t('conflict.settledFile')}>
+                    {t('conflictWs.chipSettled')}
+                  </span>
+                ) : e.info && lineByLine(e.info.kind) ? (
                   e.info.conflicts > 0 && (
                     <span className="cw-count" title={interp(t('conflictWs.chipCount'), { n: e.info.conflicts })}>
                       {e.info.conflicts}

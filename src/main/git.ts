@@ -250,10 +250,12 @@ import { parseRangeDiff } from '../shared/rangeDiff'
 import {
   conflictKindOf,
   countConflictBlocks,
+  isFreeOfMarkers,
   pairRenames,
   parseMergeMsgConflicts,
   parseUnmergedStages,
-  parseUnmergedStatus
+  parseUnmergedStatus,
+  type UnmergedStage
 } from '../shared/conflictFiles'
 import {
   countUniqueCommits,
@@ -775,6 +777,34 @@ async function withRerereCapture<T>(repoPath: string, op: () => Promise<T>): Pro
     for (const match of output.matchAll(RESOLVED_LINE)) files.push(match[1])
     if (files.length) rerereReplayed.set(repoPath, files)
     throw err
+  }
+}
+
+/**
+ * Clear `settled` where the missing markers are not the user's doing: a rerere
+ * replay, which is meant to be read before it is staged; both sides with the same
+ * content, where only the file mode conflicts; and a path whose attributes keep
+ * markers out (`-merge`, `binary`, a custom driver) or give them another length.
+ */
+async function dropUnmarkedByGit(repoPath: string, files: ConflictFileInfo[], stages: UnmergedStage[]): Promise<void> {
+  const candidates = files.filter((f) => f.settled)
+  if (candidates.length === 0) return
+  const replayed = new Set(rerereReplayed.get(repoPath) ?? [])
+  const blob = (path: string, stage: number): string | undefined =>
+    stages.find((s) => s.path === path && s.stage === stage)?.sha
+  const paths = candidates.map((f) => f.path)
+  const out = await runGit(repoPath, ['check-attr', '-z', 'merge', 'conflict-marker-size', '--', ...paths]).catch(() => '')
+  // path NUL attribute NUL value NUL — two records per path, both of which must be ordinary.
+  const fields = out.split('\0')
+  const ordinary = new Map<string, number>()
+  for (let i = 0; i + 2 < fields.length; i += 3) {
+    const [path, attribute, value] = fields.slice(i, i + 3)
+    const ok = value === 'unspecified' || (attribute === 'merge' && (value === 'set' || value === 'text'))
+    if (ok) ordinary.set(path, (ordinary.get(path) ?? 0) + 1)
+  }
+  for (const f of candidates) {
+    const sameContent = blob(f.path, 2) === blob(f.path, 3)
+    if (replayed.has(f.path) || sameContent || ordinary.get(f.path) !== 2) delete f.settled
   }
 }
 
@@ -4837,15 +4867,22 @@ export const gitService = {
       const kind = conflictKindOf(code)
       if (!kind) continue
       let conflicts = 0
+      let settled = false
       if (kind === 'both-modified' || kind === 'both-added') {
         try {
-          conflicts = countConflictBlocks(await readFile(join(repoPath, path), 'utf-8'))
+          const abs = join(repoPath, path)
+          const text = await readFile(abs, 'utf-8')
+          conflicts = countConflictBlocks(text)
+          // Not through a symlink: git leaves those without markers either way.
+          settled = isFreeOfMarkers(text) && (await lstat(abs)).isFile()
         } catch {
           conflicts = 0
         }
       }
-      files.push({ path, code, kind, conflicts })
+      files.push({ path, code, kind, conflicts, ...(settled ? { settled } : {}) })
     }
+    const stages = parseUnmergedStages(stagesZ)
+    await dropUnmarkedByGit(repoPath, files, stages)
     let listed: string[] = []
     try {
       const msgPath = (await gitFor(repoPath).raw(['rev-parse', '--git-path', 'MERGE_MSG'])).trim()
@@ -4854,7 +4891,7 @@ export const gitService = {
     } catch {
       listed = []
     }
-    return { files: pairRenames(files, parseUnmergedStages(stagesZ)), listed }
+    return { files: pairRenames(files, stages), listed }
   },
 
   /**

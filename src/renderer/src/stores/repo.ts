@@ -50,6 +50,7 @@ import { useSettingsStore } from './settings'
 import { worktreeForBranch, worktreeTabName } from '../lib/worktrees'
 import { planBranchCheckout } from '../lib/prBranchGo'
 import { isSecretFile } from '../lib/secrets'
+import { getSettledPaths } from '../lib/conflictWorkspace'
 import { isProtectedBranch } from '../lib/repoConfig'
 import { partitionBySecrets, tallyPushResults, type SecretFlag } from '../lib/pushBranches'
 import { getDeletedShaList, getRestoreRequests, tallyDeleteResults } from '../lib/branchCleanup'
@@ -3729,6 +3730,23 @@ export const repoActions = {
    */
   conflictResolvePaths: (path: string, label: string, keep: string[], drop: string[]) =>
     runConflictResolution(path, label, [...keep, ...drop], () => gitApi.conflictResolvePaths(path, keep, drop)),
+
+  /**
+   * Stage every file whose conflicts were settled in another editor. Asked of
+   * git again first: the list on screen is as old as the last refresh, and a
+   * file whose markers came back must not be staged with them.
+   */
+  conflictStageSettled: async (path: string): Promise<boolean> => {
+    const overview = await gitApi.conflictOverview(path).catch(() => null)
+    const files = getSettledPaths(overview?.files ?? [])
+    if (files.length === 0) {
+      toast('info', t('conflict.noneSettled'))
+      await useRepoStore.getState().refresh(path)
+      return false
+    }
+    const label = interp(t('conflict.settledStaged'), { n: files.length })
+    return runConflictResolution(path, label, files, () => gitApi.conflictResolvePaths(path, files, []))
+  },
 
   revertCommit: (path: string, hash: string, mainline?: number): Promise<boolean> => {
     const apply = (): Promise<boolean> => useRepoStore.getState().run(

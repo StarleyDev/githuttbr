@@ -13,7 +13,7 @@
 
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { appendFile, writeFile, mkdir, rm, chmod } from 'node:fs/promises'
+import { appendFile, readFile, writeFile, mkdir, rm, chmod } from 'node:fs/promises'
 import { chmodSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { execFileSync } from 'node:child_process'
@@ -681,6 +681,34 @@ export const shots = [
         s.ui.getState().setConflictView({ repoPath, file: 'app.js' })
       }, repo)
       await page.waitForSelector('.crb-card', { timeout: 5000 }).catch(() => {})
+      await page.waitForTimeout(800)
+    }
+  },
+  {
+    // Files settled in another editor while the app is open: saved, not staged.
+    // The edit happens during the shot on purpose — the watcher has to notice.
+    out: 'conflict-outside',
+    repos: ['merge-conflict'],
+    themes: ['light'],
+    prepare: async ({ repoPaths, run }) => {
+      const repo = repoPaths['merge-conflict']
+      await run('git', ['-C', repo, 'merge', '--abort'], { allowFail: true })
+      await run('git', ['-C', repo, 'checkout', '-f', 'main'], { allowFail: true })
+      await run('git', ['-C', repo, 'merge', 'feature'], { allowFail: true })
+    },
+    drive: async (page, repoPaths) => {
+      const repo = repoPaths['merge-conflict']
+      await page.evaluate((repoPath) => {
+        const s = window.__shot
+        s.repo.getState().select(repoPath, { type: 'wip' })
+        s.ui.getState().setConflictView({ repoPath, file: 'app.js' })
+      }, repo)
+      await page.waitForSelector('.crb-card', { timeout: 5000 })
+      for (const file of ['app.js', 'greeting.txt']) {
+        const text = await readFile(join(repo, file), 'utf8')
+        await writeFile(join(repo, file), text.replace(/^<{7}.*\n[\s\S]*?^={7}\n([\s\S]*?)^>{7}.*\n/gm, '$1'))
+      }
+      await page.waitForSelector('.cw-settled', { timeout: 8000 })
       await page.waitForTimeout(800)
     }
   },

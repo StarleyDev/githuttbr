@@ -85,7 +85,7 @@ git actually is.
 | **[Stashes](docs/help/stashes.md)** | Stash only the files you tick, apply just some of a stash's files or one hunk, or turn a stash into a branch. |
 | **[Absorb](docs/help/absorb.md)** | Send each staged review fix to the unpushed commit that introduced the line — `fixup!` commits, folded in by an autosquash rebase if you want. |
 | **[Conflict radar](docs/help/conflict-radar.md)** | Which branches will conflict with a base, then one branch file by file — high, medium or safe from git's own hunks, a hunk map, and a merge or rebase simulation — all inside the object database, nothing checked out. |
-| **[Conflict resolver](docs/help/conflicts.md)** | Three panes, per-line picking, a conflict-by-conflict navigator, editable output. |
+| **[Conflict resolver](docs/help/conflicts.md)** | Three panes, per-line picking, a conflict-by-conflict navigator, editable output — and it [follows what you resolve in another editor](docs/help/conflicts.md#resolving-in-another-editor). |
 | **[Xcode project merge](docs/help/conflicts.md)** | A `project.pbxproj` conflict merged by object identity instead of by line — and refused, by name, where a build setting genuinely diverged. |
 | **[Lockfile conflicts](docs/help/conflicts.md)** | `Podfile.lock`, `Package.resolved`, `yarn.lock` and friends: take a side, and the command that regenerates it, instead of merging a graph nobody solved. |
 | **[External diff & merge tools](docs/help/diff-tools.md)** | Hand a file to Kaleidoscope, Beyond Compare, Meld — read straight from git's own tool list. |

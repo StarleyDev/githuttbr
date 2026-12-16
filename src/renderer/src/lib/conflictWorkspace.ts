@@ -2,7 +2,7 @@
 // of them are settled, what is left, and how each was answered. Pure — no React,
 // no IPC — so the progress bar and the file strip are tested against plain data.
 import type { TranslationKey } from '../i18n'
-import type { ConflictFileInfo, ConflictFileKind, ConflictOpKind } from '../../../shared/types'
+import type { ConflictFileInfo, ConflictFileKind, ConflictOpKind, ConflictVersions } from '../../../shared/types'
 import type { ConflictChoiceCounts } from './conflict'
 
 /**
@@ -72,17 +72,35 @@ export interface ConflictProgress {
   total: number
   resolved: number
   /** Conflict blocks still open across every file; a file with nothing to
-   *  merge line by line (deleted, renamed) counts as one. */
+   *  merge line by line (deleted, renamed) counts as one, and one settled in
+   *  another editor as none: it only has to be staged. */
   left: number
 }
 
 export function conflictProgress(entries: StripEntry[]): ConflictProgress {
   let left = 0
   for (const e of entries) {
-    if (e.state !== 'open' || !e.info) continue
+    if (e.state !== 'open' || !e.info || e.info.settled) continue
     left += lineByLine(e.info.kind) ? Math.max(1, e.info.conflicts) : 1
   }
   return { total: entries.length, resolved: entries.filter((e) => e.state === 'resolved').length, left }
+}
+
+/** The files answered outside the app — no markers left — and still to be staged. */
+export function getSettledPaths(files: ConflictFileInfo[]): string[] {
+  return files.filter((f) => f.settled).map((f) => f.path)
+}
+
+/**
+ * What the open resolver does about the file as it is on disk now: `reload` it
+ * when another program changed it and there is nothing here to lose, `ask` when
+ * there are choices or edits that loading it would throw away.
+ */
+export function getDiskChangeAction(known: string, disk: ConflictVersions, hasWork: boolean): 'none' | 'reload' | 'ask' {
+  // No index stages: staged meanwhile, so it is leaving the workspace anyway.
+  if (disk.base === null && disk.ours === null && disk.theirs === null) return 'none'
+  if (disk.content === known) return 'none'
+  return hasWork ? 'ask' : 'reload'
 }
 
 /** The next unresolved file after `current`, wrapping; null when none is left. */

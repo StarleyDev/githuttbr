@@ -3,7 +3,8 @@ title: Resolvendo conflitos
 category: Trabalhando com mudanças
 order: 32
 summary: Uma tela para o passo inteiro em conflito — todos os arquivos, o ancestral comum, uma resposta por conflito e a linha de chegada.
-keywords: conflito conflict resolvedor resolver merge conflicts ours theirs base ancestral comum marcadores markers three-way apagado renomeado modify delete rename rerere reuse recorded resolution lembrar repetir concluir continuar abortar
+keywords: vscode vs code editor externo por fora aviso desatualizado conflito conflict resolvedor resolver merge conflicts ours theirs base ancestral comum marcadores markers three-way apagado renomeado modify delete rename rerere reuse recorded resolution lembrar repetir concluir continuar abortar
+source: 6f42f18b3fa245dc736fc7f813a36d00b80f3419
 ---
 
 # Resolvendo conflitos
@@ -25,6 +26,7 @@ Logo abaixo da barra, um chip por arquivo em que este passo parou:
 | Verde com ✓ | Resolvido — preparado, nada mais a decidir |
 | Com contorno | O arquivo em que você está |
 | Um número vermelho | Quantos blocos em conflito o arquivo ainda tem |
+| *pronto* | Sem marcadores, mas ainda fora do stage — resolvido [em outro editor](#resolvendo-em-outro-editor) |
 | Um rótulo | Um conflito sem texto para mesclar: *apagado de um lado*, *renomeado dos dois lados*, *adicionado de um lado* |
 
 Os chips resolvidos vêm primeiro e os abertos depois, cada grupo por nome, então
@@ -136,6 +138,32 @@ O git não registra ligação entre o original renomeado e os dois nomes novos, 
 o cartão os associa pelo conteúdo. Quando não dá para saber — várias renomeações
 de uma vez, com os arquivos mudados também — ele diz isso, e os nomes novos
 aparecem como chips próprios.
+
+## Resolvendo em outro editor
+
+Aceitar as mudanças no VS Code e salvar resolve o **arquivo**, mas não o conflito
+do ponto de vista do git: ele lista o arquivo como em conflito até que vá para o
+**stage**. O GitHuttBr relê os arquivos sempre que um é salvo, então sabe
+diferenciar os dois casos:
+
+![Dois arquivos resolvidos em outro editor, esperando ser marcados como resolvidos](../../screenshots/conflict-outside.webp)
+
+| Você fez, por fora | O GitHuttBr mostra |
+|---|---|
+| Salvou o arquivo sem nenhum marcador | O chip dele diz *pronto*, e **Marcar *n* como resolvido(s)** manda todos esses arquivos para o stage de uma vez, com desfazer |
+| Mandou para o stage também | O arquivo conta como resolvido, e o resolvedor passa para o próximo |
+| Mandou tudo para o stage, sem commit | Um aviso verde com **Concluir o merge** — o merge fica aberto até o commit dele existir |
+| Comitou ou abortou | O aviso some |
+
+Se o arquivo estiver aberto no resolvedor, ele recarrega sozinho. Se você já
+tinha feito escolhas ali, ele pergunta: **Carregar do disco** ou **Manter minhas
+escolhas**.
+
+*Pronto* quer dizer só que os marcadores sumiram; conferir se o resultado está
+certo é com você. O selo nunca aparece onde a falta de marcadores não significa
+que alguém respondeu: um arquivo binário, um conflito só de permissão do arquivo,
+uma resolução repetida pelo rerere, ou um caminho cujos atributos impedem os
+marcadores (`-merge`) ou mudam o tamanho deles (`conflict-marker-size`).
 
 ## Concluindo
 

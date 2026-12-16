@@ -905,6 +905,9 @@ export interface ConflictFileInfo {
   kind: ConflictFileKind
   /** Conflict blocks (`<<<<<<<` markers) in the working-tree file. */
   conflicts: number
+  /** Answered on disk but not staged: the markers git wrote are gone, as after
+   *  resolving the file in another editor. git still lists it as unmerged. */
+  settled?: boolean
   /** On a `renamed-both` original: the name each side gave it. */
   renamedTo?: { ours: string; theirs: string }
   /** On one half of a rename/rename pair: the original it belongs to. The strip

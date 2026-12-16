@@ -3,17 +3,11 @@ import { Check } from 'lucide-react'
 import { gitApi } from '../infrastructure/api'
 import { useUIStore } from '../stores/ui'
 import { repoActions } from '../stores/repo'
-import { interp, useT, type TranslationKey } from '../i18n'
+import { interp, useT } from '../i18n'
+import { FINISH_KEYS } from './conflictOps'
 import { sumChoices } from '../lib/conflictWorkspace'
 import type { ConflictChoiceCounts } from '../lib/conflict'
 import type { ConflictOpKind } from '../../../shared/types'
-
-const FINISH_KEYS: Record<ConflictOpKind, TranslationKey> = {
-  merge: 'conflictWs.finishMerge',
-  rebase: 'conflictWs.continueRebase',
-  'cherry-pick': 'conflictWs.finishCherryPick',
-  revert: 'conflictWs.finishRevert'
-}
 
 /**
  * The finish line: every file of the step is settled. It sums up how the

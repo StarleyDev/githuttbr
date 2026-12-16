@@ -60,6 +60,15 @@ export function countConflictBlocks(text: string): number {
 }
 
 /**
+ * Whether a file git wrote conflict markers into has none left — no opening,
+ * base or closing one, so a half-removed block does not pass. Content with a NUL
+ * byte is binary: git never marks those, so missing markers say nothing.
+ */
+export function isFreeOfMarkers(text: string): boolean {
+  return !text.includes('\0') && !/^(<{7}|\|{7}|>{7})/m.test(text)
+}
+
+/**
  * Pair each rename/rename original (`DD`) with the name each side gave it: the
  * `AU` path is ours, the `UA` path theirs. git records no link between them, so
  * they are matched by content — the same blob in the base and on that side — and
