@@ -1,5 +1,15 @@
 
 
+## [4.99.0](https://github.com/StarleyDev/githuttbr/compare/v4.98.0...v4.99.0) (2026-12-16)
+
+### Features
+
+* **conflicts:** follow conflicts resolved in another editor ([27f39d1](https://github.com/StarleyDev/githuttbr/commit/27f39d10671b9647e65ff39b3ec529d9ad5accda))
+  - A file saved in VS Code with no conflict markers left is shown as ready, and one button marks every such file as resolved, with Undo
+  - The resolver reloads a file changed on disk, and asks first when you had already made choices in it, instead of saving over the other program's work
+  - The banner names the next step: resolve the files, mark them as resolved, or finish the merge, in green once nothing is left to decide
+  - Aborting from the banner asks first and says what is lost
+
 ## [4.98.0](https://github.com/StarleyDev/githuttbr/compare/v4.97.1...v4.98.0) (2026-12-15)
 
 ### Features
