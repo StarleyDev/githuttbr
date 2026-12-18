@@ -1,5 +1,13 @@
 
 
+## [4.100.0](https://github.com/StarleyDev/githuttbr/compare/v4.99.0...v4.100.0) (2026-12-18)
+
+### Features
+
+* **pr:** link work items and issues to pull requests ([bb5a1b3](https://github.com/StarleyDev/githuttbr/commit/bb5a1b3274ef49af9c085ff54acaadd3d06190cc))
+  - Older versions warn "pr: unknown (dropped)" when they read a .githuttbr.json that sets pr.issueKeyword; nothing breaks.
+  - "Create pull request" from an issue now links it with the repository's word (Refs by default) instead of always writing "Closes #N".
+
 ## [4.99.0](https://github.com/StarleyDev/githuttbr/compare/v4.98.0...v4.99.0) (2026-12-16)
 
 ### Features
