@@ -41,3 +41,38 @@ export function azureOrgOf(repoWebUrl: string | undefined): string | null {
 export function workItemUrl(org: string, id: number | string): string {
   return `https://dev.azure.com/${encodeURIComponent(org)}/_workitems/edit/${id}`
 }
+
+/**
+ * A work item number as someone types or pastes it: `123`, `#123`, `AB#123`,
+ * or the item's page (`…/_workitems/edit/123`). Null for anything else.
+ */
+export function parseWorkItemId(text: string): number | null {
+  const s = text.trim()
+  const m = /^(?:AB)?#?(\d+)$/i.exec(s) ?? /\/_workitems\/edit\/(\d+)(?:[/?#]|$)/i.exec(s)
+  if (!m) return null
+  const n = Number(m[1])
+  return Number.isSafeInteger(n) && n > 0 ? n : null
+}
+
+/**
+ * The work item a branch is named after, in the shape `workItemBranchName`
+ * makes: `feature/123-title`, `bugfix/123`. A bare number under any other
+ * prefix (`release/2026`) is a version, not a work item.
+ */
+export function getWorkItemIdOfBranch(branch: string): number | null {
+  // The title must follow as a word: `release/2026-01` is a date.
+  const m = /(?:^|\/)(\d+)-[a-z][^/]*$/i.exec(branch) ?? /^(?:feature|bugfix)\/(\d+)$/i.exec(branch)
+  if (!m) return null
+  const n = Number(m[1])
+  return Number.isSafeInteger(n) && n > 0 ? n : null
+}
+
+/** Ids as `AB#123 Title`, for a toast. */
+export function getWorkItemNames(items: readonly WorkItem[], ids: readonly number[]): string {
+  return ids
+    .map((id) => {
+      const w = items.find((i) => i.id === id)
+      return w?.title ? `AB#${id} ${w.title}` : `AB#${id}`
+    })
+    .join(', ')
+}

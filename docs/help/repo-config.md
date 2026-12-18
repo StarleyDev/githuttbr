@@ -66,6 +66,9 @@ does the same thing (see [the command line](cli.md)).
   },
   "checklist": {
     "push": ["Run the integration suite against staging"]
+  },
+  "pr": {
+    "issueKeyword": "refs"
   }
 }
 ```
@@ -80,6 +83,7 @@ does the same thing (see [the command line](cli.md)).
 | `commit.trailers` | Lines appended to the commit body. `{ticket}` and `{branch}` are filled in; a line whose placeholder has nothing to fill it is dropped rather than written half-empty. |
 | `requires.*` | What a working clone needs. Each entry becomes a doctor row, below. |
 | `checklist.push` | Free text shown once a session, before the first push. |
+| `pr.issueKeyword` | `refs` (the default) or `closes`: the word an issue linked from a pull request is written under. See below. |
 
 ## The doctor
 
@@ -126,6 +130,17 @@ call — *has anyone told support about this?* — because GitHuttBr **never che
 these for you**. They are reminders, not gates: read them and push, or cancel.
 Shown once per repository per session, because a dialog on every push is a
 dialog nobody reads.
+
+## Pull requests
+
+`pr.issueKeyword` decides how the app links an issue to a pull request on
+GitHub, GitLab and Forgejo, where the link is a line in the description:
+`refs` writes `Refs #12` (on GitLab `Related to #12`) and closes nothing;
+`closes` writes `Closes #12`, which closes the issue when the pull request merges
+into the default branch. It is a team convention, which is why it lives in this
+file and not in your settings. See [linking issues](hosting.md#issues--github-gitlab-and-forgejo).
+
+![The Pull requests section of Project configuration, set to Closes](../screenshots/repo-config-pr.webp)
 
 ## Why it cannot hurt you
 

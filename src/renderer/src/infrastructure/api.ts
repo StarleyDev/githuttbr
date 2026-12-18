@@ -124,6 +124,8 @@ import type {
   CreatePrOpts,
   CreatePrResult,
   PrMetaChange,
+  PrLinkChange,
+  IssueKeyword,
   PrMetaPicks,
   PrPickerOptions,
   WorktreeInfo,
@@ -1379,6 +1381,12 @@ export const hostingApi = {
     window.api.hosting.prDetail(repoPath, remoteUrl, tokens, number) as Promise<PrDetail>,
   workItem: (repoPath: string, remoteUrl: string, tokens: { azure?: string }, id: number) =>
     window.api.hosting.workItem(repoPath, remoteUrl, tokens, id) as Promise<{ id: number; title: string; type: string; state?: string }>,
+  /** Links and unlinks Azure Boards work items on an open pull request; the ids Azure refused. */
+  editPrWorkItems: (repoPath: string, remoteUrl: string, tokens: { azure?: string }, number: number, change: PrLinkChange) =>
+    window.api.hosting.editPrWorkItems(repoPath, remoteUrl, tokens, number, change) as Promise<number[]>,
+  /** Links and unlinks issues through the lines of an open pull request's description (GitHub, GitLab, Forgejo). */
+  editPrIssueLinks: (repoPath: string, remoteUrl: string, tokens: PrTokens, number: number, change: PrLinkChange, keyword: IssueKeyword) =>
+    window.api.hosting.editPrIssueLinks(repoPath, remoteUrl, tokens, number, change, keyword) as Promise<void>,
   /** Titles for `#12` / `!12` / `AB#12` references, one entry per query; never throws for a missing id. */
   getReferenceSummaries: (repoPath: string, remoteUrl: string, tokens: PrTokens, queries: ReferenceQuery[]) =>
     window.api.hosting.getReferenceSummaries(repoPath, remoteUrl, tokens, queries) as Promise<ReferenceSummary[]>,

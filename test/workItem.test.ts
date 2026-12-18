@@ -32,3 +32,37 @@ describe('work item links', () => {
     expect(workItemUrl('example-org', 123)).toBe('https://dev.azure.com/example-org/_workitems/edit/123')
   })
 })
+
+describe('work item numbers for a pull request', () => {
+  it('reads a number, #, AB# and the item page', async () => {
+    const { parseWorkItemId } = await import('../src/renderer/src/lib/workItem')
+    expect(parseWorkItemId('123')).toBe(123)
+    expect(parseWorkItemId(' #123 ')).toBe(123)
+    expect(parseWorkItemId('ab#123')).toBe(123)
+    expect(parseWorkItemId('https://dev.azure.com/acme/proj/_workitems/edit/987/')).toBe(987)
+    expect(parseWorkItemId('https://dev.azure.com/acme/proj/_workitems/edit/987?x=1')).toBe(987)
+    expect(parseWorkItemId('0')).toBeNull()
+    expect(parseWorkItemId('12a')).toBeNull()
+    expect(parseWorkItemId('')).toBeNull()
+  })
+
+  it('finds the work item a branch is named after, never a version', async () => {
+    const { getWorkItemIdOfBranch, workItemBranchName } = await import('../src/renderer/src/lib/workItem')
+    expect(getWorkItemIdOfBranch(workItemBranchName({ id: 42, title: 'Fix login', type: 'Bug' }))).toBe(42)
+    expect(getWorkItemIdOfBranch('feature/42')).toBe(42)
+    expect(getWorkItemIdOfBranch('42-fix-login')).toBe(42)
+    expect(getWorkItemIdOfBranch('release/2026')).toBeNull()
+    expect(getWorkItemIdOfBranch('release/2026-01')).toBeNull()
+    expect(getWorkItemIdOfBranch('main')).toBeNull()
+  })
+
+  it('diffs an edit and builds its undo without what Azure refused', async () => {
+    const { getLinkChange, getLinkUndo } = await import('../src/renderer/src/lib/linkChange')
+    const { getWorkItemNames } = await import('../src/renderer/src/lib/workItem')
+    expect(getLinkChange([1, 2], [2, 3])).toEqual({ add: [3], remove: [1] })
+    expect(getLinkChange([1], [1])).toBeNull()
+    expect(getLinkUndo({ add: [3, 4], remove: [1] }, [4])).toEqual({ add: [1], remove: [3] })
+    expect(getLinkUndo({ add: [3], remove: [] }, [3])).toBeNull()
+    expect(getWorkItemNames([{ id: 3, title: 'Login', type: 'Bug' }], [3, 9])).toBe('AB#3 Login, AB#9')
+  })
+})

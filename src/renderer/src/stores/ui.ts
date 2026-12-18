@@ -1,3 +1,4 @@
+import type { IssueItem } from '../lib/issueLink'
 import type { IconTone } from '../lib/iconTone'
 import { create } from 'zustand'
 import { explainGitError } from '../lib/gitErrorHint'
@@ -365,6 +366,8 @@ export type ModalSpec =
       target?: string
       defaultTitle?: string
       defaultBody?: string
+      /** Issues to link, already read — the one a PR is started from. */
+      linkIssues?: IssueItem[]
     }
 
 export type FileViewSource =

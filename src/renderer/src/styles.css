@@ -18785,6 +18785,8 @@ mark.find-hit.active {
 .cpr-meta-row + .cpr-meta-row { border-top: 1px solid var(--border-soft); }
 .cpr-meta-label { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-2); }
 .cpr-meta-label > svg { color: var(--text-2); flex: none; }
+/* A row's note (the issue link line) sits under the field, not in the label column. */
+.cpr-meta-row > .prmeta-hint { grid-column: 2; margin: 0; }
 .cpr-meta .prmeta-control {
   margin: 0; min-height: 26px; padding: 0; background: transparent; border: none; border-radius: 0;
 }
@@ -23620,6 +23622,8 @@ button.pck-chip:hover { color: var(--text-0); }
 .rc-input:focus { border-color: var(--accent); }
 /* Pattern / path columns hold short tokens; the free-text column takes the rest. */
 .rc-narrow { flex: 0 0 150px; }
+/* A choice whose options are sentences: as wide as its longest one, never clipped. */
+.rc-choice { flex: 0 1 auto; max-width: 100%; }
 .rc-del { flex: none; }
 .rc-check { display: flex; align-items: center; gap: 7px; margin-top: 8px; font-size: 12px; cursor: pointer; }
 .rc-check input { margin: 0; cursor: pointer; }
@@ -27532,3 +27536,8 @@ button.teamradar-person-head:hover { background: var(--bg-3); }
 /* Search and organization wait, visible, until the list is there. */
 .repo-search.disabled { opacity: 0.55; }
 .repo-owner-select:disabled { opacity: 0.55; cursor: default; }
+
+/* Work item chips: the reference stays whole, a long title gives way. */
+.wip-chip { gap: 4px; min-width: 0; }
+.wip-id { flex: none; font-variant-numeric: tabular-nums; }
+.wip-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; max-width: 260px; }

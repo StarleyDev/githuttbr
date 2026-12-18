@@ -41,6 +41,7 @@ import type {
   PrMergeMethod,
   PrMetaChange,
   PrMetaField,
+  PrLinkChange,
   PrReviewEvent,
   PrReviewThread
 } from '../../../shared/types'
@@ -69,6 +70,11 @@ import { remoteForPrUrl } from '../lib/prBranchGo'
 import { getPrTargetChoice, getPrTargetOptions } from '../lib/prTarget'
 import { canEditPrMeta, getUndoChange } from '../lib/prMetaEdit'
 import { PrMetaEditor } from './PrMetaEditor'
+import { PrWorkItemsEditor } from './PrWorkItemsEditor'
+import { getWorkItemNames, type WorkItem } from '../lib/workItem'
+import { getLinkUndo } from '../lib/linkChange'
+import { PrIssueLinksEditor, PrIssueLinksList, useIssueTitles } from './PrIssueLinks'
+import { getLinkedIssues, hasIssueLinks } from '../../../shared/issueLinks'
 import { resolveRemoteProvider, serverRegistryOf } from '../../../shared/remoteProvider'
 import { RefPicker, type RefOption } from './RefPicker'
 import { remoteWebUrl, type AutolinkOptions } from '../lib/autolink'
@@ -245,6 +251,9 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
   const [targetDraft, setTargetDraft] = useState<string | null>(null)
   // The sidebar field being edited — one at a time, so a save is never about two things.
   const [metaField, setMetaField] = useState<PrMetaField | null>(null)
+  const [editingWorkItems, setEditingWorkItems] = useState(false)
+  const [editingIssues, setEditingIssues] = useState(false)
+  const issueKeyword = useRepoStore((s) => s.repos[repoPath]?.config?.config?.pr?.issueKeyword) ?? 'refs'
   // Null until one is picked: the repository's first allowed method then applies.
   const [pickedMethod, setPickedMethod] = useState<PrMergeMethod | null>(null)
   // Merging past unmet requirements is a choice made for one pull request:
@@ -656,9 +665,65 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
       setBusy(false)
     }
   }
+  /**
+   * Links and unlinks Azure Boards work items, and offers the way back. Read
+   * again after a refusal too: the ones before it went through.
+   */
+  const savePrWorkItems = async (change: PrLinkChange, items: WorkItem[], canUndo = true): Promise<void> => {
+    setBusy(true)
+    try {
+      const failed = await hostingApi.editPrWorkItems(repoPath, remoteUrl, { azure: tokens.azure }, number, change)
+      setEditingWorkItems(false)
+      const undo = canUndo ? getLinkUndo(change, failed) : null
+      const toastOpts = undo
+        ? { action: { label: t('toolbar.undo'), run: () => void savePrWorkItems(undo, items, false) } }
+        : undefined
+      if (failed.length) toast('info', interp(t('prPage.workItemsLeftOut'), { names: getWorkItemNames(items, failed) }), toastOpts)
+      else toast('success', t('prPage.workItemsSaved'), toastOpts)
+    } catch (err) {
+      toast('error', readableError(err instanceof Error ? err.message : String(err), t, interp))
+    }
+    try {
+      await load('none')
+    } finally {
+      setBusy(false)
+    }
+  }
   // The host is told by the remote's address: the list that names `provider` may
   // not have been read yet (a pull request opened from a notification).
   const metaProvider = resolveRemoteProvider(remoteUrl, serverRegistryOf(profiles))?.provider ?? provider
+  // The issues the description links (GitHub, GitLab, Forgejo), titled through the hover card's reads.
+  const issueLinks = useMemo(() => (hasIssueLinks(metaProvider) ? getLinkedIssues(pr?.body) : []), [metaProvider, pr?.body])
+  const issueItems = useIssueTitles(
+    repoPath,
+    remoteUrl,
+    tokens,
+    issueLinks.map((l) => l.id)
+  )
+  /**
+   * Links and unlinks issues through the description's link lines, under the
+   * repository's word, and offers the way back.
+   */
+  const savePrIssueLinks = async (change: PrLinkChange, canUndo = true): Promise<void> => {
+    setBusy(true)
+    try {
+      await hostingApi.editPrIssueLinks(repoPath, remoteUrl, tokens, number, change, issueKeyword)
+      setEditingIssues(false)
+      const undo = canUndo ? getLinkUndo(change, []) : null
+      toast(
+        'success',
+        t('prPage.issuesSaved'),
+        undo ? { action: { label: t('toolbar.undo'), run: () => void savePrIssueLinks(undo, false) } } : undefined
+      )
+    } catch (err) {
+      toast('error', readableError(err instanceof Error ? err.message : String(err), t, interp))
+    }
+    try {
+      await load('none')
+    } finally {
+      setBusy(false)
+    }
+  }
   const metaEditButton = (field: PrMetaField): React.JSX.Element | undefined =>
     pr && metaField !== field && canEditPrMeta(metaProvider, field, pr) ? (
       <button
@@ -1742,8 +1807,84 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
                 )}
               </Field>
 
-              {pr.workItems && pr.workItems.length > 0 && (
-                <Field label={t('prPage.workItems')}>
+              {hasIssueLinks(metaProvider) && (
+                <Field
+                  label={t('prPage.issues')}
+                  action={
+                    !editingIssues ? (
+                      <button
+                        type="button"
+                        className="icon-btn prp-target-edit"
+                        title={t('prPage.editIssues')}
+                        aria-label={t('prPage.editIssues')}
+                        onClick={() => setEditingIssues(true)}
+                        disabled={busy}
+                      >
+                        <Pencil size={12} />
+                      </button>
+                    ) : undefined
+                  }
+                >
+                  {editingIssues ? (
+                    <PrIssueLinksEditor
+                      key={number}
+                      repoPath={repoPath}
+                      remoteUrl={remoteUrl}
+                      tokens={tokens}
+                      linked={issueItems}
+                      closesNothing={issueKeyword === 'closes' && (pr.state !== 'open' || !!pr.merged)}
+                      busy={busy}
+                      onSave={(change) => void savePrIssueLinks(change)}
+                      onClose={() => setEditingIssues(false)}
+                    />
+                  ) : issueLinks.length === 0 ? (
+                    <span className="issue-none">{t('common.none')}</span>
+                  ) : (
+                    <PrIssueLinksList
+                      links={issueLinks}
+                      items={issueItems}
+                      onOpen={(id) => {
+                        const web = remoteWebUrl(remoteUrl)
+                        if (web) void shellApi.openExternal(`${web}/issues/${id}`)
+                      }}
+                    />
+                  )}
+                </Field>
+              )}
+
+              {/* Azure lists them only for a token that may read Work Items: without it the field stays hidden. */}
+              {pr.workItems && (pr.workItems.length > 0 || metaProvider === 'azure') && (
+                <Field
+                  label={t('prPage.workItems')}
+                  action={
+                    metaProvider === 'azure' && !editingWorkItems ? (
+                      <button
+                        type="button"
+                        className="icon-btn prp-target-edit"
+                        title={t('prPage.editWorkItems')}
+                        aria-label={t('prPage.editWorkItems')}
+                        onClick={() => setEditingWorkItems(true)}
+                        disabled={busy}
+                      >
+                        <Pencil size={12} />
+                      </button>
+                    ) : undefined
+                  }
+                >
+                  {editingWorkItems ? (
+                    <PrWorkItemsEditor
+                      key={number}
+                      repoPath={repoPath}
+                      remoteUrl={remoteUrl}
+                      azureToken={tokens.azure}
+                      linked={pr.workItems}
+                      busy={busy}
+                      onSave={(change, items) => void savePrWorkItems(change, items)}
+                      onClose={() => setEditingWorkItems(false)}
+                    />
+                  ) : pr.workItems.length === 0 ? (
+                    <span className="issue-none">{t('common.none')}</span>
+                  ) : (
                   <ul className="prp-work-items">
                     {pr.workItems.map((w) => (
                       <li key={w.id}>
@@ -1757,6 +1898,7 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
                       </li>
                     ))}
                   </ul>
+                  )}
                 </Field>
               )}
 

@@ -207,6 +207,9 @@ import {
   reviewersMissing
 } from './prMeta'
 import { mergeStackSection } from '../shared/stackPr'
+import { readLinkedIds, readPrLinkChange } from '../shared/linkedIds'
+import { applyIssueLinkChange, hasIssueLinks } from '../shared/issueLinks'
+import { getAzurePrArtifactId, linkAzurePrWorkItems } from './azureWorkItemLinks'
 import {
   type CiCacheEntry,
   type CiLookup,
@@ -1789,7 +1792,11 @@ async function createPullRequest(
   // Only the create may evict a borrowed credential; the labels after it go out
   // plain, with the token the create succeeded with (see azureCreateSession).
   const session = azureCreateSession(remoteUrl, auth)
+  // Linked at creation: a reviewer policy that asks for a work item sees one from the start.
+  const workItems = readLinkedIds(sent.workItems)
   // A reviewer Azure refuses (a 400 naming an identity it cannot add) costs the reviewers, not the PR.
+  // A 400 from a work item (deleted since it was looked up) also takes that retry; the second POST
+  // fails the same way, so the error the user sees is still the work item's.
   const { result: d, dropped } = await createWithoutRejectedReviewers(opts, (o) =>
     session.create<{ pullRequestId: number; reviewers?: unknown }>(`${repoApi}/pullrequests?api-version=7.1`, {
       method: 'POST',
@@ -1799,7 +1806,8 @@ async function createPullRequest(
         title: o.title,
         description: o.body,
         isDraft: o.draft,
-        ...azureMetaBody(o)
+        ...azureMetaBody(o),
+        ...(workItems.length ? { workItemRefs: workItems.map((id) => ({ id: String(id) })) } : {})
       })
     })
   )
@@ -4224,6 +4232,51 @@ async function editPrMeta(remoteUrl: string, tokens: HostTokens, number: unknown
   return (await prMetaOf(remoteUrl, tokens, number)).applyChange(change)
 }
 
+/**
+ * Links and unlinks issues on an open pull request by rewriting the lines of
+ * its description that link them. The description is read from the host right
+ * before the write, so an edit someone made since the page loaded is kept;
+ * only the link lines change.
+ */
+async function editPrIssueLinks(
+  remoteUrl: string,
+  tokens: HostTokens,
+  number: unknown,
+  value: unknown,
+  keyword: unknown
+): Promise<void> {
+  if (typeof number !== 'number' || !Number.isInteger(number) || number <= 0) throw new Error('Invalid pull request number.')
+  const change = readPrLinkChange(value)
+  const word = keyword === 'closes' ? 'closes' : 'refs'
+  const provider = parseRemoteUrl(remoteUrl)?.provider ?? null
+  if (!hasIssueLinks(provider)) throw new Error("This host's pull requests do not link issues from their description.")
+  // An unchanged description is not written back: the host would mark it edited and notify for nothing.
+  const getNextBody = (body: string | null | undefined): string | null => {
+    const updated = applyIssueLinkChange(body ?? '', change, provider, word)
+    return updated === (body ?? '') ? null : updated
+  }
+  if (provider === 'gitlab') {
+    const { base, auth } = await glProjectOf(remoteUrl, tokens.gitlab)
+    const url = `${base}/merge_requests/${number}`
+    const mr = await glJson<{ description?: string | null }>(url, auth)
+    const description = getNextBody(mr.description)
+    if (description !== null) await glJson(url, auth, { method: 'PUT', body: JSON.stringify({ description }) })
+    return
+  }
+  if (provider === 'forgejo') {
+    const f = await fjRepoOf(remoteUrl, tokens.forgejo)
+    const url = `${f.base}/api/v1/repos/${encodeURIComponent(f.owner)}/${encodeURIComponent(f.repo)}/pulls/${number}`
+    const pr = await fjJson<{ body?: string | null }>(url, f.token)
+    const body = getNextBody(pr.body)
+    if (body !== null) await fjJson(url, f.token, { method: 'PATCH', body: JSON.stringify({ body }) })
+    return
+  }
+  const { token, api } = await ghRepoOf(remoteUrl, tokens.github)
+  const pr = await ghJson<{ body?: string | null }>(`${api}/pulls/${number}`, token)
+  const body = getNextBody(pr.body)
+  if (body !== null) await ghJson(`${api}/pulls/${number}`, token, { method: 'PATCH', body: JSON.stringify({ body }) })
+}
+
 async function listIssues(
   remoteUrl: string,
   tokens: { github?: string }
@@ -5897,6 +5950,21 @@ export function registerHostingHandlers(): void {
     // Work Items is a scope a code token may lack: a refusal is shown, never retried.
     return azureWorkItem(a.optional, a.repo.org, id)
   })
+  // Links and unlinks work items on an open pull request. Returns the ids Azure refused.
+  handleForRepo('hosting:editPrWorkItems', async (remoteUrl: string, tokens: HostTokens, number: unknown, change: unknown) => {
+    if (typeof number !== 'number' || !Number.isInteger(number) || number <= 0) throw new Error('Invalid pull request number.')
+    const edit = readPrLinkChange(change)
+    const a = await azRepoOf(remoteUrl, tokens.azure)
+    // `optional`: a token without Work Items (Read & write) is refused here, and
+    // that must not evict the git credential pushes rely on.
+    const artifactId = await getAzurePrArtifactId(a.optional, a.repo, number)
+    return linkAzurePrWorkItems(a.optional, a.repo.org, artifactId, edit)
+  })
+  handleForRepo(
+    'hosting:editPrIssueLinks',
+    (remoteUrl: string, tokens: HostTokens, number: unknown, change: unknown, keyword: unknown) =>
+      editPrIssueLinks(remoteUrl, tokens, number, change, keyword)
+  )
   // The hover card on `#12` / `!12` / `AB#12`: one batch of the references on screen.
   handleForRepo('hosting:getReferenceSummaries', (remoteUrl: string, tokens: HostTokens, queries: unknown) =>
     referenceSummaries(remoteUrl, tokens, normalizeReferenceQueries(queries))

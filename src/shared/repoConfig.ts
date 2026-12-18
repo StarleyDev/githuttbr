@@ -212,7 +212,7 @@ function fileReqs(value: unknown, issues: Issues): RepoConfigFileReq[] | undefin
   return out.length ? out : undefined
 }
 
-const TOP_LEVEL = new Set(['version', 'protect', 'links', 'commit', 'requires', 'checklist'])
+const TOP_LEVEL = new Set(['version', 'protect', 'links', 'commit', 'requires', 'checklist', 'pr'])
 
 /**
  * Validate a parsed JSON value against the v1 schema.
@@ -289,6 +289,15 @@ export function validateRepoConfig(value: unknown): { config: RepoConfig | null;
     else {
       const pushList = strings(value.checklist.push, 'checklist.push', LIMITS.checklist, issues, LIMITS.line)
       if (pushList) config.checklist = { push: pushList }
+    }
+  }
+
+  if (value.pr !== undefined) {
+    if (!isRecord(value.pr)) push(issues, 'pr', 'type')
+    else {
+      const keyword = value.pr.issueKeyword
+      if (keyword === 'refs' || keyword === 'closes') config.pr = { issueKeyword: keyword }
+      else if (keyword !== undefined) push(issues, 'pr.issueKeyword', 'type')
     }
   }
 

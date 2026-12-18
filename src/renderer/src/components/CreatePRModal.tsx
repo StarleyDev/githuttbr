@@ -15,7 +15,9 @@ import {
   Check,
   Eye,
   User,
-  Tag
+  Tag,
+  ClipboardList,
+  CircleDot
 } from 'lucide-react'
 import { gitApi, hostingApi, aiApi } from '../infrastructure/api'
 import { useUIStore, type ModalSpec } from '../stores/ui'
@@ -24,6 +26,12 @@ import { useRepoStore, repoActions } from '../stores/repo'
 import { getPrBranchOptions, getPrSourceState } from '../lib/prSourceBranch'
 import { RefPicker, type RefOption } from './RefPicker'
 import { PrMetaPicker } from './PrMetaPicker'
+import { WorkItemPicker } from './WorkItemPicker'
+import { IssuePicker, lookUpIssue } from './IssuePicker'
+import { parseIssueNumber, type IssueItem } from '../lib/issueLink'
+import { addIssueLinks, getIssueLinkLine, hasIssueLinks } from '../../../shared/issueLinks'
+import { getWorkItemIdOfBranch, parseWorkItemId, type WorkItem } from '../lib/workItem'
+import { readableError } from '../lib/gitErrorHint'
 import { interp, useT, type TranslationKey } from '../i18n'
 import { readOpenAfterCreate, writeOpenAfterCreate } from '../lib/prCreated'
 import { prBaseHint, prBaseRemote } from '../lib/prBase'
@@ -100,6 +108,14 @@ export function CreatePRModal({ spec }: { spec: Extract<ModalSpec, { kind: 'crea
   const [picked, setPicked] = useState<Record<PrMetaField, string[]>>({ ...NO_PICKS })
   // What each picker's field holds but was not confirmed with Enter — added on Create.
   const [pending, setPending] = useState<Partial<Record<PrMetaField, string>>>({})
+  // Azure Boards work items to link; the branch's own (`feature/123-…`) is offered until someone edits the list.
+  const [workItems, setWorkItems] = useState<WorkItem[]>([])
+  const [workItemText, setWorkItemText] = useState('')
+  const workItemsTouched = useRef(false)
+  // Issues to link (GitHub, GitLab, Forgejo): written into the description as it goes out.
+  const [issues, setIssues] = useState<IssueItem[]>(spec.linkIssues ?? [])
+  const [issueText, setIssueText] = useState('')
+  const issueKeyword = useRepoStore((s) => s.repos[spec.repoPath]?.config?.config?.pr?.issueKeyword) ?? 'refs'
   const [meta, setMeta] = useState<PrPickerOptions | null>(null)
   const [metaState, setMetaState] = useState<'loading' | 'ready' | 'failed'>('loading')
   const [baseHint, setBaseHint] = useState<TranslationKey | null>(null)
@@ -278,6 +294,29 @@ export function CreatePRModal({ spec }: { spec: Extract<ModalSpec, { kind: 'crea
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cacheKey])
 
+  // The branch named after a work item links it by default: an Azure policy that
+  // asks for one is met without a second look. Read again when the source changes,
+  // until the list is edited by hand.
+  const branchWorkItem = provider === 'azure' ? getWorkItemIdOfBranch(source) : null
+  useEffect(() => {
+    if (workItemsTouched.current) return
+    if (branchWorkItem === null) {
+      setWorkItems([])
+      return
+    }
+    let cancelled = false
+    hostingApi.workItem(spec.repoPath, remoteUrl, { azure: tokens.azure }, branchWorkItem).then(
+      (item) => !cancelled && !workItemsTouched.current && setWorkItems([item]),
+      // Not readable (no such item, a token without Work Items): nothing is offered.
+      () => !cancelled && !workItemsTouched.current && setWorkItems([])
+    )
+    return () => {
+      cancelled = true
+    }
+    // tokens is rebuilt each render; the azure token is the only part read.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [branchWorkItem, spec.repoPath, remoteUrl, tokens.azure])
+
   const fields = shownFields(meta)
   const people = useMemo(
     () => ({ reviewers: (meta?.reviewers ?? []).map(personItem), assignees: (meta?.assignees ?? []).map(personItem) }),
@@ -301,14 +340,57 @@ export function CreatePRModal({ spec }: { spec: Extract<ModalSpec, { kind: 'crea
   const submit = async (): Promise<void> => {
     if (!valid) return
     setBusy(true)
+    // A number typed but not added yet is added now, looked up like any other:
+    // one that cannot be read stops the create, never goes out as a dead link.
+    let linked = workItems
+    const typed = provider === 'azure' && workItemText.trim() ? parseWorkItemId(workItemText) : null
+    let linkedIssues = issues
+    if (hasIssueLinks(provider) && issueText.trim()) {
+      const typedIssue = parseIssueNumber(issueText)
+      if (typedIssue === null) {
+        toast('error', t('issuePicker.invalid'))
+        setBusy(false)
+        return
+      }
+      if (!linkedIssues.some((i) => i.id === typedIssue)) {
+        try {
+          linkedIssues = [...linkedIssues, await lookUpIssue(spec.repoPath, remoteUrl, tokens, typedIssue, t, interp)]
+        } catch (err) {
+          const error = readableError(err instanceof Error ? err.message : String(err), t, interp)
+          toast('error', interp(t('linkedItems.lookupFailed'), { ref: `#${typedIssue}`, error }))
+          setBusy(false)
+          return
+        }
+      }
+    }
+    if (provider === 'azure' && workItemText.trim()) {
+      if (typed === null) {
+        toast('error', t('workItemPicker.invalid'))
+        setBusy(false)
+        return
+      }
+      if (!linked.some((w) => w.id === typed)) {
+        try {
+          linked = [...linked, await hostingApi.workItem(spec.repoPath, remoteUrl, { azure: tokens.azure }, typed)]
+        } catch (err) {
+          const error = readableError(err instanceof Error ? err.message : String(err), t, interp)
+          toast('error', interp(t('linkedItems.lookupFailed'), { ref: `AB#${typed}`, error }))
+          setBusy(false)
+          return
+        }
+      }
+    }
     try {
       const res = await hostingApi.createPR(spec.repoPath, remoteUrl, tokens, {
         title: title.trim(),
-        body,
+        body: hasIssueLinks(provider) && linkedIssues.length
+          ? addIssueLinks(body, linkedIssues.map((i) => i.id), provider, issueKeyword)
+          : body,
         source,
         target,
         draft,
-        ...picksToSend(meta, withPendingText(meta, picked, pending))
+        ...picksToSend(meta, withPendingText(meta, picked, pending)),
+        ...(provider === 'azure' && linked.length ? { workItems: linked.map((w) => w.id) } : {})
       })
       closeModal()
       void announcePrCreated(res, { repoPath: spec.repoPath, remoteUrl, title: title.trim(), openInBrowser: openAfter })
@@ -560,6 +642,56 @@ export function CreatePRModal({ spec }: { spec: Extract<ModalSpec, { kind: 'crea
                 </div>
               )
             })}
+          </section>
+        )}
+
+        {remoteUrl && hasIssueLinks(provider) && (
+          <section className="cpr-card cpr-meta">
+            <div className="prmeta-field cpr-meta-row">
+              <span className="cpr-meta-label">
+                <CircleDot size={13} aria-hidden="true" />
+                {t('issuePicker.label')}
+              </span>
+              <IssuePicker
+                repoPath={spec.repoPath}
+                remoteUrl={remoteUrl}
+                tokens={tokens}
+                value={issues}
+                onChange={setIssues}
+                text={issueText}
+                onTextChange={setIssueText}
+                disabled={busy}
+              />
+              <p className="prmeta-hint">
+                {interp(t(issueKeyword === 'closes' ? 'issuePicker.hintCloses' : 'issuePicker.hintRefs'), {
+                  line: issues[0] ? getIssueLinkLine(provider, issueKeyword, issues[0].id) : getIssueLinkLine(provider, issueKeyword, 12)
+                })}
+              </p>
+            </div>
+          </section>
+        )}
+
+        {remoteUrl && provider === 'azure' && (
+          <section className="cpr-card cpr-meta">
+            <div className="prmeta-field cpr-meta-row">
+              <span className="cpr-meta-label">
+                <ClipboardList size={13} aria-hidden="true" />
+                {t('workItemPicker.label')}
+              </span>
+              <WorkItemPicker
+                repoPath={spec.repoPath}
+                remoteUrl={remoteUrl}
+                azureToken={tokens.azure}
+                value={workItems}
+                onChange={(next) => {
+                  workItemsTouched.current = true
+                  setWorkItems(next)
+                }}
+                text={workItemText}
+                onTextChange={setWorkItemText}
+                disabled={busy}
+              />
+            </div>
           </section>
         )}
 

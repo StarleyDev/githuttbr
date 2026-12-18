@@ -165,8 +165,8 @@ export function IssueDetailPage({ page }: { page: IssuePage }): React.JSX.Elemen
       remoteUrl,
       source: useRepoStore.getState().repos[repoPath]?.branches.current,
       defaultTitle: issue.title,
-      // The closing keyword auto-links the PR to this issue on GitHub.
-      defaultBody: `Closes #${issue.number}\n\n`
+      // Linked under the repository's word (`.githuttbr.json`, Refs by default), not a fixed Closes.
+      linkIssues: [{ id: issue.number, title: issue.title, state: 'open' }]
     })
   }
 

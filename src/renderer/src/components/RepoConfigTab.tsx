@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   GitCommitHorizontal,
+  GitPullRequest,
   Link2,
   ListChecks,
   Loader2,
@@ -44,6 +45,8 @@ function prune(config: RepoConfig): RepoConfig {
   if (Object.keys(requires).length) out.requires = requires
   const checklist = (config.checklist?.push ?? []).filter((l) => l.trim())
   if (checklist.length) out.checklist = { push: checklist }
+  // `refs` is what an absent key means: only the other choice is written.
+  if (config.pr?.issueKeyword === 'closes') out.pr = { issueKeyword: 'closes' }
   return out
 }
 
@@ -372,6 +375,30 @@ export function RepoConfigTab({ repoPath }: { repoPath: string }): React.JSX.Ele
           addLabel={t('repoConfig.addTrailer')}
           onChange={(trailers) => patch((cur) => ({ ...cur, commit: { ...cur.commit, trailers } }))}
         />
+      </section>
+
+      <section className="rc-section">
+        <h4 className="settings-section-title">
+          <GitPullRequest size={13} style={{ marginRight: 6, verticalAlign: '-2px' }} />
+          {t('repoConfig.pr')}
+        </h4>
+        <span className="settings-hint">{t('repoConfig.issueKeywordHint')}</span>
+        <div className="rc-row">
+          <label className="rc-label" htmlFor="rc-issue-keyword">
+            {t('repoConfig.issueKeyword')}
+          </label>
+          <select
+            id="rc-issue-keyword"
+            className="rc-input rc-choice"
+            value={draft.pr?.issueKeyword ?? 'refs'}
+            onChange={(e) =>
+              patch((cur) => ({ ...cur, pr: { ...cur.pr, issueKeyword: e.target.value === 'closes' ? 'closes' : 'refs' } }))
+            }
+          >
+            <option value="refs">{t('repoConfig.issueKeywordRefs')}</option>
+            <option value="closes">{t('repoConfig.issueKeywordCloses')}</option>
+          </select>
+        </div>
       </section>
 
       <section className="rc-section">

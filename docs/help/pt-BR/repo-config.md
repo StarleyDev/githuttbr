@@ -68,6 +68,9 @@ mesmo (veja [a linha de comando](cli.md)).
   },
   "checklist": {
     "push": ["Rodar a suíte de integração contra o staging"]
+  },
+  "pr": {
+    "issueKeyword": "refs"
   }
 }
 ```
@@ -82,6 +85,7 @@ mesmo (veja [a linha de comando](cli.md)).
 | `commit.trailers` | Linhas anexadas ao corpo do commit. `{ticket}` e `{branch}` são preenchidos; uma linha cujo marcador não tem o que preencher é descartada em vez de escrita pela metade. |
 | `requires.*` | O que um clone funcional precisa. Cada entrada vira uma linha do doctor, abaixo. |
 | `checklist.push` | Texto livre mostrado uma vez por sessão, antes do primeiro push. |
+| `pr.issueKeyword` | `refs` (o padrão) ou `closes`: a palavra com que uma issue vinculada a um pull request é escrita. Veja abaixo. |
 
 ## O doctor
 
@@ -129,6 +133,17 @@ avisou o suporte?* — porque o GitHuttBr **nunca verifica isso por você**. Sã
 lembretes, não travas: leia e faça push, ou cancele. Mostrado uma vez por
 repositório por sessão, porque um diálogo em todo push é um diálogo que ninguém
 lê.
+
+## Pull requests
+
+`pr.issueKeyword` decide como o app vincula uma issue a um pull request no
+GitHub, GitLab e Forgejo, onde o vínculo é uma linha na descrição: `refs`
+escreve `Refs #12` (no GitLab `Related to #12`) e não fecha nada; `closes`
+escreve `Closes #12`, que fecha a issue quando o pull request é mesclado na
+branch padrão. É uma convenção do time, por isso fica neste arquivo e não nas
+suas configurações. Veja [vinculando issues](hosting.md#issues--github-gitlab-e-forgejo).
+
+![A seção Pull requests da Configuração do projeto, com Closes escolhido](../../screenshots/repo-config-pr.webp)
 
 ## Por que ele não pode te machucar
 

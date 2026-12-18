@@ -3008,7 +3008,7 @@ export const shots = [
   },
   {
     // Create-PR form, prefilled from a branch's commits, with a reviewer, an
-    // assignee and two labels picked. The choices are faked — no server.
+    // assignee, two labels and a linked issue picked. The choices are faked — no server.
     out: 'create-pr',
     repos: ['pr-ready-branch'],
     themes: ['light'],
@@ -3041,6 +3041,17 @@ export const shots = [
           ],
           failed: []
         }))
+        // The issue picker reads a number through the hover card's summaries.
+        ipcMain.removeHandler('hosting:getReferenceSummaries')
+        ipcMain.handle('hosting:getReferenceSummaries', (_e, _repo, _remote, _tokens, queries) =>
+          queries.map((q) => ({
+            ...q,
+            available: true,
+            kind: 'issue',
+            title: 'awesome() crashes on an empty list',
+            state: 'open'
+          }))
+        )
       })
       const repo = repoPaths['pr-ready-branch']
       await page.evaluate((p) => {
@@ -3069,6 +3080,8 @@ export const shots = [
       await pick(1, 'alex')
       await pick(2, 'enh')
       await pick(2, 'doc')
+      await pick(3, '42')
+      await page.locator('.wip-chip').first().waitFor()
       // Close the last list by pressing outside it, not Escape (which would close the dialog).
       // Inside the dialog: a press on the backdrop would close it.
       await page.locator('.modal h3').first().click()
@@ -5948,6 +5961,42 @@ export const shots = [
       // carries no ticket key — type one so the preview shows what it is for.
       await page.locator('.rc-preview .rc-input').fill('ABC-451: retry budget is per-request, not per-batch')
       await page.waitForTimeout(900)
+    }
+  },
+  {
+    // The Pull requests section of the same tab: the word that links an issue to
+    // a pull request. Set to Closes so the shot shows a choice, not the default.
+    out: 'repo-config-pr',
+    repos: ['deep-history-monorepo'],
+    themes: ['light'],
+    prepare: async ({ repoPaths }) => {
+      const repo = repoPaths['deep-history-monorepo']
+      await writeFile(
+        join(repo, '.githuttbr.json'),
+        `${JSON.stringify(
+          {
+            version: 1,
+            protect: ['main', 'release/*'],
+            commit: { scopes: ['api', 'web', 'infra'], ticketFromBranch: true, trailers: ['Refs: {ticket}'] },
+            pr: { issueKeyword: 'closes' }
+          },
+          null,
+          2
+        )}\n`
+      )
+    },
+    drive: async (page, repoPaths) => {
+      const repo = repoPaths['deep-history-monorepo']
+      await page.evaluate(
+        (p) => window.__shot.ui.getState().openModal({ kind: 'repo-settings', repoPath: p, tab: 'config' }),
+        repo
+      )
+      await page.waitForSelector('#rc-issue-keyword', { timeout: 10000 })
+      // Focus the choice (the dialog would otherwise wear the focus ring), then centre its
+      // section, so the commit rules above it give context.
+      await page.locator('#rc-issue-keyword').focus()
+      await page.evaluate(() => document.querySelector('#rc-issue-keyword')?.closest('.rc-section')?.scrollIntoView({ block: 'center' }))
+      await page.waitForTimeout(600)
     }
   },
   {

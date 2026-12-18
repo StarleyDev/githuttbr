@@ -1866,6 +1866,14 @@ export interface CreatePrOpts {
   reviewers?: string[]
   assignees?: string[]
   labels?: string[]
+  /** Azure Boards work items to link, by number. Azure DevOps only; other hosts ignore it. */
+  workItems?: number[]
+}
+
+/** What an edit links to and unlinks from an open pull request: Azure work items, or issues. */
+export interface PrLinkChange {
+  add: number[]
+  remove: number[]
 }
 
 /** Result of a created PR/MR. */
@@ -5660,7 +5668,18 @@ export interface RepoConfig {
     /** Reminders shown once per session before the first push. */
     push?: string[]
   }
+  pr?: {
+    /**
+     * The word an issue linked from a pull request's description goes under
+     * (GitHub, GitLab, Forgejo). `refs` (the default) only mentions it;
+     * `closes` closes it when the pull request merges into the default branch.
+     */
+    issueKeyword?: IssueKeyword
+  }
 }
+
+/** How a pull request links an issue in its description. */
+export type IssueKeyword = 'refs' | 'closes'
 
 /** Why a field of `.githuttbr.json` was rejected. Rendered from the dictionary. */
 export type RepoConfigIssueCode =

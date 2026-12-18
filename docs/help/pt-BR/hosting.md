@@ -4,7 +4,7 @@ category: Sincronização e vários repositórios
 order: 56
 summary: Crie PRs em qualquer lugar; revise e faça merge deles no GitHub e no GitLab.
 keywords: ignorar regras bypass rules contornar proteção de branch merge sem esperar os requisitos sobrepor políticas de branch bypass policy force merge forçar merge merge de admin fechar pull request reabrir abandonar recusar rascunho pronto para revisão marcar como pronto mover para rascunho trocar branch de destino trocar target mudar base retarget destino errado pull request PR merge request revisores responsáveis labels pedir revisão GitHub GitLab Bitbucket Azure DevOps revisão review aprovar merge issues GitHub Enterprise Server GHES self-hosted on-premises self-managed servidores GitLab várias instâncias do GitLab Data Center Stash HTTP access token
-source: a424f6739ed9ced5dc66e6aa2b34afe87580bc7d
+source: d90747a06e456b6b26ef943bf43ce9aeac2eabd9
 ---
 
 # Hosting e pull requests
@@ -236,12 +236,76 @@ Como cada um é aplicado:
 Esqueceu um, ou mudou de ideia? Os três podem ser
 [editados no pull request aberto](pull-requests.md#editando-revisores-responsáveis-e-labels).
 
+### Work items — Azure DevOps
+
+Muitos projetos no Azure DevOps têm uma política de branch que não deixa
+concluir — ou um time que não revisa — um pull request sem work item vinculado.
+Num repositório do Azure o diálogo tem um campo **Work items** para isso: digite
+o número (`1234`, `#1234` ou `AB#1234`) ou cole o link do item, tecle Enter, e o
+app busca o item e o mostra como uma etiqueta com tipo e título. Os vínculos vão
+junto com a criação, então a política já os vê desde o início.
+
+Uma branch com o nome de um work item — `feature/1234-titulo` ou `bugfix/1234`,
+o formato que [uma branch a partir de um work item](branching.md#branch-a-partir-de-um-work-item-do-azure-boards)
+recebe — já vem com ele preenchido. Tire a etiqueta se não for esse, e o campo
+fica como você deixou, mesmo trocando a branch de origem.
+
+*Limites:*
+
+- **Todo número é buscado antes.** Um que não pode ser lido — item inexistente,
+  outra organização, token sem *Work Items: Read* — não entra; um número ainda
+  digitado quando você aperta **Criar** é buscado nessa hora, e uma falha para a
+  criação com o motivo, em vez de abrir um pull request com um vínculo morto.
+- **Não há lista para escolher**: um board tem milhares de itens, então o número
+  é o caminho.
+- **Só Azure DevOps.** Os outros hosts não têm work items; o campo não aparece
+  lá.
+
+Os work items também podem ser
+[vinculados e desvinculados no pull request aberto](pull-requests.md#vinculando-work-items).
+
+### Issues — GitHub, GitLab e Forgejo
+
+Nesses hosts uma issue é vinculada a um pull request por uma linha na
+descrição, então é isso que o campo **Issues** escreve. Digite o número (`12`,
+`#12`) ou cole o link da issue, tecle Enter, e o app a lê e mostra como uma
+etiqueta; um número que é pull request é recusado. Ao apertar **Criar**, cada
+uma entra no fim da descrição, uma linha por issue.
+
+A palavra que essa linha usa é escolha do repositório, definida na
+[configuração dele](repo-config.md#pull-requests) (`pr.issueKeyword`):
+
+| Opção | Linha escrita | O que o host faz |
+|---|---|---|
+| `refs` (o padrão) | `Refs #12` — no GitLab `Related to #12`, a palavra dele | Vincula a issue (o GitLab a lista como relacionada; GitHub e Forgejo mostram a menção na issue) e não fecha nada |
+| `closes` | `Closes #12` | Fecha a issue quando o pull request é mesclado na **branch padrão** |
+
+Um pull request iniciado na página de uma issue já vem com ela no campo, com a
+mesma palavra.
+
+*Limites:*
+
+- **Com `refs`, o GitHub não lista a issue na caixa *Development* do pull
+  request** — lá só entram palavras de fechamento ou vínculos feitos à mão no
+  github.com. A menção aparece na linha do tempo da issue. Um time que depende
+  dessa caixa usa `closes`.
+- **`closes` espera a branch padrão.** Um pull request para `release/sprint-12`
+  não fecha nada até essa branch chegar na `main`.
+- **A linha é o vínculo.** Tire-a da descrição e a issue fica desvinculada, em
+  todos os hosts.
+- **Os vínculos de work item próprios do GitLab não são usados**: exigem GitLab
+  19.1 e uma feature flag, e a linha na descrição funciona em qualquer versão.
+- **O Bitbucket fica de fora**: os pull requests dele vinculam chaves do Jira,
+  que este app não lê.
+
+As issues também podem ser [vinculadas e desvinculadas na página do pull request](pull-requests.md#vinculando-issues).
+
 Funciona no **GitHub, GitLab, Bitbucket e Azure DevOps**. PRs/MRs abertos dos
 quatro são listados na barra lateral.
 
 Comece um pela [comparação de branches](merging.md#compare-duas-refs-quaisquer), pelo
-grafo, pelo `+` no painel de PRs, ou a partir de uma issue (que preenche o
-`Closes #N`).
+grafo, pelo `+` no painel de PRs, ou a partir de uma issue (que
+[a vincula](#issues--github-gitlab-e-forgejo)).
 
 A comparação de branches oferece **Criar PR** só quando o perfil que o
 repositório usa tem com o que entrar naquele host — um token, ou um login
@@ -535,7 +599,8 @@ perfil do Azure exigem um navegador com login.
 A barra lateral também lista os **work items vinculados ao PR** — número,
 título, tipo e estado — cada um abrindo no navegador. Ler esses itens exige um
 token com leitura de work items (*Work Items: Read*); sem isso a linha
-simplesmente não aparece.
+simplesmente não aparece. O lápis ao lado dela
+[vincula e desvincula itens](pull-requests.md#vinculando-work-items).
 
 Os **checks** incluem a **validação de build** da branch — o pipeline que a
 policy exige, que o Azure registra como resultado de policy e não como status —

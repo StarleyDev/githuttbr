@@ -233,11 +233,76 @@ How each one is set:
 Forgot one, or changed your mind? All three can be
 [edited on the open pull request](pull-requests.md#editing-reviewers-assignees-and-labels).
 
+### Work items — Azure DevOps
+
+Many Azure DevOps projects have a branch policy that refuses to complete — or a
+team that refuses to review — a pull request with no work item linked. On an
+Azure repository the dialog has a **Work items** field for that: type the
+number (`1234`, `#1234` or `AB#1234`) or paste the item's link, press Enter,
+and the app looks it up and shows it as a chip with its type and title. The
+links go out with the create itself, so the policy sees them from the start.
+
+A branch named after a work item — `feature/1234-title` or `bugfix/1234`, the
+shape [a branch from a work item](branching.md#a-branch-from-an-azure-boards-work-item)
+gets — has it filled in already. Take the chip off if it is not the one, and
+the field stays as you left it, even when you change the source branch.
+
+*Limits:*
+
+- **Every number is looked up first.** One that cannot be read — no such item,
+  another organization, a token without *Work Items: Read* — is not added; a
+  number still typed when you press **Create** is looked up then, and a failure
+  stops the create with the reason instead of opening a pull request with a dead
+  link.
+- **There is no list to pick from**: a board holds thousands of items, so the
+  number is the way in.
+- **Azure DevOps only.** The other hosts have no work items; the field is not
+  shown there.
+
+Work items can also be
+[linked and unlinked on the open pull request](pull-requests.md#linking-work-items).
+
+### Issues — GitHub, GitLab and Forgejo
+
+On those hosts an issue is linked to a pull request by a line in its
+description, so that is what the **Issues** field writes. Type the number
+(`12`, `#12`) or paste the issue's link, press Enter, and the app reads it and
+shows it as a chip; a number that is a pull request is refused. When you press
+**Create**, each one is added to the end of the description, one line each.
+
+Which word that line uses is the repository's choice, set in
+[its configuration](repo-config.md#pull-requests) (`pr.issueKeyword`):
+
+| Setting | Line written | What the host does |
+|---|---|---|
+| `refs` (the default) | `Refs #12` — on GitLab `Related to #12`, its own word | Links the issue (GitLab lists it as related; GitHub and Forgejo show the mention on the issue) and closes nothing |
+| `closes` | `Closes #12` | Closes the issue when the pull request merges into the **default branch** |
+
+A pull request started from an issue's page gets that issue in the field
+already, under the same word.
+
+*Limits:*
+
+- **With `refs`, GitHub does not list the issue under the pull request's
+  *Development* box** — only a closing keyword or a link made by hand on
+  github.com goes there. The mention shows on the issue's timeline. A team that
+  relies on that box sets `closes`.
+- **`closes` waits for the default branch.** A pull request into
+  `release/sprint-12` closes nothing until that branch reaches `main`.
+- **The line is the link.** Remove it from the description and the issue is
+  unlinked, on every host.
+- **GitLab's own work item links are not used**: they need GitLab 19.1 and a
+  feature flag, and the description line works on every version.
+- **Bitbucket is not covered**: its pull requests link Jira keys, which this
+  app does not read.
+
+The issues can also be [linked and unlinked on the pull request's page](pull-requests.md#linking-issues).
+
 Works on **GitHub, GitLab, Bitbucket and Azure DevOps**. Open PRs/MRs for all
 four are listed in the sidebar.
 
 Start one from [the branch comparison](merging.md#compare-any-two-refs), the
-graph, the `+` in the PR panel, or from an issue (which fills in `Closes #N`).
+graph, the `+` in the PR panel, or from an issue (which [links it](#issues--github-gitlab-and-forgejo)).
 
 Branch-compare offers **Create PR** only when the profile the repository uses
 has something to sign in with on that host — a token, or a linked sign-in. Right
@@ -527,6 +592,7 @@ as initials, because Azure's profile pictures need a signed-in browser.
 The sidebar also lists the **work items linked to the PR** — number, title,
 type and state — each opening in the browser. Reading them takes a token that
 can read work items (*Work Items: Read*); without it the row is simply left out.
+The pencil beside it [links and unlinks them](pull-requests.md#linking-work-items).
 
 **Checks** include the branch's **build validation** — the pipeline its policy
 requires, which Azure records as a policy result rather than as a status — next

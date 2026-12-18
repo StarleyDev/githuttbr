@@ -848,6 +848,54 @@ A dash is a field that host's pull requests do not have.
 - **GitLab Free keeps one reviewer and one assignee.** The others are dropped
   without an error, so the app reads the answer and names who was left out.
 
+### Linking work items
+
+On Azure DevOps a pull request without a linked work item may be blocked by a
+branch policy, or simply not reviewed. The **pencil** beside **Work items** in
+the sidebar fixes that without leaving the app: what is linked shows as chips
+you can take off, and a number (`1234`, `AB#1234`) or a pasted link, with
+Enter, looks the item up and adds it. **Save** sends only what changed, so a
+link someone else made meanwhile stays, and the message that confirms it has an
+**Undo**. The same field is in [the create dialog](hosting.md#work-items--azure-devops).
+
+Azure keeps these links on the work item, not on the pull request, so linking
+writes to the work item: each one is a change in its history, like linking it
+from Azure Boards.
+
+*Limits:*
+
+- **It takes a token that may write work items** (*Work Items: Read & write*).
+  A token with only Code and *Work Items: Read* lists the links but cannot
+  change them; Azure's refusal is shown as it is.
+- **The field shows only when the links can be read.** Without *Work Items:
+  Read* the row is left out, pencil included.
+- **One refused, others not:** the ones that went through stay, and a message
+  names the ones Azure did not change.
+- **Azure DevOps only.** The other hosts have no work items.
+
+### Linking issues
+
+On GitHub, GitLab and Forgejo the sidebar's **Issues** lists the issues the
+description links — one line each, `Refs #12`, `Closes #12`, `Related to #12` —
+with their titles, and says which ones close when the pull request merges. The
+**pencil** edits them the same way as work items: chips to take off, a number
+or a pasted link to add. **Save** reads the description from the host again,
+changes only those lines and writes it back, so an edit someone made to the
+text meanwhile stays. New ones use [the repository's word](repo-config.md#pull-requests).
+The message that confirms it has an **Undo**.
+
+*Limits:*
+
+- **Only whole lines count.** An issue mentioned in the middle of a sentence is
+  not listed, and editing never touches that sentence.
+- **`Closes` acts only on the merge.** On a pull request already merged or
+  closed the pencil still links and unlinks, but a `Closes` line added then
+  closes nothing; the editor says so.
+- **Undo writes the repository's word**: an issue taken off that was under
+  `Closes` comes back under `Refs` in a repository that uses `refs`.
+- **An edit between the read and the write is lost** only if it lands in that
+  same second: the description is read right before it is written.
+
 ### New since your last visit
 
 When you leave a pull request's page (another page, another tab, closing it,

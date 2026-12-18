@@ -129,8 +129,8 @@ export function chatAnswerSchema(
  * then rejects, so the shape is supplied rather than guessed.
  */
 const REPO_CONFIG_RULE = `- \`.githuttbr.json\` is this app's own per-repository config, and you may create or edit it with a file action. Its shape (every field optional except "version", which is 1):
-  {"version":1,"protect":["main","release/*"],"links":{"tickets":[{"match":"([A-Z]+-\\\\d+)","url":"https://tracker/browse/$1","label":"Jira"}]},"commit":{"scopes":["ui","api"],"ticketFromBranch":true,"trailers":["Refs: {ticket}"]},"requires":{"node":">=20","submodules":true,"lfs":false,"hooksPath":".husky","files":[{"path":".env","from":".env.example","why":"local secrets"}]},"checklist":{"push":["Run the tests"]}}
-- Use only those keys — an unknown key is rejected by the loader, not ignored. "match" is a JavaScript regular expression source. Read the existing file first when one is present, and edit it rather than replacing it.`
+  {"version":1,"protect":["main","release/*"],"links":{"tickets":[{"match":"([A-Z]+-\\\\d+)","url":"https://tracker/browse/$1","label":"Jira"}]},"commit":{"scopes":["ui","api"],"ticketFromBranch":true,"trailers":["Refs: {ticket}"]},"requires":{"node":">=20","submodules":true,"lfs":false,"hooksPath":".husky","files":[{"path":".env","from":".env.example","why":"local secrets"}]},"checklist":{"push":["Run the tests"]},"pr":{"issueKeyword":"refs"}}
+- Use only those keys — an unknown key is rejected by the loader, not ignored. "match" is a JavaScript regular expression source. "issueKeyword" is "refs" (link an issue to a pull request) or "closes" (close it on merge). Read the existing file first when one is present, and edit it rather than replacing it.`
 
 /**
  * Said outright, because the opposite is what a model assumes: Gemini, with

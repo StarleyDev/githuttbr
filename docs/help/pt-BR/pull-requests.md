@@ -4,7 +4,7 @@ category: Sincronização e vários repositórios
 order: 57
 summary: Todos os pull requests de um repositório numa página — por estado, filtrados por autor, revisor, destino e CI — ‹ › para percorrer a lista filtrada de dentro de um PR, os commits dele, as atualizações (cada push, o que mudou, o que é novo desde a sua última visita), e comentários numa linha do diff. A conversa como uma linha do tempo, com o que é novo desde a sua última visita.
 keywords: copiar link copiar endereço compartilhar link título referência cartão item de trabalho AB# número de issue dica pull requests lista página merge requests pr mr filtro autor revisor meus aguardando minha revisão revisão pedida ci falhando branch de destino rascunhos mesclados fechados busca triagem anterior próximo alt seta navegação checkout ir para branch de origem destino copiar nome da branch buscar fetch comentário de linha comentário inline comentário de revisão comentar na linha aba arquivos revisão de código aba commits lista de commits commits do pr histórico abrir commit copiar sha buscar branch do pr commits de pr de fork refs/pull head atualizações iterações pushes force push rebase histórico reescrito versões de diff o que mudou desde a última visita selo nova marcar como visto comparar atualização editor markdown barra formatação visualizar menção árvore de arquivos pastas visão em árvore visão de caminhos arquivos vistos marcar pasta como vista editar excluir apagar editado erro digitação renderizado comentários imagens pixel rastreamento imagem bloqueada clique carregar tarefas tabela bloco conversa linha do tempo threads abertas thread resolvida aprovou pediu alterações enviou commits papel revisor novo desde a última visita comparar dois commits selos de tipo ci por commit ver diff próximo não visto filtro não vistos com comentários progresso mudou review pendente revisão pendente enviar review adicionar à review concluir review comentário de várias linhas intervalo de linhas shift clique conflito conflitos arquivos em conflito conflita com a branch de destino resolver conflito não pode mesclar
-source: 3303d8b554254207803a4ad5bd7d973764cf7214
+source: 6465c325755a76b60a367259754b113b98738cdd
 ---
 
 # Página de pull requests
@@ -884,6 +884,55 @@ O traço é um campo que os pull requests daquele host não têm.
   de novo para pedir outra vez.
 - **O GitLab Free mantém um revisor e um responsável.** Os outros são
   descartados sem erro, então o app lê a resposta e diz quem ficou de fora.
+
+### Vinculando work items
+
+No Azure DevOps, um pull request sem work item vinculado pode ser barrado por
+uma política de branch, ou simplesmente não ser revisado. O **lápis** ao lado de
+**Work items** na barra lateral resolve isso sem sair do app: o que está
+vinculado aparece em etiquetas que dá para tirar, e um número (`1234`,
+`AB#1234`) ou um link colado, com Enter, busca o item e o adiciona. **Salvar**
+envia só o que mudou, então um vínculo que outra pessoa fez nesse meio-tempo
+continua, e a mensagem de confirmação tem um **Desfazer**. O mesmo campo está no
+[diálogo de criação](hosting.md#work-items--azure-devops).
+
+O Azure guarda esses vínculos no work item, não no pull request, então vincular
+grava no work item: cada um vira uma alteração no histórico dele, como vincular
+pelo Azure Boards.
+
+*Limites:*
+
+- **Exige um token que possa gravar work items** (*Work Items: Read & write*).
+  Um token só com Code e *Work Items: Read* lista os vínculos mas não consegue
+  alterá-los; a recusa do Azure é mostrada como veio.
+- **O campo só aparece quando os vínculos podem ser lidos.** Sem *Work Items:
+  Read* a linha não aparece, lápis incluído.
+- **Um recusado, outros não:** os que passaram ficam, e uma mensagem diz quais o
+  Azure não alterou.
+- **Só Azure DevOps.** Os outros hosts não têm work items.
+
+### Vinculando issues
+
+No GitHub, GitLab e Forgejo, **Issues** na barra lateral lista as issues que a
+descrição vincula — uma linha cada, `Refs #12`, `Closes #12`, `Related to #12` —
+com os títulos, e diz quais fecham quando o pull request for mesclado. O
+**lápis** as edita do mesmo jeito que os work items: etiquetas para tirar, um
+número ou link colado para adicionar. **Salvar** lê a descrição do host de novo,
+muda só essas linhas e grava de volta, então uma edição que alguém fez no texto
+nesse meio-tempo continua. As novas usam [a palavra do repositório](repo-config.md#pull-requests).
+A mensagem de confirmação tem um **Desfazer**.
+
+*Limites:*
+
+- **Só linhas inteiras contam.** Uma issue citada no meio de uma frase não é
+  listada, e a edição nunca mexe nessa frase.
+- **`Closes` só age no merge.** Num pull request já mesclado ou fechado o lápis
+  continua vinculando e desvinculando, mas uma linha `Closes` adicionada então
+  não fecha nada; o editor avisa.
+- **Desfazer escreve a palavra do repositório**: uma issue retirada que estava
+  com `Closes` volta com `Refs` num repositório que usa `refs`.
+- **Uma edição entre a leitura e a gravação se perde** só se cair nesse mesmo
+  segundo: a descrição é lida logo antes de ser gravada.
 
 ### Novo desde a sua última visita
 
