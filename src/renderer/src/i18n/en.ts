@@ -2748,6 +2748,10 @@ export const en = {
   // Stash
   'stash.allChanges': 'Stash all changes…',
   'stash.selectedFiles': 'Stash selected files…',
+  'wip.createBranchWithChanges': 'Create branch with these changes…',
+  'wip.createBranchWithChangesTitle': 'Starts a new branch at the current commit and takes the uncommitted changes along',
+  'wip.discardAll': 'Discard all changes…',
+  'wip.stashBlockedByConflicts': 'Resolve the conflicts first: git cannot stash while a conflict is open',
   'stash.title': 'Stash changes',
   'stash.msgLabel': 'Stash message (optional)',
   'stash.msgPlaceholder': 'WIP on login form',

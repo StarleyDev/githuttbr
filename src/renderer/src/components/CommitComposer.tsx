@@ -10,6 +10,7 @@ import { useUIStore, type MenuItem } from '../stores/ui'
 import { useSettingsStore } from '../stores/settings'
 import { FileListView } from './FileListView'
 import { markConflictsResolved } from './conflictOps'
+import { promptStashAll } from './wipMenu'
 import { MatchSummary, matchesByFile } from './SearchMatches'
 import { parseTicketPrefix, ticketFromBranch } from '../lib/commitLint'
 import { CommitMessageEditor } from './CommitMessageEditor'
@@ -986,15 +987,7 @@ export function CommitComposer({ repo }: { repo: RepoData }): React.JSX.Element 
                     setSelection({ list: 'unstaged', paths: new Set() })
                     return
                   }
-                  useUIStore.getState().openModal({
-                    kind: 'input',
-                    title: t('stash.title'),
-                    label: t('stash.msgLabel'),
-                    placeholder: t('stash.msgPlaceholder'),
-                    allowEmpty: true,
-                    submitLabel: t('stash.submit'),
-                    onSubmit: (msg) => void repoActions.stash(path, msg.trim() || undefined)
-                  })
+                  promptStashAll(path)
                 }}
               >
                 <Archive size={12} />

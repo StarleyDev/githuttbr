@@ -66,6 +66,7 @@ import { withTone, type IconTone } from '../lib/iconTone'
 import { menuActionIcon } from '../lib/menuActionIcons'
 import { sortMenuByLabel } from '../lib/menuSort'
 import { useRepoStore, repoActions, type RepoData } from '../stores/repo'
+import { promptStashAll } from './wipMenu'
 import { useUIStore } from '../stores/ui'
 import { usePendingKeys } from './usePendingKeys'
 import { openBranchCompare } from '../lib/branchCompare'
@@ -227,16 +228,7 @@ export function Toolbar({ repo }: { repo: RepoData }): React.JSX.Element {
     }
   ]
 
-  const stashPrompt = (): void =>
-    openModal({
-      kind: 'input',
-      title: t('stash.title'),
-      label: t('stash.msgLabel'),
-      placeholder: t('stash.msgPlaceholder'),
-      allowEmpty: true,
-      submitLabel: t('stash.submit'),
-      onSubmit: (msg) => void repoActions.stash(path, msg.trim() || undefined)
-    })
+  const stashPrompt = (): void => promptStashAll(path)
 
   const stashItems = (): MenuItem[] => [
     { label: t('stash.allChanges'), icon: <Archive size={15} />, onClick: stashPrompt },

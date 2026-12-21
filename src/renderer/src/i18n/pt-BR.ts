@@ -2752,6 +2752,10 @@ export const ptBR: Dict = {
   // Stash
   'stash.allChanges': 'Guardar tudo no stash…',
   'stash.selectedFiles': 'Guardar os arquivos selecionados no stash…',
+  'wip.createBranchWithChanges': 'Criar branch com estas mudanças…',
+  'wip.createBranchWithChangesTitle': 'Cria uma branch nova no commit atual e leva junto as mudanças ainda não commitadas',
+  'wip.discardAll': 'Descartar todas as mudanças…',
+  'wip.stashBlockedByConflicts': 'Resolva os conflitos antes: o git não consegue fazer stash com um conflito aberto',
   'stash.title': 'Guardar alterações no stash',
   'stash.msgLabel': 'Mensagem do stash (opcional)',
   'stash.msgPlaceholder': 'WIP no formulário de login',

@@ -11,6 +11,7 @@ import { edgePath, spurPath, colorForPalette, findGraphPalette, DENSITY_ROW_H, L
 import { useRepoStore, repoActions, type RepoData } from '../stores/repo'
 import { draggingCommit, draggingRef, useUIStore, type MenuItem } from '../stores/ui'
 import { openCommitEdit } from './CommitEditView'
+import { getWipMenu } from './wipMenu'
 import { commitDropActions } from '../lib/commitDrop'
 import { openCommitDropMenu } from '../lib/commitDropMenu'
 import { useSettingsStore } from '../stores/settings'
@@ -1081,10 +1082,20 @@ export function GraphView({ repo }: { repo: RepoData }): React.JSX.Element {
       const y = (box?.top ?? 0) + Math.max(0, selectedRow * ROW_H - (scrollRef.current?.scrollTop ?? 0)) + ROW_H
       const stash = stashBySha.get(c.hash)
       if (multi.size > 1 && multi.has(c.hash)) openContextMenu(x, y, multiMenu())
-      if (stash) openContextMenu(x, y, stashMenu(stash))
-      else if (c.hash !== WIP_HASH) openCommitMenu(x, y, c)
+      else if (stash) openContextMenu(x, y, stashMenu(stash))
+      else if (c.hash === WIP_HASH) openContextMenu(x, y, wipMenu())
+      else openCommitMenu(x, y, c)
     }
   }
+
+  const wipMenu = (): MenuItem[] =>
+    getWipMenu(
+      repo.path,
+      repo.status?.staged ?? [],
+      repo.status?.unstaged ?? [],
+      repo.status?.conflicted ?? [],
+      repo.branches.current
+    )
 
   const exportPatch = async (c: GraphCommit): Promise<void> => {
     try {
@@ -2198,7 +2209,8 @@ export function GraphView({ repo }: { repo: RepoData }): React.JSX.Element {
                 if (wt) openContextMenu(e.clientX, e.clientY, [{ ...menuActionIcon('worktree'), label: interp(t('graph.openWorktree'), { branch: wt.branch }), onClick: () => openWorktreeTab(wt) }])
                 else if (multi.size > 1 && multi.has(c.hash)) openContextMenu(e.clientX, e.clientY, multiMenu())
                 else if (stash) openContextMenu(e.clientX, e.clientY, stashMenu(stash))
-                else if (!isWip) openCommitMenu(e.clientX, e.clientY, c)
+                else if (isWip) openContextMenu(e.clientX, e.clientY, wipMenu())
+                else openCommitMenu(e.clientX, e.clientY, c)
               }}
             >
               {columns.graph.visible && (() => {

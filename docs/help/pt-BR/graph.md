@@ -34,6 +34,16 @@ com cem.
 
 ![O menu de clique direito de um commit, cada ação com o seu ícone colorido](../../screenshots/commit-context-menu.webp)
 
+- Clique com o botão direito na linha **WIP**, as suas mudanças ainda não
+  commitadas, para agir sobre todas sem abrir o painel de commit: **guardar no
+  stash** (tudo, ou os arquivos que você escolher), **mandar tudo para o stage**
+  ou **tirar tudo do stage**, **criar uma branch** que leva as mudanças junto, ou
+  **descartar**. Descartar pergunta antes e diz o que se perde; desfazer traz de
+  volta. Mandar tudo para o stage e descartar deixam de fora os arquivos em
+  conflito, como no painel de commit, e os itens de stash ficam desabilitados
+  enquanto houver conflito aberto, porque o git recusa o stash nessa hora —
+  resolva esses antes.
+
 ## Fazendo o grafo mostrar o que você quer
 
 - O **foco do grafo** decide quanto histórico é desenhado — Configurações → **Grafo**, ou o menu da engrenagem no cabeçalho do grafo. *Tudo*

@@ -33,6 +33,14 @@ with a hundred.
 
 ![A commit's right-click menu, each action with its colored icon](../screenshots/commit-context-menu.webp)
 
+- Right-click the **WIP** row, your uncommitted changes, to act on all of
+  them without opening the commit panel: **stash** them (all, or the files you
+  pick), **stage** or **unstage** everything, **create a branch** that takes
+  them along, or **discard** them. Discard asks first and names what is lost;
+  Undo brings it back. Stage all and discard leave conflicted files alone, as
+  in the commit panel, and the stash items stay disabled while a conflict is
+  open, since git refuses to stash then — resolve those first.
+
 ## Making it show what you want
 
 - **Graph focus** decides how much history is drawn — Settings →
