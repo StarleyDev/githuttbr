@@ -1,5 +1,21 @@
 
 
+## [4.101.0](https://github.com/StarleyDev/githuttbr/compare/v4.100.0...v4.101.0) (2026-12-21)
+
+### Features
+
+* **graph:** right-click menu on the WIP row ([9e9a017](https://github.com/StarleyDev/githuttbr/commit/9e9a017ea60aab9d973082fa01d2ab5a442ad4af))
+
+### Bug Fixes
+
+* **conflicts:** ask before marking unresolved files, keep Stage all off conflicts ([dce1d87](https://github.com/StarleyDev/githuttbr/commit/dce1d875f1d732fcbbe82b94715dace48ad503e9))
+  - Mark (All) Resolved names the files that still have markers, or a side nobody chose, and asks first; it is now an undoable conflict resolution.
+  - Stage all stages every change except conflicted files, which `add -A` silently marked as resolved, markers included.
+  - The repository watch no longer drops what changes while it is muted for the app's own write: it reports it at the end, and the renderer refreshes what no refresh has read since (status and refs tracked apart).
+* **conflicts:** stage all in a single add, show progress before marking ([f0d19be](https://github.com/StarleyDev/githuttbr/commit/f0d19bee740f3d06c0a9529e5b7eb88357973578))
+  - Stage all with conflicts open passes every path on stdin to one `git add --pathspec-from-file`, instead of one `add` per hundred paths: no command-line limit, and the stage is all-or-nothing.
+  - Mark (All) Resolved shows the busy indicator while it reads the conflicted files.
+
 ## [4.100.0](https://github.com/StarleyDev/githuttbr/compare/v4.99.0...v4.100.0) (2026-12-18)
 
 ### Features
