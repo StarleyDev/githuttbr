@@ -7192,8 +7192,23 @@ export const gitService = {
     await gitFor(repoPath).add(files)
   },
 
+  /** Every change but the conflicted files: staging one of those is git's "mark
+   *  as resolved", and `add -A` alone would do it to them all, markers included. */
   async stageAll(repoPath: string): Promise<void> {
-    await gitFor(repoPath).add(['-A'])
+    const unmerged = (await runGit(repoPath, ['diff', '--name-only', '--diff-filter=U', '-z'])).split('\0').filter(Boolean)
+    if (unmerged.length === 0) {
+      await gitFor(repoPath).add(['-A'])
+      return
+    }
+    // Named one by one: git takes no notice of an exclude pathspec for an unmerged path.
+    const changed = await runGit(repoPath, ['ls-files', '-z', '--modified', '--deleted', '--others', '--exclude-standard'], undefined, 64 * 1024 * 1024)
+    const skip = new Set(unmerged)
+    const paths = [...new Set(changed.split('\0'))].filter((p) => p && !skip.has(p))
+    if (paths.length === 0) return
+    // In batches: a command line has a length limit, 32k characters on Windows.
+    for (let i = 0; i < paths.length; i += 100) {
+      await runGit(repoPath, ['--literal-pathspecs', 'add', '-A', '--', ...paths.slice(i, i + 100)])
+    }
   },
 
   async unstage(repoPath: string, files: string[]): Promise<void> {

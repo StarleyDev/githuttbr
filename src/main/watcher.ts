@@ -2,6 +2,7 @@ import { ipcMain, type WebContents } from 'electron'
 import { execFile } from 'child_process'
 import { watch, type FSWatcher } from 'fs'
 import { join, posix, resolve } from 'path'
+import type { MutedChanges } from '../shared/types'
 
 interface RepoWatch {
   path: string
@@ -13,6 +14,10 @@ interface RepoWatch {
    *  before the app performs its own git write, so the app's own mutation does
    *  not trigger a second, redundant refresh on top of its post-action one. */
   muteUntil: number
+  /** What changed during the mute, sent when it ends: the renderer knows when its
+   *  own refresh began, so it can tell the app's write from somebody else's. */
+  muted: MutedChanges
+  mutedTimer: NodeJS.Timeout | null
   /** Linux only: the watch on each repo-relative tracked directory, and the
    *  pending re-scan that follows the index across a checkout or pull. */
   dirs: Map<string, FSWatcher>
@@ -22,7 +27,7 @@ interface RepoWatch {
   /** …and it touched `.git` metadata, so the owed refresh is a full one. */
   heldGitChange: boolean
   /** Send the renderer its `repo:changed`. */
-  notify: (light: boolean) => void
+  notify: (light: boolean, muted?: MutedChanges) => void
 }
 
 // One active watch per renderer (keyed by webContents id). The app uses a
@@ -103,6 +108,32 @@ function isGitMeta(rel: string): boolean {
   return p === '.git' || p.startsWith('.git/')
 }
 
+/** The index apart from the rest of `.git`: a refresh's own `git status` rewrites it. */
+function getMutedKind(rel: string | null): keyof MutedChanges {
+  if (!rel || !isGitMeta(rel)) return 'tree'
+  return rel.replace(/\\/g, '/') === '.git/index' ? 'index' : 'git'
+}
+
+/**
+ * Hold back this renderer's change events for `ms` — asked for right before the
+ * app's own git write, whose churn the refresh after it already covers. What
+ * arrives meanwhile is sent once at the end, with the time of each kind: an edit
+ * saved in another program during the window is not lost, as it used to be until
+ * the next focus or periodic refresh.
+ */
+export function muteRepoWatch(id: number, repoPath: string, ms: number): void {
+  const w = active.get(id)
+  if (!w || w.path !== repoPath) return
+  w.muteUntil = Date.now() + Math.max(0, ms)
+  if (w.mutedTimer) clearTimeout(w.mutedTimer)
+  w.mutedTimer = setTimeout(() => {
+    w.mutedTimer = null
+    const muted = w.muted
+    w.muted = {}
+    if (Object.keys(muted).length > 0) w.notify(!muted.git && !muted.index, muted)
+  }, Math.max(0, ms))
+}
+
 /** Holds on each repository's watches, counted: two quiet fetches overlap, the later release ends it. */
 const holds = new Map<string, number>()
 
@@ -166,6 +197,8 @@ export function createTestRepoWatch(
     timer: null,
     gitChanged: false,
     muteUntil: 0,
+    muted: {},
+    mutedTimer: null,
     dirs: new Map(),
     rescan: null,
     heldChange: false,
@@ -181,6 +214,7 @@ export function clearWatch(id: number): void {
   if (!w) return
   if (w.timer) clearTimeout(w.timer)
   if (w.rescan) clearTimeout(w.rescan)
+  if (w.mutedTimer) clearTimeout(w.mutedTimer)
   for (const fsw of w.watchers) {
     try {
       fsw.close()
@@ -212,12 +246,14 @@ export function setWatch(sender: WebContents, repoPath: string): void {
     timer: null,
     gitChanged: false,
     muteUntil: 0,
+    muted: {},
+    mutedTimer: null,
     dirs: new Map(),
     rescan: null,
     heldChange: false,
     heldGitChange: false,
-    notify: (light) => {
-      if (!sender.isDestroyed()) sender.send('repo:changed', { path: repoPath, light })
+    notify: (light, muted) => {
+      if (!sender.isDestroyed()) sender.send('repo:changed', { path: repoPath, light, ...(muted ? { muted } : {}) })
     }
   }
 
@@ -232,8 +268,11 @@ export function setWatch(sender: WebContents, repoPath: string): void {
         void watchTrackedDirs(id, state, onChange)
       }, RESCAN_MS)
     }
-    // Ignore events during a self-mute window (the app's own git write).
-    if (Date.now() < state.muteUntil) return
+    // A self-mute window (the app's own git write): noted, and sent at its end.
+    if (Date.now() < state.muteUntil) {
+      state.muted[getMutedKind(rel)] = Date.now()
+      return
+    }
     // Held by main's own write: owed, sent once when the hold ends — not dropped.
     if (noteRepoChange(state, !!rel && isGitMeta(rel)) === 'held') return
     if (rel && isGitMeta(rel)) state.gitChanged = true
@@ -344,7 +383,6 @@ export function registerWatcherHandlers(): void {
   // Mute this renderer's active watch for `ms` — used right before the app's own
   // git write so the resulting FS churn doesn't fire a redundant refresh.
   ipcMain.handle('watch:mute', (e, repoPath: string, ms: number) => {
-    const w = active.get(e.sender.id)
-    if (w && w.path === repoPath) w.muteUntil = Date.now() + Math.max(0, ms)
+    muteRepoWatch(e.sender.id, repoPath, ms)
   })
 }

@@ -915,6 +915,19 @@ export interface ConflictFileInfo {
   renameOf?: string
 }
 
+/**
+ * File changes the repository watch saw while the app was muting it for a write
+ * of its own: when the last of each kind happened, in epoch ms.
+ */
+export interface MutedChanges {
+  /** Working tree. */
+  tree?: number
+  /** `.git/index` — staging, but also what `git status` itself rewrites. */
+  index?: number
+  /** Anything else under `.git`: refs, HEAD, MERGE_HEAD… */
+  git?: number
+}
+
 export interface ConflictOverview {
   files: ConflictFileInfo[]
   /** Paths git listed under `# Conflicts:` in MERGE_MSG — every file this step

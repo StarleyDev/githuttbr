@@ -157,6 +157,11 @@ answered: a binary file, a conflict over the file mode alone, a resolution rerer
 replayed, or a path whose attributes keep markers out (`-merge`) or change their
 length (`conflict-marker-size`).
 
+**Mark All Resolved**, over the conflicted files in the commit panel, takes every
+file as it is on disk. When some still have markers, or a side nobody chose, it
+names them and asks first, since staging is how markers reach a commit; Undo
+brings the conflicts back. **Stage all** never touches a conflicted file.
+
 ## Finishing
 
 When the last file is resolved, the workspace does not send you looking for

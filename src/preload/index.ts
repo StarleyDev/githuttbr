@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer, webFrame, webUtils } from 'electron'
 import type { CliInstallResult, CliOpenPayload, CliStatus } from '../shared/cli'
 import { SHOT_RENDERER_FLAG } from '../shared/shotMode'
+import type { MutedChanges } from '../shared/types'
 
 const api = {
   platform: process.platform,
@@ -664,8 +665,8 @@ const api = {
   watch: {
     repo: (path: string | null): Promise<void> => ipcRenderer.invoke('watch:repo', path),
     mute: (path: string, ms: number): Promise<void> => ipcRenderer.invoke('watch:mute', path, ms),
-    onChange: (cb: (payload: { path: string; light: boolean }) => void): (() => void) => {
-      const listener = (_e: unknown, payload: { path: string; light: boolean }): void => cb(payload)
+    onChange: (cb: (payload: { path: string; light: boolean; muted?: MutedChanges }) => void): (() => void) => {
+      const listener = (_e: unknown, payload: { path: string; light: boolean; muted?: MutedChanges }): void => cb(payload)
       ipcRenderer.on('repo:changed', listener)
       return () => ipcRenderer.removeListener('repo:changed', listener)
     }

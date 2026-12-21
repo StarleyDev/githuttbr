@@ -417,7 +417,7 @@ interface PreloadApi {
   }
   watch: {
     repo(path: string | null): Promise<void>
-    onChange(cb: (payload: { path: string; light: boolean }) => void): () => void
+    onChange(cb: (payload: { path: string; light: boolean; muted?: import('../../shared/types').MutedChanges }) => void): () => void
   }
   updates: {
     getState(): Promise<import('../../shared/types').UpdateState>

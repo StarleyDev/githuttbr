@@ -9,6 +9,7 @@ import type {
   ConflictContext,
   ConflictOpKind,
   ConflictSnapshot,
+  MutedChanges,
   ConflictSide,
   DivergedStrategy,
   GitLockFile,
@@ -51,6 +52,7 @@ import { worktreeForBranch, worktreeTabName } from '../lib/worktrees'
 import { planBranchCheckout } from '../lib/prBranchGo'
 import { isSecretFile } from '../lib/secrets'
 import { getSettledPaths } from '../lib/conflictWorkspace'
+import { getMutedRefresh } from '../lib/mutedChanges'
 import { isProtectedBranch } from '../lib/repoConfig'
 import { partitionBySecrets, tallyPushResults, type SecretFlag } from '../lib/pushBranches'
 import { getDeletedShaList, getRestoreRequests, tallyDeleteResults } from '../lib/branchCleanup'
@@ -544,6 +546,11 @@ const ALL_SLICES: RefreshSlice[] = [
  *  app's own mutation doesn't trigger a second, redundant full refresh. */
 const WATCH_MUTE_MS = 2000
 
+/** When a refresh last began reading each repository's status, and its refs and
+ *  history: the app's writes mostly end in a narrow refresh that skips the latter. */
+const statusReadAt = new Map<string, number>()
+const refsReadAt = new Map<string, number>()
+
 function muteWatcher(path: string): void {
   // Optional-chained: window.api is absent under unit tests / headless stubs.
   try {
@@ -600,6 +607,24 @@ function mergePending(path: string, req: PendingRefresh): void {
   for (const s of req) cur.add(s)
 }
 
+/** The watch's report of what changed while muted: refresh what nothing has read yet. */
+export function refreshMutedChanges(path: string, muted: MutedChanges): void {
+  // A write still queued or running ends in a refresh whose slices are not known
+  // yet: judge once it has settled, against what that refresh actually read.
+  const chain = cmdChains.get(path)
+  if (chain) {
+    void chain.catch(() => {}).finally(() => refreshMutedChanges(path, muted))
+    return
+  }
+  const need = getMutedRefresh(muted, {
+    statusReadAt: statusReadAt.get(path) ?? 0,
+    refsReadAt: refsReadAt.get(path) ?? 0
+  })
+  if (need === 'none') return
+  const only: RefreshSlice[] = ['status', 'treeStatus', 'mergeState']
+  void useRepoStore.getState().refresh(path, need === 'status' ? { only } : { light: need === 'light' })
+}
+
 // Re-read only the requested slices of repo state. Slices left out keep their
 // previous value AND array identity, so excluding 'log'/'stashes' means the
 // graph's `commits`/`stashes` memos never invalidate → no relayout.
@@ -609,6 +634,9 @@ async function doRefresh(path: string, slices: RefreshSlice[]): Promise<void> {
   const maxCount = repo?.maxCount ?? 400
   // Coming back from a missing folder, nothing cached is trustworthy: read every slice.
   const want = new Set(repo?.missingFolder ? ALL_SLICES : slices)
+  const startedAt = Date.now()
+  if (want.has('status')) statusReadAt.set(path, startedAt)
+  if (want.has('log') && want.has('branches')) refsReadAt.set(path, startedAt)
   const keep = <T>(cur: T | undefined, want: boolean, fetch: () => Promise<T>, fallback: T): Promise<T> =>
     want ? fetch() : Promise.resolve(cur ?? fallback)
   try {
@@ -1185,6 +1213,8 @@ useSettingsStore.subscribe((s) => {
       }
       delete repos[p]
       refreshPending.delete(p)
+      statusReadAt.delete(p)
+      refsReadAt.delete(p)
     }
     return { repos }
   })
@@ -1728,7 +1758,10 @@ function runConflictResolution(path: string, label: string, files: string[], fn:
       await fn()
     },
     {
-      label: interp(t('conflictWs.undoResolved'), { file: files[0] ?? '' }),
+      label:
+        files.length > 1
+          ? interp(t('conflictWs.undoResolvedMany'), { n: files.length })
+          : interp(t('conflictWs.undoResolved'), { file: files[0] ?? '' }),
       // No snapshot (a submodule's folder cannot be hashed) means nothing to put
       // back: say so rather than report an undo that did nothing.
       undo: async () => {
@@ -3744,9 +3777,19 @@ export const repoActions = {
       await useRepoStore.getState().refresh(path)
       return false
     }
-    const label = interp(t('conflict.settledStaged'), { n: files.length })
-    return runConflictResolution(path, label, files, () => gitApi.conflictResolvePaths(path, files, []))
+    return repoActions.conflictMarkResolved(path, files)
   },
+
+  /** Stage conflicted files exactly as they are on disk. Undo restores the conflicts. */
+  conflictMarkResolved: (path: string, files: string[]): Promise<boolean> =>
+    runConflictResolution(
+      path,
+      files.length === 1
+        ? interp(t('conflict.markedResolved'), { file: files[0] })
+        : interp(t('conflict.settledStaged'), { n: files.length }),
+      files,
+      () => gitApi.conflictResolvePaths(path, files, [])
+    ),
 
   revertCommit: (path: string, hash: string, mainline?: number): Promise<boolean> => {
     const apply = (): Promise<boolean> => useRepoStore.getState().run(

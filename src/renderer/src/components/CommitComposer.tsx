@@ -9,6 +9,7 @@ import { repoActions, useRepoStore, type RepoData } from '../stores/repo'
 import { useUIStore, type MenuItem } from '../stores/ui'
 import { useSettingsStore } from '../stores/settings'
 import { FileListView } from './FileListView'
+import { markConflictsResolved } from './conflictOps'
 import { MatchSummary, matchesByFile } from './SearchMatches'
 import { parseTicketPrefix, ticketFromBranch } from '../lib/commitLint'
 import { CommitMessageEditor } from './CommitMessageEditor'
@@ -849,8 +850,7 @@ export function CommitComposer({ repo }: { repo: RepoData }): React.JSX.Element 
                 disabled={fConflicted.length === 0}
                 onClick={(e) => {
                   e.stopPropagation()
-                  // Staging a conflicted file is exactly git's "mark resolved".
-                  void repoActions.stage(path, fConflicted.map((f) => f.path))
+                  void markConflictsResolved(path, fConflicted.map((f) => f.path))
                 }}
               >
                 <CheckCheck size={12} /> {t('composer.markAllResolved')}
@@ -881,7 +881,7 @@ export function CommitComposer({ repo }: { repo: RepoData }): React.JSX.Element 
                     { label: t('composer.deleteFile'), danger: true, onClick: () => void repoActions.conflictTakeSide(path, f.path, 'delete') },
                     {
                       label: t('composer.markResolved'),
-                      onClick: () => void repoActions.stage(path, [f.path])
+                      onClick: () => void markConflictsResolved(path, [f.path])
                     },
                     { separator: true },
                     ...copyPathItems([f.path]),

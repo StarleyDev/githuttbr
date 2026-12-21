@@ -6,7 +6,7 @@ import { CODE_FONTS, UI_FONTS, getFontOption, getFontStack } from './lib/appFont
 import { AnimatePresence, motion } from 'framer-motion'
 import { Loader2, FolderOpen, Download, ArrowDownToLine, MessageSquare, X, CheckSquare, Stethoscope, CircleX, TriangleAlert, Info, ListTodo } from 'lucide-react'
 import { takeAccountsNotice, useSettingsStore } from './stores/settings'
-import { useRepoStore, repoActions, type RepoData } from './stores/repo'
+import { refreshMutedChanges, useRepoStore, repoActions, type RepoData } from './stores/repo'
 import { openNotification } from './stores/notificationPr'
 import { useUIStore } from './stores/ui'
 import { DEFAULT_CUSTOM_ICON_PALETTE, tabActiveRepoPath, tabRepos, type GroupTab, type PageTab, type PageContent, type SettingsErrorKind } from '../../shared/types'
@@ -973,8 +973,9 @@ export default function App(): React.JSX.Element {
   useEffect(() => {
     if (!activeRepoPath) return
     void window.api.watch.repo(activeRepoPath)
-    const off = window.api.watch.onChange(({ path, light }) => {
+    const off = window.api.watch.onChange(({ path, light, muted }) => {
       if (path !== activeRepoPath) return
+      if (muted) return refreshMutedChanges(path, muted)
       void useRepoStore.getState().refresh(activeRepoPath, { light })
     })
     return () => {

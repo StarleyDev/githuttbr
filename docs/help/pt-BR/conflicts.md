@@ -4,7 +4,7 @@ category: Trabalhando com mudanças
 order: 32
 summary: Uma tela para o passo inteiro em conflito — todos os arquivos, o ancestral comum, uma resposta por conflito e a linha de chegada.
 keywords: vscode vs code editor externo por fora aviso desatualizado conflito conflict resolvedor resolver merge conflicts ours theirs base ancestral comum marcadores markers three-way apagado renomeado modify delete rename rerere reuse recorded resolution lembrar repetir concluir continuar abortar
-source: 6f42f18b3fa245dc736fc7f813a36d00b80f3419
+source: c6b50c351a40879a963e584243551a41bef7b941
 ---
 
 # Resolvendo conflitos
@@ -164,6 +164,12 @@ certo é com você. O selo nunca aparece onde a falta de marcadores não signifi
 que alguém respondeu: um arquivo binário, um conflito só de permissão do arquivo,
 uma resolução repetida pelo rerere, ou um caminho cujos atributos impedem os
 marcadores (`-merge`) ou mudam o tamanho deles (`conflict-marker-size`).
+
+**Marcar todos como resolvidos**, acima dos arquivos em conflito no painel de
+commit, aceita cada arquivo como está no disco. Quando algum ainda tem marcadores,
+ou um lado que ninguém escolheu, ele diz quais são e pergunta antes, porque é pelo
+stage que os marcadores chegam a um commit; desfazer traz os conflitos de volta.
+**Mandar tudo para o stage** nunca mexe em arquivo em conflito.
 
 ## Concluindo
 
