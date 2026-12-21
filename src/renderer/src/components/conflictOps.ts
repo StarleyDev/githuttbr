@@ -44,7 +44,11 @@ const NAMED_FILES = 5
  * them: staging is how such a file reaches a commit.
  */
 export async function markConflictsResolved(repoPath: string, files: string[]): Promise<void> {
-  const overview = await gitApi.conflictOverview(repoPath).catch(() => null)
+  // Reading every conflicted file can take a moment in a large merge: show it.
+  const ui = useUIStore.getState()
+  ui.beginInflight()
+  // A failed read counts every file as unsettled: it asks, never marks blind.
+  const overview = await gitApi.conflictOverview(repoPath).catch(() => null).finally(() => ui.endInflight())
   const settled = new Set(getSettledPaths(overview?.files ?? []))
   const open = files.filter((f) => !settled.has(f))
   const mark = (): void => void repoActions.conflictMarkResolved(repoPath, files)

@@ -54,4 +54,15 @@ describe('marking every conflicted file as resolved', () => {
     // The file the merge had added, deleted again: staged as gone, so no change is left of it.
     expect(st.staged.map((f) => f.path)).toEqual(['new [1].txt'])
   })
+
+  it('"Stage all" takes hundreds of paths in one go, conflicts still left alone', async () => {
+    const R = cloneFixture('merge-conflict')
+    await expect(gitService.merge(R, 'feature')).rejects.toThrow()
+    const before = (await gitService.status(R)).conflicted.length
+    for (let i = 0; i < 300; i++) writeFileSync(join(R, `gen-${i} (copy).txt`), `${i}\n`)
+    await gitService.stageAll(R)
+    const st = await gitService.status(R)
+    expect(st.conflicted.length).toBe(before)
+    expect(st.staged.filter((f) => f.path.startsWith('gen-'))).toHaveLength(300)
+  })
 })

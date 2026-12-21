@@ -2672,6 +2672,23 @@ function gitWithStdin(repoPath: string, args: string[], input: string, extraEnv?
   })
 }
 
+/** Run git with `input` on stdin, failing on a non-zero exit as `runGit` does. */
+function runGitWithInput(repoPath: string, args: string[], input: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const child = spawn('git', ['-C', repoPath, ...args], { env: noPromptEnv() })
+    let out = ''
+    let err = ''
+    child.stdout.on('data', (d: Buffer) => (out += d.toString()))
+    child.stderr.on('data', (d: Buffer) => (err += d.toString()))
+    child.on('error', (e) => reject(new Error(redactCredentials(e.message))))
+    child.on('close', (code) =>
+      code === 0 ? resolve(out) : reject(new Error(redactCredentials(err.trim() || 'git command failed')))
+    )
+    child.stdin.on('error', () => undefined)
+    child.stdin.end(input)
+  })
+}
+
 /** How many entries a tree holds — `ls-tree` names only, counted. */
 async function countTreeEntries(repoPath: string, tree: string): Promise<number> {
   if (!tree) return 0
@@ -7205,10 +7222,13 @@ export const gitService = {
     const skip = new Set(unmerged)
     const paths = [...new Set(changed.split('\0'))].filter((p) => p && !skip.has(p))
     if (paths.length === 0) return
-    // In batches: a command line has a length limit, 32k characters on Windows.
-    for (let i = 0; i < paths.length; i += 100) {
-      await runGit(repoPath, ['--literal-pathspecs', 'add', '-A', '--', ...paths.slice(i, i + 100)])
-    }
+    // On stdin, in one `add`: a command line has a length limit (32k characters
+    // on Windows), and one process keeps the stage all-or-nothing.
+    await runGitWithInput(
+      repoPath,
+      ['--literal-pathspecs', 'add', '-A', '--pathspec-from-file=-', '--pathspec-file-nul'],
+      paths.join('\0')
+    )
   },
 
   async unstage(repoPath: string, files: string[]): Promise<void> {
