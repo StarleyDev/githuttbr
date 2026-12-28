@@ -1,6 +1,7 @@
 import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { Bot, CloudUpload, Eye, FilePen, GitBranch, GitCommit, GitMerge, Lock, MessageSquare, ShieldCheck } from 'lucide-react'
 import { interp, useT, useUiLanguage, type TranslationKey } from '../i18n'
+import { SettingsCard } from './SettingsCard'
 import { useSettingsStore } from '../stores/settings'
 import {
   APP_COAUTHOR,
@@ -219,8 +220,7 @@ export function AIBehaviourSettings({
 
       {part === 'writing' && (
         <>
-          <section className="ai-card">
-            <h4><GitCommit size={14} /> {t('settings.aiSectionCommits')}</h4>
+          <SettingsCard icon={<GitCommit size={14} />} title={t('settings.aiSectionCommits')}>
             <div className="settings-field" data-setting="settings.commitStyle">
               <span className="settings-field-label">{t('settings.commitStyle')}</span>
               <div className="ai-style-row">
@@ -321,10 +321,9 @@ export function AIBehaviourSettings({
               <pre className="ai-preview-message">{commitPreview(ai)}</pre>
               <span className="settings-hint">{t('settings.commitPreviewHint')}</span>
             </div>
-          </section>
+          </SettingsCard>
 
-          <section className="ai-card">
-            <h4><MessageSquare size={14} /> {t('settings.aiSectionExplain')}</h4>
+          <SettingsCard icon={<MessageSquare size={14} />} title={t('settings.aiSectionExplain')}>
             <div className="settings-field" data-setting="settings.explainStyle">
               <span className="settings-field-label">{t('settings.explainStyle')}</span>
               <ChoiceGroup
@@ -367,10 +366,9 @@ export function AIBehaviourSettings({
                 <span className="settings-hint">{t('settings.hoverExplainHint')}</span>
               </span>
             </div>
-          </section>
+          </SettingsCard>
 
-          <section className="ai-card">
-            <h4><GitMerge size={14} /> {t('settings.aiSectionBranches')}</h4>
+          <SettingsCard icon={<GitMerge size={14} />} title={t('settings.aiSectionBranches')}>
             <div className="settings-grid two">
               <label className="settings-field">
                 <span className="settings-field-label">{t('settings.conflictStyle')}</span>
@@ -409,20 +407,21 @@ export function AIBehaviourSettings({
                 </span>
               </label>
             </div>
-          </section>
+          </SettingsCard>
         </>
       )}
 
       {part === 'chat' && (
-        <section className="ai-card">
-          <div className="ai-card-header">
-            <h4><Bot size={14} /> {t('settings.repoChat')}</h4>
+        <SettingsCard
+          icon={<Bot size={14} />}
+          title={t('settings.repoChat')}
+          description={t('settings.repoChatEnableHint')}
+          aside={
             <span data-setting="settings.repoChatEnable" title={t('settings.repoChatEnableHint')}>
               <Switch checked={can.chat} label={t('settings.repoChatEnable')} onChange={(repoChat) => onChange({ ...ai, repoChat })} />
             </span>
-          </div>
-          <span className="settings-hint">{t('settings.repoChatEnableHint')}</span>
-
+          }
+        >
           <p className={`ai-chat-summary${can.chat ? '' : ' off'}`} role="status">
             {interp(t(summary.key), {
               abilities: list(summary.abilities.map((k) => t(k))),
@@ -528,7 +527,7 @@ export function AIBehaviourSettings({
               </label>
             </div>
           </fieldset>
-        </section>
+        </SettingsCard>
       )}
     </div>
   )

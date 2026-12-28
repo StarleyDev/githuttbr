@@ -3,6 +3,7 @@ import { ExternalLink, Plus, Server, Trash2 } from 'lucide-react'
 import { hostingApi, shellApi } from '../infrastructure/api'
 import { useUIStore } from '../stores/ui'
 import { useT, interp, type TranslationKey } from '../i18n'
+import { SettingsCard } from './SettingsCard'
 import type { TokenCheckFailure } from '../../../shared/tokenCheck'
 import { TokenCheckNotice } from './TokenCheckNotice'
 import {
@@ -77,53 +78,54 @@ export function GithubEnterpriseSettings({
 
   return (
     <div className="ghes-section">
-      <h4>
-        <Server size={14} /> {t('settings.ghesTitle')}
-      </h4>
-      <p className="settings-hint">{t('settings.ghesIntro')}</p>
-
-      {hosts.length === 0 && <p className="settings-hint ghes-empty">{t('settings.ghesEmpty')}</p>}
-      {hosts.map((h) =>
-        normalizeGithubEnterpriseUrl(h.url) ? (
-          <GithubEnterpriseRow key={h.url} host={h} onToken={(v) => setToken(h.url, v)} onRemove={() => remove(h)} />
-        ) : (
-          // Nothing is ever sent to an address that does not normalise; it can only be removed.
-          <div className="ghes-row" key={h.url}>
-            <div className="ghes-row-head">
-              <span className="ghes-host">{hostName(h.url)}</span>
-              <span className="conn-status">{t(PROBLEM[githubEnterpriseUrlProblem(h.url) ?? 'invalid'])}</span>
-              <button className="btn ghost small danger" type="button" onClick={() => remove(h)} title={t('settings.ghesRemove')}>
-                <Trash2 size={13} /> {t('settings.ghesRemove')}
-              </button>
+      <SettingsCard
+        icon={<Server size={14} />}
+        title={t('settings.ghesTitle')}
+        description={t('settings.ghesIntro')}
+      >
+        {hosts.length === 0 && <p className="settings-hint ghes-empty">{t('settings.ghesEmpty')}</p>}
+        {hosts.map((h) =>
+          normalizeGithubEnterpriseUrl(h.url) ? (
+            <GithubEnterpriseRow key={h.url} host={h} onToken={(v) => setToken(h.url, v)} onRemove={() => remove(h)} />
+          ) : (
+            // Nothing is ever sent to an address that does not normalise; it can only be removed.
+            <div className="ghes-row" key={h.url}>
+              <div className="ghes-row-head">
+                <span className="ghes-host">{hostName(h.url)}</span>
+                <span className="conn-status">{t(PROBLEM[githubEnterpriseUrlProblem(h.url) ?? 'invalid'])}</span>
+                <button className="btn ghost small danger" type="button" onClick={() => remove(h)} title={t('settings.ghesRemove')}>
+                  <Trash2 size={13} /> {t('settings.ghesRemove')}
+                </button>
+              </div>
             </div>
-          </div>
-        )
-      )}
-
-      <label>
-        {t('settings.ghesUrl')}
-        <span className="ghes-add">
-          <input
-            type="text"
-            value={draft}
-            placeholder={t('settings.ghesUrlPlaceholder')}
-            aria-invalid={!!problem || duplicate}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault()
-                add()
-              }
-            }}
-          />
-          <button className="btn small" type="button" disabled={!base || duplicate} onClick={add}>
-            <Plus size={13} /> {t('settings.ghesAdd')}
-          </button>
-        </span>
-        {(problem || duplicate) && (
-          <span className="connected-account-error">{t(duplicate ? 'settings.ghesDuplicate' : PROBLEM[problem!])}</span>
+          )
         )}
-      </label>
+
+        <label>
+          {t('settings.ghesUrl')}
+          <span className="ghes-add">
+            <input
+              type="text"
+              value={draft}
+              placeholder={t('settings.ghesUrlPlaceholder')}
+              aria-invalid={!!problem || duplicate}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  add()
+                }
+              }}
+            />
+            <button className="btn small" type="button" disabled={!base || duplicate} onClick={add}>
+              <Plus size={13} /> {t('settings.ghesAdd')}
+            </button>
+          </span>
+          {(problem || duplicate) && (
+            <span className="connected-account-error">{t(duplicate ? 'settings.ghesDuplicate' : PROBLEM[problem!])}</span>
+          )}
+        </label>
+      </SettingsCard>
     </div>
   )
 }

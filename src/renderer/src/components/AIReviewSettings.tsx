@@ -15,6 +15,7 @@ import {
 } from '../../../shared/aiReview'
 import { tabRepos, type AIConfig } from '../../../shared/types'
 import { interp, loadLocale, translate, useT, useUiLanguage, type TranslationKey } from '../i18n'
+import { SettingsCard } from './SettingsCard'
 import { BUILTIN_REVIEW_KEYS, getReviewLanguage, getReviewTemplateName } from '../lib/aiReviewLabels'
 import { useSettingsStore } from '../stores/settings'
 import { useUIStore } from '../stores/ui'
@@ -89,7 +90,7 @@ function FormatField({
   // Kept while typing: an emptied box stays empty to write in, and shows the app's own again once left.
   const [typed, setTyped] = useState<string | null>(null)
   return (
-    <div className="settings-field">
+    <div className="air-format-field">
       <label className="settings-field">
         <span className="settings-field-label">{label}</span>
         <span className="settings-hint">{hint}</span>
@@ -204,9 +205,7 @@ export function AIReviewSettings({ ai, onChange }: { ai: AIConfig; onChange: (ne
 
   return (
     <div className="ai-behaviour">
-      <section className="ai-card">
-        <h4>{t('aiReviews.settingsModel')}</h4>
-        <p className="settings-hint">{t('aiReviews.settingsModelHint')}</p>
+      <SettingsCard title={t('aiReviews.settingsModel')} description={t('aiReviews.settingsModelHint')}>
         <div className="air-models" role="radiogroup" aria-label={t('aiReviews.settingsModel')} data-setting="aiReviews.settingsModel">
           {templates.map((x) => (
             <label key={x.id} className={`air-model ${x.id === template.id ? 'active' : ''}`}>
@@ -254,10 +253,10 @@ export function AIReviewSettings({ ai, onChange }: { ai: AIConfig; onChange: (ne
             <input value={template.name} placeholder={t('aiReviews.templateUnnamed')} onChange={(e) => saveTemplate({ name: e.target.value })} />
           </label>
         )}
-      </section>
+      </SettingsCard>
 
       <div className="air-settings-columns">
-        <div className="air-settings-column">
+        <SettingsCard className="air-settings-column">
           <fieldset className="ai-card air-checks" data-setting="aiReviews.settingsSteps">
             <legend>{t('aiReviews.settingsSteps')}</legend>
             {REVIEW_STEPS.map((step) => (
@@ -293,31 +292,32 @@ export function AIReviewSettings({ ai, onChange }: { ai: AIConfig; onChange: (ne
               onChange={(e) => saveTemplate({ rules: e.target.value })}
             />
           </label>
-        </div>
-        <div className="air-settings-column" data-setting="aiReviews.settingsFormat">
-          <FormatField
-            label={t('aiReviews.settingsFormat')}
-            hint={t('aiReviews.settingsFormatHint')}
-            value={template.generalFormat}
-            fallback={translate(language, 'aiReviews.generalFormat')}
-            tokens={GENERAL_TOKENS}
-            rows={11}
-            onChange={(generalFormat) => saveTemplate({ generalFormat })}
-          />
-          <FormatField
-            label={t('aiReviews.settingsFindingFormat')}
-            hint={t('aiReviews.settingsFindingFormatHint')}
-            value={template.findingFormat}
-            fallback={translate(language, 'aiReviews.findingFormat')}
-            tokens={FINDING_TOKENS}
-            rows={10}
-            onChange={(findingFormat) => saveTemplate({ findingFormat })}
-          />
-        </div>
+        </SettingsCard>
+        <SettingsCard className="air-settings-column">
+          <div className="air-formats" data-setting="aiReviews.settingsFormat">
+            <FormatField
+              label={t('aiReviews.settingsFormat')}
+              hint={t('aiReviews.settingsFormatHint')}
+              value={template.generalFormat}
+              fallback={translate(language, 'aiReviews.generalFormat')}
+              tokens={GENERAL_TOKENS}
+              rows={11}
+              onChange={(generalFormat) => saveTemplate({ generalFormat })}
+            />
+            <FormatField
+              label={t('aiReviews.settingsFindingFormat')}
+              hint={t('aiReviews.settingsFindingFormatHint')}
+              value={template.findingFormat}
+              fallback={translate(language, 'aiReviews.findingFormat')}
+              tokens={FINDING_TOKENS}
+              rows={10}
+              onChange={(findingFormat) => saveTemplate({ findingFormat })}
+            />
+          </div>
+        </SettingsCard>
       </div>
 
-      <section className="ai-card">
-        <h4>{t('aiReviews.settingsUse')}</h4>
+      <SettingsCard title={t('aiReviews.settingsUse')}>
         <label className="air-choice" data-setting="aiReviews.useEverywhere">
           <input type="checkbox" checked={isDefault} disabled={isDefault} onChange={() => saveSettings({ defaultTemplateId: template.id })} />
           <span>
@@ -358,10 +358,9 @@ export function AIReviewSettings({ ai, onChange }: { ai: AIConfig; onChange: (ne
             ))}
           </select>
         </div>
-      </section>
+      </SettingsCard>
 
-      <section className="ai-card">
-        <h4>{t('aiReviews.settingsAll')}</h4>
+      <SettingsCard title={t('aiReviews.settingsAll')}>
         <label className="settings-field" data-setting="aiReviews.settingsLanguage">
           <span className="settings-field-label">{t('aiReviews.settingsLanguage')}</span>
           <select value={settings.language} onChange={(e) => saveSettings({ language: e.target.value as ReviewLanguage })}>
@@ -379,7 +378,7 @@ export function AIReviewSettings({ ai, onChange }: { ai: AIConfig; onChange: (ne
             <span>{t('aiReviews.settingsSaveHint')}</span>
           </span>
         </label>
-      </section>
+      </SettingsCard>
     </div>
   )
 }

@@ -8,6 +8,7 @@ import { SSH_HOSTS, getReposBySshHost, type SshHost } from '../lib/sshHosts'
 import type { SshKey, SshStatus, SshTest, SshTestResult } from '../../../shared/sshKeys'
 import { tabRepos, type RemoteInfo } from '../../../shared/types'
 import { useT, interp, type TranslationKey } from '../i18n'
+import { SettingsCard } from './SettingsCard'
 
 const RESULT_KEYS: Record<SshTestResult, TranslationKey> = {
   ok: 'ssh.testOk',
@@ -144,91 +145,86 @@ export function SshKeysPage(): React.JSX.Element {
 
   return (
     <div className="settings-general">
-      <div className="settings-general-header">
-        <h4>
-          <Terminal size={14} /> {t('ssh.title')}
-        </h4>
-        <p className="settings-hint">{t('ssh.intro')}</p>
-      </div>
-
-      <div className="ssh-toolbar">
-        {status && (
-          <span className={`ssh-agent ${status.agentRunning ? 'ok' : 'warn'}`} role="status">
-            <span className={`kc-dot ${status.agentRunning ? 'granted' : 'declined'}`} />
-            {status.agentRunning
-              ? interp(t('ssh.agentRunning'), { n: inAgent, total: keys.length })
-              : t('ssh.agentOff')}
-          </span>
-        )}
-        <button className="btn ghost small" disabled={!!busy} onClick={() => void runBusy('reload', reload)}>
-          {busy === 'reload' ? <Loader2 size={13} className="spin" /> : <RefreshCw size={13} />} {t('ssh.reload')}
-        </button>
-        <button className="btn ghost small" disabled={!!busy} onClick={askNewKey}>
-          <Plus size={13} /> {t('ssh.generate')}
-        </button>
-      </div>
-
-      {failed ? (
-        <p className="settings-hint" role="alert">{t('ssh.readFailed')}</p>
-      ) : !status ? (
-        <p className="settings-hint">
-          <Loader2 size={13} className="spin" /> {t('common.loading')}
-        </p>
-      ) : keys.length === 0 ? (
-        <p className="settings-hint">{t('ssh.none')}</p>
-      ) : (
-        <div className="ssh-list">
-          {keys.map((key) => {
-            const expanded = open === key.file
-            return (
-              <div key={key.file} className="ssh-key">
-                <button
-                  type="button"
-                  className="ssh-key-head"
-                  aria-expanded={expanded}
-                  onClick={() => setOpen(expanded ? null : key.file)}
-                >
-                  <ChevronRight size={14} className={`ssh-key-chevron ${expanded ? 'open' : ''}`} />
-                  <strong>{key.file}</strong>
-                  <span className="ssh-key-meta">
-                    {key.type} {key.bits}
-                  </span>
-                  <span className={`ssh-badge ${key.inAgent ? 'ok' : 'warn'}`}>
-                    {key.inAgent ? t('ssh.inAgent') : t('ssh.notInAgent')}
-                  </span>
-                </button>
-                {expanded && (
-                  <div className="ssh-key-body">
-                    <code className="ssh-key-fp">{key.fingerprint}</code>
-                    {key.comment && <span className="settings-hint">{key.comment}</span>}
-                    <code className="ssh-key-public">{key.publicKey}</code>
-                    {!key.hasPrivate && <span className="settings-hint">{t('ssh.noPrivate')}</span>}
-                    <div className="ssh-key-actions">
-                      <button className="btn ghost small" onClick={() => copyPublicKey(key)}>
-                        <Copy size={12} /> {t('ssh.copyPublic')}
-                      </button>
-                      {key.hasPrivate && !key.inAgent && (
-                        <button className="btn ghost small" disabled={!!busy} onClick={() => addToAgent(key)}>
-                          <Plus size={12} /> {t('ssh.addToAgent')}
-                        </button>
-                      )}
-                      {key.inAgent && (
-                        <button className="btn ghost small" disabled={!!busy} onClick={() => removeFromAgent(key)}>
-                          <Minus size={12} /> {t('ssh.removeFromAgent')}
-                        </button>
-                      )}
-                      <button className="btn ghost small" disabled={!!busy} onClick={() => uploadToGithub(key)}>
-                        <Upload size={12} /> {t('ssh.uploadGithub')}
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )
-          })}
+      <SettingsCard icon={<Terminal size={14} />} title={t('ssh.title')} description={t('ssh.intro')}>
+        <div className="ssh-toolbar">
+          {status && (
+            <span className={`ssh-agent ${status.agentRunning ? 'ok' : 'warn'}`} role="status">
+              <span className={`kc-dot ${status.agentRunning ? 'granted' : 'declined'}`} />
+              {status.agentRunning
+                ? interp(t('ssh.agentRunning'), { n: inAgent, total: keys.length })
+                : t('ssh.agentOff')}
+            </span>
+          )}
+          <button className="btn ghost small" disabled={!!busy} onClick={() => void runBusy('reload', reload)}>
+            {busy === 'reload' ? <Loader2 size={13} className="spin" /> : <RefreshCw size={13} />} {t('ssh.reload')}
+          </button>
+          <button className="btn ghost small" disabled={!!busy} onClick={askNewKey}>
+            <Plus size={13} /> {t('ssh.generate')}
+          </button>
         </div>
-      )}
-      <p className="settings-hint">{t('ssh.privateNever')}</p>
+
+        {failed ? (
+          <p className="settings-hint" role="alert">{t('ssh.readFailed')}</p>
+        ) : !status ? (
+          <p className="settings-hint">
+            <Loader2 size={13} className="spin" /> {t('common.loading')}
+          </p>
+        ) : keys.length === 0 ? (
+          <p className="settings-hint">{t('ssh.none')}</p>
+        ) : (
+          <div className="ssh-list">
+            {keys.map((key) => {
+              const expanded = open === key.file
+              return (
+                <div key={key.file} className="ssh-key">
+                  <button
+                    type="button"
+                    className="ssh-key-head"
+                    aria-expanded={expanded}
+                    onClick={() => setOpen(expanded ? null : key.file)}
+                  >
+                    <ChevronRight size={14} className={`ssh-key-chevron ${expanded ? 'open' : ''}`} />
+                    <strong>{key.file}</strong>
+                    <span className="ssh-key-meta">
+                      {key.type} {key.bits}
+                    </span>
+                    <span className={`ssh-badge ${key.inAgent ? 'ok' : 'warn'}`}>
+                      {key.inAgent ? t('ssh.inAgent') : t('ssh.notInAgent')}
+                    </span>
+                  </button>
+                  {expanded && (
+                    <div className="ssh-key-body">
+                      <code className="ssh-key-fp">{key.fingerprint}</code>
+                      {key.comment && <span className="settings-hint">{key.comment}</span>}
+                      <code className="ssh-key-public">{key.publicKey}</code>
+                      {!key.hasPrivate && <span className="settings-hint">{t('ssh.noPrivate')}</span>}
+                      <div className="ssh-key-actions">
+                        <button className="btn ghost small" onClick={() => copyPublicKey(key)}>
+                          <Copy size={12} /> {t('ssh.copyPublic')}
+                        </button>
+                        {key.hasPrivate && !key.inAgent && (
+                          <button className="btn ghost small" disabled={!!busy} onClick={() => addToAgent(key)}>
+                            <Plus size={12} /> {t('ssh.addToAgent')}
+                          </button>
+                        )}
+                        {key.inAgent && (
+                          <button className="btn ghost small" disabled={!!busy} onClick={() => removeFromAgent(key)}>
+                            <Minus size={12} /> {t('ssh.removeFromAgent')}
+                          </button>
+                        )}
+                        <button className="btn ghost small" disabled={!!busy} onClick={() => uploadToGithub(key)}>
+                          <Upload size={12} /> {t('ssh.uploadGithub')}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        )}
+        <p className="settings-hint">{t('ssh.privateNever')}</p>
+      </SettingsCard>
 
       <SshHostsSection />
     </div>
@@ -280,59 +276,59 @@ function SshHostsSection(): React.JSX.Element {
 
   return (
     <>
-      <div className="ssh-hosts-head">
-        <h4>
-          <Server size={14} /> {t('ssh.hosts')}
-        </h4>
-        <button
+      <SettingsCard
+        icon={<Server size={14} />}
+        title={t('ssh.hosts')}
+        description={t('ssh.hostsHint')}
+        aside={<button
           className="btn ghost small"
           disabled={testing}
           onClick={() => void Promise.all(SSH_HOSTS.map((h) => testHost(h.id)))}
         >
           {testing ? <Loader2 size={13} className="spin" /> : <Plug size={13} />} {t('ssh.testAll')}
-        </button>
-      </div>
-      <p className="settings-hint">{t('ssh.hostsHint')}</p>
-      <ul className="ssh-hosts">
-        {SSH_HOSTS.map((host) => {
-          const result = results[host.id]
-          const names = users[host.id] ?? []
-          return (
-            <li key={host.id} className="ssh-host">
-              <div className="ssh-host-row">
-                <strong>{host.label}</strong>
-                <span className="settings-hint">
-                  {names.length > 0
-                    ? interp(t('ssh.usedBy'), { repos: names.join(', ') })
-                    : allKnown && t('ssh.usedByNone')}
-                </span>
-                <button
-                  className="link-btn"
-                  title={t('ssh.hostKeySettings')}
-                  aria-label={`${host.label}: ${t('ssh.hostKeySettings')}`}
-                  onClick={() => void shellApi.openExternal(host.url)}
-                >
-                  <ExternalLink size={12} />
-                </button>
-                <button
-                  className="btn ghost small"
-                  disabled={result === 'testing'}
-                  aria-label={`${host.label}: ${t('ssh.test')}`}
-                  onClick={() => void testHost(host.id)}
-                >
-                  {result === 'testing' ? <Loader2 size={13} className="spin" /> : <Plug size={13} />} {t('ssh.test')}
-                </button>
-              </div>
-              {result && result !== 'testing' && (
-                <div className={`ssh-test ${result.result}`} role="status">
-                  <strong>{t(RESULT_KEYS[result.result])}</strong>
-                  {result.output && <pre>{result.output}</pre>}
+        </button>}
+      >
+        <ul className="ssh-hosts">
+          {SSH_HOSTS.map((host) => {
+            const result = results[host.id]
+            const names = users[host.id] ?? []
+            return (
+              <li key={host.id} className="ssh-host">
+                <div className="ssh-host-row">
+                  <strong>{host.label}</strong>
+                  <span className="settings-hint">
+                    {names.length > 0
+                      ? interp(t('ssh.usedBy'), { repos: names.join(', ') })
+                      : allKnown && t('ssh.usedByNone')}
+                  </span>
+                  <button
+                    className="link-btn"
+                    title={t('ssh.hostKeySettings')}
+                    aria-label={`${host.label}: ${t('ssh.hostKeySettings')}`}
+                    onClick={() => void shellApi.openExternal(host.url)}
+                  >
+                    <ExternalLink size={12} />
+                  </button>
+                  <button
+                    className="btn ghost small"
+                    disabled={result === 'testing'}
+                    aria-label={`${host.label}: ${t('ssh.test')}`}
+                    onClick={() => void testHost(host.id)}
+                  >
+                    {result === 'testing' ? <Loader2 size={13} className="spin" /> : <Plug size={13} />} {t('ssh.test')}
+                  </button>
                 </div>
-              )}
-            </li>
-          )
-        })}
-      </ul>
+                {result && result !== 'testing' && (
+                  <div className={`ssh-test ${result.result}`} role="status">
+                    <strong>{t(RESULT_KEYS[result.result])}</strong>
+                    {result.output && <pre>{result.output}</pre>}
+                  </div>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      </SettingsCard>
     </>
   )
 }

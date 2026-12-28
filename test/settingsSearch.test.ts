@@ -189,6 +189,8 @@ describe('settings index', () => {
       /settings-field-label">\{t\('([\w.-]+)'\)\}<\/span>/g,
       // A section heading — the panel's own <h4>s, with or without an icon.
       /<h4[^>]*>\s*(?:<[A-Z]\w*[^>]*\/>\s*)?\{t\('([\w.-]+)'\)\}/g,
+      // A card's title or a row's label.
+      /<Settings(?:Card|Row)\b[^>]*?(?:\/>[^>]*?)?(?:title|label)=\{t\('([\w.-]+)'\)/g,
       // A control with no visible label, tagged for the search instead.
       /data-setting="([\w.-]+)"/g
     ]

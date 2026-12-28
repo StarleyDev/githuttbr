@@ -20,6 +20,7 @@ import {
 import { getBudgetLevel, getMonthlyLimit } from '../../../shared/aiBudget'
 import { emptyAnalytics, type AIBilling, type Analytics } from '../../../shared/types'
 import { useT, interp, type TranslationKey } from '../i18n'
+import { SettingsCard } from './SettingsCard'
 
 const PERIODS: { id: UsagePeriod; labelKey: TranslationKey }[] = [
   { id: 'today', labelKey: 'aiUsage.today' },
@@ -93,158 +94,153 @@ export function AIUsagePage(): React.JSX.Element {
     <div className="settings-general ai-usage">
       {planAccounts.length > 0 && (
         <>
-          <h4>
-            <CreditCard size={14} /> {t('planLimits.title')}
-          </h4>
-          <p className="settings-hint">{t('planLimits.intro')}</p>
-          {planAccounts.map((plan) => (
-            <section key={plan.key} className="plan-limits-card">
-              <h5>{plan.label}</h5>
-              <PlanLimitBars plan={plan} />
-            </section>
-          ))}
+          <SettingsCard
+            icon={<CreditCard size={14} />}
+            title={t('planLimits.title')}
+            description={t('planLimits.intro')}
+          >
+            {planAccounts.map((plan) => (
+              <section key={plan.key} className="plan-limits-card">
+                <h5>{plan.label}</h5>
+                <PlanLimitBars plan={plan} />
+              </section>
+            ))}
+          </SettingsCard>
         </>
       )}
 
-      <div className="settings-general-header">
-        <h4>
-          <Coins size={14} /> {t('aiUsage.title')}
-        </h4>
-        <p className="settings-hint">{t('aiUsage.intro')}</p>
-      </div>
-
-      <div className="ai-usage-month">
-        <div className="ai-usage-month-head">
-          <span className="settings-hint">{t('aiUsage.monthSpend')}</span>
-          <strong className="ai-usage-month-value">
-            {limit > 0
-              ? interp(t('aiUsage.spentOfLimit'), { spent: formatUsd(spent), limit: formatUsd(limit) })
-              : formatUsd(spent)}
-          </strong>
-        </div>
-        {limit > 0 && (
-          <div
-            className="ai-usage-meter"
-            role="meter"
-            aria-label={t('aiUsage.monthSpend')}
-            aria-valuemin={0}
-            aria-valuemax={limit}
-            aria-valuenow={Math.min(spent, limit)}
-            aria-valuetext={interp(t('aiUsage.spentOfLimit'), { spent: formatUsd(spent), limit: formatUsd(limit) })}
-          >
-            <span style={{ width: `${Math.min(100, (spent / limit) * 100)}%`, background: getUsageColor((spent / limit) * 100) }} />
+      <SettingsCard icon={<Coins size={14} />} title={t('aiUsage.title')} description={t('aiUsage.intro')}>
+        <div className="ai-usage-month">
+          <div className="ai-usage-month-head">
+            <span className="settings-hint">{t('aiUsage.monthSpend')}</span>
+            <strong className="ai-usage-month-value">
+              {limit > 0
+                ? interp(t('aiUsage.spentOfLimit'), { spent: formatUsd(spent), limit: formatUsd(limit) })
+                : formatUsd(spent)}
+            </strong>
           </div>
-        )}
-        {limit > 0 && missesCalls && <p className="ai-usage-warning">{t('aiUsage.limitMissesCalls')}</p>}
-        {level === 'near' && <p className="ai-usage-warning">{t('aiUsage.near')}</p>}
-        {level === 'reached' && <p className="ai-usage-warning">{t(pause ? 'aiUsage.reachedPaused' : 'aiUsage.reached')}</p>}
-      </div>
-
-      <div className="settings-grid two">
-        <div className="settings-field">
-          <span className="settings-field-label">{t('aiUsage.limit')}</span>
-          <NumberField
-            value={limit}
-            min={0}
-            max={100000}
-            ariaLabel={t('aiUsage.limit')}
-            onChange={(aiMonthlyLimit) => update((s) => ({ ...s, aiMonthlyLimit }))}
-          />
-          <span className="settings-hint">{t('aiUsage.limitHint')}</span>
+          {limit > 0 && (
+            <div
+              className="ai-usage-meter"
+              role="meter"
+              aria-label={t('aiUsage.monthSpend')}
+              aria-valuemin={0}
+              aria-valuemax={limit}
+              aria-valuenow={Math.min(spent, limit)}
+              aria-valuetext={interp(t('aiUsage.spentOfLimit'), { spent: formatUsd(spent), limit: formatUsd(limit) })}
+            >
+              <span style={{ width: `${Math.min(100, (spent / limit) * 100)}%`, background: getUsageColor((spent / limit) * 100) }} />
+            </div>
+          )}
+          {limit > 0 && missesCalls && <p className="ai-usage-warning">{t('aiUsage.limitMissesCalls')}</p>}
+          {level === 'near' && <p className="ai-usage-warning">{t('aiUsage.near')}</p>}
+          {level === 'reached' && <p className="ai-usage-warning">{t(pause ? 'aiUsage.reachedPaused' : 'aiUsage.reached')}</p>}
         </div>
-        <label className="settings-toggle-card">
-          <input
-            type="checkbox"
-            checked={pause}
-            disabled={limit === 0}
-            onChange={(e) => {
-              const aiPauseAtLimit = e.target.checked
-              update((s) => ({ ...s, aiPauseAtLimit }))
-            }}
-          />
-          <span className="settings-toggle-control" aria-hidden="true">
-            <span className="settings-toggle-thumb" />
-          </span>
-          <span className="settings-toggle-copy">
-            <strong>{t('aiUsage.pauseAtLimit')}</strong>
-            <span className="settings-hint">{t('aiUsage.pauseAtLimitHint')}</span>
-          </span>
-        </label>
-      </div>
 
-      <div className="theme-mode-switch" role="group" aria-label={t('aiUsage.period')}>
-        {PERIODS.map((p) => (
-          <button
-            key={p.id}
-            type="button"
-            className={`theme-mode-btn ${period === p.id ? 'active' : ''}`}
-            aria-pressed={period === p.id}
-            onClick={() => setPeriod(p.id)}
-          >
-            {t(p.labelKey)}
-          </button>
-        ))}
-      </div>
+        <div className="settings-grid two">
+          <div className="settings-field">
+            <span className="settings-field-label">{t('aiUsage.limit')}</span>
+            <NumberField
+              value={limit}
+              min={0}
+              max={100000}
+              ariaLabel={t('aiUsage.limit')}
+              onChange={(aiMonthlyLimit) => update((s) => ({ ...s, aiMonthlyLimit }))}
+            />
+            <span className="settings-hint">{t('aiUsage.limitHint')}</span>
+          </div>
+          <label className="settings-toggle-card">
+            <input
+              type="checkbox"
+              checked={pause}
+              disabled={limit === 0}
+              onChange={(e) => {
+                const aiPauseAtLimit = e.target.checked
+                update((s) => ({ ...s, aiPauseAtLimit }))
+              }}
+            />
+            <span className="settings-toggle-control" aria-hidden="true">
+              <span className="settings-toggle-thumb" />
+            </span>
+            <span className="settings-toggle-copy">
+              <strong>{t('aiUsage.pauseAtLimit')}</strong>
+              <span className="settings-hint">{t('aiUsage.pauseAtLimitHint')}</span>
+            </span>
+          </label>
+        </div>
 
-      <h4>
-        <Users size={14} /> {t('aiUsage.byAccount')}
-      </h4>
-      {accounts.length === 0 ? (
-        <p className="settings-hint">{t('aiUsage.empty')}</p>
-      ) : (
-        <table className="ai-usage-table">
-          <thead>
-            <tr>
-              <th scope="col">{t('aiUsage.account')}</th>
-              <th scope="col">{t('aiUsage.billing')}</th>
-              <th scope="col" className="num">{t('analytics.requests')}</th>
-              <th scope="col" className="num">{t('analytics.tokens')}</th>
-              <th scope="col" className="num">{t('analytics.estCost')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {accounts.map((row) => (
-              <tr key={row.key}>
-                <td>{row.label}</td>
-                <td>
-                  <span className={`ai-usage-billing ${row.billing}`}>{t(BILLING_KEYS[row.billing])}</span>
-                </td>
-                <td className="num">{row.requests}</td>
-                <td className="num">
-                  {row.unmetered === row.requests ? t('aiUsage.tokensUnknown') : formatTokens(row.totalTokens)}
-                </td>
-                <td className="num">{describeCost(row)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-      {partial && <p className="settings-hint">{t('aiUsage.partial')}</p>}
-      {plans.length > 0 && planAccounts.length === 0 && (
-        <p className="settings-hint ai-usage-plan">
-          <CreditCard size={12} aria-hidden="true" /> {t('aiUsage.planNote')}
-        </p>
-      )}
-
-      <h4>
-        <BarChart3 size={14} /> {t('aiUsage.byTask')}
-      </h4>
-      {features.length === 0 ? (
-        <p className="settings-hint">{t('aiUsage.empty')}</p>
-      ) : (
-        <ul className="ai-usage-tasks">
-          {features.map((f) => (
-            <li key={f.id}>
-              <span>{USAGE_GROUP_KEYS[f.id] ? t(USAGE_GROUP_KEYS[f.id]) : f.id}</span>
-              <span className="ai-usage-bar" aria-hidden="true">
-                <span style={{ width: `${(f.totalTokens / busiest) * 100}%` }} />
-              </span>
-              <span className="num">{interp(t('aiUsage.taskTotal'), { tokens: formatTokens(f.totalTokens), n: f.requests })}</span>
-            </li>
+        <div className="theme-mode-switch" role="group" aria-label={t('aiUsage.period')}>
+          {PERIODS.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              className={`theme-mode-btn ${period === p.id ? 'active' : ''}`}
+              aria-pressed={period === p.id}
+              onClick={() => setPeriod(p.id)}
+            >
+              {t(p.labelKey)}
+            </button>
           ))}
-        </ul>
-      )}
-      <p className="settings-hint">{t('aiUsage.estimateNote')}</p>
+        </div>
+      </SettingsCard>
+
+      <SettingsCard icon={<Users size={14} />} title={t('aiUsage.byAccount')}>
+        {accounts.length === 0 ? (
+          <p className="settings-hint">{t('aiUsage.empty')}</p>
+        ) : (
+          <table className="ai-usage-table">
+            <thead>
+              <tr>
+                <th scope="col">{t('aiUsage.account')}</th>
+                <th scope="col">{t('aiUsage.billing')}</th>
+                <th scope="col" className="num">{t('analytics.requests')}</th>
+                <th scope="col" className="num">{t('analytics.tokens')}</th>
+                <th scope="col" className="num">{t('analytics.estCost')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {accounts.map((row) => (
+                <tr key={row.key}>
+                  <td>{row.label}</td>
+                  <td>
+                    <span className={`ai-usage-billing ${row.billing}`}>{t(BILLING_KEYS[row.billing])}</span>
+                  </td>
+                  <td className="num">{row.requests}</td>
+                  <td className="num">
+                    {row.unmetered === row.requests ? t('aiUsage.tokensUnknown') : formatTokens(row.totalTokens)}
+                  </td>
+                  <td className="num">{describeCost(row)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        {partial && <p className="settings-hint">{t('aiUsage.partial')}</p>}
+        {plans.length > 0 && planAccounts.length === 0 && (
+          <p className="settings-hint ai-usage-plan">
+            <CreditCard size={12} aria-hidden="true" /> {t('aiUsage.planNote')}
+          </p>
+        )}
+      </SettingsCard>
+
+      <SettingsCard icon={<BarChart3 size={14} />} title={t('aiUsage.byTask')}>
+        {features.length === 0 ? (
+          <p className="settings-hint">{t('aiUsage.empty')}</p>
+        ) : (
+          <ul className="ai-usage-tasks">
+            {features.map((f) => (
+              <li key={f.id}>
+                <span>{USAGE_GROUP_KEYS[f.id] ? t(USAGE_GROUP_KEYS[f.id]) : f.id}</span>
+                <span className="ai-usage-bar" aria-hidden="true">
+                  <span style={{ width: `${(f.totalTokens / busiest) * 100}%` }} />
+                </span>
+                <span className="num">{interp(t('aiUsage.taskTotal'), { tokens: formatTokens(f.totalTokens), n: f.requests })}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="settings-hint">{t('aiUsage.estimateNote')}</p>
+      </SettingsCard>
     </div>
   )
 }

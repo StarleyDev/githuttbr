@@ -3,6 +3,7 @@ import { ExternalLink, Plus, Server, Trash2, Unplug } from 'lucide-react'
 import { hostingApi, shellApi } from '../infrastructure/api'
 import { useUIStore } from '../stores/ui'
 import { useT, interp, type TranslationKey } from '../i18n'
+import { SettingsCard } from './SettingsCard'
 import type { TokenCheckFailure } from '../../../shared/tokenCheck'
 import { TokenCheckNotice } from './TokenCheckNotice'
 import {
@@ -95,61 +96,62 @@ export function GitlabServersSettings({
 
   return (
     <div className="ghes-section">
-      <h4>
-        <Server size={14} /> {t('settings.gitlabServersTitle')}
-      </h4>
-      <p className="settings-hint">{t('settings.gitlabServersIntro')}</p>
-
-      {servers.length === 0 && <p className="settings-hint ghes-empty">{t('settings.gitlabServersEmpty')}</p>}
-      {servers.map((s) =>
-        normalizeInstanceUrl(s.url) ? (
-          <GitlabServerRow
-            key={s.url}
-            server={s}
-            onToken={(token) => update(s.url, { token })}
-            onUnlink={() => unlink(s)}
-            onRemove={() => remove(s)}
-          />
-        ) : (
-          // Nothing is ever sent to an address that does not normalise; it can only be removed.
-          <div className="ghes-row" key={s.url}>
-            <div className="ghes-row-head">
-              <span className="ghes-host">{serverName(s.url)}</span>
-              <span className="conn-status">{t(PROBLEM[gitlabServerUrlProblem(s.url) ?? 'invalid'])}</span>
-              <button className="btn ghost small danger" type="button" onClick={() => remove(s)} title={t('settings.gitlabServerRemove')}>
-                <Trash2 size={13} /> {t('settings.gitlabServerRemove')}
-              </button>
+      <SettingsCard
+        icon={<Server size={14} />}
+        title={t('settings.gitlabServersTitle')}
+        description={t('settings.gitlabServersIntro')}
+      >
+        {servers.length === 0 && <p className="settings-hint ghes-empty">{t('settings.gitlabServersEmpty')}</p>}
+        {servers.map((s) =>
+          normalizeInstanceUrl(s.url) ? (
+            <GitlabServerRow
+              key={s.url}
+              server={s}
+              onToken={(token) => update(s.url, { token })}
+              onUnlink={() => unlink(s)}
+              onRemove={() => remove(s)}
+            />
+          ) : (
+            // Nothing is ever sent to an address that does not normalise; it can only be removed.
+            <div className="ghes-row" key={s.url}>
+              <div className="ghes-row-head">
+                <span className="ghes-host">{serverName(s.url)}</span>
+                <span className="conn-status">{t(PROBLEM[gitlabServerUrlProblem(s.url) ?? 'invalid'])}</span>
+                <button className="btn ghost small danger" type="button" onClick={() => remove(s)} title={t('settings.gitlabServerRemove')}>
+                  <Trash2 size={13} /> {t('settings.gitlabServerRemove')}
+                </button>
+              </div>
             </div>
-          </div>
-        )
-      )}
-
-      <label>
-        {t('settings.gitlabServerUrl')}
-        <span className="ghes-add">
-          <input
-            type="text"
-            value={draft}
-            placeholder={t('settings.gitlabServerUrlPlaceholder')}
-            aria-invalid={!!problem || duplicate}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault()
-                add()
-              }
-            }}
-          />
-          <button className="btn small" type="button" disabled={!base || duplicate} onClick={add}>
-            <Plus size={13} /> {t('settings.gitlabServerAdd')}
-          </button>
-        </span>
-        {(problem || duplicate) && (
-          <span className="connected-account-error">
-            {t(duplicate ? 'settings.gitlabServerDuplicate' : PROBLEM[problem!])}
-          </span>
+          )
         )}
-      </label>
+
+        <label>
+          {t('settings.gitlabServerUrl')}
+          <span className="ghes-add">
+            <input
+              type="text"
+              value={draft}
+              placeholder={t('settings.gitlabServerUrlPlaceholder')}
+              aria-invalid={!!problem || duplicate}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  add()
+                }
+              }}
+            />
+            <button className="btn small" type="button" disabled={!base || duplicate} onClick={add}>
+              <Plus size={13} /> {t('settings.gitlabServerAdd')}
+            </button>
+          </span>
+          {(problem || duplicate) && (
+            <span className="connected-account-error">
+              {t(duplicate ? 'settings.gitlabServerDuplicate' : PROBLEM[problem!])}
+            </span>
+          )}
+        </label>
+      </SettingsCard>
     </div>
   )
 }

@@ -37,7 +37,7 @@ export function useSettingsSearch(): SettingsSearchState {
   return { query, setQuery, matches, counts, active: query.trim().length > 0 }
 }
 
-/** The field in the Settings header. */
+/** The field on top of the Settings menu. */
 export function SettingsSearchField({
   search,
   onPickFirst
@@ -126,7 +126,7 @@ export function SettingsSearchResults({
 // The rows a found label can sit in, innermost first is not needed: closest()
 // walks up from the label to the first of these.
 const ROW_SELECTOR =
-  '.settings-toggle-card, .settings-field, .settings-general-header, .theme-section-header, .settings-section-title'
+  '.settings-toggle-card, .settings-field, .settings-card-head, .settings-section-title'
 
 /**
  * Scroll the setting with this label into view and flash it. Pages and their

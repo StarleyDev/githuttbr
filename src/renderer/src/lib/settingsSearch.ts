@@ -217,13 +217,14 @@ export const SETTINGS_INDEX: readonly SettingsEntry[] = [
   e('fonts', 'settings.fontInstalled', undefined, 'themes'),
   e('fonts', 'settings.fontWeight', undefined, 'themes'),
   e('fonts', 'settings.uiSize', undefined, 'themes'),
+  e('terminal', 'settings.pageTerminal'),
   e('terminal', 'settings.terminalTheme', undefined, 'themes'),
   e('terminal', 'settings.terminalFontSize', undefined, 'themes'),
   e('terminal', 'settings.terminalFontFamily', 'settings.terminalFontFamilyHint', 'themes'),
   e('terminal', 'settings.terminalPoshTheme', 'settings.terminalPoshThemeHint', 'themes'),
 
   // Graph — history and rows came from General, the drawing from Themes' Graph tab
-  e('graph', 'settings.pageGraph', 'settings.graphPageIntro'),
+  e('graph', 'settings.pageGraph'),
   e('graph', 'settings.graphHistory', 'settings.graphIntro', 'general'),
   e('graph', 'settings.initialCommitCount', 'settings.initialCommitCountHint', 'general'),
   e('graph', 'settings.loadMoreCount', undefined, 'general'),

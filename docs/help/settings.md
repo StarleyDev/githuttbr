@@ -17,7 +17,8 @@ the page you were on. There is one Settings tab: opening it again returns to it.
 
 ## How it is organised
 
-The side menu holds six areas, and each area's pages are the tabs on top of it:
+The side menu holds six areas, each with a line saying what is in it, and an
+area's pages are the tabs on top of it:
 
 | Area | Pages |
 |---|---|
@@ -36,11 +37,16 @@ top. Commit signing edits the repository you last looked at.
 A page's name is unique, so the rest of this handbook names it directly:
 *Settings → Terminal* is the Terminal tab under Appearance.
 
+Inside a page, each subject is a card with a title and what it is for. An option
+is a row of that card: its name and explanation on the left, its control on the
+right. What needs more room, such as a list of themes or a text box, goes under
+its name. The card with a red border holds what cannot be undone.
+
 ## Finding a setting
 
 Settings is spread over many pages, and the option you want is rarely where you would
-guess: you know it exists, not which page holds it. The search field in the
-Settings header looks through every page at once.
+guess: you know it exists, not which page holds it. The search field on
+top of the side menu looks through every page at once.
 
 ![Searching Settings for “terminal”](../screenshots/settings-search.webp)
 

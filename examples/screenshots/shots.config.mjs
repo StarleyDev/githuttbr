@@ -1652,10 +1652,10 @@ export const shots = [
       await page.evaluate(() => window.__shot.settings.getState().openPageTab({ type: 'settings', page: 'ai-writing' }))
       await page.waitForTimeout(400)
       await page.evaluate(() => {
-        const heading = [...document.querySelectorAll('.ai-card h4')].find((el) =>
+        const heading = [...document.querySelectorAll('.settings-card h4')].find((el) =>
           /commit messages/i.test(el.textContent ?? '')
         )
-        heading?.closest('.ai-card')?.scrollIntoView({ block: 'start' })
+        heading?.closest('.settings-card')?.scrollIntoView({ block: 'start' })
       })
       await page.waitForTimeout(400)
     }
@@ -1778,10 +1778,10 @@ export const shots = [
       await page.evaluate(() => {
         // The section has no id of its own — its heading is the only handle;
         // its card is scrolled to, so the switch in the header stays in view.
-        const heading = [...document.querySelectorAll('.ai-card h4')].find((el) =>
+        const heading = [...document.querySelectorAll('.settings-card h4')].find((el) =>
           /repository chat/i.test(el.textContent ?? '')
         )
-        heading?.closest('.ai-card')?.scrollIntoView({ block: 'start' })
+        heading?.closest('.settings-card')?.scrollIntoView({ block: 'start' })
       })
       await page.waitForTimeout(400)
     }

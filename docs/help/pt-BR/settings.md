@@ -17,7 +17,8 @@ você estava. Existe uma aba de Configurações só; abrir de novo volta para el
 
 ## Como se organiza
 
-O menu lateral tem seis áreas, e as páginas de cada área são as abas no topo dela:
+O menu lateral tem seis áreas, cada uma com uma linha dizendo o que tem nela, e as
+páginas de cada área são as abas no topo dela:
 
 | Área | Páginas |
 |---|---|
@@ -36,11 +37,16 @@ edita o último repositório que você olhou.
 O nome de cada página é único, então o resto deste manual a cita direto:
 *Configurações → Terminal* é a aba Terminal dentro de Aparência.
 
+Dentro de uma página, cada assunto é um cartão com o título e para que serve. Uma opção
+é uma linha desse cartão: o nome e a explicação à esquerda, o controle à direita. O que
+precisa de mais espaço, como uma lista de temas ou uma caixa de texto, fica embaixo do
+nome. O cartão de borda vermelha guarda o que não pode ser desfeito.
+
 ## Encontrar uma configuração
 
 As Configurações se espalham por muitas páginas, e a opção que você quer raramente está onde
 você imagina: você sabe que ela existe, não em qual página fica. O campo de
-busca no cabeçalho das Configurações procura em
+busca no topo do menu lateral procura em
 todas as páginas de uma vez.
 
 ![Buscando “terminal” nas configurações](../../screenshots/settings-search.webp)

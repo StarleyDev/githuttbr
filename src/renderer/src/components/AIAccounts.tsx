@@ -50,6 +50,7 @@ import { SubscriptionSetup } from './SubscriptionSetup'
 import { useModelCatalogs } from './useModelCatalogs'
 import { useUIStore } from '../stores/ui'
 import { interp, useT, type TranslationKey } from '../i18n'
+import { SettingsCard } from './SettingsCard'
 import { modelPickerView, type ModelPickerMode } from '../lib/modelPicker'
 import {
   ACCOUNT_STATUS_LABEL,
@@ -941,204 +942,205 @@ export function AIAccountsEditor({
 
   return (
     <>
-      <h4>
-        <Bot size={14} /> {t('settings.aiAccounts')}
-      </h4>
-      <span className="settings-hint">{t('settings.aiAccountsHint')}</span>
-
+      <SettingsCard
+        icon={<Bot size={14} />}
+        title={t('settings.aiAccounts')}
+        description={t('settings.aiAccountsHint')}
+      >
       {/* A list, not a listbox: rows carry their own buttons (Use, Test again),
           which an option may not contain. The name is the row's select button. */}
-      <div className="ai-accounts-list" role="list" aria-label={t('settings.selectAccount')}>
-        {accounts.map((a) => {
-          const active = !setup && !newDraft && a.id === saved?.id
-          const view = statusOf(a, a.id)
-          const role = accountRowRole(ai, a.id)
-          const select = (): void => {
-            if (active) {
-              if (!dirty) collapse(!collapsed)
-              return
+        <div className="ai-accounts-list" role="list" aria-label={t('settings.selectAccount')}>
+          {accounts.map((a) => {
+            const active = !setup && !newDraft && a.id === saved?.id
+            const view = statusOf(a, a.id)
+            const role = accountRowRole(ai, a.id)
+            const select = (): void => {
+              if (active) {
+                if (!dirty) collapse(!collapsed)
+                return
+              }
+              leaveDraft(() => {
+                setSetup(false)
+                setEditingId(a.id)
+                collapse(false)
+              })
             }
-            leaveDraft(() => {
-              setSetup(false)
-              setEditingId(a.id)
-              collapse(false)
-            })
-          }
-          return (
-            <div
-              role="listitem"
-              key={a.id}
-              className={`ai-accounts-item${active ? ' active' : ''}${view.status === 'failing' ? ' failing' : ''}`}
-              onClick={select}
-            >
+            return (
+              <div
+                role="listitem"
+                key={a.id}
+                className={`ai-accounts-item${active ? ' active' : ''}${view.status === 'failing' ? ' failing' : ''}`}
+                onClick={select}
+              >
+                <div className="ai-accounts-item-main">
+                  <span className="ai-accounts-avatar" aria-hidden="true">
+                    {accountInitial(a)}
+                  </span>
+                  <div className="ai-accounts-item-text">
+                    <span className="ai-accounts-item-title">
+                      <button
+                        type="button"
+                        className="ai-accounts-item-name ai-accounts-item-select"
+                        aria-current={active ? 'true' : undefined}
+                        aria-expanded={active ? !collapsed : undefined}
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          select()
+                        }}
+                      >
+                        {accountLabel(a)}
+                        {active && !dirty && (collapsed ? <ChevronDown size={13} /> : <ChevronUp size={13} />)}
+                      </button>
+                      {editDraft && editDraft.original?.id === a.id && dirty && (
+                        <span
+                          className="ai-accounts-item-unsaved"
+                          role="img"
+                          title={t('settings.accountUnsaved')}
+                          aria-label={t('settings.accountUnsaved')}
+                        >
+                          <CircleDot size={11} />
+                        </span>
+                      )}
+                    </span>
+                    <AccountSummary account={a} catalog={catalogs[a.id]} />
+                  </div>
+                  <StatusBadge view={view} />
+                  {/* At the end, where the other rows have Use: the same place
+                      answers "is this the one?" on every row. */}
+                  {role === 'in-use' && (
+                    <span className="ai-accounts-item-in-use" title={t('settings.accountInUseTitle')}>
+                      <Check size={12} strokeWidth={3} />
+                      {t('settings.accountInUse')}
+                    </span>
+                  )}
+                  {role === 'use' && (
+                    <button
+                      type="button"
+                      className="btn small ai-btn-accent ai-accounts-item-use"
+                      title={interp(t('settings.accountUseTitle'), { name: accountLabel(a) })}
+                      aria-label={interp(t('settings.accountUseTitle'), { name: accountLabel(a) })}
+                      onClick={(e) => {
+                        // Using a provider is not opening it: the row keeps its selection.
+                        e.stopPropagation()
+                        putAccountInUse(a.id)
+                      }}
+                    >
+                      {t('settings.accountUse')}
+                    </button>
+                  )}
+                </div>
+                {view.status === 'failing' && (
+                  // Under the name, past the avatar; the retry ends the sentence.
+                  <p className="ai-accounts-item-reason">
+                    {statusReason(view, t)}{' '}
+                    <button
+                      type="button"
+                      className="link-inline"
+                      disabled={testing !== null}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        void testAccountConnection(a, a.id)
+                      }}
+                    >
+                      {testing === a.id && <Loader2 size={11} className="spin" />}
+                      {t('settings.accountTestAgain')}
+                    </button>
+                  </p>
+                )}
+              </div>
+            )
+          })}
+          {newDraft && (
+            <div role="listitem" className={`ai-accounts-item draft${setup ? '' : ' active'}`} onClick={() => setSetup(false)}>
               <div className="ai-accounts-item-main">
                 <span className="ai-accounts-avatar" aria-hidden="true">
-                  {accountInitial(a)}
+                  {accountInitial(newDraft.account)}
                 </span>
                 <div className="ai-accounts-item-text">
                   <span className="ai-accounts-item-title">
                     <button
                       type="button"
                       className="ai-accounts-item-name ai-accounts-item-select"
-                      aria-current={active ? 'true' : undefined}
-                      aria-expanded={active ? !collapsed : undefined}
+                      aria-current={!setup ? 'true' : undefined}
                       onClick={(e) => {
                         e.stopPropagation()
-                        select()
+                        setSetup(false)
                       }}
                     >
-                      {accountLabel(a)}
-                      {active && !dirty && (collapsed ? <ChevronDown size={13} /> : <ChevronUp size={13} />)}
+                      {accountLabel(newDraft.account)}
                     </button>
-                    {editDraft && editDraft.original?.id === a.id && dirty && (
-                      <span
-                        className="ai-accounts-item-unsaved"
-                        role="img"
-                        title={t('settings.accountUnsaved')}
-                        aria-label={t('settings.accountUnsaved')}
-                      >
-                        <CircleDot size={11} />
-                      </span>
-                    )}
                   </span>
-                  <AccountSummary account={a} catalog={catalogs[a.id]} />
+                  <AccountSummary account={newDraft.account} catalog={undefined} />
                 </div>
-                <StatusBadge view={view} />
-                {/* At the end, where the other rows have Use: the same place
-                    answers "is this the one?" on every row. */}
-                {role === 'in-use' && (
-                  <span className="ai-accounts-item-in-use" title={t('settings.accountInUseTitle')}>
-                    <Check size={12} strokeWidth={3} />
-                    {t('settings.accountInUse')}
-                  </span>
-                )}
-                {role === 'use' && (
-                  <button
-                    type="button"
-                    className="btn small ai-btn-accent ai-accounts-item-use"
-                    title={interp(t('settings.accountUseTitle'), { name: accountLabel(a) })}
-                    aria-label={interp(t('settings.accountUseTitle'), { name: accountLabel(a) })}
-                    onClick={(e) => {
-                      // Using a provider is not opening it: the row keeps its selection.
-                      e.stopPropagation()
-                      putAccountInUse(a.id)
-                    }}
-                  >
-                    {t('settings.accountUse')}
-                  </button>
-                )}
+                <span className="ai-status draft">{t('settings.accountNotSaved')}</span>
               </div>
-              {view.status === 'failing' && (
-                // Under the name, past the avatar; the retry ends the sentence.
-                <p className="ai-accounts-item-reason">
-                  {statusReason(view, t)}{' '}
-                  <button
-                    type="button"
-                    className="link-inline"
-                    disabled={testing !== null}
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      void testAccountConnection(a, a.id)
-                    }}
-                  >
-                    {testing === a.id && <Loader2 size={11} className="spin" />}
-                    {t('settings.accountTestAgain')}
-                  </button>
-                </p>
-              )}
             </div>
-          )
-        })}
-        {newDraft && (
-          <div role="listitem" className={`ai-accounts-item draft${setup ? '' : ' active'}`} onClick={() => setSetup(false)}>
-            <div className="ai-accounts-item-main">
-              <span className="ai-accounts-avatar" aria-hidden="true">
-                {accountInitial(newDraft.account)}
-              </span>
-              <div className="ai-accounts-item-text">
-                <span className="ai-accounts-item-title">
-                  <button
-                    type="button"
-                    className="ai-accounts-item-name ai-accounts-item-select"
-                    aria-current={!setup ? 'true' : undefined}
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      setSetup(false)
-                    }}
-                  >
-                    {accountLabel(newDraft.account)}
-                  </button>
-                </span>
-                <AccountSummary account={newDraft.account} catalog={undefined} />
-              </div>
-              <span className="ai-status draft">{t('settings.accountNotSaved')}</span>
-            </div>
-          </div>
+          )}
+        </div>
+
+        <div className="ai-accounts-bar">
+          <button type="button" className="btn small ai-btn-accent" disabled={!!newDraft} onClick={addAccount}>
+            <Plus size={13} /> {t('settings.addAccount')}
+          </button>
+          <button
+            type="button"
+            className="btn small ai-btn-quiet"
+            disabled={ai.enabled === false}
+            aria-expanded={setup}
+            onClick={() => (setup ? setSetup(false) : leaveDraft(() => setSetup(true)))}
+          >
+            {t('settings.usePlan')}
+          </button>
+        </div>
+
+        {keptNotice && dirty && !setup && (
+          <span className="settings-hint warn">
+            <CircleDot size={12} /> {t('settings.accountDraftKept')}
+          </span>
         )}
-      </div>
 
-      <div className="ai-accounts-bar">
-        <button type="button" className="btn small ai-btn-accent" disabled={!!newDraft} onClick={addAccount}>
-          <Plus size={13} /> {t('settings.addAccount')}
-        </button>
-        <button
-          type="button"
-          className="btn small ai-btn-quiet"
-          disabled={ai.enabled === false}
-          aria-expanded={setup}
-          onClick={() => (setup ? setSetup(false) : leaveDraft(() => setSetup(true)))}
-        >
-          {t('settings.usePlan')}
-        </button>
-      </div>
-
-      {keptNotice && dirty && !setup && (
-        <span className="settings-hint warn">
-          <CircleDot size={12} /> {t('settings.accountDraftKept')}
-        </span>
-      )}
-
-      {setup && ai.enabled !== false && <SubscriptionSetup onConnect={connect} />}
-      {!setup && shown && !(collapsed && !newDraft && !dirty) && (
-        <AccountCard
-          key={newDraft ? NEW_DRAFT : shown.id}
-          account={shown}
-          original={activeDraft?.original ?? undefined}
-          readsPlan={ai.enabled !== false}
-          isNew={!!newDraft}
-          dirty={dirty}
-          changed={changedFields(activeDraft)}
-          check={shownCheck}
-          failedSave={failedSave}
-          testing={testing !== null}
-          catalog={shownCatalog}
-          loading={!newDraft && sameConnection && loading.includes(shown.id)}
-          settled={shownCatalog ? true : sameConnection ? settled.includes(shown.id) : true}
-          clis={clis}
-          // The last account can go too — a blank starter takes its place —
-          // unless it already is that starter and deleting changes nothing.
-          canDelete={!isBlankStarter(accounts)}
-          lastOne={accounts.length < 2}
-          onEdit={editAccount}
-          onDelete={() => {
-            const id = shown.id
-            setDraft(null)
-            setFailedSave(false)
-            setEditingId(null)
-            setCheck(id, undefined)
-            deleteAccount(id)
-          }}
-          onRefresh={() => (dirty ? void testAccountConnection(shown, shownKey) : void reload(shown))}
-          onSave={() => void saveAccountDraft()}
-          onSaveAnyway={() => {
-            const d = latest.current.draft
-            if (d) commitAccountDraft(d, checks[shownKey] ?? null)
-          }}
-          onDiscard={discardAccountDraft}
-          onTest={() => void testAccountConnection(shown, shownKey)}
-          onCollapse={newDraft || dirty ? undefined : () => collapse(true)}
-        />
-      )}
+        {setup && ai.enabled !== false && <SubscriptionSetup onConnect={connect} />}
+        {!setup && shown && !(collapsed && !newDraft && !dirty) && (
+          <AccountCard
+            key={newDraft ? NEW_DRAFT : shown.id}
+            account={shown}
+            original={activeDraft?.original ?? undefined}
+            readsPlan={ai.enabled !== false}
+            isNew={!!newDraft}
+            dirty={dirty}
+            changed={changedFields(activeDraft)}
+            check={shownCheck}
+            failedSave={failedSave}
+            testing={testing !== null}
+            catalog={shownCatalog}
+            loading={!newDraft && sameConnection && loading.includes(shown.id)}
+            settled={shownCatalog ? true : sameConnection ? settled.includes(shown.id) : true}
+            clis={clis}
+            // The last account can go too — a blank starter takes its place —
+            // unless it already is that starter and deleting changes nothing.
+            canDelete={!isBlankStarter(accounts)}
+            lastOne={accounts.length < 2}
+            onEdit={editAccount}
+            onDelete={() => {
+              const id = shown.id
+              setDraft(null)
+              setFailedSave(false)
+              setEditingId(null)
+              setCheck(id, undefined)
+              deleteAccount(id)
+            }}
+            onRefresh={() => (dirty ? void testAccountConnection(shown, shownKey) : void reload(shown))}
+            onSave={() => void saveAccountDraft()}
+            onSaveAnyway={() => {
+              const d = latest.current.draft
+              if (d) commitAccountDraft(d, checks[shownKey] ?? null)
+            }}
+            onDiscard={discardAccountDraft}
+            onTest={() => void testAccountConnection(shown, shownKey)}
+            onCollapse={newDraft || dirty ? undefined : () => collapse(true)}
+          />
+        )}
+      </SettingsCard>
     </>
   )
 }
@@ -1151,44 +1153,44 @@ export function AIFeatureModels({ ai, onChange }: { ai: AIConfig; onChange: (nex
 
   return (
     <>
-      <h4>{t('settings.featureModels')}</h4>
-      <span className="settings-hint">{t('settings.featureModelsHint')}</span>
-      <div className="ai-assignments">
-        {AI_FEATURES.map((feature) => {
-          const assignment = ai.assignments?.[feature]
-          const accountId = assignment?.accountId ?? ''
-          const resolvedId = accountId || ai.defaultAccountId
-          // Before its catalog loads, a row lists its own provider's presets — not
-          // the default account's, which put Gemini models on an Ollama row.
-          const provider = findAccount(ai, resolvedId)?.provider ?? ai.provider
-          const models = catalogs[resolvedId]?.models ?? aiProviderPreset(provider).models
-          return (
-            <div className="ai-assignment" key={feature}>
-              <span className="ai-assignment-label">{t(FEATURE_LABELS[feature])}</span>
-              <select
-                value={accountId}
-                onChange={(e) => onChange({ ...ai, assignments: assignFeatureAccount(ai, feature, e.target.value) })}
-              >
-                <option value="">{t('settings.useAccountInUse')}</option>
-                {accounts.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {accountLabel(a)}
-                  </option>
-                ))}
-              </select>
-              <ModelSelect
-                value={assignment?.model ?? ''}
-                placeholder={modelFor(ai, feature)}
-                models={models}
-                allModels={catalogs[resolvedId]?.allModels}
-                settled={settled.includes(resolvedId)}
-                emptyLabel={interp(t('settings.accountDefaultModel'), { model: modelFor(ai, feature) })}
-                onChange={(model) => onChange({ ...ai, assignments: assignFeatureModel(ai, feature, model) })}
-              />
-            </div>
-          )
-        })}
-      </div>
+      <SettingsCard title={t('settings.featureModels')} description={t('settings.featureModelsHint')}>
+        <div className="ai-assignments">
+          {AI_FEATURES.map((feature) => {
+            const assignment = ai.assignments?.[feature]
+            const accountId = assignment?.accountId ?? ''
+            const resolvedId = accountId || ai.defaultAccountId
+            // Before its catalog loads, a row lists its own provider's presets — not
+            // the default account's, which put Gemini models on an Ollama row.
+            const provider = findAccount(ai, resolvedId)?.provider ?? ai.provider
+            const models = catalogs[resolvedId]?.models ?? aiProviderPreset(provider).models
+            return (
+              <div className="ai-assignment" key={feature}>
+                <span className="ai-assignment-label">{t(FEATURE_LABELS[feature])}</span>
+                <select
+                  value={accountId}
+                  onChange={(e) => onChange({ ...ai, assignments: assignFeatureAccount(ai, feature, e.target.value) })}
+                >
+                  <option value="">{t('settings.useAccountInUse')}</option>
+                  {accounts.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {accountLabel(a)}
+                    </option>
+                  ))}
+                </select>
+                <ModelSelect
+                  value={assignment?.model ?? ''}
+                  placeholder={modelFor(ai, feature)}
+                  models={models}
+                  allModels={catalogs[resolvedId]?.allModels}
+                  settled={settled.includes(resolvedId)}
+                  emptyLabel={interp(t('settings.accountDefaultModel'), { model: modelFor(ai, feature) })}
+                  onChange={(model) => onChange({ ...ai, assignments: assignFeatureModel(ai, feature, model) })}
+                />
+              </div>
+            )
+          })}
+        </div>
+      </SettingsCard>
     </>
   )
 }

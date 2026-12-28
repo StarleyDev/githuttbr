@@ -5,6 +5,7 @@ import { envApi } from '../infrastructure/api'
 import { envCheckDetailKey, envCheckNameKey } from '../lib/environmentCheck'
 import { useUIStore } from '../stores/ui'
 import { useT, interp, t as tNow } from '../i18n'
+import { SettingsCard } from './SettingsCard'
 
 const ICONS = { ok: CheckCircle2, warn: AlertTriangle, fail: XCircle }
 
@@ -39,24 +40,24 @@ export function EnvironmentPage(): React.JSX.Element {
 
   return (
     <div className="settings-general">
-      <div className="settings-general-header">
-        <h4>
-          <Stethoscope size={14} /> {t('settings.environment')}
-        </h4>
-        <p className="settings-hint">{t('env.intro')}</p>
-      </div>
-      <div className="env-check-list">
-        {checks === null ? (
-          <p className="settings-hint">
-            <Loader2 size={12} className="spin" /> {t('env.checking')}
-          </p>
-        ) : (
-          checks.map((c) => <EnvCheckRow key={c.id} check={c} />)
-        )}
-      </div>
-      <button className="btn ghost small" disabled={busy} onClick={() => void runChecks()}>
-        {busy ? <Loader2 size={12} className="spin" /> : <RefreshCw size={12} />} {t('env.recheck')}
-      </button>
+      <SettingsCard
+        icon={<Stethoscope size={14} />}
+        title={t('settings.environment')}
+        description={t('env.intro')}
+      >
+        <div className="env-check-list">
+          {checks === null ? (
+            <p className="settings-hint">
+              <Loader2 size={12} className="spin" /> {t('env.checking')}
+            </p>
+          ) : (
+            checks.map((c) => <EnvCheckRow key={c.id} check={c} />)
+          )}
+        </div>
+        <button className="btn ghost small" disabled={busy} onClick={() => void runChecks()}>
+          {busy ? <Loader2 size={12} className="spin" /> : <RefreshCw size={12} />} {t('env.recheck')}
+        </button>
+      </SettingsCard>
     </div>
   )
 }

@@ -37,7 +37,6 @@ import {
   Sparkles,
   Download,
   Upload,
-  HardDrive,
   Database,
   Activity,
   BarChart3,
@@ -47,7 +46,6 @@ import {
   Spline,
   PanelBottom,
   RotateCcw,
-  Filter,
   AppWindow,
   ArrowDownUp,
   Circle,
@@ -55,7 +53,6 @@ import {
   Network,
   Repeat2,
   Rows3,
-  Ruler,
   ScanSearch,
   FolderSearch,
   SquarePen,
@@ -148,6 +145,7 @@ import { repoActions, useRepoStore } from '../stores/repo'
 import { effectiveProfileId } from '../lib/repoProfile'
 import { trimRepoPath } from '../../../shared/repoPathKey'
 import { useT, interp, loadLocale, type TranslationKey } from '../i18n'
+import { SettingsCard, SettingsRow } from './SettingsCard'
 import { accountLabel, resolveAI } from '../../../shared/aiAccounts'
 import { AIAccountsEditor, AIFeatureModels } from './AIAccounts'
 import { AIReviewSettings } from './AIReviewSettings'
@@ -195,13 +193,13 @@ import { GROUP_VISIBLE_MAX, GROUP_VISIBLE_MIN, getGroupVisibleLimit, type GroupT
 // on its tab and in the results can never differ; the areas and their order
 // live in SETTINGS_AREAS (lib/settingsNav.ts).
 // `tone`: the area's colour under Appearance → Icon colours; none stays grey.
-const AREAS: Record<SettingsAreaId, { icon: ReactNode; tone?: IconTone; introKey: TranslationKey }> = {
-  profile: { icon: <UserCircle2 size={15} />, tone: 'outgoing', introKey: 'settings.areaProfileIntro' },
-  ai: { icon: <Bot size={15} />, tone: 'ref', introKey: 'settings.areaAiIntro' },
-  access: { icon: <ShieldCheck size={15} />, tone: 'guard', introKey: 'settings.areaAccessIntro' },
-  appearance: { icon: <Palette size={15} />, tone: 'shelf', introKey: 'settings.areaAppearanceIntro' },
-  git: { icon: <GitMerge size={15} />, tone: 'incoming', introKey: 'settings.gitIntro' },
-  system: { icon: <Settings2 size={15} />, introKey: 'settings.areaSystemIntro' }
+const AREAS: Record<SettingsAreaId, { icon: ReactNode; tone?: IconTone; hintKey: TranslationKey; introKey: TranslationKey }> = {
+  profile: { icon: <UserCircle2 size={15} />, tone: 'outgoing', hintKey: 'settings.areaProfileHint', introKey: 'settings.areaProfileIntro' },
+  ai: { icon: <Bot size={15} />, tone: 'ref', hintKey: 'settings.areaAiHint', introKey: 'settings.areaAiIntro' },
+  access: { icon: <ShieldCheck size={15} />, tone: 'guard', hintKey: 'settings.areaAccessHint', introKey: 'settings.areaAccessIntro' },
+  appearance: { icon: <Palette size={15} />, tone: 'shelf', hintKey: 'settings.areaAppearanceHint', introKey: 'settings.areaAppearanceIntro' },
+  git: { icon: <GitMerge size={15} />, tone: 'incoming', hintKey: 'settings.areaGitHint', introKey: 'settings.gitIntro' },
+  system: { icon: <Settings2 size={15} />, hintKey: 'settings.areaSystemHint', introKey: 'settings.areaSystemIntro' }
 }
 
 /** Each page's icon on its tab. */
@@ -316,61 +314,62 @@ function SigningControls({ repo }: {
 
   return (
     <>
-      <h4>
-        <BadgeCheck size={14} /> {t('signing.title')}
-        {repo ? ` · ${repo.name}` : ''}
-      </h4>
-      {!repo ? (
-        <p className="settings-hint">{t('signing.openRepo')}</p>
-      ) : !cfg ? (
-        <p className="settings-hint">
-          <Loader2 size={13} className="spin" /> {t('common.loading')}
-        </p>
-      ) : (
-        <>
-          <label className="settings-toggle-card">
-            <input
-              type="checkbox"
-              disabled={busy}
-              checked={cfg.sign}
-              onChange={(e) => void persist({ sign: e.target.checked })}
-            />
-            <span className="settings-toggle-control" aria-hidden="true">
-              <span className="settings-toggle-thumb" />
-            </span>
-            <span className="settings-toggle-copy">
-              <strong>{t('signing.signAll')}</strong>
-              <span className="settings-hint">{t('signing.signAllHint')}</span>
-            </span>
-          </label>
-          {/* Always shown: signed tags (Create tag → Sign) use this key and format too,
-              whether or not every commit is signed. */}
-          <div className="form-row two">
-            <label>
-              {t('signing.format')}
-              <select disabled={busy} value={cfg.format} onChange={(e) => void persist({ format: e.target.value })}>
-                <option value="openpgp">{t('signing.openpgp')}</option>
-                <option value="ssh">SSH</option>
-                <option value="x509">X.509 (S/MIME)</option>
-              </select>
-            </label>
-            <label>
-              {t('signing.signingKey')}
+      <SettingsCard
+        icon={<BadgeCheck size={14} />}
+        title={repo ? `${t('signing.title')} · ${repo.name}` : t('signing.title')}
+      >
+        {!repo ? (
+          <p className="settings-hint">{t('signing.openRepo')}</p>
+        ) : !cfg ? (
+          <p className="settings-hint">
+            <Loader2 size={13} className="spin" /> {t('common.loading')}
+          </p>
+        ) : (
+          <>
+            <label className="settings-toggle-card">
               <input
+                type="checkbox"
                 disabled={busy}
-                value={cfg.key}
-                placeholder={cfg.format === 'ssh' ? '~/.ssh/id_ed25519.pub' : t('signing.gpgKeyId')}
-                onChange={(e) => {
-                  draftKey.current = e.target.value
-                  setCfg({ ...cfg, key: e.target.value })
-                }}
-                onBlur={persistKey}
-                onKeyDown={(e) => e.key === 'Enter' && persistKey()}
+                checked={cfg.sign}
+                onChange={(e) => void persist({ sign: e.target.checked })}
               />
+              <span className="settings-toggle-control" aria-hidden="true">
+                <span className="settings-toggle-thumb" />
+              </span>
+              <span className="settings-toggle-copy">
+                <strong>{t('signing.signAll')}</strong>
+                <span className="settings-hint">{t('signing.signAllHint')}</span>
+              </span>
             </label>
-          </div>
-        </>
-      )}
+            {/* Always shown: signed tags (Create tag → Sign) use this key and format too,
+                whether or not every commit is signed. */}
+            <div className="form-row two">
+              <label>
+                {t('signing.format')}
+                <select disabled={busy} value={cfg.format} onChange={(e) => void persist({ format: e.target.value })}>
+                  <option value="openpgp">{t('signing.openpgp')}</option>
+                  <option value="ssh">SSH</option>
+                  <option value="x509">X.509 (S/MIME)</option>
+                </select>
+              </label>
+              <label>
+                {t('signing.signingKey')}
+                <input
+                  disabled={busy}
+                  value={cfg.key}
+                  placeholder={cfg.format === 'ssh' ? '~/.ssh/id_ed25519.pub' : t('signing.gpgKeyId')}
+                  onChange={(e) => {
+                    draftKey.current = e.target.value
+                    setCfg({ ...cfg, key: e.target.value })
+                  }}
+                  onBlur={persistKey}
+                  onKeyDown={(e) => e.key === 'Enter' && persistKey()}
+                />
+              </label>
+            </div>
+          </>
+        )}
+      </SettingsCard>
     </>
   )
 }
@@ -465,66 +464,71 @@ function ProfilePage({
   return (
     <>
       {/* The profile's name, picture and in-use state sit in the header card above. */}
-      <h4>
-        <UserCircle2 size={14} /> {t('settings.gitIdentity')}
-      </h4>
-      <div className="form-row two">
-        <label>
-          {t('settings.name')}
-          <input value={profile.gitName} onChange={(e) => edit({ gitName: e.target.value })} />
-        </label>
-        <label htmlFor={emailId}>
-          <span className="settings-label-row">
-            {t('settings.email')}
-            <NoreplyEmailButtons profile={profile} edit={edit} accounts={accounts} />
-          </span>
-          <input id={emailId} value={profile.gitEmail} onChange={(e) => edit({ gitEmail: e.target.value })} />
-        </label>
-      </div>
-      {differs && identity && repo && (
-        <div className="settings-identity-hint" role="status">
-          <p className="settings-hint">
-            {interpStrong(t('settings.identityDiffers'), {
-              repo: repo.name,
-              name: identity.name || '—',
-              email: identity.email || '—'
-            })}
-          </p>
-          <button className="btn ghost small" onClick={() => void applyToRepo()}>
-            {t('settings.applyIdentity')}
-          </button>
+      <SettingsCard icon={<UserCircle2 size={14} />} title={t('settings.gitIdentity')}>
+        <div className="form-row two">
+          <label>
+            {t('settings.name')}
+            <input value={profile.gitName} onChange={(e) => edit({ gitName: e.target.value })} />
+          </label>
+          <label htmlFor={emailId}>
+            <span className="settings-label-row">
+              {t('settings.email')}
+              <NoreplyEmailButtons profile={profile} edit={edit} accounts={accounts} />
+            </span>
+            <input id={emailId} value={profile.gitEmail} onChange={(e) => edit({ gitEmail: e.target.value })} />
+          </label>
         </div>
-      )}
+        {differs && identity && repo && (
+          <div className="settings-identity-hint" role="status">
+            <p className="settings-hint">
+              {interpStrong(t('settings.identityDiffers'), {
+                repo: repo.name,
+                name: identity.name || '—',
+                email: identity.email || '—'
+              })}
+            </p>
+            <button className="btn ghost small" onClick={() => void applyToRepo()}>
+              {t('settings.applyIdentity')}
+            </button>
+          </div>
+        )}
 
-      {isRepoProfile && ownSignature && repo && (
-        <div className="settings-identity-hint" role="status">
-          <p className="settings-hint">
-            {interpStrong(t('settings.repoOwnSignature'), {
-              repo: repo.name,
-              name: ownSignature.split('\n')[0],
-              email: ownSignature.split('\n')[1]
-            })}
-          </p>
-        </div>
-      )}
+        {isRepoProfile && ownSignature && repo && (
+          <div className="settings-identity-hint" role="status">
+            <p className="settings-hint">
+              {interpStrong(t('settings.repoOwnSignature'), {
+                repo: repo.name,
+                name: ownSignature.split('\n')[0],
+                email: ownSignature.split('\n')[1]
+              })}
+            </p>
+          </div>
+        )}
+      </SettingsCard>
 
       {avatarOpen && (
         <div ref={avatarRef}>
-          <h4 className="settings-avatar-head">
-            <ImageIcon size={14} /> {t('profileAvatar.title')}
-            <button type="button" className="btn ghost small" onClick={onCloseAvatar}>
-              {t('common.done')}
-            </button>
-          </h4>
-          <ProfileAvatarSettings profile={profile} edit={edit} accounts={accounts} />
+          <SettingsCard
+            icon={<ImageIcon size={14} />}
+            title={t('profileAvatar.title')}
+            aside={
+              <button type="button" className="btn ghost small" onClick={onCloseAvatar}>
+                {t('common.done')}
+              </button>
+            }
+          >
+            <ProfileAvatarSettings profile={profile} edit={edit} accounts={accounts} />
+          </SettingsCard>
         </div>
       )}
 
-      <h4>
-        <Plug size={14} /> {t('settings.pageAccounts')}
-      </h4>
-      <p className="settings-hint">{t('settings.accountsSummaryHint')}</p>
-      <ProfileAccountsSummary profile={profile} onOpenAccounts={onOpenAccounts} />
+      <SettingsCard
+        icon={<Plug size={14} />}
+        title={t('settings.pageAccounts')}
+        description={t('settings.accountsSummaryHint')}
+      >
+        <ProfileAccountsSummary profile={profile} onOpenAccounts={onOpenAccounts} />
+      </SettingsCard>
 
       <ProfileAISection profile={profile} onConfigure={onConfigureAI} />
     </>
@@ -792,202 +796,199 @@ export function IntegrationsPage({
         })}
       </div>
 
-      <div className="integration-head">
-        {/* Named here, not only in the profile bar: the moment of linking is
-            where an account landed in the wrong profile. */}
-        <h4>
-          <ActiveIcon size={15} /> {interp(t('settings.providerAccountOfProfile'), { provider: active.label, profile: profile.name })}
-        </h4>
-      </div>
-
+      <SettingsCard
+        icon={<ActiveIcon size={14} />}
+        title={interp(t('settings.providerAccountOfProfile'), { provider: active.label, profile: profile.name })}
+      >
       {/* The address comes first: the account and token below
           wait for it, and say so — a disabled field with no reason reads as broken. */}
-      {active.id === 'forgejo' && (
-        <label>
-          {t('settings.forgejoUrl')} *
-          <input
-            id={forgejoUrlId}
-            type="text"
-            value={forgejoUrl}
-            placeholder={t('settings.forgejoUrlPlaceholder')}
-            required
-            aria-required="true"
-            aria-invalid={forgejoUrlInvalid}
-            aria-describedby={`${forgejoUrlId}-hint`}
-            onChange={(e) => edit(editInstance(profile, 'forgejo', e.target.value))}
-          />
-          {forgejoUrlProblem ? (
-            <span id={`${forgejoUrlId}-hint`} className="connected-account-error" role="alert">
-              {t(FORGEJO_URL_PROBLEM[forgejoUrlProblem])}
-            </span>
-          ) : (
-            <span id={`${forgejoUrlId}-hint`} className="settings-hint">
-              {t('settings.forgejoUrlHint')}
-            </span>
-          )}
-        </label>
-      )}
-      {active.id === 'azure' && (
-        <label>
-          {t('settings.azureOrg')} *
-          <input
-            type="text"
-            value={azureOrg}
-            placeholder={t('settings.azureOrgPlaceholder')}
-            required
-            aria-required="true"
-            onChange={(e) => edit({ azureOrg: e.target.value })}
-          />
-          <span className="settings-hint">{t('settings.azureOrgHint')}</span>
-        </label>
-      )}
-
-      <div className="connected-account">
-        {loadingAccount && <span className="settings-hint">{t('settings.loadingAccount')}</span>}
-        {!loadingAccount && accountError && (
-          <span className="connected-account-error">{readableError(accountError, t, interp)}</span>
-        )}
-        {!loadingAccount && checkFailure && (
-          <TokenCheckNotice failure={checkFailure} provider={active.label} onRetry={() => setCheckRun((n) => n + 1)} />
-        )}
-        {/* A link whose account is gone (gh logged out, the helper lost it, an
-            imported profile): still shown, with its way out — otherwise the only
-            fix would be editing the settings file. */}
-        {!loadingAccount && !account && link && (
-          <div className="connected-account-source">
-            <span className="settings-hint">{interp(t('settings.linkUnresolved'), { login: link.login })}</span>
-            <button
-              className="btn ghost small danger"
-              type="button"
-              onClick={() => askDisconnect(link.source, link.login)}
-            >
-              <Unplug size={13} /> {t('settings.disconnect')}
-            </button>
-          </div>
-        )}
-        {!loadingAccount && !account && !(active.id === 'azure' && !whoAmIOrg) && (
-          <button className="btn ghost small" type="button" title={t('settings.signInWithGit')} onClick={() => check(true)}>
-            {interp(t('settings.linkToProfile'), { profile: profile.name })}
-          </button>
-        )}
-        {!loadingAccount && account && (
-          <>
-            <div className="connected-account-row">
-              {account.avatarUrl ? (
-                <img className="connected-account-avatar" src={account.avatarUrl} alt="" />
-              ) : (
-                <span className="connected-account-avatar connected-account-avatar-fallback">
-                  <UserCircle2 size={20} />
-                </span>
-              )}
-              <div className="connected-account-info">
-                <span className="connected-account-name">{account.name || account.login}</span>
-                <span className="connected-account-login">
-                  {account.name && account.name !== account.login && `@${account.login} · `}
-                  {account.source && t(CONNECTION_SOURCE[account.source].via)}
-                </span>
-              </div>
-              {account.profileUrl && (
-                <button
-                  className="icon-btn"
-                  type="button"
-                  title={t('settings.viewProfile')}
-                  aria-label={t('settings.viewProfile')}
-                  onClick={() => void window.api.openExternal(account.profileUrl!)}
-                >
-                  <ExternalLink size={14} />
-                </button>
-              )}
-              {account.source && (
-                <button
-                  className="btn ghost small danger"
-                  type="button"
-                  onClick={() => askDisconnect(account.source ?? 'token', account.login)}
-                >
-                  <Unplug size={13} /> {t('settings.disconnect')}
-                </button>
-              )}
-            </div>
-            {!!account.orgs?.length && (
-              <details className="connected-account-orgs-details">
-                <summary>
-                  <ChevronDown size={13} /> {t('settings.organizations').replace('{count}', String(account.orgs.length))}
-                </summary>
-                <div className="connected-org-circles">
-                  {account.orgs.map((o) => (
-                    <button
-                      key={o.login}
-                      type="button"
-                      className="connected-org-circle"
-                      title={o.login}
-                      onClick={() => o.url && void window.api.openExternal(o.url)}
-                    >
-                      {o.avatarUrl ? (
-                        <img src={o.avatarUrl} alt={o.login} />
-                      ) : (
-                        <span className="connected-org-circle-fallback">{o.login.slice(0, 2).toUpperCase()}</span>
-                      )}
-                    </button>
-                  ))}
-                </div>
-              </details>
+        {active.id === 'forgejo' && (
+          <label>
+            {t('settings.forgejoUrl')} *
+            <input
+              id={forgejoUrlId}
+              type="text"
+              value={forgejoUrl}
+              placeholder={t('settings.forgejoUrlPlaceholder')}
+              required
+              aria-required="true"
+              aria-invalid={forgejoUrlInvalid}
+              aria-describedby={`${forgejoUrlId}-hint`}
+              onChange={(e) => edit(editInstance(profile, 'forgejo', e.target.value))}
+            />
+            {forgejoUrlProblem ? (
+              <span id={`${forgejoUrlId}-hint`} className="connected-account-error" role="alert">
+                {t(FORGEJO_URL_PROBLEM[forgejoUrlProblem])}
+              </span>
+            ) : (
+              <span id={`${forgejoUrlId}-hint`} className="settings-hint">
+                {t('settings.forgejoUrlHint')}
+              </span>
             )}
-          </>
+          </label>
         )}
-      </div>
+        {active.id === 'azure' && (
+          <label>
+            {t('settings.azureOrg')} *
+            <input
+              type="text"
+              value={azureOrg}
+              placeholder={t('settings.azureOrgPlaceholder')}
+              required
+              aria-required="true"
+              onChange={(e) => edit({ azureOrg: e.target.value })}
+            />
+            <span className="settings-hint">{t('settings.azureOrgHint')}</span>
+          </label>
+        )}
 
-      {!token && link && !tokenOpen ? (
-        <button className="link-btn integration-token-reveal" type="button" onClick={() => setTokenOpen(true)}>
-          {t(active.kind === 'app' ? 'settings.useAppPasswordInstead' : 'settings.useTokenInstead')} <ChevronRight size={12} />
-        </button>
-      ) : (
-        <label htmlFor={tokenId}>
-          <span className="settings-label-row">
-            {active.kind === 'app' ? t('settings.appPassword') : t('settings.pat')}
-            <button
-              className="link-btn integration-create-token"
-              type="button"
-              disabled={active.id === 'forgejo' && (forgejoUrlInvalid || !forgejoTokenUrl(forgejoUrl))}
-              onClick={(e) => {
-                e.preventDefault()
-                const url = active.id === 'forgejo' ? forgejoTokenUrl(forgejoUrl) : active.tokenUrl
-                if (url) void window.api.openExternal(url)
-              }}
-            >
-              {t('settings.createToken')} <ExternalLink size={11} />
+        <div className="connected-account">
+          {loadingAccount && <span className="settings-hint">{t('settings.loadingAccount')}</span>}
+          {!loadingAccount && accountError && (
+            <span className="connected-account-error">{readableError(accountError, t, interp)}</span>
+          )}
+          {!loadingAccount && checkFailure && (
+            <TokenCheckNotice failure={checkFailure} provider={active.label} onRetry={() => setCheckRun((n) => n + 1)} />
+          )}
+          {/* A link whose account is gone (gh logged out, the helper lost it, an
+              imported profile): still shown, with its way out — otherwise the only
+              fix would be editing the settings file. */}
+          {!loadingAccount && !account && link && (
+            <div className="connected-account-source">
+              <span className="settings-hint">{interp(t('settings.linkUnresolved'), { login: link.login })}</span>
+              <button
+                className="btn ghost small danger"
+                type="button"
+                onClick={() => askDisconnect(link.source, link.login)}
+              >
+                <Unplug size={13} /> {t('settings.disconnect')}
+              </button>
+            </div>
+          )}
+          {!loadingAccount && !account && !(active.id === 'azure' && !whoAmIOrg) && (
+            <button className="btn ghost small" type="button" title={t('settings.signInWithGit')} onClick={() => check(true)}>
+              {interp(t('settings.linkToProfile'), { profile: profile.name })}
             </button>
-          </span>
-          <input
-            id={tokenId}
-            autoFocus={tokenOpen}
-            type="password"
-            value={token}
-            placeholder={'placeholderKey' in active ? t(active.placeholderKey) : active.placeholder}
-            disabled={tokenNeedsAddress}
-            aria-describedby={tokenNeedsAddress ? `${forgejoUrlId}-needs ${forgejoUrlId}-hint` : undefined}
-            onChange={(e) => {
-              tokenEdit.current = { tab: active.id, token: e.target.value }
-              edit({
-                [active.field]: e.target.value,
-                ...(scoped && { [`${scoped}TokenIssuer`]: tokenInstance(scoped, address) })
-              } as Partial<Profile>)
-            }}
-          />
-          {tokenNeedsAddress && (
-            <span id={`${forgejoUrlId}-needs`} className="settings-hint">
-              <button className="link-inline" type="button" onClick={() => document.getElementById(forgejoUrlId)?.focus()}>
-                {t('settings.tokenNeedsAddress')}
+          )}
+          {!loadingAccount && account && (
+            <>
+              <div className="connected-account-row">
+                {account.avatarUrl ? (
+                  <img className="connected-account-avatar" src={account.avatarUrl} alt="" />
+                ) : (
+                  <span className="connected-account-avatar connected-account-avatar-fallback">
+                    <UserCircle2 size={20} />
+                  </span>
+                )}
+                <div className="connected-account-info">
+                  <span className="connected-account-name">{account.name || account.login}</span>
+                  <span className="connected-account-login">
+                    {account.name && account.name !== account.login && `@${account.login} · `}
+                    {account.source && t(CONNECTION_SOURCE[account.source].via)}
+                  </span>
+                </div>
+                {account.profileUrl && (
+                  <button
+                    className="icon-btn"
+                    type="button"
+                    title={t('settings.viewProfile')}
+                    aria-label={t('settings.viewProfile')}
+                    onClick={() => void window.api.openExternal(account.profileUrl!)}
+                  >
+                    <ExternalLink size={14} />
+                  </button>
+                )}
+                {account.source && (
+                  <button
+                    className="btn ghost small danger"
+                    type="button"
+                    onClick={() => askDisconnect(account.source ?? 'token', account.login)}
+                  >
+                    <Unplug size={13} /> {t('settings.disconnect')}
+                  </button>
+                )}
+              </div>
+              {!!account.orgs?.length && (
+                <details className="connected-account-orgs-details">
+                  <summary>
+                    <ChevronDown size={13} /> {t('settings.organizations').replace('{count}', String(account.orgs.length))}
+                  </summary>
+                  <div className="connected-org-circles">
+                    {account.orgs.map((o) => (
+                      <button
+                        key={o.login}
+                        type="button"
+                        className="connected-org-circle"
+                        title={o.login}
+                        onClick={() => o.url && void window.api.openExternal(o.url)}
+                      >
+                        {o.avatarUrl ? (
+                          <img src={o.avatarUrl} alt={o.login} />
+                        ) : (
+                          <span className="connected-org-circle-fallback">{o.login.slice(0, 2).toUpperCase()}</span>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                </details>
+              )}
+            </>
+          )}
+        </div>
+
+        {!token && link && !tokenOpen ? (
+          <button className="link-btn integration-token-reveal" type="button" onClick={() => setTokenOpen(true)}>
+            {t(active.kind === 'app' ? 'settings.useAppPasswordInstead' : 'settings.useTokenInstead')} <ChevronRight size={12} />
+          </button>
+        ) : (
+          <label htmlFor={tokenId}>
+            <span className="settings-label-row">
+              {active.kind === 'app' ? t('settings.appPassword') : t('settings.pat')}
+              <button
+                className="link-btn integration-create-token"
+                type="button"
+                disabled={active.id === 'forgejo' && (forgejoUrlInvalid || !forgejoTokenUrl(forgejoUrl))}
+                onClick={(e) => {
+                  e.preventDefault()
+                  const url = active.id === 'forgejo' ? forgejoTokenUrl(forgejoUrl) : active.tokenUrl
+                  if (url) void window.api.openExternal(url)
+                }}
+              >
+                {t('settings.createToken')} <ExternalLink size={11} />
               </button>
             </span>
-          )}
-          <span className="settings-hint">{interp(t('settings.tokenForProfile'), { profile: profile.name })}</span>
-          {active.id === 'gitlab' && <span className="settings-hint">{t('settings.gitlabComHint')}</span>}
-        </label>
-      )}
-      <TokenKeychainNotice />
-      {/* Forgejo cannot pre-select scopes from a link, and a token's scopes are
-          fixed once created — so say which ones before the user makes it. */}
-      {active.id === 'forgejo' && <p className="settings-hint">{t('settings.forgejoScopesHint')}</p>}
+            <input
+              id={tokenId}
+              autoFocus={tokenOpen}
+              type="password"
+              value={token}
+              placeholder={'placeholderKey' in active ? t(active.placeholderKey) : active.placeholder}
+              disabled={tokenNeedsAddress}
+              aria-describedby={tokenNeedsAddress ? `${forgejoUrlId}-needs ${forgejoUrlId}-hint` : undefined}
+              onChange={(e) => {
+                tokenEdit.current = { tab: active.id, token: e.target.value }
+                edit({
+                  [active.field]: e.target.value,
+                  ...(scoped && { [`${scoped}TokenIssuer`]: tokenInstance(scoped, address) })
+                } as Partial<Profile>)
+              }}
+            />
+            {tokenNeedsAddress && (
+              <span id={`${forgejoUrlId}-needs`} className="settings-hint">
+                <button className="link-inline" type="button" onClick={() => document.getElementById(forgejoUrlId)?.focus()}>
+                  {t('settings.tokenNeedsAddress')}
+                </button>
+              </span>
+            )}
+            <span className="settings-hint">{interp(t('settings.tokenForProfile'), { profile: profile.name })}</span>
+            {active.id === 'gitlab' && <span className="settings-hint">{t('settings.gitlabComHint')}</span>}
+          </label>
+        )}
+        <TokenKeychainNotice />
+        {/* Forgejo cannot pre-select scopes from a link, and a token's scopes are
+            fixed once created — so say which ones before the user makes it. */}
+        {active.id === 'forgejo' && <p className="settings-hint">{t('settings.forgejoScopesHint')}</p>}
+      </SettingsCard>
       {active.id === 'github' && <GithubEnterpriseSettings profile={profile} edit={edit} />}
       {active.id === 'gitlab' && <GitlabServersSettings profile={profile} edit={edit} />}
       {active.id === 'bitbucket' && <BitbucketServerSettings profile={profile} edit={edit} />}
@@ -1017,31 +1018,30 @@ function LocalCiSection(): React.JSX.Element {
 
   return (
     <>
-      <h4>
-        <FlaskConical size={14} /> {t('localCi.title')}
-      </h4>
-      <label className="settings-toggle-card compact">
-        <input
-          type="checkbox"
-          checked={enabled}
-          onChange={(e) => update((s) => ({ ...s, localCiEnabled: e.target.checked }))}
-        />
-        <span className="settings-toggle-control" aria-hidden="true">
-          <span className="settings-toggle-thumb" />
-        </span>
-        <span className="settings-toggle-copy">
-          <strong>{t('localCi.enable')}</strong>
-          <span className="settings-hint">{t('localCi.intro')}</span>
-          {enabled && status && (
-            <span className="settings-hint localci-status">
-              {/* i18n-ignore tool names and versions, identical in every language */}
-              {status.act ? `act ${status.act}` : t('localCi.actMissing')} ·{' '}
-              {/* i18n-ignore product name and a check mark */}
-              {status.docker ? 'Docker ✓' : t('localCi.dockerMissing')}
-            </span>
-          )}
-        </span>
-      </label>
+      <SettingsCard icon={<FlaskConical size={14} />} title={t('localCi.title')}>
+        <label className="settings-toggle-card compact">
+          <input
+            type="checkbox"
+            checked={enabled}
+            onChange={(e) => update((s) => ({ ...s, localCiEnabled: e.target.checked }))}
+          />
+          <span className="settings-toggle-control" aria-hidden="true">
+            <span className="settings-toggle-thumb" />
+          </span>
+          <span className="settings-toggle-copy">
+            <strong>{t('localCi.enable')}</strong>
+            <span className="settings-hint">{t('localCi.intro')}</span>
+            {enabled && status && (
+              <span className="settings-hint localci-status">
+                {/* i18n-ignore tool names and versions, identical in every language */}
+                {status.act ? `act ${status.act}` : t('localCi.actMissing')} ·{' '}
+                {/* i18n-ignore product name and a check mark */}
+                {status.docker ? 'Docker ✓' : t('localCi.dockerMissing')}
+              </span>
+            )}
+          </span>
+        </label>
+      </SettingsCard>
     </>
   )
 }
@@ -1177,45 +1177,44 @@ function AISettingsPage({
 
       {part === 'providers' && !ownProfile && !isStarting && (
         <>
-          <h4>
-            <UserCircle2 size={14} /> {t('settings.aiByProfile')}
-          </h4>
-          <ul className="settings-ai-profiles">
-            {profiles.map((p) => (
-              <li key={p.id}>
-                <UserCircle2 size={14} />
-                <span className="settings-ai-profile-name">
-                  {p.id === activeId ? interp(t('settings.profileOptionInUse'), { name: p.name }) : p.name}
-                </span>
-                <span className={`settings-ai-profile-mode ${p.ownAI ? 'own' : ''}`}>
-                  {p.ownAI ? t('settings.aiOwnShort') : t('settings.aiUsesGeneral')}
-                </span>
-                {p.ownAI ? (
-                  <>
-                    <button className="btn ghost tiny" onClick={() => onScope({ profileId: p.id })}>
-                      {t('settings.aiEditOwn')}
+          <SettingsCard icon={<UserCircle2 size={14} />} title={t('settings.aiByProfile')}>
+            <ul className="settings-ai-profiles">
+              {profiles.map((p) => (
+                <li key={p.id}>
+                  <UserCircle2 size={14} />
+                  <span className="settings-ai-profile-name">
+                    {p.id === activeId ? interp(t('settings.profileOptionInUse'), { name: p.name }) : p.name}
+                  </span>
+                  <span className={`settings-ai-profile-mode ${p.ownAI ? 'own' : ''}`}>
+                    {p.ownAI ? t('settings.aiOwnShort') : t('settings.aiUsesGeneral')}
+                  </span>
+                  {p.ownAI ? (
+                    <>
+                      <button className="btn ghost tiny" onClick={() => onScope({ profileId: p.id })}>
+                        {t('settings.aiEditOwn')}
+                      </button>
+                      <button className="btn ghost tiny danger" onClick={() => removeOwnAI(p.id, p.name)}>
+                        {t('settings.removeOwnAi')}
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      className="btn ghost tiny"
+                      disabled={!unlocked}
+                      title={unlocked ? undefined : t('settings.useOwnAiLocked')}
+                      onClick={() => {
+                        setProfileOwnAI(p.id, true)
+                        onScope({ profileId: p.id })
+                      }}
+                    >
+                      {t('settings.useOwnAi')}
                     </button>
-                    <button className="btn ghost tiny danger" onClick={() => removeOwnAI(p.id, p.name)}>
-                      {t('settings.removeOwnAi')}
-                    </button>
-                  </>
-                ) : (
-                  <button
-                    className="btn ghost tiny"
-                    disabled={!unlocked}
-                    title={unlocked ? undefined : t('settings.useOwnAiLocked')}
-                    onClick={() => {
-                      setProfileOwnAI(p.id, true)
-                      onScope({ profileId: p.id })
-                    }}
-                  >
-                    {t('settings.useOwnAi')}
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-          <span className="settings-hint">{t('settings.aiByProfileHint')}</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+            <span className="settings-hint">{t('settings.aiByProfileHint')}</span>
+          </SettingsCard>
         </>
       )}
     </>
@@ -1257,42 +1256,41 @@ function ProfileAISection({
 
   return (
     <>
-      <h4>
-        <Bot size={14} /> {t('settings.profileAiTitle')}
-      </h4>
-      <div className="settings-ai-mode" data-setting="settings.useOwnAi">
-        <div className="theme-mode-switch" role="group" aria-label={t('settings.profileAiTitle')}>
+      <SettingsCard icon={<Bot size={14} />} title={t('settings.profileAiTitle')}>
+        <div className="settings-ai-mode" data-setting="settings.useOwnAi">
+          <div className="theme-mode-switch" role="group" aria-label={t('settings.profileAiTitle')}>
+            <button
+              type="button"
+              className={`theme-mode-btn ${own ? '' : 'active'}`}
+              aria-pressed={!own}
+              onClick={() => own && backToGeneral()}
+            >
+              {t('settings.aiSourceGeneral')}
+            </button>
+            <button
+              type="button"
+              className={`theme-mode-btn ${own ? 'active' : ''}`}
+              aria-pressed={own}
+              disabled={!own && !unlocked}
+              title={!own && !unlocked ? t('settings.useOwnAiLocked') : t('settings.useOwnAi')}
+              onClick={() => !own && setProfileOwnAI(profile.id, true)}
+            >
+              {t('settings.aiSourceOwn')}
+            </button>
+          </div>
+          {/* i18n-ignore account name and model id, user data */}
+          <span className="settings-ai-summary">{ai.enabled === false ? t('settings.aiOff') : `${account ? accountLabel(account) : resolved.provider} · ${resolved.model}`}</span>
           <button
-            type="button"
-            className={`theme-mode-btn ${own ? '' : 'active'}`}
-            aria-pressed={!own}
-            onClick={() => own && backToGeneral()}
+            className="btn ghost small"
+            onClick={() => onConfigure(own ? { profileId: profile.id } : 'general')}
           >
-            {t('settings.aiSourceGeneral')}
-          </button>
-          <button
-            type="button"
-            className={`theme-mode-btn ${own ? 'active' : ''}`}
-            aria-pressed={own}
-            disabled={!own && !unlocked}
-            title={!own && !unlocked ? t('settings.useOwnAiLocked') : t('settings.useOwnAi')}
-            onClick={() => !own && setProfileOwnAI(profile.id, true)}
-          >
-            {t('settings.aiSourceOwn')}
+            {t(own ? 'settings.configureOwnAi' : 'settings.configureGeneralAi')}
           </button>
         </div>
-        {/* i18n-ignore account name and model id, user data */}
-        <span className="settings-ai-summary">{ai.enabled === false ? t('settings.aiOff') : `${account ? accountLabel(account) : resolved.provider} · ${resolved.model}`}</span>
-        <button
-          className="btn ghost small"
-          onClick={() => onConfigure(own ? { profileId: profile.id } : 'general')}
-        >
-          {t(own ? 'settings.configureOwnAi' : 'settings.configureGeneralAi')}
-        </button>
-      </div>
-      <span className="settings-hint">
-        {own ? interp(t('settings.profileAiOwn'), { profile: profile.name }) : t('settings.profileAiGeneral')}
-      </span>
+        <span className="settings-hint">
+          {own ? interp(t('settings.profileAiOwn'), { profile: profile.name }) : t('settings.profileAiGeneral')}
+        </span>
+      </SettingsCard>
     </>
   )
 }
@@ -1325,16 +1323,18 @@ function AIPage({
   return (
     <>
       {part === 'providers' ? (
-        <label className="settings-toggle-card">
-          <input type="checkbox" checked={!off} onChange={(e) => onChange({ ...ai, enabled: e.target.checked })} />
-          <span className="settings-toggle-control" aria-hidden="true">
-            <span className="settings-toggle-thumb" />
-          </span>
-          <span className="settings-toggle-copy">
-            <strong>{t('settings.aiEnabled')}</strong>
-            <span className="settings-hint">{t('settings.aiEnabledHint')}</span>
-          </span>
-        </label>
+        <SettingsCard>
+          <label className="settings-toggle-card">
+            <input type="checkbox" checked={!off} onChange={(e) => onChange({ ...ai, enabled: e.target.checked })} />
+            <span className="settings-toggle-control" aria-hidden="true">
+              <span className="settings-toggle-thumb" />
+            </span>
+            <span className="settings-toggle-copy">
+              <strong>{t('settings.aiEnabled')}</strong>
+              <span className="settings-hint">{t('settings.aiEnabledHint')}</span>
+            </span>
+          </label>
+        </SettingsCard>
       ) : (
         off && (
           <div className="settings-ai-active-own" role="status">
@@ -1520,9 +1520,10 @@ function GraphStyleSection(): React.JSX.Element {
   return (
     <>
         <div className="graph-style-controls">
-          <div className="theme-section-header">
-            <h4><GitBranch size={14} /> {t('settings.graphPalette')}</h4>
-            <div className="theme-section-actions">
+          <SettingsCard
+            icon={<GitBranch size={14} />}
+            title={t('settings.graphPalette')}
+            aside={<>
               <button className="theme-icon-btn" title={t('settings.createPalette')} onClick={openCreate}>
                 <Plus size={14} />
               </button>
@@ -1535,120 +1536,129 @@ function GraphStyleSection(): React.JSX.Element {
                   <Sparkles size={14} />
                 </button>
               )}
-            </div>
-          </div>
-          <div className="palette-grid">
-            {palettes.map((p) => (
-              <div
-                key={p.id}
-                role="button"
-                tabIndex={0}
-                className={`theme-card ${p.id === style.paletteId ? 'selected' : ''}`}
-                onClick={() => selectPalette(p.id)}
-                onKeyDown={(e) => e.key === 'Enter' && selectPalette(p.id)}
-              >
-                <PaletteSwatch colors={p.colors} />
-                <div className="theme-card-label">
-                  <span>{p.name}</span>
-                  {p.id === style.paletteId && <Check size={13} className="theme-check" />}
-                </div>
-                {!p.builtin && (
-                  <button
-                    className="theme-card-delete"
-                    title={t('settings.deletePalette')}
-                    onClick={(e) => { e.stopPropagation(); deletePalette(p.id) }}
-                  >
-                    <Trash2 size={11} />
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>
-
-          <h4><Spline size={14} /> {t('settings.graphCorners')}</h4>
-          <div className="theme-mode-switch">
-            {EDGE_STYLES.map((e) => (
-              <button
-                key={e.id}
-                type="button"
-                className={`theme-mode-btn ${style.edgeStyle === e.id ? 'active' : ''}`}
-                onClick={() => setStyle({ edgeStyle: e.id })}
-              >
-                <span>{t(e.labelKey)}</span>
-              </button>
-            ))}
-          </div>
-
-          <h4><Rows3 size={14} /> {t('settings.graphDensity')}</h4>
-          <div className="theme-mode-switch">
-            {DENSITIES.map((d) => (
-              <button
-                key={d.id}
-                type="button"
-                className={`theme-mode-btn ${style.density === d.id ? 'active' : ''}`}
-                onClick={() => setStyle({ density: d.id })}
-              >
-                <span>{t(d.labelKey)}</span>
-              </button>
-            ))}
-          </div>
-
-          <h4><Circle size={14} /> {t('settings.graphNodeStyle')}</h4>
-          <div className="theme-mode-switch">
-            {NODE_STYLES.map((nstyle) => (
-              <button
-                key={nstyle.id}
-                type="button"
-                className={`theme-mode-btn ${style.nodeStyle === nstyle.id ? 'active' : ''}`}
-                onClick={() => setStyle({ nodeStyle: nstyle.id })}
-              >
-                <span>{t(nstyle.key)}</span>
-              </button>
-            ))}
-          </div>
-
-          <h4><Filter size={14} /> {t('settings.graphFocus')}</h4>
-          <select
-            className="theme-select"
-            value={style.focus ?? 'all'}
-            onChange={(e) => setStyle({ focus: e.target.value as GraphFocus })}
+            </>}
           >
-            {GRAPH_FOCUS_MODES.map((f) => (
-              <option key={f.id} value={f.id}>
-                {t(f.labelKey)}
-              </option>
-            ))}
-          </select>
-          <p className="settings-hint">{t(`graphFocus.${style.focus ?? 'all'}.desc` as TranslationKey)}</p>
+            <div className="palette-grid">
+              {palettes.map((p) => (
+                <div
+                  key={p.id}
+                  role="button"
+                  tabIndex={0}
+                  className={`theme-card ${p.id === style.paletteId ? 'selected' : ''}`}
+                  onClick={() => selectPalette(p.id)}
+                  onKeyDown={(e) => e.key === 'Enter' && selectPalette(p.id)}
+                >
+                  <PaletteSwatch colors={p.colors} />
+                  <div className="theme-card-label">
+                    <span>{p.name}</span>
+                    {p.id === style.paletteId && <Check size={13} className="theme-check" />}
+                  </div>
+                  {!p.builtin && (
+                    <button
+                      className="theme-card-delete"
+                      title={t('settings.deletePalette')}
+                      onClick={(e) => { e.stopPropagation(); deletePalette(p.id) }}
+                    >
+                      <Trash2 size={11} />
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </SettingsCard>
 
-          <h4><GitBranch size={14} /> {t('settings.graphTopology')}</h4>
-          <div className="theme-mode-switch">
-            {TOPOLOGIES.map((topo) => (
-              <button
-                key={topo.id}
-                type="button"
-                className={`theme-mode-btn ${(style.topology ?? 'full') === topo.id ? 'active' : ''}`}
-                onClick={() => setStyle({ topology: topo.id })}
+          <SettingsCard icon={<Spline size={14} />} title={t('settings.graphAppearance')}>
+            <SettingsRow label={t('settings.graphCorners')}>
+              <div className="theme-mode-switch">
+                {EDGE_STYLES.map((o) => (
+                  <button
+                    key={o.id}
+                    type="button"
+                    className={`theme-mode-btn ${style.edgeStyle === o.id ? 'active' : ''}`}
+                    onClick={() => setStyle({ edgeStyle: o.id })}
+                  >
+                    <span>{t(o.labelKey)}</span>
+                  </button>
+                ))}
+              </div>
+            </SettingsRow>
+            <SettingsRow label={t('settings.graphDensity')}>
+              <div className="theme-mode-switch">
+                {DENSITIES.map((o) => (
+                  <button
+                    key={o.id}
+                    type="button"
+                    className={`theme-mode-btn ${style.density === o.id ? 'active' : ''}`}
+                    onClick={() => setStyle({ density: o.id })}
+                  >
+                    <span>{t(o.labelKey)}</span>
+                  </button>
+                ))}
+              </div>
+            </SettingsRow>
+            <SettingsRow label={t('settings.graphNodeStyle')}>
+              <div className="theme-mode-switch">
+                {NODE_STYLES.map((o) => (
+                  <button
+                    key={o.id}
+                    type="button"
+                    className={`theme-mode-btn ${style.nodeStyle === o.id ? 'active' : ''}`}
+                    onClick={() => setStyle({ nodeStyle: o.id })}
+                  >
+                    <span>{t(o.key)}</span>
+                  </button>
+                ))}
+              </div>
+            </SettingsRow>
+            <SettingsRow label={t('settings.graphLineWidth')}>
+              <div className="theme-mode-switch">
+                {LINE_WIDTHS.map((o) => (
+                  <button
+                    key={o.id}
+                    type="button"
+                    className={`theme-mode-btn ${style.lineWidth === o.id ? 'active' : ''}`}
+                    onClick={() => setStyle({ lineWidth: o.id })}
+                  >
+                    <span>{t(o.labelKey)}</span>
+                  </button>
+                ))}
+              </div>
+            </SettingsRow>
+            <SettingsRow
+              label={t('settings.graphFocus')}
+              hint={t(`graphFocus.${style.focus ?? 'all'}.desc` as TranslationKey)}
+            >
+              <select
+                className="theme-select"
+                aria-label={t('settings.graphFocus')}
+                value={style.focus ?? 'all'}
+                onChange={(e) => setStyle({ focus: e.target.value as GraphFocus })}
               >
-                <span>{t(topo.key)}</span>
-              </button>
-            ))}
-          </div>
-          <p className="settings-hint">{t(`graphTopology.${style.topology ?? 'full'}.desc` as TranslationKey)}</p>
-
-          <h4><Ruler size={14} /> {t('settings.graphLineWidth')}</h4>
-          <div className="theme-mode-switch">
-            {LINE_WIDTHS.map((w) => (
-              <button
-                key={w.id}
-                type="button"
-                className={`theme-mode-btn ${style.lineWidth === w.id ? 'active' : ''}`}
-                onClick={() => setStyle({ lineWidth: w.id })}
-              >
-                <span>{t(w.labelKey)}</span>
-              </button>
-            ))}
-          </div>
+                {GRAPH_FOCUS_MODES.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {t(f.labelKey)}
+                  </option>
+                ))}
+              </select>
+            </SettingsRow>
+            <SettingsRow
+              label={t('settings.graphTopology')}
+              hint={t(`graphTopology.${style.topology ?? 'full'}.desc` as TranslationKey)}
+            >
+              <div className="theme-mode-switch">
+                {TOPOLOGIES.map((o) => (
+                  <button
+                    key={o.id}
+                    type="button"
+                    className={`theme-mode-btn ${(style.topology ?? 'full') === o.id ? 'active' : ''}`}
+                    onClick={() => setStyle({ topology: o.id })}
+                  >
+                    <span>{t(o.key)}</span>
+                  </button>
+                ))}
+              </div>
+            </SettingsRow>
+          </SettingsCard>
         </div>
 
       {showAIPrompt && (
@@ -1814,27 +1824,30 @@ function ThemesPage(): React.JSX.Element {
 
   return (
     <>
-      <h4>
-        <Palette size={14} /> {t('settings.appearance')}
-      </h4>
-      <p className="settings-hint">{t('settings.appearanceHint')}</p>
-      <div className="theme-mode-switch">
-        {MODES.map((m) => (
-          <button
-            key={m.id}
-            type="button"
-            className={`theme-mode-btn ${mode === m.id ? 'active' : ''}`}
-            onClick={() => setMode(m.id)}
-          >
-            {m.icon}
-            <span>{t(m.key)}</span>
-          </button>
-        ))}
-      </div>
+      <SettingsCard
+        icon={<Palette size={14} />}
+        title={t('settings.appearance')}
+        description={t('settings.appearanceHint')}
+      >
+        <div className="theme-mode-switch">
+          {MODES.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              className={`theme-mode-btn ${mode === m.id ? 'active' : ''}`}
+              onClick={() => setMode(m.id)}
+            >
+              {m.icon}
+              <span>{t(m.key)}</span>
+            </button>
+          ))}
+        </div>
+      </SettingsCard>
 
-      <div className="theme-section-header" style={{ marginTop: 22 }}>
-        <h4><Palette size={14} /> {t('settings.appTheme')}</h4>
-        <div className="theme-section-actions">
+      <SettingsCard
+        icon={<Palette size={14} />}
+        title={t('settings.appTheme')}
+        aside={<>
           <button
             className="theme-icon-btn"
             title={t('settings.createAppTheme')}
@@ -1851,124 +1864,125 @@ function ThemesPage(): React.JSX.Element {
               <Sparkles size={14} />
             </button>
           )}
-        </div>
-      </div>
-      <div className="theme-grid">
-        {shownAppThemes.map((th) => (
-          <div
-            key={th.id}
-            role="button"
-            tabIndex={0}
-            className={`theme-card ${th.id === settings.appThemeId ? 'selected' : ''}`}
-            onClick={() => selectApp(th.id)}
-            onKeyDown={(e) => e.key === 'Enter' && selectApp(th.id)}
-            onMouseEnter={() => previewTheme({ app: th })}
-            onMouseLeave={() => previewTheme(null)}
-            onFocus={() => previewTheme({ app: th })}
-            onBlur={() => previewTheme(null)}
-          >
-            <AppThemeSwatch colors={resolveAppColors(th, mode)} />
-            <div className="theme-card-label">
-              <span>{th.name}</span>
-              {th.id === settings.appThemeId && <Check size={13} className="theme-check" />}
-            </div>
-            {/* A built-in theme is edited into a copy of it; a custom one in place. */}
-            <button
-              className="theme-card-edit"
-              title={th.builtin ? interp(t('settings.editThemeCopy'), { name: th.name }) : t('settings.editTheme')}
-              aria-label={th.builtin ? interp(t('settings.editThemeCopy'), { name: th.name }) : t('settings.editTheme')}
-              onClick={(e) => { e.stopPropagation(); editAppTheme(th) }}
+        </>}
+      >
+        <div className="theme-grid">
+          {shownAppThemes.map((th) => (
+            <div
+              key={th.id}
+              role="button"
+              tabIndex={0}
+              className={`theme-card ${th.id === settings.appThemeId ? 'selected' : ''}`}
+              onClick={() => selectApp(th.id)}
+              onKeyDown={(e) => e.key === 'Enter' && selectApp(th.id)}
+              onMouseEnter={() => previewTheme({ app: th })}
+              onMouseLeave={() => previewTheme(null)}
+              onFocus={() => previewTheme({ app: th })}
+              onBlur={() => previewTheme(null)}
             >
-              <Pencil size={11} />
-            </button>
-            {!th.builtin && (
+              <AppThemeSwatch colors={resolveAppColors(th, mode)} />
+              <div className="theme-card-label">
+                <span>{th.name}</span>
+                {th.id === settings.appThemeId && <Check size={13} className="theme-check" />}
+              </div>
+              {/* A built-in theme is edited into a copy of it; a custom one in place. */}
               <button
-                className="theme-card-delete"
-                title={t('settings.deleteTheme')}
-                onClick={(e) => { e.stopPropagation(); deleteAppTheme(th.id) }}
+                className="theme-card-edit"
+                title={th.builtin ? interp(t('settings.editThemeCopy'), { name: th.name }) : t('settings.editTheme')}
+                aria-label={th.builtin ? interp(t('settings.editThemeCopy'), { name: th.name }) : t('settings.editTheme')}
+                onClick={(e) => { e.stopPropagation(); editAppTheme(th) }}
               >
-                <Trash2 size={11} />
+                <Pencil size={11} />
               </button>
-            )}
-          </div>
-        ))}
-      </div>
-      {(allApp || hiddenApp > 0) && (
-        <button type="button" className="btn ghost small theme-grid-more" onClick={() => setAllApp((v) => !v)}>
-          {allApp ? t('settings.themesShowLess') : interp(t('settings.themesShowMore'), { count: String(hiddenApp) })}
-        </button>
-      )}
-      {showAppAIPrompt && (
-        <ThemeDialog
-          title={<><Sparkles size={15} /> {t('settings.generateWithAI')}</>}
-          onClose={() => { setShowAppAIPrompt(false); setAppAIPrompt('') }}
-        >
-          <div className="theme-ai-prompt">
-            <input
-              autoFocus
-              value={appAIPrompt}
-              onChange={(e) => setAppAIPrompt(e.target.value)}
-              placeholder={t('settings.aiThemePromptPlaceholder')}
-              onKeyDown={(e) => e.key === 'Enter' && !generatingApp && generateAppThemeAI()}
-            />
-            <button className="btn primary small" onClick={generateAppThemeAI} disabled={generatingApp || !appAIPrompt.trim()}>
-              {generatingApp ? <><Loader2 size={13} className="spin" /> {t('settings.generating')}</> : <><Sparkles size={13} /> {t('settings.generate')}</>}
-            </button>
-            <button className="btn ghost small" onClick={() => { setShowAppAIPrompt(false); setAppAIPrompt('') }}>
-              {t('common.cancel')}
-            </button>
-          </div>
-        </ThemeDialog>
-      )}
-      {showAppEditor && (
-        <ThemeDialog
-          title={<><Palette size={15} /> {appEditingId ? t('settings.editTheme') : t('settings.createAppTheme')}</>}
-          onClose={() => setShowAppEditor(false)}
-        >
-          <div className="theme-custom-editor">
-            <label className="theme-name-field">
-              {t('settings.themeName')}
-              <input value={appName} onChange={(e) => setAppName(e.target.value)} />
-            </label>
-            <div className="theme-color-grid">
-              {APP_COLOR_FIELDS.map((f) => (
-                <label key={f.key} className="theme-color-field">
-                  <input
-                    type="color"
-                    value={appDraft[f.key]}
-                    onChange={(e) => setAppDraft((d) => ({ ...d, [f.key]: e.target.value }))}
-                  />
-                  <span className="theme-color-text">
-                    <span>{t(f.labelKey)}</span>
-                    <small>{t(f.hintKey)}</small>
-                  </span>
-                </label>
-              ))}
-            </div>
-            <div className="theme-editor-actions">
-              <button className="btn primary small" onClick={saveAppTheme}>
-                {t('settings.saveTheme')}
-              </button>
-              {appBase && (
+              {!th.builtin && (
                 <button
-                  className="btn ghost small theme-restore-btn"
-                  title={interp(t('settings.restoreThemeTitle'), { name: appBase.name })}
-                  onClick={() => {
-                    setAppDraft(resolveAppColors(appBase, mode))
-                    setAppOther(resolveAppColors(appBase, otherMode))
-                  }}
+                  className="theme-card-delete"
+                  title={t('settings.deleteTheme')}
+                  onClick={(e) => { e.stopPropagation(); deleteAppTheme(th.id) }}
                 >
-                  <RotateCcw size={13} />
-                  {interp(t('settings.restoreTheme'), { name: appBase.name })}
+                  <Trash2 size={11} />
                 </button>
               )}
-              <button className="btn ghost small" onClick={() => setShowAppEditor(false)}>
+            </div>
+          ))}
+        </div>
+        {(allApp || hiddenApp > 0) && (
+          <button type="button" className="btn ghost small theme-grid-more" onClick={() => setAllApp((v) => !v)}>
+            {allApp ? t('settings.themesShowLess') : interp(t('settings.themesShowMore'), { count: String(hiddenApp) })}
+          </button>
+        )}
+        {showAppAIPrompt && (
+          <ThemeDialog
+            title={<><Sparkles size={15} /> {t('settings.generateWithAI')}</>}
+            onClose={() => { setShowAppAIPrompt(false); setAppAIPrompt('') }}
+          >
+            <div className="theme-ai-prompt">
+              <input
+                autoFocus
+                value={appAIPrompt}
+                onChange={(e) => setAppAIPrompt(e.target.value)}
+                placeholder={t('settings.aiThemePromptPlaceholder')}
+                onKeyDown={(e) => e.key === 'Enter' && !generatingApp && generateAppThemeAI()}
+              />
+              <button className="btn primary small" onClick={generateAppThemeAI} disabled={generatingApp || !appAIPrompt.trim()}>
+                {generatingApp ? <><Loader2 size={13} className="spin" /> {t('settings.generating')}</> : <><Sparkles size={13} /> {t('settings.generate')}</>}
+              </button>
+              <button className="btn ghost small" onClick={() => { setShowAppAIPrompt(false); setAppAIPrompt('') }}>
                 {t('common.cancel')}
               </button>
             </div>
-          </div>
-        </ThemeDialog>
-      )}
+          </ThemeDialog>
+        )}
+        {showAppEditor && (
+          <ThemeDialog
+            title={<><Palette size={15} /> {appEditingId ? t('settings.editTheme') : t('settings.createAppTheme')}</>}
+            onClose={() => setShowAppEditor(false)}
+          >
+            <div className="theme-custom-editor">
+              <label className="theme-name-field">
+                {t('settings.themeName')}
+                <input value={appName} onChange={(e) => setAppName(e.target.value)} />
+              </label>
+              <div className="theme-color-grid">
+                {APP_COLOR_FIELDS.map((f) => (
+                  <label key={f.key} className="theme-color-field">
+                    <input
+                      type="color"
+                      value={appDraft[f.key]}
+                      onChange={(e) => setAppDraft((d) => ({ ...d, [f.key]: e.target.value }))}
+                    />
+                    <span className="theme-color-text">
+                      <span>{t(f.labelKey)}</span>
+                      <small>{t(f.hintKey)}</small>
+                    </span>
+                  </label>
+                ))}
+              </div>
+              <div className="theme-editor-actions">
+                <button className="btn primary small" onClick={saveAppTheme}>
+                  {t('settings.saveTheme')}
+                </button>
+                {appBase && (
+                  <button
+                    className="btn ghost small theme-restore-btn"
+                    title={interp(t('settings.restoreThemeTitle'), { name: appBase.name })}
+                    onClick={() => {
+                      setAppDraft(resolveAppColors(appBase, mode))
+                      setAppOther(resolveAppColors(appBase, otherMode))
+                    }}
+                  >
+                    <RotateCcw size={13} />
+                    {interp(t('settings.restoreTheme'), { name: appBase.name })}
+                  </button>
+                )}
+                <button className="btn ghost small" onClick={() => setShowAppEditor(false)}>
+                  {t('common.cancel')}
+                </button>
+              </div>
+            </div>
+          </ThemeDialog>
+        )}
+      </SettingsCard>
 
       <ReleaseTierSettings />
     </>
@@ -2062,9 +2076,10 @@ function CodeAppearancePage(): React.JSX.Element {
 
   return (
     <>
-      <div className="theme-section-header">
-        <h4><Palette size={14} /> {t('settings.codeTheme')}</h4>
-        <div className="theme-section-actions">
+      <SettingsCard
+        icon={<Palette size={14} />}
+        title={t('settings.codeTheme')}
+        aside={<>
           <button
             className="theme-icon-btn"
             title={t('settings.createCodeTheme')}
@@ -2093,162 +2108,164 @@ function CodeAppearancePage(): React.JSX.Element {
               onChange={(e) => update((s) => ({ ...s, codeFontSize: Number(e.target.value) }))}
             />
           </div>
-        </div>
-      </div>
-      <div className="theme-grid">
-        {shownCodeThemes.map((th) => (
-          <div
-            key={th.id}
-            role="button"
-            tabIndex={0}
-            className={`theme-card ${th.id === settings.codeThemeId ? 'selected' : ''}`}
-            onClick={() => selectCode(th.id)}
-            onKeyDown={(e) => e.key === 'Enter' && selectCode(th.id)}
-            onMouseEnter={() => previewTheme({ code: th })}
-            onMouseLeave={() => previewTheme(null)}
-            onFocus={() => previewTheme({ code: th })}
-            onBlur={() => previewTheme(null)}
-          >
-            <CodeThemeSwatch colors={resolveCodeColors(th, mode)} />
-            <div className="theme-card-label">
-              <span>{th.name}</span>
-              {th.id === settings.codeThemeId && <Check size={13} className="theme-check" />}
-            </div>
-            <button
-              className="theme-card-edit"
-              title={th.builtin ? interp(t('settings.editThemeCopy'), { name: th.name }) : t('settings.editTheme')}
-              aria-label={th.builtin ? interp(t('settings.editThemeCopy'), { name: th.name }) : t('settings.editTheme')}
-              onClick={(e) => { e.stopPropagation(); editCodeTheme(th) }}
+        </>}
+      >
+        <div className="theme-grid">
+          {shownCodeThemes.map((th) => (
+            <div
+              key={th.id}
+              role="button"
+              tabIndex={0}
+              className={`theme-card ${th.id === settings.codeThemeId ? 'selected' : ''}`}
+              onClick={() => selectCode(th.id)}
+              onKeyDown={(e) => e.key === 'Enter' && selectCode(th.id)}
+              onMouseEnter={() => previewTheme({ code: th })}
+              onMouseLeave={() => previewTheme(null)}
+              onFocus={() => previewTheme({ code: th })}
+              onBlur={() => previewTheme(null)}
             >
-              <Pencil size={11} />
-            </button>
-            {!th.builtin && (
+              <CodeThemeSwatch colors={resolveCodeColors(th, mode)} />
+              <div className="theme-card-label">
+                <span>{th.name}</span>
+                {th.id === settings.codeThemeId && <Check size={13} className="theme-check" />}
+              </div>
               <button
-                className="theme-card-delete"
-                title={t('settings.deleteTheme')}
-                onClick={(e) => { e.stopPropagation(); deleteCodeTheme(th.id) }}
+                className="theme-card-edit"
+                title={th.builtin ? interp(t('settings.editThemeCopy'), { name: th.name }) : t('settings.editTheme')}
+                aria-label={th.builtin ? interp(t('settings.editThemeCopy'), { name: th.name }) : t('settings.editTheme')}
+                onClick={(e) => { e.stopPropagation(); editCodeTheme(th) }}
               >
-                <Trash2 size={11} />
+                <Pencil size={11} />
               </button>
-            )}
-          </div>
-        ))}
-      </div>
-      {(allCode || hiddenCode > 0) && (
-        <button type="button" className="btn ghost small theme-grid-more" onClick={() => setAllCode((v) => !v)}>
-          {allCode ? t('settings.themesShowLess') : interp(t('settings.themesShowMore'), { count: String(hiddenCode) })}
-        </button>
-      )}
-
-      {showCodeAIPrompt && (
-        <ThemeDialog
-          title={<><Sparkles size={15} /> {t('settings.generateWithAI')}</>}
-          onClose={() => { setShowCodeAIPrompt(false); setCodeAIPrompt('') }}
-        >
-          <div className="theme-ai-prompt">
-            <input
-              autoFocus
-              value={codeAIPrompt}
-              onChange={(e) => setCodeAIPrompt(e.target.value)}
-              placeholder={t('settings.aiThemePromptPlaceholder')}
-              onKeyDown={(e) => e.key === 'Enter' && !generatingCode && generateCodeThemeAI()}
-            />
-            <button className="btn primary small" onClick={generateCodeThemeAI} disabled={generatingCode || !codeAIPrompt.trim()}>
-              {generatingCode ? <><Loader2 size={13} className="spin" /> {t('settings.generating')}</> : <><Sparkles size={13} /> {t('settings.generate')}</>}
-            </button>
-            <button className="btn ghost small" onClick={() => { setShowCodeAIPrompt(false); setCodeAIPrompt('') }}>
-              {t('common.cancel')}
-            </button>
-          </div>
-        </ThemeDialog>
-      )}
-      {showCodeEditor && (
-        <ThemeDialog
-          title={<><Palette size={15} /> {codeEditingId ? t('settings.editTheme') : t('settings.createCodeTheme')}</>}
-          onClose={() => setShowCodeEditor(false)}
-        >
-          <div className="theme-custom-editor">
-            <label className="theme-name-field">
-              {t('settings.themeName')}
-              <input value={codeName} onChange={(e) => setCodeName(e.target.value)} />
-            </label>
-            <div className="theme-color-grid">
-              {CODE_COLOR_FIELDS.map((f) => (
-                <label key={f.key} className="theme-color-field">
-                  <input
-                    type="color"
-                    value={codeDraft[f.key]}
-                    onChange={(e) => setCodeDraft((d) => ({ ...d, [f.key]: e.target.value }))}
-                  />
-                  <span className="theme-color-text">
-                    <span>{t(f.labelKey)}</span>
-                    <small>{t(f.hintKey)}</small>
-                  </span>
-                </label>
-              ))}
-            </div>
-            <CodePreview colors={codeDraft} />
-            <div className="theme-editor-actions">
-              <button className="btn primary small" onClick={saveCodeTheme}>
-                {t('settings.saveCodeTheme')}
-              </button>
-              {codeBase && (
+              {!th.builtin && (
                 <button
-                  className="btn ghost small theme-restore-btn"
-                  title={interp(t('settings.restoreThemeTitle'), { name: codeBase.name })}
-                  onClick={() => {
-                    setCodeDraft(resolveCodeColors(codeBase, mode))
-                    setCodeOther(resolveCodeColors(codeBase, otherMode))
-                  }}
+                  className="theme-card-delete"
+                  title={t('settings.deleteTheme')}
+                  onClick={(e) => { e.stopPropagation(); deleteCodeTheme(th.id) }}
                 >
-                  <RotateCcw size={13} />
-                  {interp(t('settings.restoreTheme'), { name: codeBase.name })}
+                  <Trash2 size={11} />
                 </button>
               )}
-              <button className="btn ghost small" onClick={() => setShowCodeEditor(false)}>
+            </div>
+          ))}
+        </div>
+        {(allCode || hiddenCode > 0) && (
+          <button type="button" className="btn ghost small theme-grid-more" onClick={() => setAllCode((v) => !v)}>
+            {allCode ? t('settings.themesShowLess') : interp(t('settings.themesShowMore'), { count: String(hiddenCode) })}
+          </button>
+        )}
+
+        {showCodeAIPrompt && (
+          <ThemeDialog
+            title={<><Sparkles size={15} /> {t('settings.generateWithAI')}</>}
+            onClose={() => { setShowCodeAIPrompt(false); setCodeAIPrompt('') }}
+          >
+            <div className="theme-ai-prompt">
+              <input
+                autoFocus
+                value={codeAIPrompt}
+                onChange={(e) => setCodeAIPrompt(e.target.value)}
+                placeholder={t('settings.aiThemePromptPlaceholder')}
+                onKeyDown={(e) => e.key === 'Enter' && !generatingCode && generateCodeThemeAI()}
+              />
+              <button className="btn primary small" onClick={generateCodeThemeAI} disabled={generatingCode || !codeAIPrompt.trim()}>
+                {generatingCode ? <><Loader2 size={13} className="spin" /> {t('settings.generating')}</> : <><Sparkles size={13} /> {t('settings.generate')}</>}
+              </button>
+              <button className="btn ghost small" onClick={() => { setShowCodeAIPrompt(false); setCodeAIPrompt('') }}>
                 {t('common.cancel')}
               </button>
             </div>
-          </div>
-        </ThemeDialog>
-      )}
+          </ThemeDialog>
+        )}
+        {showCodeEditor && (
+          <ThemeDialog
+            title={<><Palette size={15} /> {codeEditingId ? t('settings.editTheme') : t('settings.createCodeTheme')}</>}
+            onClose={() => setShowCodeEditor(false)}
+          >
+            <div className="theme-custom-editor">
+              <label className="theme-name-field">
+                {t('settings.themeName')}
+                <input value={codeName} onChange={(e) => setCodeName(e.target.value)} />
+              </label>
+              <div className="theme-color-grid">
+                {CODE_COLOR_FIELDS.map((f) => (
+                  <label key={f.key} className="theme-color-field">
+                    <input
+                      type="color"
+                      value={codeDraft[f.key]}
+                      onChange={(e) => setCodeDraft((d) => ({ ...d, [f.key]: e.target.value }))}
+                    />
+                    <span className="theme-color-text">
+                      <span>{t(f.labelKey)}</span>
+                      <small>{t(f.hintKey)}</small>
+                    </span>
+                  </label>
+                ))}
+              </div>
+              <CodePreview colors={codeDraft} />
+              <div className="theme-editor-actions">
+                <button className="btn primary small" onClick={saveCodeTheme}>
+                  {t('settings.saveCodeTheme')}
+                </button>
+                {codeBase && (
+                  <button
+                    className="btn ghost small theme-restore-btn"
+                    title={interp(t('settings.restoreThemeTitle'), { name: codeBase.name })}
+                    onClick={() => {
+                      setCodeDraft(resolveCodeColors(codeBase, mode))
+                      setCodeOther(resolveCodeColors(codeBase, otherMode))
+                    }}
+                  >
+                    <RotateCcw size={13} />
+                    {interp(t('settings.restoreTheme'), { name: codeBase.name })}
+                  </button>
+                )}
+                <button className="btn ghost small" onClick={() => setShowCodeEditor(false)}>
+                  {t('common.cancel')}
+                </button>
+              </div>
+            </div>
+          </ThemeDialog>
+        )}
+      </SettingsCard>
 
-      <h4 className="settings-section-title">
-        <MapIcon size={13} style={{ marginRight: 6, verticalAlign: '-2px' }} />
-        {t('settings.fileViewer')}
-      </h4>
-      <p className="settings-hint">{t('settings.fileViewerIntro')}</p>
-      <div className="settings-toggle-list">
-        <label className="settings-toggle-card">
-          <input
-            type="checkbox"
-            checked={settings.showChangeGutter}
-            onChange={(e) => update((s) => ({ ...s, showChangeGutter: e.target.checked }))}
-          />
-          <span className="settings-toggle-control" aria-hidden="true">
-            <span className="settings-toggle-thumb" />
-          </span>
-          <span className="settings-toggle-copy">
-            <strong>{t('settings.showChangeGutter')}</strong>
-            <span className="settings-hint">{t('settings.showChangeGutterHint')}</span>
-          </span>
-        </label>
+      <SettingsCard
+        icon={<MapIcon size={14} />}
+        title={t('settings.fileViewer')}
+        description={t('settings.fileViewerIntro')}
+      >
+        <div className="settings-toggle-list">
+          <label className="settings-toggle-card">
+            <input
+              type="checkbox"
+              checked={settings.showChangeGutter}
+              onChange={(e) => update((s) => ({ ...s, showChangeGutter: e.target.checked }))}
+            />
+            <span className="settings-toggle-control" aria-hidden="true">
+              <span className="settings-toggle-thumb" />
+            </span>
+            <span className="settings-toggle-copy">
+              <strong>{t('settings.showChangeGutter')}</strong>
+              <span className="settings-hint">{t('settings.showChangeGutterHint')}</span>
+            </span>
+          </label>
 
-        <label className="settings-toggle-card">
-          <input
-            type="checkbox"
-            checked={settings.showMinimap}
-            onChange={(e) => update((s) => ({ ...s, showMinimap: e.target.checked }))}
-          />
-          <span className="settings-toggle-control" aria-hidden="true">
-            <span className="settings-toggle-thumb" />
-          </span>
-          <span className="settings-toggle-copy">
-            <strong>{t('settings.showMinimap')}</strong>
-            <span className="settings-hint">{t('settings.showMinimapHint')}</span>
-          </span>
-        </label>
-      </div>
+          <label className="settings-toggle-card">
+            <input
+              type="checkbox"
+              checked={settings.showMinimap}
+              onChange={(e) => update((s) => ({ ...s, showMinimap: e.target.checked }))}
+            />
+            <span className="settings-toggle-control" aria-hidden="true">
+              <span className="settings-toggle-thumb" />
+            </span>
+            <span className="settings-toggle-copy">
+              <strong>{t('settings.showMinimap')}</strong>
+              <span className="settings-hint">{t('settings.showMinimapHint')}</span>
+            </span>
+          </label>
+        </div>
+      </SettingsCard>
 
     </>
   )
@@ -2269,9 +2286,10 @@ function TerminalPage(): React.JSX.Element {
 
   return (
     <>
-      <div className="theme-section-header">
-        <h4><Terminal size={14} /> {t('settings.terminalTheme')}</h4>
-        <div className="theme-section-actions">
+      <SettingsCard
+        icon={<Terminal size={14} />}
+        title={t('settings.terminalTheme')}
+        aside={<>
           <div className="theme-font-size-inline" data-setting="settings.terminalFontSize">
             <span>{settings.terminalFontSize}px</span>
             <input
@@ -2285,114 +2303,116 @@ function TerminalPage(): React.JSX.Element {
               onChange={(e) => update((s) => ({ ...s, terminalFontSize: Number(e.target.value) }))}
             />
           </div>
-        </div>
-      </div>
-      <div className="theme-grid">
-        {TERMINAL_THEMES.map((th) => (
-          <div
-            key={th.id}
-            role="button"
-            tabIndex={0}
-            className={`theme-card ${th.id === settings.terminalThemeId ? 'selected' : ''}`}
-            onClick={() => update((s) => ({ ...s, terminalThemeId: th.id }))}
-            onMouseEnter={() => previewTheme({ terminal: th })}
-            onMouseLeave={() => previewTheme(null)}
-            onFocus={() => previewTheme({ terminal: th })}
-            onBlur={() => previewTheme(null)}
-            onKeyDown={(e) =>
-              (e.key === 'Enter' || e.key === ' ') &&
-              update((s) => ({ ...s, terminalThemeId: th.id }))
-            }
-          >
-            <TerminalThemeSwatch colors={th.colors} />
-            <div className="theme-card-label">
-              <span>{th.name}</span>
-              {th.id === settings.terminalThemeId && <Check size={13} className="theme-check" />}
-            </div>
-          </div>
-        ))}
-      </div>
-      <label className="settings-field" style={{ marginTop: 12 }}>
-        <span className="settings-field-label">{t('settings.terminalFontFamily')}</span>
-        <span className="settings-hint">{t('settings.terminalFontFamilyHint')}</span>
-        <input
-          value={settings.terminalFontFamily}
-          spellCheck={false}
-          onChange={(e) => update((s) => ({ ...s, terminalFontFamily: e.target.value }))}
-        />
-      </label>
-      {window.api.platform === 'win32' && <PoshThemeField />}
-      <label className="settings-field">
-        <span className="settings-field-label">{t('settings.terminalPlacement')}</span>
-        <span className="settings-hint">{t('settings.terminalPlacementHint')}</span>
-        <div className="layout-segmented three">
-          {placements.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              className={`layout-seg-btn ${placement === p.id ? 'active' : ''}`}
-              onClick={() => update((s) => ({ ...s, terminalPlacement: p.id }))}
+        </>}
+      >
+        <div className="theme-grid">
+          {TERMINAL_THEMES.map((th) => (
+            <div
+              key={th.id}
+              role="button"
+              tabIndex={0}
+              className={`theme-card ${th.id === settings.terminalThemeId ? 'selected' : ''}`}
+              onClick={() => update((s) => ({ ...s, terminalThemeId: th.id }))}
+              onMouseEnter={() => previewTheme({ terminal: th })}
+              onMouseLeave={() => previewTheme(null)}
+              onFocus={() => previewTheme({ terminal: th })}
+              onBlur={() => previewTheme(null)}
+              onKeyDown={(e) =>
+                (e.key === 'Enter' || e.key === ' ') &&
+                update((s) => ({ ...s, terminalThemeId: th.id }))
+              }
             >
-              <strong>{t(p.label)}</strong>
-              <span>{t(p.hint)}</span>
-            </button>
+              <TerminalThemeSwatch colors={th.colors} />
+              <div className="theme-card-label">
+                <span>{th.name}</span>
+                {th.id === settings.terminalThemeId && <Check size={13} className="theme-check" />}
+              </div>
+            </div>
           ))}
         </div>
-      </label>
-
-      <label className="settings-toggle-card">
-        <input
-          type="checkbox"
-          checked={settings.openTerminalOnRepoOpen}
-          onChange={(e) => update((s) => ({ ...s, openTerminalOnRepoOpen: e.target.checked }))}
-        />
-        <span className="settings-toggle-control" aria-hidden="true">
-          <span className="settings-toggle-thumb" />
-        </span>
-        <span className="settings-toggle-copy">
-          <strong>{t('settings.openTerminalOnRepoOpen')}</strong>
-          <span className="settings-hint">{t('settings.openTerminalOnRepoOpenHint')}</span>
-        </span>
-      </label>
-
-      {window.api.platform === 'win32' && (
-        <label className="settings-field">
-          <span className="settings-field-label">{t('settings.terminalShell')}</span>
-          <span className="settings-hint">{t('settings.terminalShellHint')}</span>
-          <select
-            value={
-              TERMINAL_SHELL_OPTIONS.some((o) => o.id === settings.terminalShell)
-                ? settings.terminalShell
-                : 'custom'
-            }
-            onChange={(e) => {
-              // 'custom' clears to an empty path — resolveShell falls back to
-              // the system shell until a real path is typed below.
-              update((s) => ({
-                ...s,
-                terminalShell: e.target.value === 'custom' ? '' : e.target.value
-              }))
-            }}
-          >
-            {TERMINAL_SHELL_OPTIONS.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.label}
-              </option>
-            ))}
-            <option value="custom">{t('settings.terminalShellCustom')}</option>
-          </select>
-          {!TERMINAL_SHELL_OPTIONS.some((o) => o.id === settings.terminalShell) && (
-            <input
-              value={settings.terminalShell}
-              spellCheck={false}
-              placeholder={t('settings.terminalShellCustomPlaceholder')}
-              onChange={(e) => update((s) => ({ ...s, terminalShell: e.target.value }))}
-            />
-          )}
+        <label className="settings-field" style={{ marginTop: 12 }}>
+          <span className="settings-field-label">{t('settings.terminalFontFamily')}</span>
+          <span className="settings-hint">{t('settings.terminalFontFamilyHint')}</span>
+          <input
+            value={settings.terminalFontFamily}
+            spellCheck={false}
+            onChange={(e) => update((s) => ({ ...s, terminalFontFamily: e.target.value }))}
+          />
         </label>
-      )}
-      {window.api.platform !== 'win32' && <PosixShellPicker />}
+        {window.api.platform === 'win32' && <PoshThemeField />}
+      </SettingsCard>
+      <SettingsCard icon={<Terminal size={14} />} title={t('settings.pageTerminal')}>
+        <label className="settings-field">
+          <span className="settings-field-label">{t('settings.terminalPlacement')}</span>
+          <span className="settings-hint">{t('settings.terminalPlacementHint')}</span>
+          <div className="layout-segmented three">
+            {placements.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                className={`layout-seg-btn ${placement === p.id ? 'active' : ''}`}
+                onClick={() => update((s) => ({ ...s, terminalPlacement: p.id }))}
+              >
+                <strong>{t(p.label)}</strong>
+                <span>{t(p.hint)}</span>
+              </button>
+            ))}
+          </div>
+        </label>
 
+        <label className="settings-toggle-card">
+          <input
+            type="checkbox"
+            checked={settings.openTerminalOnRepoOpen}
+            onChange={(e) => update((s) => ({ ...s, openTerminalOnRepoOpen: e.target.checked }))}
+          />
+          <span className="settings-toggle-control" aria-hidden="true">
+            <span className="settings-toggle-thumb" />
+          </span>
+          <span className="settings-toggle-copy">
+            <strong>{t('settings.openTerminalOnRepoOpen')}</strong>
+            <span className="settings-hint">{t('settings.openTerminalOnRepoOpenHint')}</span>
+          </span>
+        </label>
+
+        {window.api.platform === 'win32' && (
+          <label className="settings-field">
+            <span className="settings-field-label">{t('settings.terminalShell')}</span>
+            <span className="settings-hint">{t('settings.terminalShellHint')}</span>
+            <select
+              value={
+                TERMINAL_SHELL_OPTIONS.some((o) => o.id === settings.terminalShell)
+                  ? settings.terminalShell
+                  : 'custom'
+              }
+              onChange={(e) => {
+                // 'custom' clears to an empty path — resolveShell falls back to
+                // the system shell until a real path is typed below.
+                update((s) => ({
+                  ...s,
+                  terminalShell: e.target.value === 'custom' ? '' : e.target.value
+                }))
+              }}
+            >
+              {TERMINAL_SHELL_OPTIONS.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.label}
+                </option>
+              ))}
+              <option value="custom">{t('settings.terminalShellCustom')}</option>
+            </select>
+            {!TERMINAL_SHELL_OPTIONS.some((o) => o.id === settings.terminalShell) && (
+              <input
+                value={settings.terminalShell}
+                spellCheck={false}
+                placeholder={t('settings.terminalShellCustomPlaceholder')}
+                onChange={(e) => update((s) => ({ ...s, terminalShell: e.target.value }))}
+              />
+            )}
+          </label>
+        )}
+        {window.api.platform !== 'win32' && <PosixShellPicker />}
+      </SettingsCard>
     </>
   )
 }
@@ -2429,59 +2449,61 @@ function FontsPage(): React.JSX.Element {
     <>
       <FontSettings />
 
-      <h4>
-        <Palette size={14} /> {t('settings.iconColors')}
-      </h4>
-      <p className="settings-hint">{t('settings.iconColorsHint')}</p>
-      <div className="theme-mode-switch" data-setting="settings.iconColors">
-        {ICON_COLOR_OPTIONS.map((o) => (
-          <button
-            key={o.id}
-            type="button"
-            className={`theme-mode-btn ${(settings.iconColors ?? 'soft') === o.id ? 'active' : ''}`}
-            aria-pressed={(settings.iconColors ?? 'soft') === o.id}
-            onClick={() => update((s) => ({ ...s, iconColors: o.id }))}
-          >
-            {/* The same three roles the toolbar shows, drawn in this option's style. */}
-            <span className="icon-color-preview" data-preview={o.id} aria-hidden="true">
-              <ArrowDownToLine size={13} data-tone="incoming" />
-              <ArrowUpFromLine size={13} data-tone="outgoing" />
-              <Archive size={13} data-tone="shelf" />
-            </span>
-            <span>{t(o.key)}</span>
-          </button>
-        ))}
-      </div>
-
-      <h4>{t('settings.iconPalette')}</h4>
-      <p className="settings-hint">{t('settings.iconPaletteHint')}</p>
-      <div className="icon-palette-grid" data-setting="settings.iconPalette">
-        {ICON_PALETTE_OPTIONS.map((o) => {
-          const active = (settings.iconPalette ?? 'theme') === o.id
-          return (
+      <SettingsCard
+        icon={<Palette size={14} />}
+        title={t('settings.iconColors')}
+        description={t('settings.iconColorsHint')}
+      >
+        <div className="theme-mode-switch" data-setting="settings.iconColors">
+          {ICON_COLOR_OPTIONS.map((o) => (
             <button
               key={o.id}
               type="button"
-              className={`icon-palette-btn ${active ? 'active' : ''}`}
-              aria-pressed={active}
-              // The swatch carries its own palette, so its dots show that palette's colours.
-              data-icon-palette={o.id}
-              // The custom one has no rule to read from: its colours ride on the button.
-              style={o.id === 'custom' ? customPaletteVars : undefined}
-              onClick={() => update((s) => ({ ...s, iconPalette: o.id }))}
+              className={`theme-mode-btn ${(settings.iconColors ?? 'soft') === o.id ? 'active' : ''}`}
+              aria-pressed={(settings.iconColors ?? 'soft') === o.id}
+              onClick={() => update((s) => ({ ...s, iconColors: o.id }))}
             >
-              <span className="icon-palette-dots" aria-hidden="true">
-                {ICON_PALETTE_ROLES.map((role) => (
-                  <span key={role} className="icon-palette-dot" style={{ background: `var(--tone-${role})` }} />
-                ))}
+              {/* The same three roles the toolbar shows, drawn in this option's style. */}
+              <span className="icon-color-preview" data-preview={o.id} aria-hidden="true">
+                <ArrowDownToLine size={13} data-tone="incoming" />
+                <ArrowUpFromLine size={13} data-tone="outgoing" />
+                <Archive size={13} data-tone="shelf" />
               </span>
               <span>{t(o.key)}</span>
             </button>
-          )
-        })}
-      </div>
+          ))}
+        </div>
+      </SettingsCard>
 
-      {settings.iconPalette === 'custom' && <IconPaletteEditor />}
+      <SettingsCard title={t('settings.iconPalette')} description={t('settings.iconPaletteHint')}>
+        <div className="icon-palette-grid" data-setting="settings.iconPalette">
+          {ICON_PALETTE_OPTIONS.map((o) => {
+            const active = (settings.iconPalette ?? 'theme') === o.id
+            return (
+              <button
+                key={o.id}
+                type="button"
+                className={`icon-palette-btn ${active ? 'active' : ''}`}
+                aria-pressed={active}
+                // The swatch carries its own palette, so its dots show that palette's colours.
+                data-icon-palette={o.id}
+                // The custom one has no rule to read from: its colours ride on the button.
+                style={o.id === 'custom' ? customPaletteVars : undefined}
+                onClick={() => update((s) => ({ ...s, iconPalette: o.id }))}
+              >
+                <span className="icon-palette-dots" aria-hidden="true">
+                  {ICON_PALETTE_ROLES.map((role) => (
+                    <span key={role} className="icon-palette-dot" style={{ background: `var(--tone-${role})` }} />
+                  ))}
+                </span>
+                <span>{t(o.key)}</span>
+              </button>
+            )
+          })}
+        </div>
+
+        {settings.iconPalette === 'custom' && <IconPaletteEditor />}
+      </SettingsCard>
 
     </>
   )
@@ -2536,9 +2558,9 @@ function FontSettings(): React.JSX.Element {
     const drawn: FontWeight = weight === 'light' && font.lightStack ? 'light' : 'regular'
     return (
       <>
-        <div className="theme-section-header">
-          <h4>{title}</h4>
-          <div className="theme-section-actions">
+        <SettingsCard
+          title={title}
+          aside={<>
             <span className="cis-seg" role="group" aria-label={t('settings.fontWeight')}>
               {FONT_WEIGHTS.map((w) => {
                 const unavailable = w === 'light' && !font.lightStack
@@ -2557,56 +2579,58 @@ function FontSettings(): React.JSX.Element {
                 )
               })}
             </span>
-          </div>
-        </div>
-        <div className="theme-mode-switch font-options" data-setting={setting}>
-          {getFontsForPlatform(fonts, shellApi.platform).map((f) => {
-            const active = font.id === f.id
-            return (
-              <button
-                key={f.id}
-                type="button"
-                className={`theme-mode-btn ${active ? 'active' : ''}`}
-                aria-pressed={active}
-                onClick={() => onPick(f.id)}
-              >
-                <span
-                  className="font-option-sample"
-                  style={{ fontFamily: getFontStack(f, weight), fontVariantLigatures: f.ligatures ? 'normal' : 'none' }}
-                  aria-hidden="true"
+          </>}
+        >
+          <div className="theme-mode-switch font-options" data-setting={setting}>
+            {getFontsForPlatform(fonts, shellApi.platform).map((f) => {
+              const active = font.id === f.id
+              return (
+                <button
+                  key={f.id}
+                  type="button"
+                  className={`theme-mode-btn ${active ? 'active' : ''}`}
+                  aria-pressed={active}
+                  onClick={() => onPick(f.id)}
                 >
-                  {sample}
-                </span>
-                <span>{label(f)}</span>
-              </button>
-            )
-          })}
-        </div>
-        <InstalledFontField
-          section={title}
-          fonts={installed}
-          family={font.id === INSTALLED_FONT_ID ? font.name : ''}
-          stack={font.stack}
-          forCode={fonts === CODE_FONTS}
-          onPick={onPickInstalled}
-        />
+                  <span
+                    className="font-option-sample"
+                    style={{ fontFamily: getFontStack(f, weight), fontVariantLigatures: f.ligatures ? 'normal' : 'none' }}
+                    aria-hidden="true"
+                  >
+                    {sample}
+                  </span>
+                  <span>{label(f)}</span>
+                </button>
+              )
+            })}
+          </div>
+          <InstalledFontField
+            section={title}
+            fonts={installed}
+            family={font.id === INSTALLED_FONT_ID ? font.name : ''}
+            stack={font.stack}
+            forCode={fonts === CODE_FONTS}
+            onPick={onPickInstalled}
+          />
+        </SettingsCard>
       </>
     )
   }
 
   return (
     <>
-      <div className="theme-section-header">
-        <h4>
-          <Type size={14} /> {t('settings.fonts')}
-        </h4>
-        {/* The whole window's zoom, the same control as the status bar's. */}
-        <div className="theme-section-actions" data-setting="settings.uiSize">
-          <span className="settings-hint">{t('settings.uiSize')}</span>
-          <ZoomControl compact />
-        </div>
-      </div>
-      <p className="settings-hint">{t('settings.fontsHint')}</p>
+      <SettingsCard
+        icon={<Type size={14} />}
+        title={t('settings.fonts')}
+        description={t('settings.fontsHint')}
+        // The whole window's zoom, the same control as the status bar's.
+        aside={
+          <div className="theme-section-actions" data-setting="settings.uiSize">
+            <span className="settings-hint">{t('settings.uiSize')}</span>
+            <ZoomControl compact />
+          </div>
+        }
+      />
       {section(
         t('settings.uiFont'),
         UI_FONTS,
@@ -2879,12 +2903,11 @@ function DataManagementSection(): React.JSX.Element {
   }
 
   return (
-    <div className="settings-feature-card">
-      <h4 className="settings-section-title">
-        <ArrowDownUp size={13} style={{ marginRight: 6, verticalAlign: '-2px' }} />
-        {t('settings.importExport')}
-      </h4>
-      <p className="settings-hint">{t('settings.importExportHint')}</p>
+    <SettingsCard setting="settings.pageData"
+      icon={<ArrowDownUp size={14} />}
+      title={t('settings.importExport')}
+      description={t('settings.importExportHint')}
+    >
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
         <button className="btn small" onClick={() => void doImport()} disabled={importing}>
           {importing ? <Loader2 size={13} className="spin" /> : <Upload size={13} />}
@@ -2897,7 +2920,7 @@ function DataManagementSection(): React.JSX.Element {
           {t('settings.exportSettings')}
         </button>
       </div>
-    </div>
+    </SettingsCard>
   )
 }
 
@@ -2943,55 +2966,50 @@ function WorkspacesPage(): React.JSX.Element {
 
   return (
     <div className="settings-general">
-      <div className="settings-general-header">
-        <h4>
-          <LayoutGrid size={14} /> {t('ws.title')}
-        </h4>
-        <p className="settings-hint">{t('ws.settingsHint')}</p>
-      </div>
-
-      <div className="settings-workspace-list">
-        {workspaces.map((w) => {
-          const isActive = w.id === settings.activeWorkspaceId
-          return (
-            <div key={w.id} className={`settings-workspace-row ${isActive ? 'active' : ''}`}>
-              <button
-                type="button"
-                className="settings-workspace-name"
-                onClick={() => switchWorkspace(w.id)}
-                title={isActive ? t('ws.activeTitle') : t('ws.switchTitle')}
-              >
-                <span className="settings-workspace-check">{isActive ? <Check size={13} /> : null}</span>
-                <span className="settings-workspace-label">{w.name}</span>
-                <span className="settings-workspace-count">
-                  {interp(t(w.tabs.length === 1 ? 'ws.tabCountOne' : 'ws.tabCountMany'), { n: w.tabs.length })}
-                </span>
-              </button>
-              <button
-                type="button"
-                className="icon-btn"
-                title={t('ws.rename')}
-                onClick={() => editWorkspace(w.id, w.name)}
-              >
-                <Pencil size={13} />
-              </button>
-              {workspaces.length > 1 && (
+      <SettingsCard icon={<LayoutGrid size={14} />} title={t('ws.title')} description={t('ws.settingsHint')}>
+        <div className="settings-workspace-list">
+          {workspaces.map((w) => {
+            const isActive = w.id === settings.activeWorkspaceId
+            return (
+              <div key={w.id} className={`settings-workspace-row ${isActive ? 'active' : ''}`}>
+                <button
+                  type="button"
+                  className="settings-workspace-name"
+                  onClick={() => switchWorkspace(w.id)}
+                  title={isActive ? t('ws.activeTitle') : t('ws.switchTitle')}
+                >
+                  <span className="settings-workspace-check">{isActive ? <Check size={13} /> : null}</span>
+                  <span className="settings-workspace-label">{w.name}</span>
+                  <span className="settings-workspace-count">
+                    {interp(t(w.tabs.length === 1 ? 'ws.tabCountOne' : 'ws.tabCountMany'), { n: w.tabs.length })}
+                  </span>
+                </button>
                 <button
                   type="button"
                   className="icon-btn"
-                  title={t('ws.delete')}
-                  onClick={() => removeWorkspace(w.id, w.name)}
+                  title={t('ws.rename')}
+                  onClick={() => editWorkspace(w.id, w.name)}
                 >
-                  <Trash2 size={13} />
+                  <Pencil size={13} />
                 </button>
-              )}
-            </div>
-          )
-        })}
-      </div>
-      <button type="button" className="btn ghost small" onClick={newWorkspace}>
-        <Plus size={13} /> {t('ws.new')}
-      </button>
+                {workspaces.length > 1 && (
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    title={t('ws.delete')}
+                    onClick={() => removeWorkspace(w.id, w.name)}
+                  >
+                    <Trash2 size={13} />
+                  </button>
+                )}
+              </div>
+            )
+          })}
+        </div>
+        <button type="button" className="btn ghost small" onClick={newWorkspace}>
+          <Plus size={13} /> {t('ws.new')}
+        </button>
+      </SettingsCard>
     </div>
   )
 }
@@ -3042,264 +3060,261 @@ function LayoutPage(): React.JSX.Element {
 
   return (
     <div className="settings-general">
-      <div className="settings-general-header">
-        <h4>
-          <PanelBottom size={14} /> {t('settings.layout')}
-        </h4>
-        <p className="settings-hint">{t('settings.layoutIntro')}</p>
-      </div>
-
-      <label className="settings-field">
-        <span className="settings-field-label">{t('settings.uiDensity')}</span>
-        <span className="settings-hint">{t('settings.uiDensityHint')}</span>
-        <div className="layout-segmented two">
-          {(['compact', 'comfortable'] as const).map((density) => (
-            <button
-              key={density}
-              type="button"
-              className={`layout-seg-btn ${settings.uiDensity === density ? 'active' : ''}`}
-              onClick={() => update((s) => ({ ...s, uiDensity: density }))}
-            >
-              <strong>{t(density === 'compact' ? 'density.compact' : 'density.comfortable')}</strong>
-              <span>{t(density === 'compact' ? 'density.compactHint' : 'density.comfortableHint')}</span>
-            </button>
-          ))}
-        </div>
-      </label>
-
-      <label className="settings-field">
-        <span className="settings-field-label">{t('settings.tabsPosition')}</span>
-        <span className="settings-hint">{t('settings.tabsPositionHint')}</span>
-        <div className="layout-segmented two">
-          {(['top', 'left'] as const).map((pos) => (
-            <button
-              key={pos}
-              type="button"
-              className={`layout-seg-btn ${(settings.tabsPosition ?? 'top') === pos ? 'active' : ''}`}
-              onClick={() => update((s) => ({ ...s, tabsPosition: pos }))}
-            >
-              <strong>{t(pos === 'top' ? 'settings.tabsPositionTop' : 'settings.tabsPositionLeft')}</strong>
-              <span>{t(pos === 'top' ? 'settings.tabsPositionTopHint' : 'settings.tabsPositionLeftHint')}</span>
-            </button>
-          ))}
-        </div>
-      </label>
-
-      <label className="settings-toggle-card compact">
-        <input
-          type="checkbox"
-          checked={settings.hideDetailsWhileEditing !== false}
-          onChange={(e) => update((s) => ({ ...s, hideDetailsWhileEditing: e.target.checked }))}
-        />
-        <span className="settings-toggle-control" aria-hidden="true">
-          <span className="settings-toggle-thumb" />
-        </span>
-        <span className="settings-toggle-copy">
-          <strong>{t('settings.hideDetailsWhileEditing')}</strong>
-          <span className="settings-hint">{t('settings.hideDetailsWhileEditingHint')}</span>
-        </span>
-      </label>
-
-      <label className="settings-field">
-        <span className="settings-field-label">{t('settings.tabSizing')}</span>
-        <span className="settings-hint">{t('settings.tabSizingHint')}</span>
-        <div className="layout-segmented two">
-          {(['fit', 'fixed'] as const).map((mode) => (
-            <button
-              key={mode}
-              type="button"
-              className={`layout-seg-btn ${settings.tabSizing === mode ? 'active' : ''}`}
-              onClick={() => update((s) => ({ ...s, tabSizing: mode }))}
-            >
-              <strong>{t(mode === 'fit' ? 'settings.tabSizingFit' : 'settings.tabSizingFixed')}</strong>
-              <span>{t(mode === 'fit' ? 'settings.tabSizingFitHint' : 'settings.tabSizingFixedHint')}</span>
-            </button>
-          ))}
-        </div>
-      </label>
-
-      <label className="settings-field">
-        <span className="settings-field-label">{t('settings.groupTabStyle')}</span>
-        <span className="settings-hint">{t('settings.groupTabStyleHint')}</span>
-        <div className="layout-segmented three">
-          {GROUP_TAB_STYLE_OPTIONS.map((o) => (
-            <button
-              key={o.id}
-              type="button"
-              className={`layout-seg-btn ${getGroupTabStyle(settings.groupTabStyle) === o.id ? 'active' : ''}`}
-              onClick={() => update((s) => ({ ...s, groupTabStyle: o.id }))}
-            >
-              <strong>{t(o.label)}</strong>
-              <span>{t(o.hint)}</span>
-            </button>
-          ))}
-        </div>
-      </label>
-      {getGroupTabStyle(settings.groupTabStyle) === 'hover' && (
+      <SettingsCard
+        icon={<PanelBottom size={14} />}
+        title={t('settings.layout')}
+        description={t('settings.layoutIntro')}
+      >
         <label className="settings-field">
-          <span className="settings-field-label">{t('settings.groupVisibleRepos')}</span>
-          <span className="settings-hint">{t('settings.groupVisibleReposHint')}</span>
-          <input
-            type="number"
-            className="settings-number"
-            min={GROUP_VISIBLE_MIN}
-            max={GROUP_VISIBLE_MAX}
-            value={getGroupVisibleLimit(settings.groupVisibleRepos)}
-            onChange={(e) => {
-              const n = Number(e.target.value)
-              if (e.target.value !== '' && Number.isFinite(n)) {
-                update((s) => ({ ...s, groupVisibleRepos: getGroupVisibleLimit(n) }))
-              }
-            }}
-          />
+          <span className="settings-field-label">{t('settings.uiDensity')}</span>
+          <span className="settings-hint">{t('settings.uiDensityHint')}</span>
+          <div className="layout-segmented two">
+            {(['compact', 'comfortable'] as const).map((density) => (
+              <button
+                key={density}
+                type="button"
+                className={`layout-seg-btn ${settings.uiDensity === density ? 'active' : ''}`}
+                onClick={() => update((s) => ({ ...s, uiDensity: density }))}
+              >
+                <strong>{t(density === 'compact' ? 'density.compact' : 'density.comfortable')}</strong>
+                <span>{t(density === 'compact' ? 'density.compactHint' : 'density.comfortableHint')}</span>
+              </button>
+            ))}
+          </div>
         </label>
-      )}
 
-      <label className="settings-field">
-        <span className="settings-field-label">{t('settings.sidebarSide')}</span>
-        <span className="settings-hint">{t('settings.sidebarSideHint')}</span>
-        <div className="layout-segmented two">
-          {(['left', 'right'] as const).map((side) => (
-            <button
-              key={side}
-              type="button"
-              className={`layout-seg-btn ${sbSide === side ? 'active' : ''}`}
-              onClick={() => update((s) => ({ ...s, sidebarSide: side }))}
-            >
-              <strong>{t(side === 'left' ? 'settings.sidebarLeft' : 'settings.sidebarRight')}</strong>
-            </button>
-          ))}
-        </div>
-      </label>
+        <label className="settings-field">
+          <span className="settings-field-label">{t('settings.tabsPosition')}</span>
+          <span className="settings-hint">{t('settings.tabsPositionHint')}</span>
+          <div className="layout-segmented two">
+            {(['top', 'left'] as const).map((pos) => (
+              <button
+                key={pos}
+                type="button"
+                className={`layout-seg-btn ${(settings.tabsPosition ?? 'top') === pos ? 'active' : ''}`}
+                onClick={() => update((s) => ({ ...s, tabsPosition: pos }))}
+              >
+                <strong>{t(pos === 'top' ? 'settings.tabsPositionTop' : 'settings.tabsPositionLeft')}</strong>
+                <span>{t(pos === 'top' ? 'settings.tabsPositionTopHint' : 'settings.tabsPositionLeftHint')}</span>
+              </button>
+            ))}
+          </div>
+        </label>
 
-      <label className="settings-field">
-        <span className="settings-field-label">{t('settings.sidebarSections')}</span>
-        <span className="settings-hint">{t('settings.sidebarSectionsHint')}</span>
-        {/* Thirteen one-word switches: two columns halve the scroll. */}
-        <div className="settings-toggle-list two">
-          {SIDEBAR_SECTIONS.map((sec) => (
-            <label key={sec.id} className="settings-toggle-card">
-              <input
-                type="checkbox"
-                checked={!settings.sidebarHidden?.includes(sec.id)}
-                onChange={(e) =>
-                  update((s) => {
-                    const hidden = s.sidebarHidden ?? []
-                    return {
-                      ...s,
-                      sidebarHidden: e.target.checked
-                        ? hidden.filter((id) => id !== sec.id)
-                        : [...hidden, sec.id]
-                    }
-                  })
+        <label className="settings-toggle-card compact">
+          <input
+            type="checkbox"
+            checked={settings.hideDetailsWhileEditing !== false}
+            onChange={(e) => update((s) => ({ ...s, hideDetailsWhileEditing: e.target.checked }))}
+          />
+          <span className="settings-toggle-control" aria-hidden="true">
+            <span className="settings-toggle-thumb" />
+          </span>
+          <span className="settings-toggle-copy">
+            <strong>{t('settings.hideDetailsWhileEditing')}</strong>
+            <span className="settings-hint">{t('settings.hideDetailsWhileEditingHint')}</span>
+          </span>
+        </label>
+
+        <label className="settings-field">
+          <span className="settings-field-label">{t('settings.tabSizing')}</span>
+          <span className="settings-hint">{t('settings.tabSizingHint')}</span>
+          <div className="layout-segmented two">
+            {(['fit', 'fixed'] as const).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                className={`layout-seg-btn ${settings.tabSizing === mode ? 'active' : ''}`}
+                onClick={() => update((s) => ({ ...s, tabSizing: mode }))}
+              >
+                <strong>{t(mode === 'fit' ? 'settings.tabSizingFit' : 'settings.tabSizingFixed')}</strong>
+                <span>{t(mode === 'fit' ? 'settings.tabSizingFitHint' : 'settings.tabSizingFixedHint')}</span>
+              </button>
+            ))}
+          </div>
+        </label>
+
+        <label className="settings-field">
+          <span className="settings-field-label">{t('settings.groupTabStyle')}</span>
+          <span className="settings-hint">{t('settings.groupTabStyleHint')}</span>
+          <div className="layout-segmented three">
+            {GROUP_TAB_STYLE_OPTIONS.map((o) => (
+              <button
+                key={o.id}
+                type="button"
+                className={`layout-seg-btn ${getGroupTabStyle(settings.groupTabStyle) === o.id ? 'active' : ''}`}
+                onClick={() => update((s) => ({ ...s, groupTabStyle: o.id }))}
+              >
+                <strong>{t(o.label)}</strong>
+                <span>{t(o.hint)}</span>
+              </button>
+            ))}
+          </div>
+        </label>
+        {getGroupTabStyle(settings.groupTabStyle) === 'hover' && (
+          <label className="settings-field">
+            <span className="settings-field-label">{t('settings.groupVisibleRepos')}</span>
+            <span className="settings-hint">{t('settings.groupVisibleReposHint')}</span>
+            <input
+              type="number"
+              className="settings-number"
+              min={GROUP_VISIBLE_MIN}
+              max={GROUP_VISIBLE_MAX}
+              value={getGroupVisibleLimit(settings.groupVisibleRepos)}
+              onChange={(e) => {
+                const n = Number(e.target.value)
+                if (e.target.value !== '' && Number.isFinite(n)) {
+                  update((s) => ({ ...s, groupVisibleRepos: getGroupVisibleLimit(n) }))
                 }
-              />
-              <span className="settings-toggle-control" aria-hidden="true">
-                <span className="settings-toggle-thumb" />
-              </span>
-              <span className="settings-toggle-copy">
-                <strong>{t(sec.labelKey)}</strong>
-              </span>
-            </label>
-          ))}
+              }}
+            />
+          </label>
+        )}
+
+        <label className="settings-field">
+          <span className="settings-field-label">{t('settings.sidebarSide')}</span>
+          <span className="settings-hint">{t('settings.sidebarSideHint')}</span>
+          <div className="layout-segmented two">
+            {(['left', 'right'] as const).map((side) => (
+              <button
+                key={side}
+                type="button"
+                className={`layout-seg-btn ${sbSide === side ? 'active' : ''}`}
+                onClick={() => update((s) => ({ ...s, sidebarSide: side }))}
+              >
+                <strong>{t(side === 'left' ? 'settings.sidebarLeft' : 'settings.sidebarRight')}</strong>
+              </button>
+            ))}
+          </div>
+        </label>
+
+        <label className="settings-field">
+          <span className="settings-field-label">{t('settings.sidebarSections')}</span>
+          <span className="settings-hint">{t('settings.sidebarSectionsHint')}</span>
+          {/* Thirteen one-word switches: two columns halve the scroll. */}
+          <div className="settings-toggle-list two">
+            {SIDEBAR_SECTIONS.map((sec) => (
+              <label key={sec.id} className="settings-toggle-card">
+                <input
+                  type="checkbox"
+                  checked={!settings.sidebarHidden?.includes(sec.id)}
+                  onChange={(e) =>
+                    update((s) => {
+                      const hidden = s.sidebarHidden ?? []
+                      return {
+                        ...s,
+                        sidebarHidden: e.target.checked
+                          ? hidden.filter((id) => id !== sec.id)
+                          : [...hidden, sec.id]
+                      }
+                    })
+                  }
+                />
+                <span className="settings-toggle-control" aria-hidden="true">
+                  <span className="settings-toggle-thumb" />
+                </span>
+                <span className="settings-toggle-copy">
+                  <strong>{t(sec.labelKey)}</strong>
+                </span>
+              </label>
+            ))}
+          </div>
+        </label>
+
+        <div className="settings-toggle-list">
+          <label className="settings-toggle-card">
+            <input
+              type="checkbox"
+              checked={settings.worktreeShortLabels !== false}
+              onChange={(e) => update((s) => ({ ...s, worktreeShortLabels: e.target.checked }))}
+            />
+            <span className="settings-toggle-control" aria-hidden="true">
+              <span className="settings-toggle-thumb" />
+            </span>
+            <span className="settings-toggle-copy">
+              <strong>{t('settings.worktreeShortLabels')}</strong>
+              <span className="settings-hint">{t('settings.worktreeShortLabelsHint')}</span>
+            </span>
+          </label>
+          <label className={`settings-toggle-card ${placement !== 'bottom' ? 'disabled' : ''}`}>
+            <input
+              type="checkbox"
+              checked={rpFull}
+              disabled={placement !== 'bottom'}
+              onChange={(e) => update((s) => ({ ...s, rightPanelFullHeight: e.target.checked }))}
+            />
+            <span className="settings-toggle-control" aria-hidden="true">
+              <span className="settings-toggle-thumb" />
+            </span>
+            <span className="settings-toggle-copy">
+              <strong>{t('settings.rightPanelFullHeight')}</strong>
+              <span className="settings-hint">{t('settings.rightPanelFullHeightHint')}</span>
+            </span>
+          </label>
         </div>
-      </label>
+      </SettingsCard>
 
-      <div className="settings-toggle-list">
-        <label className="settings-toggle-card">
-          <input
-            type="checkbox"
-            checked={settings.worktreeShortLabels !== false}
-            onChange={(e) => update((s) => ({ ...s, worktreeShortLabels: e.target.checked }))}
-          />
-          <span className="settings-toggle-control" aria-hidden="true">
-            <span className="settings-toggle-thumb" />
-          </span>
-          <span className="settings-toggle-copy">
-            <strong>{t('settings.worktreeShortLabels')}</strong>
-            <span className="settings-hint">{t('settings.worktreeShortLabelsHint')}</span>
-          </span>
-        </label>
-        <label className={`settings-toggle-card ${placement !== 'bottom' ? 'disabled' : ''}`}>
-          <input
-            type="checkbox"
-            checked={rpFull}
-            disabled={placement !== 'bottom'}
-            onChange={(e) => update((s) => ({ ...s, rightPanelFullHeight: e.target.checked }))}
-          />
-          <span className="settings-toggle-control" aria-hidden="true">
-            <span className="settings-toggle-thumb" />
-          </span>
-          <span className="settings-toggle-copy">
-            <strong>{t('settings.rightPanelFullHeight')}</strong>
-            <span className="settings-hint">{t('settings.rightPanelFullHeightHint')}</span>
-          </span>
-        </label>
-      </div>
+      <SettingsCard icon={<PanelTop size={14} />} title={t('settings.layoutChrome')}>
+        <div className="settings-toggle-list">
+          <label className="settings-toggle-card">
+            <input
+              type="checkbox"
+              checked={settings.avatarMotion}
+              onChange={(e) => update((s) => ({ ...s, avatarMotion: e.target.checked }))}
+            />
+            <span className="settings-toggle-control" aria-hidden="true">
+              <span className="settings-toggle-thumb" />
+            </span>
+            <span className="settings-toggle-copy">
+              <strong>{t('settings.avatarMotion')}</strong>
+              <span className="settings-hint">{t('settings.avatarMotionHint')}</span>
+            </span>
+          </label>
+          <label className="settings-toggle-card">
+            <input
+              type="checkbox"
+              checked={settings.todosHideDone}
+              onChange={(e) => update((s) => ({ ...s, todosHideDone: e.target.checked }))}
+            />
+            <span className="settings-toggle-control" aria-hidden="true">
+              <span className="settings-toggle-thumb" />
+            </span>
+            <span className="settings-toggle-copy">
+              <strong>{t('settings.todosHideDone')}</strong>
+              <span className="settings-hint">{t('settings.todosHideDoneHint')}</span>
+            </span>
+          </label>
+          <label className="settings-toggle-card">
+            <input
+              type="checkbox"
+              checked={settings.groupBranches}
+              onChange={(e) => update((s) => ({ ...s, groupBranches: e.target.checked }))}
+            />
+            <span className="settings-toggle-control" aria-hidden="true">
+              <span className="settings-toggle-thumb" />
+            </span>
+            <span className="settings-toggle-copy">
+              <strong>{t('settings.groupBranches')}</strong>
+              <span className="settings-hint">{t('settings.groupBranchesHint')}</span>
+            </span>
+          </label>
+        </div>
 
-      <h4 className="settings-section-title">
-        <PanelTop size={13} style={{ marginRight: 6, verticalAlign: '-2px' }} />
-        {t('settings.layoutChrome')}
-      </h4>
-      <div className="settings-toggle-list">
-        <label className="settings-toggle-card">
-          <input
-            type="checkbox"
-            checked={settings.avatarMotion}
-            onChange={(e) => update((s) => ({ ...s, avatarMotion: e.target.checked }))}
-          />
-          <span className="settings-toggle-control" aria-hidden="true">
-            <span className="settings-toggle-thumb" />
-          </span>
-          <span className="settings-toggle-copy">
-            <strong>{t('settings.avatarMotion')}</strong>
-            <span className="settings-hint">{t('settings.avatarMotionHint')}</span>
-          </span>
-        </label>
-        <label className="settings-toggle-card">
-          <input
-            type="checkbox"
-            checked={settings.todosHideDone}
-            onChange={(e) => update((s) => ({ ...s, todosHideDone: e.target.checked }))}
-          />
-          <span className="settings-toggle-control" aria-hidden="true">
-            <span className="settings-toggle-thumb" />
-          </span>
-          <span className="settings-toggle-copy">
-            <strong>{t('settings.todosHideDone')}</strong>
-            <span className="settings-hint">{t('settings.todosHideDoneHint')}</span>
-          </span>
-        </label>
-        <label className="settings-toggle-card">
-          <input
-            type="checkbox"
-            checked={settings.groupBranches}
-            onChange={(e) => update((s) => ({ ...s, groupBranches: e.target.checked }))}
-          />
-          <span className="settings-toggle-control" aria-hidden="true">
-            <span className="settings-toggle-thumb" />
-          </span>
-          <span className="settings-toggle-copy">
-            <strong>{t('settings.groupBranches')}</strong>
-            <span className="settings-hint">{t('settings.groupBranchesHint')}</span>
-          </span>
-        </label>
-      </div>
-
-      <div className="settings-field">
-        <span className="settings-field-label">{t('settings.resetPanelSizes')}</span>
-        <span className="settings-hint">{t('settings.resetPanelSizesHint')}</span>
-        <button
-          type="button"
-          className="btn small layout-reset-btn"
-          onClick={() => {
-            useUIStore.getState().resetLayout()
-            useUIStore.getState().toast('success', t('settings.resetPanelSizesDone'))
-          }}
-        >
-          <RotateCcw size={13} /> {t('settings.resetPanelSizes')}
-        </button>
-      </div>
+        <div className="settings-field">
+          <span className="settings-field-label">{t('settings.resetPanelSizes')}</span>
+          <span className="settings-hint">{t('settings.resetPanelSizesHint')}</span>
+          <button
+            type="button"
+            className="btn small layout-reset-btn"
+            onClick={() => {
+              useUIStore.getState().resetLayout()
+              useUIStore.getState().toast('success', t('settings.resetPanelSizesDone'))
+            }}
+          >
+            <RotateCcw size={13} /> {t('settings.resetPanelSizes')}
+          </button>
+        </div>
+      </SettingsCard>
     </div>
   )
 }
@@ -3311,84 +3326,83 @@ function GeneralPage(): React.JSX.Element {
 
   return (
     <div className="settings-general">
-      <div className="settings-general-header">
-        <h4>
-          <Settings2 size={14} /> {t('settings.general')}
-        </h4>
-        <p className="settings-hint">{t('settings.generalIntro')}</p>
-      </div>
-
-      <label className="settings-field">
-        <span className="settings-field-label">{t('settings.language')}</span>
-        <LanguagePicker
-          value={settings.language}
-          // Switch once the dictionary is in, so the UI flips straight to the new
-          // language instead of passing through English.
-          onChange={(language) =>
-            void loadLocale(language).then(() => update((s) => ({ ...s, language })))
-          }
-        />
-      </label>
-
-      <div className="settings-grid">
+      <SettingsCard
+        icon={<Settings2 size={14} />}
+        title={t('settings.general')}
+        description={t('settings.generalIntro')}
+      >
         <label className="settings-field">
-          <span className="settings-field-label">{t('settings.tabRepoLabel')}</span>
-          <select
-            value={settings.tabRepoLabel ?? 'both'}
-            onChange={(e) => update((s) => ({ ...s, tabRepoLabel: e.target.value as TabRepoLabel }))}
-          >
-            <option value="both">{t('settings.tabRepoLabel.both')}</option>
-            <option value="name">{t('settings.tabRepoLabel.name')}</option>
-            <option value="image">{t('settings.tabRepoLabel.image')}</option>
-          </select>
-          <span className="settings-hint">{t('settings.tabRepoLabelHint')}</span>
-        </label>
-
-        <label className="settings-field">
-          <span className="settings-field-label">{t('settings.warnOnClose')}</span>
-          <select
-            value={settings.warnOnClose ?? 'always'}
-            onChange={(e) => update((s) => ({ ...s, warnOnClose: e.target.value as AppSettings['warnOnClose'] }))}
-          >
-            <option value="always">{t('settings.warnOnClose.always')}</option>
-            <option value="wip">{t('settings.warnOnClose.wip')}</option>
-            <option value="never">{t('settings.warnOnClose.never')}</option>
-          </select>
-          <span className="settings-hint">{t('settings.warnOnCloseHint')}</span>
-        </label>
-      </div>
-
-      <div className="settings-toggle-list">
-        <label className="settings-toggle-card">
-          <input
-            type="checkbox"
-            checked={settings.desktopNotifications ?? false}
-            onChange={(e) => update((s) => ({ ...s, desktopNotifications: e.target.checked }))}
+          <span className="settings-field-label">{t('settings.language')}</span>
+          <LanguagePicker
+            value={settings.language}
+            // Switch once the dictionary is in, so the UI flips straight to the new
+            // language instead of passing through English.
+            onChange={(language) =>
+              void loadLocale(language).then(() => update((s) => ({ ...s, language })))
+            }
           />
-          <span className="settings-toggle-control" aria-hidden="true">
-            <span className="settings-toggle-thumb" />
-          </span>
-          <span className="settings-toggle-copy">
-            <strong>{t('settings.desktopNotifications')}</strong>
-            <span className="settings-hint">{t('settings.desktopNotificationsHint')}</span>
-          </span>
         </label>
 
-        <label className="settings-toggle-card">
-          <input
-            type="checkbox"
-            checked={settings.autoOpenChangelog}
-            onChange={(e) => update((s) => ({ ...s, autoOpenChangelog: e.target.checked }))}
-          />
-          <span className="settings-toggle-control" aria-hidden="true">
-            <span className="settings-toggle-thumb" />
-          </span>
-          <span className="settings-toggle-copy">
-            <strong>{t('settings.autoOpenChangelog')}</strong>
-            <span className="settings-hint">{t('settings.autoOpenChangelogHint')}</span>
-          </span>
-        </label>
-      </div>
+        <div className="settings-grid">
+          <label className="settings-field">
+            <span className="settings-field-label">{t('settings.tabRepoLabel')}</span>
+            <select
+              value={settings.tabRepoLabel ?? 'both'}
+              onChange={(e) => update((s) => ({ ...s, tabRepoLabel: e.target.value as TabRepoLabel }))}
+            >
+              <option value="both">{t('settings.tabRepoLabel.both')}</option>
+              <option value="name">{t('settings.tabRepoLabel.name')}</option>
+              <option value="image">{t('settings.tabRepoLabel.image')}</option>
+            </select>
+            <span className="settings-hint">{t('settings.tabRepoLabelHint')}</span>
+          </label>
+
+          <label className="settings-field">
+            <span className="settings-field-label">{t('settings.warnOnClose')}</span>
+            <select
+              value={settings.warnOnClose ?? 'always'}
+              onChange={(e) => update((s) => ({ ...s, warnOnClose: e.target.value as AppSettings['warnOnClose'] }))}
+            >
+              <option value="always">{t('settings.warnOnClose.always')}</option>
+              <option value="wip">{t('settings.warnOnClose.wip')}</option>
+              <option value="never">{t('settings.warnOnClose.never')}</option>
+            </select>
+            <span className="settings-hint">{t('settings.warnOnCloseHint')}</span>
+          </label>
+        </div>
+
+        <div className="settings-toggle-list">
+          <label className="settings-toggle-card">
+            <input
+              type="checkbox"
+              checked={settings.desktopNotifications ?? false}
+              onChange={(e) => update((s) => ({ ...s, desktopNotifications: e.target.checked }))}
+            />
+            <span className="settings-toggle-control" aria-hidden="true">
+              <span className="settings-toggle-thumb" />
+            </span>
+            <span className="settings-toggle-copy">
+              <strong>{t('settings.desktopNotifications')}</strong>
+              <span className="settings-hint">{t('settings.desktopNotificationsHint')}</span>
+            </span>
+          </label>
+
+          <label className="settings-toggle-card">
+            <input
+              type="checkbox"
+              checked={settings.autoOpenChangelog}
+              onChange={(e) => update((s) => ({ ...s, autoOpenChangelog: e.target.checked }))}
+            />
+            <span className="settings-toggle-control" aria-hidden="true">
+              <span className="settings-toggle-thumb" />
+            </span>
+            <span className="settings-toggle-copy">
+              <strong>{t('settings.autoOpenChangelog')}</strong>
+              <span className="settings-hint">{t('settings.autoOpenChangelogHint')}</span>
+            </span>
+          </label>
+        </div>
+      </SettingsCard>
     </div>
   )
 }
@@ -3406,118 +3420,106 @@ function GraphPage(): React.JSX.Element {
 
   return (
     <div className="settings-general">
-      <div className="settings-general-header">
-        <h4>
-          <Network size={14} /> {t('settings.pageGraph')}
-        </h4>
-        <p className="settings-hint">{t('settings.graphPageIntro')}</p>
-      </div>
+      <SettingsCard
+        icon={<History size={14} />}
+        title={t('settings.graphHistory')}
+        setting="settings.pageGraph"
+        description={t('settings.graphIntro')}
+      >
+        <div className="settings-grid two">
+          <label className="settings-field">
+            <span className="settings-field-label">{t('settings.initialCommitCount')}</span>
+            <NumberField
+              min={50}
+              max={5000}
+              step={50}
+              value={settings.initialCommitCount}
+              onChange={(n) => update((s) => ({ ...s, initialCommitCount: n }))}
+            />
+            <span className="settings-hint">{t('settings.initialCommitCountHint')}</span>
+          </label>
 
-      <h4 className="settings-section-title">
-        <History size={13} style={{ marginRight: 6, verticalAlign: '-2px' }} />
-        {t('settings.graphHistory')}
-      </h4>
-      <p className="settings-hint">{t('settings.graphIntro')}</p>
+          <label className="settings-field">
+            <span className="settings-field-label">{t('settings.loadMoreCount')}</span>
+            <NumberField
+              min={50}
+              max={5000}
+              step={50}
+              value={settings.loadMoreCount}
+              onChange={(n) => update((s) => ({ ...s, loadMoreCount: n }))}
+            />
+          </label>
+        </div>
 
-      <div className="settings-grid two">
-        <label className="settings-field">
-          <span className="settings-field-label">{t('settings.initialCommitCount')}</span>
-          <NumberField
-            min={50}
-            max={5000}
-            step={50}
-            value={settings.initialCommitCount}
-            onChange={(n) => update((s) => ({ ...s, initialCommitCount: n }))}
-          />
-          <span className="settings-hint">{t('settings.initialCommitCountHint')}</span>
-        </label>
+        <div className="settings-toggle-list">
+          <label className="settings-toggle-card">
+            <input
+              type="checkbox"
+              checked={settings.autoLoadOnScroll}
+              onChange={(e) => update((s) => ({ ...s, autoLoadOnScroll: e.target.checked }))}
+            />
+            <span className="settings-toggle-control" aria-hidden="true">
+              <span className="settings-toggle-thumb" />
+            </span>
+            <span className="settings-toggle-copy">
+              <strong>{t('settings.autoLoadOnScroll')}</strong>
+              <span className="settings-hint">{t('settings.autoLoadOnScrollHint')}</span>
+            </span>
+          </label>
+        </div>
+      </SettingsCard>
 
-        <label className="settings-field">
-          <span className="settings-field-label">{t('settings.loadMoreCount')}</span>
-          <NumberField
-            min={50}
-            max={5000}
-            step={50}
-            value={settings.loadMoreCount}
-            onChange={(n) => update((s) => ({ ...s, loadMoreCount: n }))}
-          />
-        </label>
-      </div>
+      <SettingsCard icon={<Rows3 size={14} />} title={t('settings.graphRows')}>
+        <div className="settings-toggle-list">
+          <label className="settings-toggle-card">
+            <input
+              type="checkbox"
+              checked={settings.relativeDates}
+              onChange={(e) => update((s) => ({ ...s, relativeDates: e.target.checked }))}
+            />
+            <span className="settings-toggle-control" aria-hidden="true">
+              <span className="settings-toggle-thumb" />
+            </span>
+            <span className="settings-toggle-copy">
+              <strong>{t('settings.relativeDates')}</strong>
+              <span className="settings-hint">{t('settings.relativeDatesHint')}</span>
+            </span>
+          </label>
 
-      <div className="settings-toggle-list">
-        <label className="settings-toggle-card">
-          <input
-            type="checkbox"
-            checked={settings.autoLoadOnScroll}
-            onChange={(e) => update((s) => ({ ...s, autoLoadOnScroll: e.target.checked }))}
-          />
-          <span className="settings-toggle-control" aria-hidden="true">
-            <span className="settings-toggle-thumb" />
-          </span>
-          <span className="settings-toggle-copy">
-            <strong>{t('settings.autoLoadOnScroll')}</strong>
-            <span className="settings-hint">{t('settings.autoLoadOnScrollHint')}</span>
-          </span>
-        </label>
-      </div>
+          <label className="settings-toggle-card">
+            <input
+              type="checkbox"
+              checked={settings.commitAvatars}
+              onChange={(e) => update((s) => ({ ...s, commitAvatars: e.target.checked }))}
+            />
+            <span className="settings-toggle-control" aria-hidden="true">
+              <span className="settings-toggle-thumb" />
+            </span>
+            <span className="settings-toggle-copy">
+              <strong>{t('settings.commitAvatars')}</strong>
+              <span className="settings-hint">{t('settings.commitAvatarsHint')}</span>
+            </span>
+          </label>
 
-      <h4 className="settings-section-title">
-        <Rows3 size={13} style={{ marginRight: 6, verticalAlign: '-2px' }} />
-        {t('settings.graphRows')}
-      </h4>
-      <div className="settings-toggle-list">
-        <label className="settings-toggle-card">
-          <input
-            type="checkbox"
-            checked={settings.relativeDates}
-            onChange={(e) => update((s) => ({ ...s, relativeDates: e.target.checked }))}
-          />
-          <span className="settings-toggle-control" aria-hidden="true">
-            <span className="settings-toggle-thumb" />
-          </span>
-          <span className="settings-toggle-copy">
-            <strong>{t('settings.relativeDates')}</strong>
-            <span className="settings-hint">{t('settings.relativeDatesHint')}</span>
-          </span>
-        </label>
+          <label className="settings-toggle-card">
+            <input
+              type="checkbox"
+              // Show avatars is the master switch: off, nothing is looked up anywhere.
+              disabled={!settings.commitAvatars}
+              checked={settings.commitAvatars && settings.githubAvatars}
+              onChange={(e) => update((s) => ({ ...s, githubAvatars: e.target.checked }))}
+            />
+            <span className="settings-toggle-control" aria-hidden="true">
+              <span className="settings-toggle-thumb" />
+            </span>
+            <span className="settings-toggle-copy">
+              <strong>{t('settings.githubAvatars')}</strong>
+              <span className="settings-hint">{t('settings.githubAvatarsHint')}</span>
+            </span>
+          </label>
+        </div>
+      </SettingsCard>
 
-        <label className="settings-toggle-card">
-          <input
-            type="checkbox"
-            checked={settings.commitAvatars}
-            onChange={(e) => update((s) => ({ ...s, commitAvatars: e.target.checked }))}
-          />
-          <span className="settings-toggle-control" aria-hidden="true">
-            <span className="settings-toggle-thumb" />
-          </span>
-          <span className="settings-toggle-copy">
-            <strong>{t('settings.commitAvatars')}</strong>
-            <span className="settings-hint">{t('settings.commitAvatarsHint')}</span>
-          </span>
-        </label>
-
-        <label className="settings-toggle-card">
-          <input
-            type="checkbox"
-            // Show avatars is the master switch: off, nothing is looked up anywhere.
-            disabled={!settings.commitAvatars}
-            checked={settings.commitAvatars && settings.githubAvatars}
-            onChange={(e) => update((s) => ({ ...s, githubAvatars: e.target.checked }))}
-          />
-          <span className="settings-toggle-control" aria-hidden="true">
-            <span className="settings-toggle-thumb" />
-          </span>
-          <span className="settings-toggle-copy">
-            <strong>{t('settings.githubAvatars')}</strong>
-            <span className="settings-hint">{t('settings.githubAvatarsHint')}</span>
-          </span>
-        </label>
-      </div>
-
-      <h4 className="settings-section-title">
-        <Palette size={13} style={{ marginRight: 6, verticalAlign: '-2px' }} />
-        {t('settings.graphAppearance')}
-      </h4>
       <GraphStyleSection />
     </div>
   )
@@ -3531,33 +3533,30 @@ function GitSyncPage(): React.JSX.Element {
 
   return (
     <div className="settings-general">
-      <h4 className="settings-section-title">
-        <RefreshCw size={13} style={{ marginRight: 6, verticalAlign: '-2px' }} />
-        {t('settings.gitSync')}
-      </h4>
-      {/* Two short numbers side by side: a full-width box for "30" wasted the page. */}
-      <div className="settings-grid two settings-grid-numbers">
-        <label className="settings-field">
-          <span className="settings-field-label">{t('settings.autoFetch')}</span>
-          <NumberField
-            min={0}
-            max={120}
-            value={settings.autoFetchMinutes}
-            onChange={(n) => update((s) => ({ ...s, autoFetchMinutes: n }))}
-          />
-          <span className="settings-hint">{t('settings.autoFetchHint')}</span>
-        </label>
-        <label className="settings-field">
-          <span className="settings-field-label">{t('settings.missionRefresh')}</span>
-          <NumberField
-            min={MISSION_REFRESH_MIN_S}
-            max={3600}
-            value={settings.missionRefreshSeconds ?? MISSION_REFRESH_MIN_S}
-            onChange={(n) => update((s) => ({ ...s, missionRefreshSeconds: Math.max(MISSION_REFRESH_MIN_S, n) }))}
-          />
-          <span className="settings-hint">{t('settings.missionRefreshHint')}</span>
-        </label>
-      </div>
+      <SettingsCard icon={<RefreshCw size={14} />} title={t('settings.gitSync')}>
+        <div className="settings-grid two settings-grid-numbers">
+          <label className="settings-field">
+            <span className="settings-field-label">{t('settings.autoFetch')}</span>
+            <NumberField
+              min={0}
+              max={120}
+              value={settings.autoFetchMinutes}
+              onChange={(n) => update((s) => ({ ...s, autoFetchMinutes: n }))}
+            />
+            <span className="settings-hint">{t('settings.autoFetchHint')}</span>
+          </label>
+          <label className="settings-field">
+            <span className="settings-field-label">{t('settings.missionRefresh')}</span>
+            <NumberField
+              min={MISSION_REFRESH_MIN_S}
+              max={3600}
+              value={settings.missionRefreshSeconds ?? MISSION_REFRESH_MIN_S}
+              onChange={(n) => update((s) => ({ ...s, missionRefreshSeconds: Math.max(MISSION_REFRESH_MIN_S, n) }))}
+            />
+            <span className="settings-hint">{t('settings.missionRefreshHint')}</span>
+          </label>
+        </div>
+      </SettingsCard>
     </div>
   )
 }
@@ -3570,31 +3569,26 @@ function MergePage(): React.JSX.Element {
 
   return (
     <div className="settings-general">
-      <h4 className="settings-section-title">
-        <GitMerge size={13} style={{ marginRight: 6, verticalAlign: '-2px' }} />
-        {t('settings.gitMerging')}
-      </h4>
-      <label className="settings-toggle-card">
-        <input
-          type="checkbox"
-          checked={settings.mergeCommit}
-          onChange={(e) => update((s) => ({ ...s, mergeCommit: e.target.checked }))}
-        />
-        <span className="settings-toggle-control" aria-hidden="true">
-          <span className="settings-toggle-thumb" />
-        </span>
-        <span className="settings-toggle-copy">
-          <strong>{t('settings.mergeCommit')}</strong>
-          <span className="settings-hint">{t('settings.mergeCommitHint')}</span>
-        </span>
-      </label>
+      <SettingsCard icon={<GitMerge size={14} />} title={t('settings.gitMerging')}>
+        <label className="settings-toggle-card">
+          <input
+            type="checkbox"
+            checked={settings.mergeCommit}
+            onChange={(e) => update((s) => ({ ...s, mergeCommit: e.target.checked }))}
+          />
+          <span className="settings-toggle-control" aria-hidden="true">
+            <span className="settings-toggle-thumb" />
+          </span>
+          <span className="settings-toggle-copy">
+            <strong>{t('settings.mergeCommit')}</strong>
+            <span className="settings-hint">{t('settings.mergeCommitHint')}</span>
+          </span>
+        </label>
+      </SettingsCard>
 
-      <h4 className="settings-section-title">
-        <Repeat2 size={13} style={{ marginRight: 6, verticalAlign: '-2px' }} />
-        {t('rerere.title')}
-      </h4>
-      <p className="settings-hint">{t('rerere.intro')}</p>
-      <RerereCard />
+      <SettingsCard icon={<Repeat2 size={14} />} title={t('rerere.title')} description={t('rerere.intro')}>
+        <RerereCard />
+      </SettingsCard>
     </div>
   )
 }
@@ -3607,39 +3601,37 @@ function PrReviewPage(): React.JSX.Element {
 
   return (
     <div className="settings-general">
-      <h4 className="settings-section-title">
-        <Eye size={13} style={{ marginRight: 6, verticalAlign: '-2px' }} />
-        {t('settings.prReview')}
-      </h4>
-      <label className="settings-toggle-card">
-        <input
-          type="checkbox"
-          checked={settings.prAutoMarkViewed === true}
-          onChange={(e) => {
-            const on = e.target.checked
-            update((s) => ({ ...s, prAutoMarkViewed: on }))
-          }}
-        />
-        <span className="settings-toggle-control" aria-hidden="true">
-          <span className="settings-toggle-thumb" />
-        </span>
-        <span className="settings-toggle-copy">
-          <strong>{t('settings.prAutoMark')}</strong>
-          <span className="settings-hint">{t('settings.prAutoMarkHint')}</span>
-        </span>
-      </label>
-      <div className="settings-grid two settings-grid-numbers">
-        <label className="settings-field">
-          <span className="settings-field-label">{t('settings.prAutoMarkSeconds')}</span>
-          <NumberField
-            min={AUTO_VIEWED_MIN_S}
-            max={AUTO_VIEWED_MAX_S}
-            value={getAutoViewedSeconds(settings.prAutoMarkViewedSeconds)}
-            onChange={(n) => update((s) => ({ ...s, prAutoMarkViewedSeconds: getAutoViewedSeconds(n) }))}
+      <SettingsCard icon={<Eye size={14} />} title={t('settings.prReview')}>
+        <label className="settings-toggle-card">
+          <input
+            type="checkbox"
+            checked={settings.prAutoMarkViewed === true}
+            onChange={(e) => {
+              const on = e.target.checked
+              update((s) => ({ ...s, prAutoMarkViewed: on }))
+            }}
           />
-          <span className="settings-hint">{t('settings.prAutoMarkSecondsHint')}</span>
+          <span className="settings-toggle-control" aria-hidden="true">
+            <span className="settings-toggle-thumb" />
+          </span>
+          <span className="settings-toggle-copy">
+            <strong>{t('settings.prAutoMark')}</strong>
+            <span className="settings-hint">{t('settings.prAutoMarkHint')}</span>
+          </span>
         </label>
-      </div>
+        <div className="settings-grid two settings-grid-numbers">
+          <label className="settings-field">
+            <span className="settings-field-label">{t('settings.prAutoMarkSeconds')}</span>
+            <NumberField
+              min={AUTO_VIEWED_MIN_S}
+              max={AUTO_VIEWED_MAX_S}
+              value={getAutoViewedSeconds(settings.prAutoMarkViewedSeconds)}
+              onChange={(n) => update((s) => ({ ...s, prAutoMarkViewedSeconds: getAutoViewedSeconds(n) }))}
+            />
+            <span className="settings-hint">{t('settings.prAutoMarkSecondsHint')}</span>
+          </label>
+        </div>
+      </SettingsCard>
     </div>
   )
 }
@@ -3652,51 +3644,54 @@ function GitToolsPage(): React.JSX.Element {
 
   return (
     <div className="settings-general">
-      <h4 className="settings-section-title">
-        <GitCompareArrows size={13} style={{ marginRight: 6, verticalAlign: '-2px' }} />
-        {t('difftool.title')}
-      </h4>
-      <p className="settings-hint">{t('difftool.intro')}</p>
-      <DiffToolCard />
+      <SettingsCard
+        icon={<GitCompareArrows size={14} />}
+        title={t('difftool.title')}
+        description={t('difftool.intro')}
+      >
+        <DiffToolCard />
+      </SettingsCard>
 
-      <h4 className="settings-section-title">
-        <SquarePen size={13} style={{ marginRight: 6, verticalAlign: '-2px' }} />
-        {t('settings.editor')}
-      </h4>
-      <p className="settings-hint">{t('settings.editorHint')}</p>
-      <EditorCard />
+      <SettingsCard
+        icon={<SquarePen size={14} />}
+        title={t('settings.editor')}
+        description={t('settings.editorHint')}
+      >
+        <EditorCard />
+      </SettingsCard>
 
-      <h4 className="settings-section-title">
-        <AppWindow size={13} style={{ marginRight: 6, verticalAlign: '-2px' }} />
-        {t('settings.defaultOpenApp')}
-      </h4>
-      <p className="settings-hint">{t('settings.defaultOpenAppHint')}</p>
-      <div className="settings-app-picker">
-        <span className="settings-app-picker-name">
-          <ExternalLink size={13} />
-          {settings.defaultOpenApp?.name ?? t('settings.noAppSet')}
-        </span>
-        <button
-          type="button"
-          className="btn ghost small"
-          onClick={async () => {
-            const app = await shellApi.pickApplication()
-            if (app) update((s) => ({ ...s, defaultOpenApp: app }))
-          }}
-        >
-          {t('settings.chooseApp')}
-        </button>
-        {settings.defaultOpenApp && (
+      <SettingsCard
+        icon={<AppWindow size={14} />}
+        title={t('settings.defaultOpenApp')}
+        description={t('settings.defaultOpenAppHint')}
+      >
+        <div className="settings-app-picker">
+          <span className="settings-app-picker-name">
+            <ExternalLink size={13} />
+            {settings.defaultOpenApp?.name ?? t('settings.noAppSet')}
+          </span>
           <button
             type="button"
-            className="icon-btn"
-            title={t('settings.clearApp')}
-            onClick={() => update((s) => ({ ...s, defaultOpenApp: undefined }))}
+            className="btn ghost small"
+            onClick={async () => {
+              const app = await shellApi.pickApplication()
+              if (app) update((s) => ({ ...s, defaultOpenApp: app }))
+            }}
           >
-            <X size={13} />
+            {t('settings.chooseApp')}
           </button>
-        )}
-      </div>
+          {settings.defaultOpenApp && (
+            <button
+              type="button"
+              className="icon-btn"
+              title={t('settings.clearApp')}
+              onClick={() => update((s) => ({ ...s, defaultOpenApp: undefined }))}
+            >
+              <X size={13} />
+            </button>
+          )}
+        </div>
+      </SettingsCard>
     </div>
   )
 }
@@ -3709,41 +3704,39 @@ function AnalyzersPage(): React.JSX.Element {
 
   return (
     <div className="settings-general">
-      <div className="settings-general-header">
-        <h4>
-          <ScanSearch size={14} /> {t('settings.analyzerMode')}
-        </h4>
-        <p className="settings-hint">{t('settings.analyzerModeHint')}</p>
-      </div>
-      <label>
-        <select
-          value={settings.analyzerMode ?? 'onOpen'}
-          onChange={(e) => update((s) => ({ ...s, analyzerMode: e.target.value as AnalyzerMode }))}
-        >
-          <option value="onOpen">{t('settings.analyzerOnOpen')}</option>
-          <option value="manual">{t('settings.analyzerManual')}</option>
-          <option value="off">{t('settings.analyzerOff')}</option>
-        </select>
-      </label>
+      <SettingsCard
+        icon={<ScanSearch size={14} />}
+        title={t('settings.analyzerMode')}
+        description={t('settings.analyzerModeHint')}
+      >
+        <label>
+          <select
+            value={settings.analyzerMode ?? 'onOpen'}
+            onChange={(e) => update((s) => ({ ...s, analyzerMode: e.target.value as AnalyzerMode }))}
+          >
+            <option value="onOpen">{t('settings.analyzerOnOpen')}</option>
+            <option value="manual">{t('settings.analyzerManual')}</option>
+            <option value="off">{t('settings.analyzerOff')}</option>
+          </select>
+        </label>
+      </SettingsCard>
 
-      <h4 className="settings-section-title">
-        <Terminal size={13} style={{ marginRight: 6, verticalAlign: '-2px' }} />
-        {t('settings.launchTitle')}
-      </h4>
-      <label className="settings-toggle-card">
-        <input
-          type="checkbox"
-          checked={settings.enableLaunchJson}
-          onChange={(e) => update((s) => ({ ...s, enableLaunchJson: e.target.checked }))}
-        />
-        <span className="settings-toggle-control" aria-hidden="true">
-          <span className="settings-toggle-thumb" />
-        </span>
-        <span className="settings-toggle-copy">
-          <strong>{t('settings.launchEnabled')}</strong>
-          <span className="settings-hint">{t('settings.launchEnabledHint')}</span>
-        </span>
-      </label>
+      <SettingsCard icon={<Terminal size={14} />} title={t('settings.launchTitle')}>
+        <label className="settings-toggle-card">
+          <input
+            type="checkbox"
+            checked={settings.enableLaunchJson}
+            onChange={(e) => update((s) => ({ ...s, enableLaunchJson: e.target.checked }))}
+          />
+          <span className="settings-toggle-control" aria-hidden="true">
+            <span className="settings-toggle-thumb" />
+          </span>
+          <span className="settings-toggle-copy">
+            <strong>{t('settings.launchEnabled')}</strong>
+            <span className="settings-hint">{t('settings.launchEnabledHint')}</span>
+          </span>
+        </label>
+      </SettingsCard>
     </div>
   )
 }
@@ -4056,41 +4049,40 @@ function KeychainCard(): React.JSX.Element {
 
   return (
     <>
-      <h4>
-        <KeyRound size={14} /> {t('keychain.settingsTitle')}
-      </h4>
-      <div className="kc-status">
-        <span className={`kc-dot ${consent}`} />
-        <span className="settings-hint kc-status-text">{message}</span>
-        {consent === 'granted' ? (
-          <button className="btn ghost small" onClick={() => void set(false)}>
-            {t('keychain.disable')}
-          </button>
-        ) : (
-          <button className="btn ghost small" onClick={() => void set(true)}>
-            {t('keychain.enable')}
-          </button>
+      <SettingsCard icon={<KeyRound size={14} />} title={t('keychain.settingsTitle')}>
+        <div className="kc-status">
+          <span className={`kc-dot ${consent}`} />
+          <span className="settings-hint kc-status-text">{message}</span>
+          {consent === 'granted' ? (
+            <button className="btn ghost small" onClick={() => void set(false)}>
+              {t('keychain.disable')}
+            </button>
+          ) : (
+            <button className="btn ghost small" onClick={() => void set(true)}>
+              {t('keychain.enable')}
+            </button>
+          )}
+        </div>
+        {consent === 'granted' && status?.weakBackend && (
+          <div className="kc-status" role="alert">
+            <span className="kc-dot declined" />
+            <span className="settings-hint kc-status-text">{t('keychain.weakBackend')}</span>
+          </div>
         )}
-      </div>
-      {consent === 'granted' && status?.weakBackend && (
-        <div className="kc-status" role="alert">
-          <span className="kc-dot declined" />
-          <span className="settings-hint kc-status-text">{t('keychain.weakBackend')}</span>
-        </div>
-      )}
-      {unreadable && (
-        <div className="kc-status" role="alert">
-          <span className="kc-dot declined" />
-          <span className="settings-hint kc-status-text">{t('keychain.storeUnreadable')}</span>
-          <button className="btn ghost small" disabled={retrying} onClick={() => void retry()}>
-            {retrying && <Loader2 size={12} className="spin" />}
-            {t('modal.retry')}
-          </button>
-          <button className="btn ghost small" onClick={askReplace}>
-            {t('keychain.replaceStore')}
-          </button>
-        </div>
-      )}
+        {unreadable && (
+          <div className="kc-status" role="alert">
+            <span className="kc-dot declined" />
+            <span className="settings-hint kc-status-text">{t('keychain.storeUnreadable')}</span>
+            <button className="btn ghost small" disabled={retrying} onClick={() => void retry()}>
+              {retrying && <Loader2 size={12} className="spin" />}
+              {t('modal.retry')}
+            </button>
+            <button className="btn ghost small" onClick={askReplace}>
+              {t('keychain.replaceStore')}
+            </button>
+          </div>
+        )}
+      </SettingsCard>
     </>
   )
 }
@@ -4138,47 +4130,45 @@ function SecurityPage(): React.JSX.Element {
         </SecurityStatus>
       </div>
 
-      <h4 className="settings-section-title">
-        <AlertTriangle size={13} style={{ marginRight: 6, verticalAlign: '-2px' }} />
-        {t('settings.secAskTitle')}
-      </h4>
-      <div className="settings-toggle-list">
-        <label className="settings-toggle-card">
-          <input
-            type="checkbox"
-            checked={settings.confirmForcePush}
-            onChange={(e) => update((s) => ({ ...s, confirmForcePush: e.target.checked }))}
+      <SettingsCard icon={<AlertTriangle size={14} />} title={t('settings.secAskTitle')}>
+        <div className="settings-toggle-list">
+          <label className="settings-toggle-card">
+            <input
+              type="checkbox"
+              checked={settings.confirmForcePush}
+              onChange={(e) => update((s) => ({ ...s, confirmForcePush: e.target.checked }))}
+            />
+            <span className="settings-toggle-control" aria-hidden="true">
+              <span className="settings-toggle-thumb" />
+            </span>
+            <span className="settings-toggle-copy">
+              <strong>{t('settings.confirmForcePush')}</strong>
+              <span className="settings-hint">{t('settings.confirmForcePushHint')}</span>
+            </span>
+          </label>
+        </div>
+
+        <label className="settings-field">
+          <span className="settings-field-label">{t('settings.largeFileWarn')}</span>
+          <NumberField
+            min={0}
+            value={Math.round((settings.largeFileKb ?? 0) / 1024)}
+            onChange={(mb) => update((s) => ({ ...s, largeFileKb: mb * 1024 }))}
+            style={{ maxWidth: 120 }}
           />
-          <span className="settings-toggle-control" aria-hidden="true">
-            <span className="settings-toggle-thumb" />
-          </span>
-          <span className="settings-toggle-copy">
-            <strong>{t('settings.confirmForcePush')}</strong>
-            <span className="settings-hint">{t('settings.confirmForcePushHint')}</span>
-          </span>
+          <span className="settings-hint">{t('settings.largeFileWarnHint')}</span>
         </label>
-      </div>
 
-      <label className="settings-field">
-        <span className="settings-field-label">{t('settings.largeFileWarn')}</span>
-        <NumberField
-          min={0}
-          value={Math.round((settings.largeFileKb ?? 0) / 1024)}
-          onChange={(mb) => update((s) => ({ ...s, largeFileKb: mb * 1024 }))}
-          style={{ maxWidth: 120 }}
-        />
-        <span className="settings-hint">{t('settings.largeFileWarnHint')}</span>
-      </label>
-
-      {/* Not a switch: these always ask, and the row says so where people look for it. */}
-      <div className="settings-readonly-row">
-        <Lock size={13} />
-        <span className="settings-toggle-copy">
-          <strong>{t('settings.secAlwaysAsk')}</strong>
-          <span className="settings-hint">{t('settings.secAlwaysAskHint')}</span>
-        </span>
-      </div>
-      <span className="settings-hint" style={{ display: 'block', marginTop: 8 }}>{t('settings.protectedBranchesMoved')}</span>
+        {/* Not a switch: these always ask, and the row says so where people look for it. */}
+        <div className="settings-readonly-row">
+          <Lock size={13} />
+          <span className="settings-toggle-copy">
+            <strong>{t('settings.secAlwaysAsk')}</strong>
+            <span className="settings-hint">{t('settings.secAlwaysAskHint')}</span>
+          </span>
+        </div>
+        <span className="settings-hint" style={{ display: 'block', marginTop: 8 }}>{t('settings.protectedBranchesMoved')}</span>
+      </SettingsCard>
     </div>
   )
 }
@@ -4190,15 +4180,14 @@ function SecretsPage(): React.JSX.Element {
 
   return (
     <div className="settings-general">
-      <h4>
-        <KeyRound size={14} /> {t('settings.vault')}
-      </h4>
-      <div>
-        <button className="btn ghost small" onClick={() => openPageTab({ type: 'vault' })}>
-          <KeyRound size={13} /> {t('settings.openVault')}
-        </button>
-        <span className="settings-hint" style={{ display: 'block', marginTop: 6 }}>{t('settings.openVaultHint')}</span>
-      </div>
+      <SettingsCard icon={<KeyRound size={14} />} title={t('settings.vault')}>
+        <div>
+          <button className="btn ghost small" onClick={() => openPageTab({ type: 'vault' })}>
+            <KeyRound size={13} /> {t('settings.openVault')}
+          </button>
+          <span className="settings-hint" style={{ display: 'block', marginTop: 6 }}>{t('settings.openVaultHint')}</span>
+        </div>
+      </SettingsCard>
 
       <KeychainCard />
     </div>
@@ -4213,41 +4202,39 @@ function PrivacyPage(): React.JSX.Element {
 
   return (
     <div className="settings-general">
-      <h4 className="settings-section-title">
-        <EyeOff size={13} style={{ marginRight: 6, verticalAlign: '-2px' }} />
-        {t('settings.privacyTitle')}
-      </h4>
-      <div className="settings-toggle-list">
-        <label className="settings-toggle-card">
-          <input
-            type="checkbox"
-            checked={settings.maskSecrets}
-            onChange={(e) => update((s) => ({ ...s, maskSecrets: e.target.checked }))}
-          />
-          <span className="settings-toggle-control" aria-hidden="true">
-            <span className="settings-toggle-thumb" />
-          </span>
-          <span className="settings-toggle-copy">
-            <strong>{t('settings.maskSecrets')}</strong>
-            <span className="settings-hint">{t('settings.maskSecretsHint')}</span>
-          </span>
-        </label>
+      <SettingsCard icon={<EyeOff size={14} />} title={t('settings.privacyTitle')}>
+        <div className="settings-toggle-list">
+          <label className="settings-toggle-card">
+            <input
+              type="checkbox"
+              checked={settings.maskSecrets}
+              onChange={(e) => update((s) => ({ ...s, maskSecrets: e.target.checked }))}
+            />
+            <span className="settings-toggle-control" aria-hidden="true">
+              <span className="settings-toggle-thumb" />
+            </span>
+            <span className="settings-toggle-copy">
+              <strong>{t('settings.maskSecrets')}</strong>
+              <span className="settings-hint">{t('settings.maskSecretsHint')}</span>
+            </span>
+          </label>
 
-        <label className="settings-toggle-card">
-          <input
-            type="checkbox"
-            checked={settings.commentImagesFromOtherSites}
-            onChange={(e) => update((s) => ({ ...s, commentImagesFromOtherSites: e.target.checked }))}
-          />
-          <span className="settings-toggle-control" aria-hidden="true">
-            <span className="settings-toggle-thumb" />
-          </span>
-          <span className="settings-toggle-copy">
-            <strong>{t('settings.commentImagesFromOtherSites')}</strong>
-            <span className="settings-hint">{t('settings.commentImagesFromOtherSitesHint')}</span>
-          </span>
-        </label>
-      </div>
+          <label className="settings-toggle-card">
+            <input
+              type="checkbox"
+              checked={settings.commentImagesFromOtherSites}
+              onChange={(e) => update((s) => ({ ...s, commentImagesFromOtherSites: e.target.checked }))}
+            />
+            <span className="settings-toggle-control" aria-hidden="true">
+              <span className="settings-toggle-thumb" />
+            </span>
+            <span className="settings-toggle-copy">
+              <strong>{t('settings.commentImagesFromOtherSites')}</strong>
+              <span className="settings-hint">{t('settings.commentImagesFromOtherSitesHint')}</span>
+            </span>
+          </label>
+        </div>
+      </SettingsCard>
     </div>
   )
 }
@@ -4265,14 +4252,13 @@ function ShortcutsPage(): React.JSX.Element {
 function ScanRootsSection(): React.JSX.Element {
   const t = useT()
   return (
-    <div style={{ marginTop: 28 }}>
-      <h4 className="settings-section-title">
-        <FolderSearch size={13} style={{ marginRight: 6, verticalAlign: '-2px' }} />
-        {t('repos.scanRoots')}
-      </h4>
-      <p className="settings-hint">{t('repos.scanRootsHint')}</p>
+    <SettingsCard
+      icon={<FolderSearch size={14} />}
+      title={t('repos.scanRoots')}
+      description={t('repos.scanRootsHint')}
+    >
       <ScanRootsEditor />
-    </div>
+    </SettingsCard>
   )
 }
 
@@ -4300,12 +4286,12 @@ function DangerZoneSection(): React.JSX.Element {
     })
 
   return (
-    <section className="settings-danger-zone">
-      <h4 className="settings-section-title">
-        <AlertTriangle size={13} style={{ marginRight: 6, verticalAlign: '-2px' }} />
-        {t('settings.dangerZone')}
-      </h4>
-      <p className="settings-hint">{t('settings.dangerZoneHint')}</p>
+    <SettingsCard
+      tone="danger"
+      icon={<AlertTriangle size={14} />}
+      title={t('settings.dangerZone')}
+      description={t('settings.dangerZoneHint')}
+    >
       <ul className="settings-danger-list">
         <li>
           <span className="settings-toggle-copy">
@@ -4323,7 +4309,7 @@ function DangerZoneSection(): React.JSX.Element {
           </button>
         </li>
       </ul>
-    </section>
+    </SettingsCard>
   )
 }
 
@@ -4697,12 +4683,6 @@ function DataPage(): React.JSX.Element {
   const t = useT()
   return (
     <div className="settings-general">
-      <div className="settings-general-header">
-        <h4>
-          <HardDrive size={14} /> {t('settings.pageData')}
-        </h4>
-        <p className="settings-hint">{t('settings.dataIntro')}</p>
-      </div>
       <DataManagementSection />
       <ScanRootsSection />
       <DangerZoneSection />
@@ -5016,7 +4996,10 @@ export function SettingsPage({ tabId, page: route }: { tabId: string; page?: str
         onClick={() => openPage(lastInArea.current[a.id] ?? a.pages[0])}
       >
         {AREAS[a.id].icon}
-        <span>{t(a.labelKey)}</span>
+        <span className="settings-area-copy">
+          <strong>{t(a.labelKey)}</strong>
+          <small>{t(AREAS[a.id].hintKey)}</small>
+        </span>
         {hits !== null && hits > 0 && <span className="settings-search-count">{hits}</span>}
         {warn > 0 && <AccountsWarning count={warn} />}
       </button>
@@ -5046,10 +5029,10 @@ export function SettingsPage({ tabId, page: route }: { tabId: string; page?: str
     <div className="settings settings-page">
       <div className="settings-head">
         <h3>{t('settings.title')}</h3>
-        <SettingsSearchField search={search} onPickFirst={() => pickSetting(search.matches[0])} />
       </div>
       <div className="settings-body">
         <aside className="settings-profiles">
+          <SettingsSearchField search={search} onPickFirst={() => pickSetting(search.matches[0])} />
           <nav className="settings-side-scroll" aria-label={t('settings.title')}>
             {SETTINGS_AREAS.map(areaItem)}
           </nav>

@@ -3,6 +3,7 @@ import { ExternalLink, Plus, Server, Trash2 } from 'lucide-react'
 import { hostingApi, shellApi } from '../infrastructure/api'
 import { useUIStore } from '../stores/ui'
 import { useT, interp, type TranslationKey } from '../i18n'
+import { SettingsCard } from './SettingsCard'
 import type { TokenCheckFailure } from '../../../shared/tokenCheck'
 import { TokenCheckNotice } from './TokenCheckNotice'
 import {
@@ -77,55 +78,56 @@ export function BitbucketServerSettings({
 
   return (
     <div className="ghes-section bbs-section">
-      <h4>
-        <Server size={14} /> {t('settings.bbsTitle')}
-      </h4>
-      <p className="settings-hint">{t('settings.bbsIntro')}</p>
-
-      {hosts.length === 0 && <p className="settings-hint ghes-empty">{t('settings.bbsEmpty')}</p>}
-      {hosts.map((h) =>
-        normalizeBitbucketServerUrl(h.url) ? (
-          <BitbucketServerRow key={h.url} host={h} onChange={(patch) => update(h.url, patch)} onRemove={() => remove(h)} />
-        ) : (
-          // Nothing is ever sent to an address that does not normalise; it can only be removed.
-          <div className="ghes-row" key={h.url}>
-            <div className="ghes-row-head">
-              <span className="ghes-host">{serverName(h.url)}</span>
-              <span className="conn-status">{t(PROBLEM[bitbucketServerUrlProblem(h.url) ?? 'invalid'])}</span>
-              <button className="btn ghost small danger" type="button" onClick={() => remove(h)} title={t('settings.bbsRemove')}>
-                <Trash2 size={13} /> {t('settings.bbsRemove')}
-              </button>
+      <SettingsCard
+        icon={<Server size={14} />}
+        title={t('settings.bbsTitle')}
+        description={t('settings.bbsIntro')}
+      >
+        {hosts.length === 0 && <p className="settings-hint ghes-empty">{t('settings.bbsEmpty')}</p>}
+        {hosts.map((h) =>
+          normalizeBitbucketServerUrl(h.url) ? (
+            <BitbucketServerRow key={h.url} host={h} onChange={(patch) => update(h.url, patch)} onRemove={() => remove(h)} />
+          ) : (
+            // Nothing is ever sent to an address that does not normalise; it can only be removed.
+            <div className="ghes-row" key={h.url}>
+              <div className="ghes-row-head">
+                <span className="ghes-host">{serverName(h.url)}</span>
+                <span className="conn-status">{t(PROBLEM[bitbucketServerUrlProblem(h.url) ?? 'invalid'])}</span>
+                <button className="btn ghost small danger" type="button" onClick={() => remove(h)} title={t('settings.bbsRemove')}>
+                  <Trash2 size={13} /> {t('settings.bbsRemove')}
+                </button>
+              </div>
             </div>
-          </div>
-        )
-      )}
-
-      <label>
-        {t('settings.bbsUrl')}
-        <span className="ghes-add">
-          <input
-            type="text"
-            value={draft}
-            placeholder={t('settings.bbsUrlPlaceholder')}
-            aria-invalid={!!problem || duplicate}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault()
-                add()
-              }
-            }}
-          />
-          <button className="btn small" type="button" disabled={!base || duplicate} onClick={add}>
-            <Plus size={13} /> {t('settings.bbsAdd')}
-          </button>
-        </span>
-        {problem || duplicate ? (
-          <span className="connected-account-error">{t(duplicate ? 'settings.bbsDuplicate' : PROBLEM[problem!])}</span>
-        ) : (
-          <span className="settings-hint">{t('settings.bbsUrlHint')}</span>
+          )
         )}
-      </label>
+
+        <label>
+          {t('settings.bbsUrl')}
+          <span className="ghes-add">
+            <input
+              type="text"
+              value={draft}
+              placeholder={t('settings.bbsUrlPlaceholder')}
+              aria-invalid={!!problem || duplicate}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  add()
+                }
+              }}
+            />
+            <button className="btn small" type="button" disabled={!base || duplicate} onClick={add}>
+              <Plus size={13} /> {t('settings.bbsAdd')}
+            </button>
+          </span>
+          {problem || duplicate ? (
+            <span className="connected-account-error">{t(duplicate ? 'settings.bbsDuplicate' : PROBLEM[problem!])}</span>
+          ) : (
+            <span className="settings-hint">{t('settings.bbsUrlHint')}</span>
+          )}
+        </label>
+      </SettingsCard>
     </div>
   )
 }

@@ -1,6 +1,7 @@
 import { RELEASE_TONES, isCustomReleaseTone, type ReleaseNoteTiers, type ReleaseTone, type ReleaseToneName } from '../../../shared/types'
 import { useSettingsStore } from '../stores/settings'
 import { useT, type TranslationKey } from '../i18n'
+import { SettingsCard } from './SettingsCard'
 import { normalizeReleaseTiers } from '../lib/missionControl'
 import { NumberField } from './NumberField'
 
@@ -62,56 +63,59 @@ export function ReleaseTierSettings(): React.JSX.Element {
 
   return (
     <div className="release-tiers-section" data-setting="settings.missionReleaseTiers">
-      <h4>{t('settings.missionReleaseTiers')}</h4>
-      <p className="settings-hint">{t('settings.missionReleaseTiersHint')}</p>
-      <div className="release-tiers">
-        {rows.map((row, tier) => (
-          <div key={tier} className="release-tier">
-            <span className="release-tier-label">{t(row.labelKey)}</span>
-            {row.count ? (
-              <NumberField
-                min={row.count.min}
-                max={999}
-                value={row.count.value}
-                ariaLabel={t(row.labelKey)}
-                onChange={row.count.set}
-              />
-            ) : (
-              <span className="release-tier-gap" />
-            )}
-            <div className="release-tones" role="radiogroup" aria-label={t(row.labelKey)}>
-              {RELEASE_TONES.map((tone) => (
-                <button
-                  key={tone}
-                  type="button"
-                  role="radio"
-                  aria-checked={tiers.tones[tier] === tone}
-                  aria-label={t(TONE_LABEL[tone])}
-                  title={t(TONE_LABEL[tone])}
-                  className={`release-tone${tiers.tones[tier] === tone ? ' on' : ''}`}
-                  data-tone={tone}
-                  onClick={() => pick(tier, tone)}
+      <SettingsCard
+        title={t('settings.missionReleaseTiers')}
+        description={t('settings.missionReleaseTiersHint')}
+      >
+        <div className="release-tiers">
+          {rows.map((row, tier) => (
+            <div key={tier} className="release-tier">
+              <span className="release-tier-label">{t(row.labelKey)}</span>
+              {row.count ? (
+                <NumberField
+                  min={row.count.min}
+                  max={999}
+                  value={row.count.value}
+                  ariaLabel={t(row.labelKey)}
+                  onChange={row.count.set}
                 />
-              ))}
-              {/* A colour of one's own: the native picker behind a swatch. */}
-              <label
-                className={`release-tone release-tone-custom${isCustomReleaseTone(tiers.tones[tier]) ? ' on' : ''}`}
-                title={t('settings.releaseTone.custom')}
-                style={isCustomReleaseTone(tiers.tones[tier]) ? { background: tiers.tones[tier] } : undefined}
-              >
-                <input
-                  type="color"
-                  aria-label={t('settings.releaseTone.custom')}
-                  // Not a radio, so it says it is the chosen one this way.
-                  aria-current={isCustomReleaseTone(tiers.tones[tier]) ? 'true' : undefined}
-                  value={isCustomReleaseTone(tiers.tones[tier]) ? tiers.tones[tier] : CUSTOM_START}
-                  onChange={(e) => pick(tier, e.target.value as ReleaseTone)}
-                />
-              </label>
+              ) : (
+                <span className="release-tier-gap" />
+              )}
+              <div className="release-tones" role="radiogroup" aria-label={t(row.labelKey)}>
+                {RELEASE_TONES.map((tone) => (
+                  <button
+                    key={tone}
+                    type="button"
+                    role="radio"
+                    aria-checked={tiers.tones[tier] === tone}
+                    aria-label={t(TONE_LABEL[tone])}
+                    title={t(TONE_LABEL[tone])}
+                    className={`release-tone${tiers.tones[tier] === tone ? ' on' : ''}`}
+                    data-tone={tone}
+                    onClick={() => pick(tier, tone)}
+                  />
+                ))}
+                {/* A colour of one's own: the native picker behind a swatch. */}
+                <label
+                  className={`release-tone release-tone-custom${isCustomReleaseTone(tiers.tones[tier]) ? ' on' : ''}`}
+                  title={t('settings.releaseTone.custom')}
+                  style={isCustomReleaseTone(tiers.tones[tier]) ? { background: tiers.tones[tier] } : undefined}
+                >
+                  <input
+                    type="color"
+                    aria-label={t('settings.releaseTone.custom')}
+                    // Not a radio, so it says it is the chosen one this way.
+                    aria-current={isCustomReleaseTone(tiers.tones[tier]) ? 'true' : undefined}
+                    value={isCustomReleaseTone(tiers.tones[tier]) ? tiers.tones[tier] : CUSTOM_START}
+                    onChange={(e) => pick(tier, e.target.value as ReleaseTone)}
+                  />
+                </label>
+              </div>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      </SettingsCard>
     </div>
   )
 }
