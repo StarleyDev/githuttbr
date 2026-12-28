@@ -1,5 +1,38 @@
 
 
+## [4.104.0](https://github.com/StarleyDev/githuttbr/compare/v4.103.0...v4.104.0) (2026-12-28)
+
+### Features
+
+* **pr:** show each pull request's progress while several are closed ([72ae71f](https://github.com/StarleyDev/githuttbr/commit/72ae71f539399e1c2524163e8281dceb0d193976))
+  - The bar fills up with the count. Each row shows a spinner, then a check, or a cross when the host refused it.
+  - The status bar keeps the count on every screen, for an Undo too.
+  - Cancel waits for the end: it only leaves the selection, and never stopped the change.
+
+### Bug Fixes
+
+* **ai:** check ignore rules under a folder that became a file ([eb2c37b](https://github.com/StarleyDev/githuttbr/commit/eb2c37baa7c581692580dab06c612d6395952017))
+* **ai:** do not offer Explain while a file's values are masked ([0ee7cd3](https://github.com/StarleyDev/githuttbr/commit/0ee7cd3d385c9570c888f3b2d365532eda83e26e))
+  - Explain sent the whole file, with its values, even while the screen hid them.
+  - A renamed file is judged by its old name too, and a colour or diff tool set in your git config no longer changes what the app reads.
+  - One file behind a symbolic link no longer stops the chat or the wiki.
+* **ai:** keep ignored and secret files out of what the AI reads ([39330b3](https://github.com/StarleyDev/githuttbr/commit/39330b3d84793b817a852b7eb17ed81089dbb207))
+  - The repository chat checks every file of a commit it reads, deleted and renamed ones too. A commit could carry an ignored file, or a .env under a folder with an accent.
+  - The commit message, the pull request description, an explained change and composed commits name a file that may hold secrets and leave its content out.
+  - The wiki leaves out what an ignore rule covers, even when git still tracks it.
+  - The code search, the TODO list and Split commit show names with an accent as they are, and the search finds text in files with Windows line ends.
+* **pr:** keep the mark of a refused pull request on screen ([70f852b](https://github.com/StarleyDev/githuttbr/commit/70f852b3613815ae1e34f63a0d40d3fc99a61b82))
+  - When none could be changed, the mark went at once; it now stays for a moment.
+  - Cancel says why it waits, and a screen reader hears how each row went.
+* **pr:** say that none could be changed when all were refused ([3eac6eb](https://github.com/StarleyDev/githuttbr/commit/3eac6ebd96b500a8412016a94358abe557701cf0))
+* recognise files with an accent in the name everywhere ([97136db](https://github.com/StarleyDev/githuttbr/commit/97136dba7373678440e679bfaf9cdbc8a084bf22))
+  - An ignored file that git still tracks is no longer read by the repository chat.
+  - The Time machine opens each version of the file.
+  - The LFS warnings and locks, a submodule's pinned commit and the list of files to remove from the history match the name too.
+* **settings:** ask before erasing the analytics or the operation log ([d3e92ec](https://github.com/StarleyDev/githuttbr/commit/d3e92ec0ba3a94560c28742387d3cb48c835bb7a))
+  - A shorter history period asks too, when it would erase days already recorded.
+  - A code block left open in an AI review is closed when its text has Windows line ends.
+
 ## [4.103.0](https://github.com/StarleyDev/githuttbr/compare/v4.102.1...v4.103.0) (2026-12-28)
 
 ### Features

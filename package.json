@@ -2,7 +2,7 @@
   "name": "githuttbr",
   "productName": "GitHuttBr",
   "desktopName": "githuttbr.desktop",
-  "version": "4.103.0",
+  "version": "4.104.0",
   "description": "A lightweight Git client for Linux, Windows and macOS",
   "main": "out/main/index.js",
   "engines": {
