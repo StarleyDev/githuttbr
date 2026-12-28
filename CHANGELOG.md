@@ -1,5 +1,34 @@
 
 
+## Unreleased
+
+### Features
+
+* **ai:** keep AI reviews and publish them to the pull request
+  - Have the AI review a pull request, a branch or your uncommitted changes in the background. Close the tab or go to another repository: the review goes on, and the bell says when it is ready.
+  - Every round is kept on this computer, in the pull request's AI reviews tab, in the sidebar and on a page of its own. A new round says which points were fixed.
+  - Publish what you agree with: one comment per line, a single comment, or kept in your own pending review. Nothing is sent before you say so.
+  - Settings → AI → Review holds the review models: Full, Quick and Security only, or your own, with your team's rules.
+* **ai:** write reviews as a sectioned document and follow every change further
+  - The full review checks what each changed function calls, who calls it and who writes the values it reads, and reads the rules of the changed folders.
+  - Copied, saved or in .reviews, a review is one document, with a block per finding to paste on its line.
+* **ai:** write reviews in the language the project asks for
+  - The language comes from the project's Claude settings or CLAUDE.md, and New review shows where it was found. Pick another and it is kept for that repository.
+* **pr:** close several pull requests or move them to draft
+  - Select, on the pull request list and in Mission control, now closes the picked ones or moves them to draft. It asks first, names each one, and can be undone where the host allows it.
+  - Esc on a confirmation no longer reaches the page under it.
+* **pr:** copy any comment as Markdown
+  - An icon on every comment copies its source, with the lists, links and code blocks.
+* **settings:** show every section as a card with its options as rows
+  - The side menu says what each area holds, with the search on top. An option's text stays on the left and its control on the right.
+* **ui:** take the Settings cards to the other screens
+  - Repository settings, notifications, the first-run wizard and the dialogs with several options have the same look.
+* **ui:** keep the action buttons at the right, the main one last
+
+### Bug Fixes
+
+* **pr:** keep the focus where it is after a line comment is sent
+
 ## [4.102.1](https://github.com/StarleyDev/githuttbr/compare/v4.102.0...v4.102.1) (2026-12-28)
 
 ### Bug Fixes

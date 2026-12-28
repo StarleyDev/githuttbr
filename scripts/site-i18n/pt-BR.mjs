@@ -106,6 +106,9 @@ export const ptBR = {
   'feature.pull-requests.title': 'Revisar um pull request de uma vez',
   'feature.pull-requests.body':
     'Comente linhas e intervalos enquanto lê, guarde os comentários e envie junto com o seu veredito — numa review só no GitHub, um a um no GitLab, Azure DevOps, Bitbucket e Forgejo — sem abrir o navegador.',
+  'feature.ai-reviews.title': 'Revisões com IA que ficam guardadas',
+  'feature.ai-reviews.body':
+    'A IA revisa um pull request, uma branch ou as suas alterações não commitadas em segundo plano. Cada rodada fica guardada no seu computador, cada apontamento aponta uma linha real, e nada vai para o pull request antes de você publicar.',
   'feature.mission-control.title': 'Central de controle',
   'feature.mission-control.body':
     'Todo repositório do workspace numa tela só, ordenado pelo que precisa de você: bloqueados primeiro, depois os que falta sincronizar, depois os sujos, depois os quietos.',

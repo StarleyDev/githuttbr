@@ -127,6 +127,9 @@ export const en = {
   'feature.pull-requests.title': 'Review a pull request in one go',
   'feature.pull-requests.body':
     'Comment on lines and ranges as you read, hold the comments, and send them together with your verdict — one review on GitHub, comment by comment on GitLab, Azure DevOps, Bitbucket and Forgejo — without opening the browser.',
+  'feature.ai-reviews.title': 'AI reviews that stay',
+  'feature.ai-reviews.body':
+    'Have the AI review a pull request, a branch or your uncommitted changes in the background. Every round is kept on your computer, each finding sits on a real line, and nothing reaches the pull request until you publish it.',
   'feature.mission-control.title': 'Mission control',
   'feature.mission-control.body':
     'Every repository of the workspace on one screen, ordered by what needs you: blocked first, then to sync, then dirty, then quiet.',

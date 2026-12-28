@@ -321,6 +321,7 @@ const FEATURES = [
   { icon: '🔁', id: 'range-diff' },
   { icon: '👀', id: 'pr-preview' },
   { icon: '💬', id: 'pull-requests' },
+  { icon: '🔎', id: 'ai-reviews' },
   { icon: '🎞️', id: 'timelapse' },
   { icon: '📎', id: 'attributes' },
   { icon: '⌨️', id: 'cli' },

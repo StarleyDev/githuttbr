@@ -93,7 +93,8 @@ resets, amends and stashes on one track you can scrub through and restore from.
 
 The conversation, the diff, the checks and the merge button on one page. Hold your
 line comments and send them with your verdict. See only what was pushed since your
-last visit, and read the failed test straight from the CI log.
+last visit, and read the failed test straight from the CI log. Close several stale
+pull requests, or move them to draft, [in one go](docs/help/pull-requests.md).
 
 <div align="center">
 <img src="docs/screenshots/pull-request-page.webp" alt="A pull request page: a line comment in its place in the diff, the reviewers' verdicts, and the merge controls" width="900" />

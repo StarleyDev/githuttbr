@@ -18,6 +18,8 @@ account chosen for **PR review** in [Model per task](ai.md#model-per-task).
 
 ## Starting one
 
+![A new review: what to review, the review model and the language the project asks for](../screenshots/ai-review-new.webp)
+
 | From | What happens |
 |---|---|
 | **Review with AI** on a pull request | Starts at once, with the model set for that repository |
@@ -44,6 +46,8 @@ include them.
 
 ## While it runs
 
+![A review under way: its parts, and the status bar saying which one it is on](../screenshots/ai-review-running.webp)
+
 A large change is read **in parts**, one after the other, so the AI reads all of
 it rather than the first pages. You can change tab, close it, or go to another
 repository: the status bar shows which part it is on, and the bell tells you
@@ -54,6 +58,8 @@ plan runs out, the AI does not answer, the app closes — **Continue** goes on f
 the part it was on, with the account chosen for reviews at that moment.
 
 ## Where the reviews are
+
+![A pull request's AI reviews tab, with its rounds](../screenshots/pr-ai-reviews.webp)
 
 - **The pull request's AI reviews tab**, beside Conversation and Checks. It
   carries a mark while a review runs and when one is ready, and holds every
@@ -66,6 +72,8 @@ The last 200 reviews are kept, on this computer only. They are not shared with
 your team, and another computer does not have them.
 
 ## Reading a review
+
+![A finished review: the verdict and the findings, each on its line](../screenshots/ai-reviews.webp)
 
 Each finding is **blocking**, **important** or **minor**, and sits on a real line:
 the AI can only cite lines it was shown, and one that cites anything else is
@@ -98,6 +106,8 @@ neither allows nor stops the merge.
 
 ## Publishing to the pull request
 
+![Publishing a review: the comments as they will read, and how they go](../screenshots/ai-review-publish.webp)
+
 **Publish to the PR** shows the comments as they will read. Untick the findings
 you do not agree with, edit any text, and choose how they go:
 
@@ -120,6 +130,8 @@ A branch or uncommitted changes have no pull request to publish to: copy the
 review as Markdown or save it as a file.
 
 ## How the AI reviews
+
+![Settings, AI, Review: the review models](../screenshots/settings-ai-review.webp)
 
 The repository's rules are its `CLAUDE.md` and `AGENTS.md`: the ones at the root and
 those in the folders of the changed files, as they are on the branch you have open.

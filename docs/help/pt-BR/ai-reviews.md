@@ -4,7 +4,7 @@ category: IA
 order: 83
 summary: Peça para a IA revisar um pull request, uma branch ou alterações não commitadas, guarde cada revisão e publique só o que você concorda.
 keywords: ia revisão code review pull request branch alterações não commitadas histórico segundo plano rodadas publicar comentários marcar autor menção pedir mudanças modelo regras importar markdown .reviews veredito bloqueante apontamentos sino
-source: 0a21735c0e6e2260b01e753573c00b3b80d04039
+source: 5514c72b6a5141ca08be7a4d54753edc7a2186c4
 ---
 
 # Revisões com IA
@@ -18,6 +18,8 @@ Ela precisa de [uma IA configurada](ai.md). As alterações são enviadas para a
 conta escolhida para **Revisão de PR** em *Modelo por tarefa*.
 
 ## Como começar
+
+![Nova revisão: o que revisar, o modelo de revisão e o idioma que o projeto pede](../../screenshots/ai-review-new.webp)
 
 | Por onde | O que acontece |
 |---|---|
@@ -44,6 +46,8 @@ de fora. Coloque-os no stage para incluir.
 
 ## Enquanto ela roda
 
+![Uma revisão em andamento: as partes, e a barra de status dizendo em qual está](../../screenshots/ai-review-running.webp)
+
 Uma mudança grande é lida **em partes**, uma depois da outra, para a IA ler tudo e
 não só as primeiras páginas. Você pode trocar de aba, fechar a aba ou ir para outro
 repositório: o rodapé mostra em que parte ela está, e o sino avisa quando termina.
@@ -54,6 +58,8 @@ plano acabou, a IA não respondeu, o app fechou), **Continuar** segue da parte e
 ela estava, com a conta escolhida para revisões naquele momento.
 
 ## Onde ficam as revisões
+
+![A aba Revisões com IA de um pull request, com as rodadas](../../screenshots/pr-ai-reviews.webp)
 
 - **Na aba Revisões com IA do pull request**, ao lado de Conversa e Verificações.
   Ela ganha um destaque enquanto uma revisão roda e quando uma fica pronta, e guarda
@@ -66,6 +72,8 @@ As últimas 200 revisões ficam guardadas, só neste computador. O seu time não
 outro computador não tem.
 
 ## Como ler uma revisão
+
+![Uma revisão pronta: o veredito e os apontamentos, cada um na sua linha](../../screenshots/ai-reviews.webp)
 
 Cada apontamento é **bloqueante**, **importante** ou **menor**, e fica numa linha
 real: a IA só pode citar linhas que recebeu, e o que cita outra coisa é descartado.
@@ -98,6 +106,8 @@ impede o merge.
 
 ## Publicar no pull request
 
+![Publicar uma revisão: os comentários como vão aparecer e como são enviados](../../screenshots/ai-review-publish.webp)
+
 **Publicar no PR** mostra os comentários como vão aparecer. Desmarque os apontamentos
 de que você discorda, edite qualquer texto e escolha como eles vão:
 
@@ -120,6 +130,8 @@ Branch e alterações não commitadas não têm pull request para publicar: copi
 em Markdown ou salve como arquivo.
 
 ## Como a IA revisa
+
+![Configurações, IA, Revisão: os modelos de revisão](../../screenshots/settings-ai-review.webp)
 
 As regras do repositório são os `CLAUDE.md` e `AGENTS.md` dele: os da raiz e os das
 pastas dos arquivos alterados, como estão na branch que você tem aberta.

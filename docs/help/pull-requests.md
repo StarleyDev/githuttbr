@@ -164,6 +164,8 @@ all shown* skips what is not on screen: a folded *Others* section, or rows a
 filter hides. What the host did not report, such as an author, is left out of
 the line rather than printed empty.
 
+![Closing three pull requests at once: the question names each one](../screenshots/pr-select-close.webp)
+
 **Close several, or move them to draft.** For pull requests opened by mistake or no
 longer wanted, the same selection has **Close PRs** and **Move to draft**, so you do
 not open each one. Both ask first and name every pull request they will change.
