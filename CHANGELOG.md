@@ -23,7 +23,7 @@
   - Three choices — a subscription, an API key or a model on your computer — each asking only for what it needs, with a test before it is put in use. The page still opens on your providers.
 * **pr:** say what is left to merge, in one list
   - Reviews, checks, open conversations and conflicts are together, beside the conversation, with your review in a card of its own.
-  - Merge, Approve, Request changes and moving to or from draft ask first, so a stray click sends nothing; the merge question lists what is still open.
+  - Merge, Approve, Request changes, Send review, asking for a new review and moving to or from draft ask first, so a stray click sends nothing; the merge question lists what is still open.
   - On GitHub and Forgejo, a reviewer who asked for changes can be asked again.
 * **notifications:** group by what needs you
   - Reviews waiting for you come first, then your own pull requests, then the rest; each row says in words what happened.

@@ -4,7 +4,7 @@ category: Sincronização e vários repositórios
 order: 57
 summary: Todos os pull requests de um repositório numa página — por estado, filtrados por autor, revisor, destino e CI — ‹ › para percorrer a lista filtrada de dentro de um PR, os commits dele, as atualizações (cada push, o que mudou, o que é novo desde a sua última visita), e comentários numa linha do diff. A conversa como uma linha do tempo, com o que é novo desde a sua última visita.
 keywords: copiar link copiar endereço compartilhar link título referência cartão item de trabalho AB# número de issue dica pull requests lista página merge requests pr mr filtro autor revisor meus aguardando minha revisão revisão pedida ci falhando branch de destino rascunhos mesclados fechados busca triagem anterior próximo alt seta navegação checkout ir para branch de origem destino copiar nome da branch buscar fetch comentário de linha comentário inline comentário de revisão comentar na linha aba arquivos revisão de código aba commits lista de commits commits do pr histórico abrir commit copiar sha buscar branch do pr commits de pr de fork refs/pull head atualizações iterações pushes force push rebase histórico reescrito versões de diff o que mudou desde a última visita selo nova marcar como visto comparar atualização editor markdown barra formatação visualizar menção árvore de arquivos pastas visão em árvore visão de caminhos arquivos vistos marcar pasta como vista editar excluir apagar editado erro digitação renderizado comentários imagens pixel rastreamento imagem bloqueada clique carregar tarefas tabela bloco conversa linha do tempo threads abertas thread resolvida aprovou pediu alterações enviou commits papel revisor novo desde a última visita comparar dois commits selos de tipo ci por commit ver diff próximo não visto filtro não vistos com comentários progresso mudou review pendente revisão pendente enviar review adicionar à review concluir review comentário de várias linhas intervalo de linhas shift clique conflito conflitos arquivos em conflito conflita com a branch de destino resolver conflito não pode mesclar
-source: aef603fbd16d288540bc8e30ac6c00544b7e1c28
+source: b793dc3877f514cad4887c11c81cf71ed534227a
 ---
 
 # Página de pull requests
@@ -657,7 +657,8 @@ que falta para o merge**, no topo da coluna lateral, lista tudo junto, uma linha
 para cada: feito, em andamento, ou impedindo — com o que fazer a respeito.
 
 - **Pedir nova revisão** aparece quando um revisor pediu mudanças, no GitHub e no
-  Forgejo: avisa que elas estão prontas para uma nova olhada.
+  Forgejo: avisa que elas estão prontas para uma nova olhada. Pergunta
+  antes de avisar.
 - **O merge** funciona sempre que o host permite. Ele sempre pergunta antes, mesmo
   ao ignorar as regras, e a pergunta lista o que ainda está em aberto.
 - **Sua revisão**, o cartão logo abaixo, tem **Aprovar** e **Pedir mudanças**. Cada um
@@ -790,7 +791,7 @@ Adicione quantos precisar, em quaisquer arquivos. Enquanto houver algum:
   Conversa.
 - **Sua revisão**, ao lado da conversa, diz quantos vão com ela. **Aprovar**,
   **Pedir mudanças** e **Enviar review** enviam todos, com o que estiver na caixa
-  de comentário principal como resumo.
+  de comentário principal como resumo. Cada um pergunta antes de enviar.
 
 O que cada host faz com ela:
 

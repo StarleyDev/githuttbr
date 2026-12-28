@@ -185,6 +185,13 @@ interface AskedState {
   head: string | null
 }
 
+/** What each answer to a review says before it is sent. */
+const REVIEW_CONFIRM: Record<PrReviewEvent, { title: TranslationKey; message: TranslationKey; confirm: TranslationKey }> = {
+  APPROVE: { title: 'prReview.approveTitle', message: 'prReview.approveMessage', confirm: 'prDetail.approve' },
+  REQUEST_CHANGES: { title: 'prReview.requestTitle', message: 'prReview.requestMessage', confirm: 'prDetail.requestChanges' },
+  COMMENT: { title: 'prReview.sendTitle', message: 'prReview.sendMessage', confirm: 'prPage.submitReview' }
+}
+
 const MERGE_METHOD_LABELS: Record<PrMergeMethod, TranslationKey> = {
   merge: 'prDetail.mergeCommit',
   squash: 'prDetail.squash',
@@ -536,7 +543,7 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
     setComposerOpen(false)
   }
   const submitComment = (): void => {
-    if (pending.length) return submitReview('COMMENT')
+    if (pending.length) return askToReview('COMMENT')
     if (!comment.trim()) return
     void act(
       () => hostingApi.prComment(repoPath, remoteUrl, tokens, number, comment.trim()).then(() => clearComposer()),
@@ -636,16 +643,18 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
     })
   /** A verdict is public the moment it is sent: ask, and say what goes along with it. */
   const reviewAsked = { state: JSON.stringify([pr?.state, pr?.merged, pending.length, !!comment.trim()]), head: revHead }
-  const askToReview = (event: 'APPROVE' | 'REQUEST_CHANGES'): void => {
-    const approving = event === 'APPROVE'
+  const askToReview = (event: PrReviewEvent): void => {
+    // Asked again after its last held comment went: there is no review left to send.
+    if (event === 'COMMENT' && !pending.length) return
+    const copy = REVIEW_CONFIRM[event]
     const along = [
       comment.trim() ? t('prReview.withComment') : '',
       pending.length === 1 ? t('prPage.pendingFooterOne') : pending.length ? interp(t('prPage.pendingFooter'), { n: pending.length }) : ''
     ].filter(Boolean)
     useUIStore.getState().openDialog({
       kind: 'confirm',
-      title: interp(t(approving ? 'prReview.approveTitle' : 'prReview.requestTitle'), { number }),
-      message: t(approving ? 'prReview.approveMessage' : 'prReview.requestMessage'),
+      title: interp(t(copy.title), { number }),
+      message: t(copy.message),
       body: along.length > 0 && (
         <ul className="prp-confirm-list">
           {along.map((line) => (
@@ -653,7 +662,7 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
           ))}
         </ul>
       ),
-      confirmLabel: t(approving ? 'prDetail.approve' : 'prDetail.requestChanges'),
+      confirmLabel: t(copy.confirm),
       onConfirm: () => confirmed.current.review(event, reviewAsked)
     })
   }
@@ -1177,6 +1186,14 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
       : undefined
   const askForNewReview = (login: string): void =>
     void savePrMeta({ field: 'reviewers', add: [login], remove: [] }, (ids) => ids.join(', '))
+  const askToRequestNewReview = (login: string): void =>
+    useUIStore.getState().openDialog({
+      kind: 'confirm',
+      title: interp(t('prMerge.askAgainTitle'), { name: login }),
+      message: t('prMerge.askAgainHint'),
+      confirmLabel: t('prMerge.askAgainConfirm'),
+      onConfirm: () => askForNewReview(login)
+    })
   /** Always asks, and names what is still open: the host may not stop the merge for it. */
   const mergeAsked = { state: JSON.stringify([openMergeItems, mergeBlocked, bypassing, mergeMethod, pr?.source, pr?.target]), head: revHead }
   const askToMerge = (): void => {
@@ -1222,7 +1239,7 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
   }
   const confirmed = useRef({
     merge: (_asked: AskedState): void => undefined,
-    review: (_event: 'APPROVE' | 'REQUEST_CHANGES', _asked: AskedState): void => undefined
+    review: (_event: PrReviewEvent, _asked: AskedState): void => undefined
   })
   confirmed.current = {
     merge: (asked) => answerConfirmation(asked, mergeAsked, canMerge && !mergeBlocked, merge, askToMerge),
@@ -1706,7 +1723,7 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
                       type="button"
                       className="btn primary prp-wide"
                       title={t('prMerge.askAgainHint')}
-                      onClick={() => askForNewReview(reviewToAskAgain)}
+                      onClick={() => askToRequestNewReview(reviewToAskAgain)}
                       disabled={busy}
                     >
                       <RefreshCw size={14} /> {interp(t('prMerge.askAgain'), { name: reviewToAskAgain })}

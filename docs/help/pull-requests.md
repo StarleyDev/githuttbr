@@ -633,6 +633,7 @@ line each: done, still running, or stopping you — with what to do about it.
 
 - **Ask for a new review** appears once a reviewer has asked for changes, on
   GitHub and Forgejo: it tells them the changes are ready to be looked at again.
+  It asks before telling them.
 - **Merge** works whenever the host allows it. It always asks first, bypassing the
   rules included, and the question lists what is still open.
 - **Your review**, the card below, holds **Approve** and **Request changes**. Each asks
@@ -758,7 +759,7 @@ files. While any wait:
   Conversation tab.
 - **Your review**, beside the conversation, says how many go with it. **Approve**,
   **Request changes** and **Send review** send them all, with whatever the main
-  comment box says as the summary.
+  comment box says as the summary. Each asks before it is sent.
 
 What each host does with it:
 
