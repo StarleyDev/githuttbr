@@ -6,7 +6,7 @@
 
 * **ai:** keep AI reviews and publish them to the pull request
   - Have the AI review a pull request, a branch or your uncommitted changes in the background. Close the tab or go to another repository: the review goes on, and the bell says when it is ready.
-  - Every round is kept on this computer, in the pull request's AI reviews tab, in the sidebar and on a page of its own. A new round says which points were fixed.
+  - The last 200 reviews are kept on this computer, in the pull request's AI reviews tab, in the sidebar and on a page of its own. A new round says which points were fixed.
   - Publish what you agree with: one comment per line, a single comment, or kept in your own pending review. Nothing is sent before you say so.
   - Settings → AI → Review holds the review models: Full, Quick and Security only, or your own, with your team's rules.
 * **ai:** write reviews as a sectioned document and follow every change further
