@@ -43,7 +43,6 @@ import { ImportSettingsDialog } from './ImportSettingsDialog'
 import { ExportSettingsDialog } from './ExportSettingsDialog'
 import { RollbackConfirmDialog } from './RollbackConfirmDialog'
 import { TimelapseModal } from './TimelapseModal'
-import { AIPRReview } from './AIPRReview'
 import { HooksModal } from './HooksModal'
 import { LfsModal } from './LfsModal'
 import { SparseCheckoutModal } from './SparseCheckoutModal'
@@ -2507,8 +2506,7 @@ function trapTabIn(e: React.KeyboardEvent, box: HTMLElement | null): void {
  */
 const FIXED_HEIGHT_MODALS: ReadonlySet<string> = new Set([
   'timelapse',
-  'cli-edit',
-  'ai-pr-review'
+  'cli-edit'
 ])
 
 /** Not full of information, but varying a lot: Settings' width, the height of their content. */
@@ -2607,7 +2605,6 @@ export function ModalHost(): React.JSX.Element {
                   ? 'modal-launcher'
                   : modal.kind === 'interactive-rebase' ||
                       modal.kind === 'timelapse' ||
-                      modal.kind === 'ai-pr-review' ||
                       modal.kind === 'ai-explain-change' ||
                       modal.kind === 'hooks' ||
                       modal.kind === 'sparse' ||
@@ -2698,9 +2695,6 @@ export function ModalHost(): React.JSX.Element {
                   high={modal.high}
                   medium={modal.medium}
                 />
-              )}
-              {modal.kind === 'ai-pr-review' && (
-                <AIPRReview repoPath={modal.repoPath} prTitle={modal.prTitle} sourceBranch={modal.sourceBranch} targetBranch={modal.targetBranch} targets={modal.targets} diff={modal.diff} />
               )}
               {modal.kind === 'group-color' && <GroupColorModal spec={modal} />}
               {modal.kind === 'new-group' && <NewGroupModal spec={modal} />}

@@ -211,10 +211,13 @@ you:
   branch the checkout created — unless you have committed on it since, in which
   case it is left alone.
 
+**Review with AI** is the labelled button in the header, and its reviews have a tab
+of their own: see [AI reviews](ai-reviews.md).
+
 The header has the same two moves as buttons: **Go to source branch** and
 **Go to target branch**. They work on the branch you are already on too —
 they just take you to the repository. With [icon colors](themes.md#icon-colors)
-on, each header button has its own: refresh blue, AI review violet, preview
+on, each header button has its own: refresh blue, preview
 teal, source branch green, target branch orange (open in browser stays grey).
 Beside open in browser, **Copy link** puts the pull request's address on the
 clipboard, to paste in a chat or a ticket.

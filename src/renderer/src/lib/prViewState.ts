@@ -1,6 +1,7 @@
 import type { PrDiffRevision, PrLineAnchor, PrPendingComment } from '../../../shared/types'
 import { isSameRevision } from '../../../shared/prLineAnchor'
 import { createCommentUploads, replaceUploadPlaceholder, type CommentUploads } from './prAttachments'
+import { getHeldInText } from './aiReviewHold'
 import { hasUnsavedEdit, isEditChanged, type CommentEditDraft } from './commentEdit'
 
 // Where a pull request page was, for the app session: the tab, the file, the
@@ -29,6 +30,13 @@ function orphanId(kind: OrphanDraft['kind'], detail: string): string {
   return `${kind}:${detail}:${Date.now()}:${++orphanSeq}`
 }
 
+/** What an AI review left in the comment box: held there while some of `text` still is. */
+export interface HeldReview {
+  reviewId: string
+  text: string
+  findingIds: string[]
+}
+
 export interface PrViewState {
   section: string
   /** The page body's scrollTop, per section. */
@@ -52,6 +60,12 @@ export interface PrViewState {
   pending: PrPendingComment[]
   /** The pending comment back in the line box for an edit — put back if the edit is cancelled. */
   editingPending: PrPendingComment | null
+  /** The AI reviews whose general comments wait in `comment`, with the findings told only there. */
+  heldReviews: HeldReview[]
+  /** The comment box and the held comments are on their way to the host: the page may be left meanwhile. */
+  isSending: boolean
+  /** The page on screen, told when a send ends: it may not be the one that started it. */
+  sendListeners: Set<() => void>
   /** Texts whose place is gone, shown as a notice until copied or dismissed. */
   orphans: OrphanDraft[]
   /** Files on their way to the host from any of the boxes. */
@@ -80,6 +94,9 @@ export function createPrViewState(): PrViewState {
     lineText: { current: '' },
     pending: [],
     editingPending: null,
+    heldReviews: [],
+    isSending: false,
+    sendListeners: new Set(),
     orphans: [],
     uploads: createCommentUploads()
   }
@@ -99,6 +116,23 @@ export function settleUpload(s: PrViewState, placeholder: string, markdown: stri
   s.lineText.current = swap(s.lineText.current)
   s.orphans = s.orphans.map((o) => ({ ...o, text: swap(o.text) }))
   for (const tell of [...s.uploads.listeners]) tell(placeholder, markdown)
+}
+
+/**
+ * Takes out what reached the host. Written on the state, not on a page: whoever
+ * sent it may have left the page, which would then show it as still unsent.
+ */
+export function removeSentDrafts(
+  s: PrViewState,
+  sent: { pending: readonly PrPendingComment[]; comment: string | null }
+): void {
+  const gone = new Set(sent.pending.map((c) => c.id))
+  s.pending = s.pending.filter((c) => !gone.has(c.id))
+  if (sent.comment === null) return
+  // What was typed after it stays, and so does a text rewritten meanwhile. A review kept since is there still.
+  const box = s.comment.trim()
+  if (box.startsWith(sent.comment)) s.comment = box.slice(sent.comment.length).trimStart()
+  s.heldReviews = getHeldInText(s.heldReviews, s.comment)
 }
 
 /** Whether a page state holds text nobody sent, in any of its boxes. */

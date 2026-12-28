@@ -4,7 +4,7 @@ category: Deixe do seu jeito
 order: 100
 summary: Temas nativos, claros e escuros, mais os personalizados e os gerados por IA.
 keywords: fonte do sistema fontes instaladas tema temas theme themes escuro dark claro light aparência cores tamanho da fonte grafo graph paleta buscar pesquisar configurações encontrar search settings ícone ícones cores dos ícones icon colors capivara capybara tom monocromático fontes fonte font família jetbrains mono fira code cascadia inter roboto geist saira anaheim kode mono ligaduras
-source: 8926edbd6c07c0dbd3b26c9750e24f47b038415d
+source: 5739c65da0755b0907a7fe48298884f2340eda62
 ---
 
 # Temas e aparência
@@ -58,7 +58,7 @@ grupo se ler como uma família:
 
 Uma fileira de botões só com ícone, sem nome, faz o contrário: cada botão ganha
 a sua cor, para se distinguirem. Na [página do pull request](pull-requests.md),
-os botões do cabeçalho ficam assim: atualizar azul, revisão com IA no destaque,
+os botões do cabeçalho ficam assim: atualizar azul,
 pré-visualizar localmente verde-azulado, ir para a branch de origem verde e ir
 para a branch de destino laranja (abrir no navegador fica cinza); nos seus
 comentários, ali e na página da issue, **Editar** fica no destaque e **Excluir** vermelho. O azul e o

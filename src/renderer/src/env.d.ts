@@ -170,7 +170,6 @@ interface PreloadApi {
     generateGraphPalette(prompt: string, cfg: unknown): Promise<unknown>
     generateIconPalette(prompt: string, cfg: unknown): Promise<unknown>
     generateBranchName(description: string, cfg: unknown, ctx: unknown): Promise<unknown>
-    reviewPR(diff: string, cfg: unknown): Promise<unknown>
     prDescription(commits: string, diff: string, cfg: unknown): Promise<unknown>
     planActions(prompt: string, status: unknown, cfg: unknown): Promise<unknown>
     repoChat(repoPath: string, messages: unknown, cfg: unknown, attachments: unknown): Promise<unknown>
@@ -179,6 +178,15 @@ interface PreloadApi {
     onRequestEvent(cb: (event: import('../../shared/types').AIRequestEvent) => void): () => void
     answerSlow(id: number, choice: import('../../shared/types').AISlowChoice): Promise<unknown>
     cancelRequest(tag: string): Promise<unknown>
+  }
+  aiReviews: {
+    list(): Promise<unknown>
+    start(request: unknown, cfg: unknown): Promise<unknown>
+    continue(id: string, cfg: unknown, accountLabel: string): Promise<unknown>
+    cancel(id: string): Promise<unknown>
+    delete(id: string): Promise<unknown>
+    mark(id: string, patch: unknown): Promise<unknown>
+    onEvent(cb: (event: import('../../shared/aiReview').ReviewEvent) => void): () => void
   }
   wiki: {
     facts(repoPath: string): Promise<unknown>

@@ -5,7 +5,7 @@ import { useUIStore, type MenuItem } from '../stores/ui'
 
 /**
  * "Review with AI…" and "Explain branch with AI" for one local branch, read
- * against main (or master, else another branch) — switchable in the dialog.
+ * against main (or master, else another branch) — switchable before it starts.
  * One builder for every branch menu, so the sidebar's and the toolbar
  * picker's cannot drift apart. Empty with AI off, or with no other branch.
  */
@@ -21,7 +21,7 @@ export function aiBranchMenuItems(repoPath: string, branch: string, locals: stri
       icon: <Sparkles size={15} />,
       onClick: () => {
         onPick?.()
-        openModal({ kind: 'ai-pr-review', repoPath, prTitle: branch, sourceBranch: branch, targetBranch: target, targets: others })
+        useSettingsStore.getState().openPageTab({ type: 'ai-reviews', repoPath, create: { kind: 'branch', source: branch, target } })
       }
     },
     {

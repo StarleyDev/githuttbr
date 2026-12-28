@@ -67,6 +67,8 @@ export function pageTabLabel(page: PageContent, t: (key: TranslationKey) => stri
       return interp(t('tab.timeMachine'), { repo: basename(page.repoPath) })
     case 'pull-requests':
       return interp(t('tab.pullRequests'), { repo: basename(page.repoPath) })
+    case 'ai-reviews':
+      return interp(t('tab.aiReviews'), { repo: basename(page.repoPath) })
     case 'branch-cleanup':
       return interp(t('tab.branchCleanup'), { repo: basename(page.repoPath) })
     case 'conflict-radar':
@@ -119,6 +121,8 @@ export function pageChipLabel(page: PageContent, t: (key: TranslationKey) => str
       return t('chip.conflictRadar')
     case 'wiki':
       return t('chip.wiki')
+    case 'ai-reviews':
+      return t('chip.aiReviews')
     case 'branch-cleanup':
       return t('chip.branchCleanup')
     case 'release':

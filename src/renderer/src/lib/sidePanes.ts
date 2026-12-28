@@ -7,6 +7,7 @@ export type SidePaneId =
   | 'rangeDiff'
   | 'rangeDiffFiles'
   | 'ciRuns'
+  | 'aiReviews'
   | 'branchCompare'
   | 'branchCleanup'
   | 'conflictRadar'
@@ -43,6 +44,7 @@ export const SIDE_PANES: Record<SidePaneId, SidePaneSize> = {
   rangeDiffFiles: { def: 240, min: 180, max: 420 },
   ciRuns: { def: 320, min: 240, max: 520 },
   branchCompare: { def: 300, min: 240, max: 480 },
+  aiReviews: { def: 340, min: 260, max: 520 },
   branchCleanup: { def: 400, min: 280, max: 620 },
   conflictRadar: { def: 340, min: 260, max: 520 },
   // The branch list beside a pair, to switch branch without going back.

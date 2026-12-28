@@ -1,5 +1,5 @@
 import { BrowserWindow, ipcMain } from 'electron'
-import type { AIConfig, AISlowChoice, AppThemeColors, AskAction, AskPlan, BranchNamingStyle, CodeThemeColors, ConflictStyle, EditSelectionRequest, ExplainStyle, PRReviewResult, RepoStatus } from '../shared/types'
+import type { AIConfig, AISlowChoice, AppThemeColors, AskAction, AskPlan, BranchNamingStyle, CodeThemeColors, ConflictStyle, EditSelectionRequest, ExplainStyle, RepoStatus } from '../shared/types'
 import { getMonthlyApiSpend, recordAIUsage, type UsageAccount } from './analytics'
 import { getBudgetCrossing, getBudgetLevel, getMonthlyLimit } from '../shared/aiBudget'
 import { activeProfileAiKey, settingsNow } from './settings'
@@ -51,18 +51,11 @@ import {
   validateTheme
 } from './aiSchemas'
 import {
-  buildDiffEvidence,
   buildWindowFromLines,
-  evidenceIndex,
-  groundFindings,
   parseLooseJson,
-  renderFindings,
-  serializeEvidence,
   validateAskPlan,
   validateHoverExplain,
-  validateReview,
-  type NumberedLine,
-  type RawFinding
+  type NumberedLine
 } from './grounding'
 
 export interface AICommitMessage {
@@ -305,6 +298,8 @@ export interface JsonSpec {
   normalize?: (value: unknown) => unknown
   /** Cancels the call, and the correction retry with it. */
   signal?: AbortSignal
+  /** Runs on its own while the user does something else (ModelCallOptions.background). */
+  background?: boolean
 }
 
 /** Parse and semantically validate one provider reply without provider I/O. */
@@ -386,7 +381,8 @@ export async function chatCompleteJson<T>(
     disableThinking: true,
     ...(spec.maxTokens !== undefined ? { maxTokens: spec.maxTokens } : {}),
     ...(spec.nativeStructuredOutput === false ? {} : { extra: format }),
-    ...(spec.signal ? { signal: spec.signal } : {})
+    ...(spec.signal ? { signal: spec.signal } : {}),
+    ...(spec.background ? { background: true } : {})
   }
   const complete = async (turns: ChatMessage[]): Promise<string> => {
     try {
@@ -1056,78 +1052,6 @@ Reply ONLY with valid JSON: {"name": "..."}. No markdown fences.`
   return parsed.name.trim()
 }
 
-const REVIEW_SCHEMA: Record<string, unknown> = {
-  type: 'object',
-  additionalProperties: false,
-  required: ['summary', 'findings'],
-  properties: {
-    summary: { type: 'string' },
-    findings: {
-      type: 'array',
-      items: {
-        type: 'object',
-        additionalProperties: false,
-        required: ['kind', 'severity', 'evidenceId', 'claim', 'suggestion'],
-        properties: {
-          kind: { type: 'string', enum: ['risk', 'suggestion'] },
-          severity: { type: 'string', enum: ['high', 'medium', 'low'] },
-          evidenceId: { type: 'string' },
-          claim: { type: 'string' },
-          suggestion: { type: 'string' }
-        }
-      }
-    }
-  }
-}
-
-/**
- * Reviews a diff hunk by hunk. The model only ever cites EvidenceIDs; the real
- * paths and line numbers are resolved here, so it cannot invent a location.
- */
-async function reviewPR(diff: string, cfg: AIConfig): Promise<PRReviewResult> {
-  const evidence = buildDiffEvidence(diff)
-  if (evidence.items.length === 0) {
-    return { summary: 'No reviewable code changes found in this diff.', risks: '', suggestions: '', findings: [] }
-  }
-  const index = evidenceIndex(evidence)
-  const allowed = new Set(index.keys())
-
-  const system = `You are an expert software engineer reviewing a pull request.
-
-You are given the changed hunks of a git diff. Each hunk is labelled with an EvidenceID like [E3].
-
-Rules:
-- Ground every finding in exactly one hunk and cite it with "evidenceId".
-- Only cite EvidenceIDs from the list. Never invent one.
-- Never write file paths, line numbers or code excerpts — the app resolves those from the EvidenceID you cite.
-- If a hunk does not actually show the problem, omit the finding rather than guess.
-- At most 8 findings, most important first. Return an empty array when the change looks fine.
-
-Reply ONLY with valid JSON (no markdown fences):
-{"summary":"2-4 sentences on what this PR does and its overall quality","findings":[{"kind":"risk","severity":"high","evidenceId":"E1","claim":"one sentence describing the problem","suggestion":"one sentence with the fix, or an empty string"}]}
-- "kind": "risk" for bugs, security, performance or breaking changes; "suggestion" for improvements.
-- "severity": "high", "medium" or "low".`
-
-  const parsed = await chatCompleteJson<{ summary: string; findings: RawFinding[] }>(
-    cfg,
-    [
-      { role: 'system', content: system },
-      { role: 'user', content: `Changed hunks:\n\n${serializeEvidence(evidence)}` }
-    ],
-    'reviewPR',
-    { name: 'pr_review', schema: REVIEW_SCHEMA, validate: (v) => validateReview(v, allowed) },
-    0.2
-  )
-
-  const findings = groundFindings(parsed.findings, index)
-  return {
-    summary: parsed.summary.trim(),
-    risks: renderFindings(findings, 'risk'),
-    suggestions: renderFindings(findings, 'suggestion'),
-    findings
-  }
-}
-
 export interface PRDescriptionResult {
   title: string
   body: string
@@ -1329,7 +1253,6 @@ export function registerAiHandlers(): void {
   ipcMain.handle('ai:generateBranchName', (_e, description: string, cfg: AIConfig, ctx: { username?: string }) =>
     generateBranchName(description, cfg, ctx)
   )
-  ipcMain.handle('ai:reviewPR', (_e, diff: string, cfg: AIConfig) => reviewPR(diff, cfg))
   ipcMain.handle('ai:prDescription', (_e, commits: string, diff: string, cfg: AIConfig) =>
     prDescription(commits, diff, cfg)
   )

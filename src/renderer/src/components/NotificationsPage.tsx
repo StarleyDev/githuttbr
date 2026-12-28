@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
-import { RefreshCw, CheckCheck, GitPullRequest, ExternalLink, Link2, TriangleAlert, X } from 'lucide-react'
+import { RefreshCw, CheckCheck, GitPullRequest, ExternalLink, Link2, Sparkles, TriangleAlert, X } from 'lucide-react'
 import { shellApi } from '../infrastructure/api'
 import { useSettingsStore } from '../stores/settings'
 import { useUIStore, type MenuItem } from '../stores/ui'
@@ -34,11 +34,18 @@ import { useWorkspacePrsStore } from '../stores/workspacePrs'
 import { createGapGuard, INBOX_RETURN_GAP_MS, subscribeWindowReturn } from '../lib/windowReturn'
 import { HOST_LOGO } from './HostLogos'
 import { MY_PR_EVENT_KEYS } from '../lib/myPrWatch'
+import { isReviewActive } from '../../../shared/aiReview'
+import { getReviewName, isReviewUnseen, sortReviews, STOP_KEYS } from '../lib/aiReviewView'
+import { markReviewSeen, openReview, useAIReviewsStore } from '../stores/aiReviews'
+import { useSeverityCounts } from './AIReviewParts'
 import { PageHead } from './PageHead'
 import { NotificationRow } from './NotificationRow'
 
 /** How long Refresh waits before giving the button back; late answers still land. */
 const REFRESH_PATIENCE_MS = 30_000
+
+/** "All" shows this many of the AI reviews that ended; the reviews page has every one. */
+const RECENT_REVIEWS = 10
 
 /** GitHub's `reason` field → its label's key (the key, not the text: a module
  *  constant would freeze the language active on first import). */
@@ -254,11 +261,19 @@ export function NotificationsPage(): React.JSX.Element {
   const markAllRead = async (): Promise<void> => {
     setJustRead(new Set(feed.map(getFeedItemKey)))
     markPrNotificationsSeen()
+    unseenReviews.forEach(markReviewSeen)
     if (everything.some((i) => i.kind === 'inbox' && i.unread)) await useInboxStore.getState().markInboxRead(null)
     toast('success', t('notif.markedAll'))
   }
 
-  const unreadCount = useMemo(() => everything.filter((i) => i.unread).length, [everything])
+  // The app's own news: AI reviews that ended. No host sends them, so no host badge filters them in.
+  const allReviews = useAIReviewsStore((s) => s.reviews)
+  const endedReviews = useMemo(() => sortReviews(Object.values(allReviews)).filter((r) => !isReviewActive(r)), [allReviews])
+  const unseenReviews = endedReviews.filter(isReviewUnseen)
+  const shownReviews = hostFilter ? [] : showAll ? endedReviews.slice(0, RECENT_REVIEWS) : unseenReviews
+  const say = useSeverityCounts()
+
+  const unreadCount = useMemo(() => everything.filter((i) => i.unread).length, [everything]) + unseenReviews.length
   const reviewCount = useMemo(
     () => getFeedGroups(everything.filter((i) => i.unread)).find((g) => g.group === 'review')?.items.length ?? 0,
     [everything]
@@ -448,8 +463,35 @@ export function NotificationsPage(): React.JSX.Element {
           )
         })}
 
+        {shownReviews.length > 0 && (
+          <section className="notif-group" aria-labelledby="notif-group-ai">
+            <h2 id="notif-group-ai">
+              {t('aiReviews.bellTitle')} <span>{shownReviews.length}</span>
+            </h2>
+            <p>{t(showAll ? 'aiReviews.bellRecent' : 'aiReviews.bellHint')}</p>
+            <ul className="notif-list">
+              {shownReviews.map((r) => (
+                <NotificationRow
+                  key={r.id}
+                  title={getReviewName(r.target)}
+                  sentence={
+                    r.status === 'done' ? interp(t('aiReviews.bellDone'), { counts: say(r.findings) }) : t(STOP_KEYS[r.stopReason ?? 'error'])
+                  }
+                  host={null}
+                  where={r.target.repoPath.split(/[\\/]/).pop() ?? r.target.repoPath}
+                  when={timeLabel((r.finishedAt ?? r.createdAt) / 1000)}
+                  unread={isReviewUnseen(r)}
+                  isReview={false}
+                  onOpen={() => openReview(r.target.repoPath, r.id)}
+                  onMarkRead={() => markReviewSeen(r)}
+                  menu={() => [{ label: tr('aiReviews.openReview'), icon: <Sparkles size={14} />, onClick: () => openReview(r.target.repoPath, r.id) }]}
+                />
+              ))}
+            </ul>
+          </section>
+        )}
         {groups.length === 0
-          ? renderEmpty()
+          ? shownReviews.length === 0 && renderEmpty()
           : groups.map(({ group, items }) => (
               <section key={group} className="notif-group" aria-labelledby={`notif-group-${group}`}>
                 <h2 id={`notif-group-${group}`}>

@@ -4,7 +4,7 @@ category: Sincronização e vários repositórios
 order: 57
 summary: Todos os pull requests de um repositório numa página — por estado, filtrados por autor, revisor, destino e CI — ‹ › para percorrer a lista filtrada de dentro de um PR, os commits dele, as atualizações (cada push, o que mudou, o que é novo desde a sua última visita), e comentários numa linha do diff. A conversa como uma linha do tempo, com o que é novo desde a sua última visita.
 keywords: copiar link copiar endereço compartilhar link título referência cartão item de trabalho AB# número de issue dica pull requests lista página merge requests pr mr filtro autor revisor meus aguardando minha revisão revisão pedida ci falhando branch de destino rascunhos mesclados fechados busca triagem anterior próximo alt seta navegação checkout ir para branch de origem destino copiar nome da branch buscar fetch comentário de linha comentário inline comentário de revisão comentar na linha aba arquivos revisão de código aba commits lista de commits commits do pr histórico abrir commit copiar sha buscar branch do pr commits de pr de fork refs/pull head atualizações iterações pushes force push rebase histórico reescrito versões de diff o que mudou desde a última visita selo nova marcar como visto comparar atualização editor markdown barra formatação visualizar menção árvore de arquivos pastas visão em árvore visão de caminhos arquivos vistos marcar pasta como vista editar excluir apagar editado erro digitação renderizado comentários imagens pixel rastreamento imagem bloqueada clique carregar tarefas tabela bloco conversa linha do tempo threads abertas thread resolvida aprovou pediu alterações enviou commits papel revisor novo desde a última visita comparar dois commits selos de tipo ci por commit ver diff próximo não visto filtro não vistos com comentários progresso mudou review pendente revisão pendente enviar review adicionar à review concluir review comentário de várias linhas intervalo de linhas shift clique conflito conflitos arquivos em conflito conflita com a branch de destino resolver conflito não pode mesclar
-source: b793dc3877f514cad4887c11c81cf71ed534227a
+source: 29c3cce894380b2d008e9f981e687600ec8c9d2b
 ---
 
 # Página de pull requests
@@ -217,11 +217,14 @@ lenta. Na página de um pull request, o campo **Branches** faz isso por você:
   local que o checkout criou — a não ser que você tenha feito commit nela
   desde então; nesse caso ela fica.
 
+**Revisar com IA** é o botão com nome no cabeçalho, e as revisões ficam numa aba só
+delas: veja [Revisões com IA](ai-reviews.md).
+
 O cabeçalho tem os mesmos dois caminhos como botões: **Ir para a branch de
 origem** e **Ir para a branch de destino**. Eles funcionam também na branch em
 que você já está — só levam ao repositório. Com as [cores dos
 ícones](themes.md) ligadas, cada botão do cabeçalho tem a sua:
-atualizar azul, revisão com IA violeta, pré-visualizar verde-azulado, branch de
+atualizar azul, pré-visualizar verde-azulado, branch de
 origem verde, branch de destino laranja (abrir no navegador fica cinza).
 Ao lado de abrir no navegador, **Copiar link** põe o endereço do pull request
 na área de transferência, para colar num chat ou num chamado.

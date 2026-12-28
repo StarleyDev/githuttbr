@@ -1255,6 +1255,8 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
 
   openPageTab: (page, opts) => {
     if (page.type === 'pr') page = { ...page, remoteUrl: prRemoteIdentity(page.remoteUrl) }
+    if (page.type === 'ai-reviews' && page.create?.kind === 'pr')
+      page = { ...page, create: { ...page.create, remoteUrl: prRemoteIdentity(page.create.remoteUrl) } }
     leaveDetours()
     // A repo-scoped page rides on its repository's tab rather than taking one of
     // its own. When there is no such tab — the repo lives in a group, or is not
@@ -1306,6 +1308,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
           (!isToolPage(page) || (isToolPage(t.page) && t.page.repoPath === page.repoPath)) &&
           (page.type !== 'branch-cleanup' ||
             (t.page.type === 'branch-cleanup' && t.page.repoPath === page.repoPath)) &&
+          (page.type !== 'ai-reviews' || (t.page.type === 'ai-reviews' && t.page.repoPath === page.repoPath)) &&
           (page.type !== 'conflict-radar' ||
             (t.page.type === 'conflict-radar' && t.page.repoPath === page.repoPath)) &&
           // DevTools belongs to one launch session, not to the repo: two apps
@@ -1328,6 +1331,8 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
           (page.type === 'settings' && !!page.page) ||
           (page.type === 'time-machine' && !!page.view) ||
           (isToolPage(page) && hasToolTarget(page)) ||
+          // A review to open, one to publish, or a new one to set up.
+          page.type === 'ai-reviews' ||
           page.type === 'conflict-radar')
       ) {
         return { ...s, activeTabId: existing.id, tabs: s.tabs.map((t) => (t.id === existing.id ? { ...t, page } : t)) }

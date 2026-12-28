@@ -1002,6 +1002,9 @@ The list comes in three groups, the ones that need you first: **Waiting for
 your review**, **Your pull requests** — what changed in the ones you opened —
 and **Other**, which can wait. An empty group is not shown.
 
+[AI reviews](ai-reviews.md) that ended and you have not opened come first, in a group
+of their own. They belong to no host, so filtering by one hides them.
+
 | Integration | What lands on the page |
 |-------------|------------------------|
 | GitHub | The whole inbox — review requests, mentions, CI activity — across every repository, marked read on GitHub |

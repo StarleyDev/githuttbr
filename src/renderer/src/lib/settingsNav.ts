@@ -21,7 +21,7 @@ export interface SettingsArea {
 /** The menu, top to bottom. Every page sits in exactly one area. */
 export const SETTINGS_AREAS: readonly SettingsArea[] = [
   { id: 'profile', labelKey: 'settings.areaProfile', pages: ['profile', 'signing', 'integrations'] },
-  { id: 'ai', labelKey: 'settings.ai', pages: ['ai', 'usage', 'ai-models', 'ai-writing', 'ai-chat'] },
+  { id: 'ai', labelKey: 'settings.ai', pages: ['ai', 'usage', 'ai-models', 'ai-writing', 'ai-review', 'ai-chat'] },
   { id: 'access', labelKey: 'settings.areaAccess', pages: ['ssh', 'secrets', 'security', 'privacy'] },
   { id: 'appearance', labelKey: 'settings.appearance', pages: ['themes', 'layout', 'code', 'graph', 'terminal', 'fonts'] },
   { id: 'git', labelKey: 'settings.pageGit', pages: ['git', 'merge', 'review', 'tools'] },

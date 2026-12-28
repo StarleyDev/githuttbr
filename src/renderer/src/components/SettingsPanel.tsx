@@ -33,6 +33,7 @@ import {
   ArrowUpFromLine,
   Moon,
   Monitor,
+  ListChecks,
   Sparkles,
   Download,
   Upload,
@@ -149,6 +150,7 @@ import { trimRepoPath } from '../../../shared/repoPathKey'
 import { useT, interp, loadLocale, type TranslationKey } from '../i18n'
 import { accountLabel, resolveAI } from '../../../shared/aiAccounts'
 import { AIAccountsEditor, AIFeatureModels } from './AIAccounts'
+import { AIReviewSettings } from './AIReviewSettings'
 import { AIBehaviourSettings } from './AIBehaviourSettings'
 import { LanguagePicker } from './LanguagePicker'
 import { NumberField } from './NumberField'
@@ -211,6 +213,7 @@ const PAGE_ICONS: Record<SettingsPageId, LucideIcon> = {
   usage: BarChart3,
   'ai-models': Rows3,
   'ai-writing': SquarePen,
+  'ai-review': ListChecks,
   'ai-chat': MessageSquare,
   ssh: KeyRound,
   secrets: Lock,
@@ -1295,7 +1298,7 @@ function ProfileAISection({
 }
 
 /** The part of an AI config one page edits. */
-type AIPart = 'providers' | 'models' | 'writing' | 'chat'
+type AIPart = 'providers' | 'models' | 'writing' | 'review' | 'chat'
 
 /**
  * One part of one AI config — the general AI's or a profile's own, never a mix,
@@ -1347,6 +1350,7 @@ function AIPage({
       <div inert={off} style={off ? { opacity: 0.4 } : undefined}>
         {part === 'providers' && <AIAccountsEditor ai={ai} onChange={onChange} scope={scope} />}
         {part === 'models' && <AIFeatureModels ai={ai} onChange={onChange} />}
+        {part === 'review' && <AIReviewSettings ai={ai} onChange={onChange} />}
         {(part === 'writing' || part === 'chat') && (
           <AIBehaviourSettings part={part} ai={ai} onChange={onChange} scope={scope} />
         )}
@@ -3009,6 +3013,7 @@ const SIDEBAR_SECTIONS: { id: string; labelKey: TranslationKey }[] = [
   { id: 'local', labelKey: 'sidebar.local' },
   { id: 'remotes', labelKey: 'sidebar.remotes' },
   { id: 'prs', labelKey: 'sidebar.pullRequests' },
+  { id: 'ai-reviews', labelKey: 'sidebar.aiReviews' },
   { id: 'issues', labelKey: 'sidebar.issues' },
   { id: 'milestones', labelKey: 'sidebar.milestones' },
   { id: 'tags', labelKey: 'sidebar.tags' },
@@ -5035,7 +5040,7 @@ export function SettingsPage({ tabId, page: route }: { tabId: string; page?: str
   const aiPage = (part: AIPart): React.JSX.Element => (
     <AISettingsPage part={part} scope={aiScope} onScope={setAiScope} onOpenProviders={openAIProviders} />
   )
-  const showsAIScope = page === 'ai' || page === 'ai-models' || page === 'ai-writing' || page === 'ai-chat'
+  const showsAIScope = page === 'ai' || page === 'ai-models' || page === 'ai-writing' || page === 'ai-review' || page === 'ai-chat'
 
   return (
     <div className="settings settings-page">
@@ -5152,6 +5157,7 @@ export function SettingsPage({ tabId, page: route }: { tabId: string; page?: str
                 {page === 'usage' && <AIUsagePage />}
                 {page === 'ai-models' && aiPage('models')}
                 {page === 'ai-writing' && aiPage('writing')}
+                {page === 'ai-review' && aiPage('review')}
                 {page === 'ai-chat' && aiPage('chat')}
                 {page === 'ssh' && <SshKeysPage />}
                 {page === 'secrets' && <SecretsPage />}

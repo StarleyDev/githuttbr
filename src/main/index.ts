@@ -14,6 +14,7 @@ import { openExternalUrl } from './externalLinks'
 import { abortAllClones, registerGitHandlers, repointGlobalLegacyTextconvs } from './git'
 import { readSettings, registerSettingsHandlers, waitForSettingsWrites } from './settings'
 import { registerAiHandlers } from './ai'
+import { registerAiReviewHandlers } from './aiReviews'
 import { registerRepoChatHandlers } from './repoChat'
 import { registerWikiHandlers } from './wiki'
 import { isSafeRepoPath } from './aiSchemas'
@@ -524,6 +525,7 @@ app.whenReady().then(() => {
   void shellPathReady().then(() => repointGlobalLegacyTextconvs())
   registerSettingsHandlers()
   registerAiHandlers()
+  registerAiReviewHandlers()
   registerRepoChatHandlers()
   registerWikiHandlers()
   registerAnalyticsHandlers()

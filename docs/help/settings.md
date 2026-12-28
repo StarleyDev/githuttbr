@@ -22,7 +22,7 @@ The side menu holds six areas, and each area's pages are the tabs on top of it:
 | Area | Pages |
 |---|---|
 | **Profile & accounts** | Profile & identity · Commit signing · Connected accounts ([profiles](profiles.md)) |
-| **AI** | Providers · Usage & limits · Model per task · Writing · Repository chat ([AI](ai.md)) |
+| **AI** | Providers · Usage & limits · Model per task · Writing · Review ([AI reviews](ai-reviews.md)) · Repository chat ([AI](ai.md)) |
 | **Access & security** | SSH keys · Tokens & Vault · Confirmations · Privacy ([security](security.md)) |
 | **Appearance** | Theme · Layout · Code · Graph · Terminal · Fonts & icons, with a [live preview](themes.md#live-preview) |
 | **Git & sync** | Sync · Merging · Pull request review · Tools |

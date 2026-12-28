@@ -1,4 +1,4 @@
-import { MoreHorizontal } from 'lucide-react'
+import { MoreHorizontal, Sparkles } from 'lucide-react'
 import type { RepoHost } from '../../../shared/types'
 import { useUIStore, type MenuItem } from '../stores/ui'
 import { useT } from '../i18n'
@@ -20,7 +20,8 @@ export function NotificationRow({
 }: {
   title: string
   sentence: string
-  host: RepoHost
+  /** Null for the app's own (an AI review): it comes from no host. */
+  host: RepoHost | null
   /** The repository and the number, as the host writes them. */
   where: string
   /** Empty when the host gave no time. */
@@ -34,7 +35,7 @@ export function NotificationRow({
 }): React.JSX.Element {
   const t = useT()
   const openContextMenu = useUIStore((s) => s.openContextMenu)
-  const Logo = HOST_LOGO[host]
+  const Logo = host ? HOST_LOGO[host] : Sparkles
   return (
     <li
       className={`notif-row ${unread ? 'unread' : ''}`}
@@ -49,7 +50,7 @@ export function NotificationRow({
         <span className="notif-sentence">{sentence}</span>
         <span className="notif-meta">
           <Logo size={12} className="notif-host-mark" />
-          {[HOST_PRODUCT_NAME[host], where, when].filter(Boolean).join(' · ')}
+          {[host && HOST_PRODUCT_NAME[host], where, when].filter(Boolean).join(' · ')}
         </span>
       </button>
       {unread && (

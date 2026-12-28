@@ -57,6 +57,7 @@ export const AI_PERSONAL_FIELDS = [
   'conflictStyle',
   'branchNamingStyle',
   'customInstructions',
+  'review',
   'generateDescription',
   'coAuthor',
   'coAuthorIdentity',

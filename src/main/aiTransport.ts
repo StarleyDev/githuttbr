@@ -32,6 +32,12 @@ export interface ModelCallOptions {
   disableThinking?: boolean
   /** Aborts the request — set by the in-flight tracker (aiRequests.ts). */
   signal?: AbortSignal
+  /**
+   * Work that runs on its own while the user does something else (a review): no
+   * "taking longer" prompt, a longer limit for a CLI, and an agent CLI held to
+   * reading the repository, or kept out of it when it cannot be (`canCliReadRepo`).
+   */
+  background?: boolean
 }
 
 /** Token-usage block as returned by OpenAI-compatible and native Anthropic APIs. */
@@ -351,6 +357,7 @@ export async function callModel(
     {
       label,
       accountId: cfg.accountId ?? '',
+      quiet: options?.background === true,
       // A CLI is its own child process — its exit already ends the call.
       ...(transport !== 'cli' && isLocal(base) ? { probeUrl: `${base}/models` } : {})
     },
@@ -363,7 +370,7 @@ export async function callModel(
         case 'anthropic':
           return callAnthropic(cfg, messages, temperature, watched)
         case 'cli':
-          return runCliModel(cfg, messages, merged)
+          return runCliModel(cfg, messages, merged, options?.background === true)
         default:
           return callOpenAI(cfg, messages, temperature, watched)
       }

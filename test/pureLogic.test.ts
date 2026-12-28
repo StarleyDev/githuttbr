@@ -310,9 +310,6 @@ import {
   buildDiffEvidence,
   serializeEvidence,
   evidenceIndex,
-  groundFindings,
-  renderFindings,
-  validateReview,
   validateAskPlan,
   parseLooseJson,
   buildLineWindow,
@@ -1935,85 +1932,6 @@ index 3333333..4444444 100644
 
   it('returns nothing for a diff with no hunks', () => {
     expect(buildDiffEvidence('diff --git a/x.png b/x.png\nBinary files differ\n').items).toEqual([])
-  })
-})
-
-describe('AI grounding — review validation', () => {
-  const allowed = new Set(['E1', 'E2'])
-  const finding = (over: Record<string, unknown> = {}): Record<string, unknown> => ({
-    kind: 'risk',
-    severity: 'high',
-    evidenceId: 'E1',
-    claim: 'Null is dereferenced.',
-    suggestion: 'Guard it.',
-    ...over
-  })
-
-  it('accepts a well-formed grounded review', () => {
-    expect(validateReview({ summary: 'Adds a helper.', findings: [finding()] }, allowed)).toEqual([])
-  })
-
-  it('rejects a finding citing evidence that was never sent', () => {
-    const errors = validateReview({ summary: 'x', findings: [finding({ evidenceId: 'E9' })] }, allowed)
-    expect(errors).toHaveLength(1)
-    expect(errors[0]).toContain('E9')
-    expect(errors[0]).toContain('E1, E2')
-  })
-
-  it('rejects unknown kinds, severities and empty claims', () => {
-    const errors = validateReview(
-      { summary: 'x', findings: [finding({ kind: 'nit', severity: 'critical', claim: '  ' })] },
-      allowed
-    )
-    expect(errors).toHaveLength(3)
-  })
-
-  it('requires a summary and an actions-style array', () => {
-    expect(validateReview({ findings: [] }, allowed)[0]).toContain('summary')
-    expect(validateReview({ summary: 'x' }, allowed)[0]).toContain('findings')
-  })
-
-  it('treats an empty findings list as valid', () => {
-    expect(validateReview({ summary: 'Looks fine.', findings: [] }, allowed)).toEqual([])
-  })
-})
-
-describe('AI grounding — resolving findings to real locations', () => {
-  const set = buildDiffEvidence(`diff --git a/src/app.ts b/src/app.ts
---- a/src/app.ts
-+++ b/src/app.ts
-@@ -10,2 +10,3 @@
-   const a = 1
-+  const b = 2
-`)
-  const index = evidenceIndex(set)
-
-  it('replaces the evidence id with the path and line from the diff', () => {
-    const [f] = groundFindings([{ kind: 'risk', severity: 'high', evidenceId: 'E1', claim: 'c', suggestion: 's' }], index)
-    expect(f.path).toBe('src/app.ts')
-    expect(f.line).toBe(10)
-  })
-
-  it('drops a finding whose evidence id cannot be resolved', () => {
-    expect(groundFindings([{ kind: 'risk', evidenceId: 'E7', claim: 'c' }], index)).toEqual([])
-  })
-
-  it('falls back to medium severity when the model omits it', () => {
-    const [f] = groundFindings([{ kind: 'risk', evidenceId: 'E1', claim: 'c' }], index)
-    expect(f.severity).toBe('medium')
-    expect(f.suggestion).toBe('')
-  })
-
-  it('renders only the requested kind, with app-written locations', () => {
-    const findings = groundFindings(
-      [
-        { kind: 'risk', severity: 'high', evidenceId: 'E1', claim: 'Leaks a handle.', suggestion: 'Close it.' },
-        { kind: 'suggestion', severity: 'low', evidenceId: 'E1', claim: 'Naming.', suggestion: 'Rename b.' }
-      ],
-      index
-    )
-    expect(renderFindings(findings, 'risk')).toBe('- `src/app.ts:10` Leaks a handle. — Close it.')
-    expect(renderFindings(findings, 'suggestion')).toBe('- `src/app.ts:10` Rename b.')
   })
 })
 

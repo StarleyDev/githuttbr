@@ -357,7 +357,7 @@ No provider publishes a ranked or curated list, so the shaping is GitHuttBr's: d
 | **Hover to explain** | Hold <kbd>⇧</kbd> and point at an identifier for a one-line explanation, plus the lines it drew on |
 | **AI edit selection** | Select lines in a file, describe the change, and the model rewrites just those lines into the editor draft |
 | **Conflict resolution** | Proposes a merge into the editable output — never auto-applies |
-| **PR review** | Summarises a diff and flags risks, each anchored to a real `path:line`. Also before a PR exists: right-click a branch → **Review with AI…**, against main or any branch you pick |
+| **[AI reviews](ai-reviews.md)** | Reviews a pull request, a branch or uncommitted changes in the background, keeps every round, and publishes what you agree with as comments |
 | **Explain a commit or branch** | Right-click a commit → **Explain with AI**, or a branch → **Explain branch with AI**: what the change does and where a reviewer should look, from its messages and diff |
 | **PR description** · **branch names** | Drafted from the branch's commits and diff |
 | **Themes** · **graph palettes** | Generated from a prompt |

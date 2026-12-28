@@ -121,7 +121,7 @@ and sorts it by what needs you: blocked first, then to sync, then dirty, then qu
 ### AI that shows its sources, or no AI at all
 
 It is off until you set it up. Then it drafts commits and pull requests from the
-actual diff, reviews with findings tied to a real `path:line`, and answers questions
+actual diff, [reviews in the background](docs/help/ai-reviews.md) with findings tied to a real `path:line`, and answers questions
 about the repository with links to the lines it read. Actions it proposes wait for
 your approval by default.
 
@@ -130,6 +130,7 @@ pay for. [Usage by account and by task](docs/help/ai.md#usage-and-limits), a mon
 limit that can pause paid calls, and what is left of your plan are all in sight.
 
 [AI features](docs/help/ai.md) ·
+[AI reviews](docs/help/ai-reviews.md) ·
 [Repository chat](docs/help/repo-chat.md) ·
 [Repo wiki](docs/help/repo-wiki.md)
 

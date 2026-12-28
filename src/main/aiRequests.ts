@@ -68,6 +68,8 @@ export interface TrackOptions {
   /** Set for a local endpoint: probed while the call runs. */
   probeUrl?: string
   slowMs?: number
+  /** Never announced as slow: nobody is waiting on this one. */
+  quiet?: boolean
   /** Injectable for tests. */
   probe?: (url: string) => Promise<boolean>
 }
@@ -136,7 +138,7 @@ export async function trackAIRequest<T>(
   }
 
   inflight.set(id, { controller, arm, stop, tag })
-  arm(options.slowMs ?? AI_SLOW_MS)
+  if (!options.quiet) arm(options.slowMs ?? AI_SLOW_MS)
   schedule(PROBE_FIRST_MS)
 
   // The call may ignore the signal (a library that does not take one): the

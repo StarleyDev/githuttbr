@@ -1,3 +1,4 @@
+import type { AIReview, ReviewEvent, ReviewRequest } from '../../../shared/aiReview'
 import type { SettingsDecryptResult } from '../../../shared/settingsEncryption'
 import type { TokenCheckResult } from '../../../shared/tokenCheck'
 import type { IconPaletteColors, UnpushedCommit } from '../../../shared/types'
@@ -205,7 +206,6 @@ import type {
   SecureBundleOpened,
   SecureApplyPlan,
   SecureApplyResult,
-  PRReviewResult,
   HoverExplainRequest,
   HoverExplainResult,
   EditSelectionRequest,
@@ -1017,8 +1017,6 @@ export const aiApi = {
     guarded(cfg, (c) => window.api.ai.generateIconPalette(prompt, c) as Promise<{ name: string } & IconPaletteColors>),
   generateBranchName: (description: string, cfg: AIConfig, ctx: { username?: string }) =>
     guarded(cfg, (c) => window.api.ai.generateBranchName(description, c, ctx) as Promise<string>),
-  reviewPR: (diff: string, cfg: AIConfig) =>
-    guarded(cfg, (c) => window.api.ai.reviewPR(diff, c) as Promise<PRReviewResult>),
   prDescription: (commits: string, diff: string, cfg: AIConfig) =>
     guarded(cfg, (c) => window.api.ai.prDescription(commits, diff, c) as Promise<{ title: string; body: string }>),
   planActions: (prompt: string, status: RepoStatus, cfg: AIConfig) =>
@@ -1040,6 +1038,20 @@ export const aiApi = {
   /** A call has been running long (or ended after being announced). */
   onRequestEvent: (cb: (event: AIRequestEvent) => void): (() => void) => window.api.ai.onRequestEvent(cb),
   answerSlow: (id: number, choice: AISlowChoice) => window.api.ai.answerSlow(id, choice) as Promise<void>
+}
+
+/** AI reviews run in main, one part after the other; screens only ask and listen. */
+export const aiReviewApi = {
+  listReviews: () => window.api.aiReviews.list() as Promise<AIReview[]>,
+  startReview: (request: ReviewRequest, cfg: AIConfig) => window.api.aiReviews.start(request, cfg) as Promise<AIReview>,
+  /** Goes on from the part it stopped at, with whatever account `cfg` names now. */
+  continueReview: (id: string, cfg: AIConfig, accountLabel: string) =>
+    window.api.aiReviews.continue(id, cfg, accountLabel) as Promise<void>,
+  cancelReview: (id: string) => window.api.aiReviews.cancel(id) as Promise<void>,
+  deleteReview: (id: string) => window.api.aiReviews.delete(id) as Promise<void>,
+  markReview: (id: string, patch: { seen?: true; publishedIds?: string[]; publishedAt?: number; publishStartedAt?: number | null }) =>
+    window.api.aiReviews.mark(id, patch) as Promise<void>,
+  onReviewEvent: (cb: (event: ReviewEvent) => void): (() => void) => window.api.aiReviews.onEvent(cb)
 }
 
 export const wikiApi = {
@@ -1314,7 +1326,7 @@ export const editorApi = {
   open: (setting: EditorSetting, target: EditorTarget) => window.api.editor.open(setting, target)
 }
 
-type PrTokens = { github?: string; gitlab?: string; forgejo?: string; azure?: string }
+export type PrTokens = { github?: string; gitlab?: string; forgejo?: string; azure?: string }
 type HostTokens = PrTokens & { bitbucket?: string }
 
 /**

@@ -110,6 +110,7 @@ import {
   collectOrphanDrafts,
   getPrViewKey,
   prViewStates,
+  removeSentDrafts,
   settleUpload,
   type OrphanDraft,
   type PrViewState
@@ -156,11 +157,15 @@ import {
 import { stripOuterNewlines } from '../../../shared/prCommentHandle'
 import { SidePaneHandle, useSidePaneWidth } from './SidePaneHandle'
 import { openPrPreview } from '../lib/prPreviewPage'
+import { countBySeverity, isReviewActive } from '../../../shared/aiReview'
+import { getPrReviews, sortReviews } from '../lib/aiReviewView'
+import { getReviewStartKey, markHeldSent, startAIReview, useAIReviewsStore, type ReviewStart } from '../stores/aiReviews'
+import { PrAIReviewBadge, PrAIReviews } from './PrAIReviews'
 import { usePendingKeys } from './usePendingKeys'
 
 type PrPage = Extract<PageContent, { type: 'pr' }>
-type Section = 'conversation' | 'commits' | 'updates' | 'files' | 'checks'
-const SECTIONS: readonly Section[] = ['conversation', 'commits', 'updates', 'files', 'checks']
+type Section = 'conversation' | 'commits' | 'updates' | 'files' | 'checks' | 'reviews'
+const SECTIONS: readonly Section[] = ['conversation', 'commits', 'updates', 'files', 'checks', 'reviews']
 /**
  * The comment boxes' "leave for the guide?" question. Nothing typed on this
  * page is lost by leaving it — every box's text stays with the PR until the PR
@@ -271,7 +276,9 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
   // Files on their way to the host from a comment box: nothing is sent while
   // one is, or the comment would go out with its "Uploading…" placeholder.
   const [uploads, setUploads] = useState(view.uploads.active.size)
-  const busy = acting || uploads > 0
+  // Sent from this page before it was left, and still on its way.
+  const [isSendingElsewhere, setIsSendingElsewhere] = useState(view.isSending)
+  const busy = acting || isSendingElsewhere || uploads > 0
   // The target field while it is being changed: what is typed in it, null when it is not open.
   const [targetDraft, setTargetDraft] = useState<string | null>(null)
   // The sidebar field being edited — one at a time, so a save is never about two things.
@@ -538,15 +545,27 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
     }
   }
 
-  const clearComposer = (): void => {
-    setComment('')
-    setComposerOpen(false)
+  /** What went leaves the drafts, and the findings of an AI review kept among it count as published. */
+  const recordSent = (comments: readonly PrPendingComment[], sentText: string | null): void => {
+    markHeldSent(comments, view.heldReviews, sentText)
+    removeSentDrafts(view, { pending: comments, comment: sentText })
+  }
+  /** Sends the comment box, with or without what is held. The page may be left, or opened again, before it ends. */
+  const sendDrafts = async (send: () => Promise<void>): Promise<void> => {
+    view.isSending = true
+    try {
+      await send()
+    } finally {
+      view.isSending = false
+      for (const tell of [...view.sendListeners]) tell()
+    }
   }
   const submitComment = (): void => {
     if (pending.length) return askToReview('COMMENT')
-    if (!comment.trim()) return
+    const text = comment.trim()
+    if (!text) return
     void act(
-      () => hostingApi.prComment(repoPath, remoteUrl, tokens, number, comment.trim()).then(() => clearComposer()),
+      () => sendDrafts(() => hostingApi.prComment(repoPath, remoteUrl, tokens, number, text).then(() => recordSent([], text))),
       t('prDetail.commentPosted')
     )
   }
@@ -555,7 +574,7 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
     pending.length
       ? submitReview(event)
       : void act(
-          () => hostingApi.prReview(repoPath, remoteUrl, tokens, number, event, comment.trim()).then(() => clearComposer()),
+          () => sendDrafts(() => hostingApi.prReview(repoPath, remoteUrl, tokens, number, event, comment.trim()).then(() => recordSent([], comment.trim()))),
           t('prDetail.reviewSubmitted')
         )
   /**
@@ -564,22 +583,21 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
    */
   const submitReview = (event: PrReviewEvent): void => {
     const sent = pending
-    void act(async () => {
+    const text = comment.trim()
+    void act(() => sendDrafts(async () => {
       const res = await hostingApi.prSubmitReview(
         repoPath,
         remoteUrl,
         tokens,
         number,
         event,
-        comment.trim(),
+        text,
         sent.map((c) => ({ anchor: c.anchor, body: c.body })),
         filesRevision
       )
-      setPending((cur) => {
-        const left = getPendingAfterSubmit(sent, res)
-        // Comments queued while it was on its way stay too.
-        return [...left, ...cur.filter((c) => !sent.includes(c))]
-      })
+      const left = getPendingAfterSubmit(sent, res)
+      // Comments queued while it was on its way stay too.
+      recordSent(sent.filter((c) => !left.includes(c)), res.reviewed ? text : null)
       if (!res.reviewed) {
         // The host's words, explained where the app knows them (a stale diff, a missing scope).
         const why = res.error ? readableError(res.error, t, interp) : t('prPage.reviewFailed')
@@ -588,8 +606,7 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
         void load('none')
         throw new Error(interp(t('prPage.reviewPartial'), { n: res.posted, total: sent.length, error: why }))
       }
-      clearComposer()
-    }, interp(t(sent.length === 1 ? 'prPage.reviewSentOne' : 'prPage.reviewSent'), { n: sent.length }))
+    }), interp(t(sent.length === 1 ? 'prPage.reviewSentOne' : 'prPage.reviewSent'), { n: sent.length }))
   }
   const merge = (): void =>
     void act(
@@ -885,9 +902,10 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
   // It belongs to the diff on screen — an edited one too: it was reread on this diff.
   const queueLineDraft = (text: string): void => {
     if (!lineDraft || !text.trim()) return
+    const aiFinding = editingPending.current?.aiFinding
     editingPending.current = null
     const patch = files?.find((f) => f.filename === lineDraft.anchor.path)?.patch
-    setPending((cur) => [...cur, createPendingComment(lineDraft.anchor, text, filesRevision, patch)])
+    setPending((cur) => [...cur, createPendingComment(lineDraft.anchor, text, filesRevision, patch, aiFinding)])
     lineDraftText.current = ''
     setLineDraft(null)
   }
@@ -910,17 +928,22 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
   const postLineDraft = async (text: string): Promise<boolean> => {
     if (!lineDraft || !text.trim()) return false
     const { anchor } = lineDraft
-    const ok = await act(
-      () => hostingApi.prCommentOnLine(repoPath, remoteUrl, tokens, number, anchor, text.trim(), filesRevision),
+    // Another one may be open for an edit by the time this one is posted.
+    const edited = editingPending.current
+    return act(
+      () =>
+        sendDrafts(async () => {
+          await hostingApi.prCommentOnLine(repoPath, remoteUrl, tokens, number, anchor, text.trim(), filesRevision)
+          // A pending comment edited and then posted on its own is no longer pending.
+          if (edited) recordSent([edited], null)
+          if (editingPending.current === edited) editingPending.current = null
+          if (view.lineDraft && isSameAnchor(view.lineDraft.anchor, anchor)) {
+            view.lineDraft = null
+            view.lineText.current = ''
+          }
+        }),
       t('prPage.lineCommentPosted')
     )
-    if (ok) {
-      // A pending comment edited and then posted on its own is no longer pending.
-      editingPending.current = null
-      lineDraftText.current = ''
-      setLineDraft((d) => (d && isSameAnchor(d.anchor, anchor) ? null : d))
-    }
-    return ok
   }
 
   // Your own comments: the host still decides, the page only offers. "You" is
@@ -1016,6 +1039,25 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
     setUploads(view.uploads.active.size)
     return () => void view.uploads.listeners.delete(onSettled)
   }, [view])
+  const loadRef = useRef(load)
+  loadRef.current = load
+  useEffect(() => {
+    let isSentElsewhere = view.isSending
+    const onSent = (): void => {
+      setPending(view.pending)
+      setComment(view.comment)
+      setLineDraft(view.lineDraft)
+      if (!view.comment.trim()) setComposerOpen(false)
+      setIsSendingElsewhere(false)
+      // The page that sent it reads the pull request again; it is not this one.
+      if (isSentElsewhere) void loadRef.current()
+      isSentElsewhere = false
+    }
+    view.sendListeners.add(onSent)
+    // It may have ended between the first draw and this.
+    if (!isSentElsewhere) setIsSendingElsewhere(false)
+    return () => void view.sendListeners.delete(onSent)
+  }, [view])
   const linkOptions = getReferenceAutolinkOptions(refHost)
   const threadCard = useCallback(
     (th: PrReviewThread, withLocation: boolean): React.JSX.Element | null =>
@@ -1090,24 +1132,19 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
   }
 
   const aiEnabled = useSettingsStore((s) => s.activeAI().enabled !== false)
-  // The AI review reads the PR's diff as the host gave it, once the files are
-  // in; until then it falls back to comparing the branches locally.
+  const allAIReviews = useAIReviewsStore((s) => s.reviews)
+  const aiReviews = useMemo(
+    () => getPrReviews(sortReviews(Object.values(allAIReviews)), repoPath, remoteUrl, number),
+    [allAIReviews, repoPath, remoteUrl, number]
+  )
+  const aiReviewStart: ReviewStart = { kind: 'pr', repoPath, remoteUrl, number }
+  const isStartingReview = useAIReviewsStore((s) => !!s.starting[getReviewStartKey(aiReviewStart)])
+  const isReviewing = isStartingReview || aiReviews.some(isReviewActive)
+  const aiBlocking = countBySeverity(aiReviews.find((r) => r.status === 'done')?.findings ?? []).blocking
+  // The tab shows it from the first second; the review itself goes on in main.
   const reviewWithAi = (): void => {
-    if (!pr) return
-    const diff = files?.length
-      ? files
-          .filter((f) => f.patch)
-          .map((f) => `diff --git a/${f.previousFilename ?? f.filename} b/${f.filename}\n--- a/${f.previousFilename ?? f.filename}\n+++ b/${f.filename}\n${f.patch}`)
-          .join('\n')
-      : undefined
-    useUIStore.getState().openModal({
-      kind: 'ai-pr-review',
-      repoPath,
-      prTitle: pr.title,
-      sourceBranch: pr.source,
-      targetBranch: pr.target,
-      ...(diff ? { diff } : {})
-    })
+    setSection('reviews')
+    if (!isReviewing) void startAIReview(aiReviewStart)
   }
 
   const status = pr ? prStatus(pr) : null
@@ -1321,6 +1358,7 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
     !loading &&
     !!pr &&
     (section === 'conversation' ||
+      section === 'reviews' ||
       (section === 'commits' && !!commits.list) ||
       (section === 'updates' && !!updates.list) ||
       (section === 'files' && !!files) ||
@@ -1381,8 +1419,9 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
                   <RefreshCw size={14} className={isPending('refresh') ? 'spin' : undefined} />
                 </button>
                 {aiEnabled && pr && (
-                  <button className="icon-btn" data-tone="ai" title={t('sidebar.aiPrReview')} onClick={reviewWithAi}>
-                    <Sparkles size={14} />
+                  <button type="button" className="btn primary small" aria-busy={isReviewing} title={t('aiReviews.reviewWithAiHint')} onClick={reviewWithAi}>
+                    {isReviewing ? <Loader2 size={13} className="spin" /> : <Sparkles size={13} />}{' '}
+                    {t(isReviewing ? 'aiReviews.reviewing' : 'aiReviews.reviewWithAi')}
                   </button>
                 )}
                 <button className="icon-btn" data-tone="preview" title={t('prPreview.open')} onClick={previewLocally}>
@@ -1442,6 +1481,16 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
               />
               <SectionTab id="files" active={section} onPick={setSection} icon={<FileDiff size={13} />} label={t('prPage.tabFiles')} count={files?.length ?? pr?.changedFiles} />
               <SectionTab id="checks" active={section} onPick={setSection} icon={<CircleDot size={13} />} label={t('prPage.tabChecks')} count={checks?.length} failCount={counts?.fail} />
+              {(aiEnabled || aiReviews.length > 0) && (
+                <SectionTab
+                  id="reviews"
+                  active={section}
+                  onPick={setSection}
+                  icon={<Sparkles size={13} />}
+                  label={t('aiReviews.title')}
+                  badge={<PrAIReviewBadge reviews={aiReviews} />}
+                />
+              )}
             </nav>
           </div>
 
@@ -1468,7 +1517,9 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
               </div>
             ) : error ? (
               <div className="prd-error">{readableError(error, t, interp)}</div>
-            ) : !pr ? null : section === 'conversation' ? (
+            ) : !pr ? null : section === 'reviews' ? (
+              <PrAIReviews reviews={aiReviews} isStarting={isStartingReview} canStart={aiEnabled} onStart={reviewWithAi} />
+            ) : section === 'conversation' ? (
               <PrConversationTimeline
                 pr={pr}
                 commits={commits.list?.commits ?? null}
@@ -1704,6 +1755,12 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
                     openCount={openMergeItems.length}
                     summaryKey={getMergeSummaryKey(pr, openMergeItems.length, mergeBlocked || unmet)}
                   />
+                  {aiBlocking > 0 && (
+                    <div className="air-merge-note">
+                      <strong>{interp(t(aiBlocking === 1 ? 'aiReviews.mergeNoteOne' : 'aiReviews.mergeNote'), { n: aiBlocking })}</strong>
+                      <p className="prp-side-hint">{t('aiReviews.mergeNoteHint')}</p>
+                    </div>
+                  )}
                 {pr.mergeable === false && (
                   <>
                     <PrConflictSummary
@@ -2439,7 +2496,8 @@ function SectionTab({
   label,
   count,
   newCount,
-  failCount
+  failCount,
+  badge
 }: {
   id: Section
   active: Section
@@ -2451,6 +2509,8 @@ function SectionTab({
   newCount?: number
   /** Failing items (the Checks tab): shown in red instead of the plain count. */
   failCount?: number
+  /** A state of its own beside the label (the AI reviews tab). */
+  badge?: React.ReactNode
 }): React.JSX.Element {
   const t = useT()
   const fresh = newCount !== undefined && newCount > 0 ? interp(t('prUpdates.tabNew'), { n: String(newCount) }) : null
@@ -2464,6 +2524,7 @@ function SectionTab({
         </span>
       )}
       {!failing && count !== undefined && count > 0 && <span className="prp-tab-count">{count}</span>}
+      {badge}
       {fresh && (
         <span className="prp-tab-count prp-tab-new" aria-label={interp(t('prUpdates.newCount'), { n: String(newCount) })}>
           {fresh}

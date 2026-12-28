@@ -1,0 +1,133 @@
+---
+title: Revisões com IA
+category: IA
+order: 83
+summary: Peça para a IA revisar um pull request, uma branch ou alterações não commitadas, guarde cada revisão e publique só o que você concorda.
+keywords: ia revisão code review pull request branch alterações não commitadas histórico segundo plano rodadas publicar comentários marcar autor menção pedir mudanças modelo regras importar markdown .reviews veredito bloqueante apontamentos sino
+source: f70efc7fc43b6a37e8a2efc6ef9672e5b23aa3c3
+---
+
+# Revisões com IA
+
+Uma revisão vale mais quando é completa, e uma completa leva minutos. Por isso ela
+roda **em segundo plano**: comece, vá fazer outra coisa e volte para uma lista de
+apontamentos que ainda estará ali amanhã. Nada chega ao pull request antes de você
+ler e publicar.
+
+Ela precisa de [uma IA configurada](ai.md). As alterações são enviadas para a
+conta escolhida para **Revisão de PR** em *Modelo por tarefa*.
+
+## Como começar
+
+| Por onde | O que acontece |
+|---|---|
+| **Revisar com IA** num pull request | Começa na hora, com o modelo escolhido para aquele repositório |
+| **+** na seção **Revisões com IA** da barra lateral, ou **Nova revisão** na página | Escolha um pull request, uma branch contra outra ou as alterações não commitadas, e o modelo de revisão |
+| O menu de uma branch ou de um pull request, ou a paleta de comandos | Abre a página; os menus já preenchem o formulário |
+
+Nas alterações não commitadas, arquivos novos que o git ainda não acompanha ficam
+de fora. Coloque-os no stage para incluir.
+
+## Enquanto ela roda
+
+Uma mudança grande é lida **em partes**, uma depois da outra, para a IA ler tudo e
+não só as primeiras páginas. Você pode trocar de aba, fechar a aba ou ir para outro
+repositório: o rodapé mostra em que parte ela está, e o sino avisa quando termina.
+Duas revisões rodam ao mesmo tempo; as outras esperam na fila.
+
+Cada parte é guardada assim que é respondida. Se a revisão parar (você cancelou, o
+plano acabou, a IA não respondeu, o app fechou), **Continuar** segue da parte em que
+ela estava, com a conta escolhida para revisões naquele momento.
+
+## Onde ficam as revisões
+
+- **Na aba Revisões com IA do pull request**, ao lado de Conversa e Verificações.
+  Ela ganha um destaque enquanto uma revisão roda e quando uma fica pronta, e guarda
+  todas as rodadas daquele pull request.
+- **Na seção Revisões com IA da barra lateral**, depois de Pull requests: a revisão
+  mais recente de cada pull request ou branch.
+- **Na página Revisões com IA**, com o histórico inteiro do repositório.
+
+As últimas 200 revisões ficam guardadas, só neste computador. O seu time não vê, e
+outro computador não tem.
+
+## Como ler uma revisão
+
+Cada apontamento é **bloqueante**, **importante** ou **menor**, e fica numa linha
+real: a IA só pode citar linhas que recebeu, e o que cita outra coisa é descartado.
+O veredito vem dos apontamentos, não da opinião da IA: com algum bloqueante é
+*Corrigir antes do merge*, com algum importante é *Vale ajustar antes do merge*, e
+sem eles é *Pode entrar*.
+
+Revisar de novo o mesmo pull request cria outra **rodada**, que confere cada ponto da
+anterior e diz se foi corrigido ou continua em aberto.
+
+O veredito é **só um aviso**. Ele aparece junto do checklist de merge e não libera nem
+impede o merge.
+
+## Publicar no pull request
+
+**Publicar no PR** mostra os comentários como vão aparecer. Desmarque os apontamentos
+de que você discorda, edite qualquer texto e escolha como eles vão:
+
+| Opção | O que faz |
+|---|---|
+| **Geral + um comentário por linha** | Um resumo na conversa e cada apontamento na sua linha |
+| **Um comentário só** | A revisão inteira num texto |
+| **Guardar na minha revisão** | Junta com os seus comentários pendentes, para enviar depois. Vale até fechar o app |
+| **Marcar quem abriu o PR** | Coloca o @nome da pessoa no comentário geral, para o host avisar |
+| **Enviar como "Pedir mudanças"** | Já vem marcado quando há algo bloqueante. Fica desativado no seu próprio pull request |
+
+Se chegaram commits novos depois da revisão, a página avisa. O apontamento acompanha
+a linha quando ela muda de lugar; quando a linha não existe mais, ele vai inteiro no
+comentário geral. Se o host recusar no meio, publicar de novo envia só o que faltou.
+Você pode sair da página durante o envio. Se o app fechar no meio ou a resposta não
+chegar, a página avisa que parte pode já estar lá: confira o pull request antes de
+publicar de novo.
+
+Branch e alterações não commitadas não têm pull request para publicar: copie a revisão
+em Markdown ou salve como arquivo.
+
+## Como a IA revisa
+
+**Configurações → IA → Revisão** guarda os **modelos de revisão**. Três já vêm prontos:
+
+| Modelo | Para quê |
+|---|---|
+| **Completa** (o padrão) | Lê tudo, segue quem usa o que mudou e de onde vêm os dados, lê as regras do repositório e compara com a rodada anterior |
+| **Rápida** | As primeiras partes da mudança, só atrás de erros. Gasta menos |
+| **Só segurança** | Senhas expostas, permissões e entradas sem checagem |
+
+Mude qualquer um, ou use **Duplicar e editar** para manter o original. **Voltar ao
+original** desfaz o que você mudou num modelo pronto. Em cada modelo você define:
+
+- **O que a IA deve fazer** e **O que procurar**.
+- **Regras do seu time**, uma por linha, enviadas com cada parte. **Importar de um
+  arquivo .md** cria um modelo novo com o texto do arquivo como regras.
+- **Como a IA deve devolver**: o texto do comentário geral e o de cada apontamento. O
+  app preenche o que está entre chaves, como `{verdict}`, e tira a linha em que as
+  partes ficaram vazias.
+- **Onde usar**: em todos os repositórios ou só em alguns.
+
+Para todos os modelos, você escolhe o **idioma** da revisão e se cada uma também é
+salva na pasta `.reviews` do repositório. Essa pasta fica fora do git pelo
+`.git/info/exclude`, só neste computador.
+
+## Limites
+
+- **Ela pode errar e pode deixar passar.** Ela não roda o código nem os testes.
+- **Arquivos que não são enviados:** os de lock e outros gerados, os que não têm texto
+  para comparar e os que podem ter senhas, como `.env`. A revisão lista quais foram.
+- **No máximo 40 partes.** O que passar disso aparece como não revisado. Sem *Ler todas
+  as partes alteradas*, o limite é 5.
+- **O quanto ela vê fora da mudança** depende da conta. O Claude Code consegue ler
+  arquivos da sua pasta, que pode estar em outra branch. Ele não roda comandos, e o app
+  manda recusar os arquivos que podem ter senhas, mas nenhum bloqueio desses é perfeito.
+  As outras CLIs e as chaves de API não veem a pasta: recebem uma busca de onde os nomes
+  alterados são usados.
+- **Custa um pedido por parte**, mais um para o resumo. O limite mensal com *Pausar no
+  limite* também para as revisões.
+- **A marcação** usa o jeito de cada host escrever uma menção. Se a pessoa recebe o
+  aviso depende do host e das configurações dela.
+
+**Veja também:** [Recursos de IA](ai.md) · [Pull requests](pull-requests.md)

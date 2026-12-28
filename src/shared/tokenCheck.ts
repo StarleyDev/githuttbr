@@ -71,7 +71,7 @@ const NETWORK_NAMES = new Set(['AbortError', 'TimeoutError', 'ConnectTimeoutErro
 const field = (o: object, key: string): unknown => (o as Record<string, unknown>)[key]
 
 /** Whether an error (or one of its causes) is a request that never got an HTTP answer. */
-function isNetworkFailure(err: unknown): boolean {
+export function isNetworkFailure(err: unknown): boolean {
   // `redirect: 'error'` refusing a redirect also surfaces as "fetch failed", but
   // the server did answer — with a redirect, which is a misconfigured address,
   // not an unreachable one.

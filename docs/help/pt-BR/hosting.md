@@ -4,7 +4,7 @@ category: Sincronização e vários repositórios
 order: 56
 summary: Crie PRs em qualquer lugar; revise e faça merge deles no GitHub e no GitLab.
 keywords: ignorar regras bypass rules contornar proteção de branch merge sem esperar os requisitos sobrepor políticas de branch bypass policy force merge forçar merge merge de admin fechar pull request reabrir abandonar recusar rascunho pronto para revisão marcar como pronto mover para rascunho trocar branch de destino trocar target mudar base retarget destino errado pull request PR merge request revisores responsáveis labels pedir revisão GitHub GitLab Bitbucket Azure DevOps revisão review aprovar merge issues GitHub Enterprise Server GHES self-hosted on-premises self-managed servidores GitLab várias instâncias do GitLab Data Center Stash HTTP access token
-source: 9dbc87d17675a4bdd7ee821392da1d6078acbbaf
+source: 835738148d4c5ea7bc3e6ef457e01c32fa1e9c92
 ---
 
 # Hosting e pull requests
@@ -1017,6 +1017,9 @@ por ela, e **Todas as origens** traz o resto de volta.
 A lista vem em três grupos, com o que precisa de você primeiro: **Esperam sua
 revisão**, **Seus pull requests** — o que mudou nos que você abriu — e
 **Outras**, que podem esperar. Um grupo vazio não aparece.
+
+As [revisões com IA](ai-reviews.md) que terminaram e você ainda não abriu vêm antes,
+num grupo só delas. Elas não são de nenhum host, então filtrar por um as esconde.
 
 | Integração | O que aparece na página |
 |------------|-------------------------|

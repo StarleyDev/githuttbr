@@ -4,6 +4,8 @@ import { Plus, FolderGit2, X, Minus, Square, Settings, Sparkles, FileText, Bell,
 import { motion, AnimatePresence } from 'framer-motion'
 import { colorMenuItems } from './colorMenu'
 import { menuActionIcon } from '../lib/menuActionIcons'
+import { isReviewUnseen } from '../lib/aiReviewView'
+import { useAIReviewsStore } from '../stores/aiReviews'
 import { useSettingsStore } from '../stores/settings'
 import { useUIStore, type MenuItem } from '../stores/ui'
 import { useInboxStore } from '../stores/inbox'
@@ -92,6 +94,8 @@ export function pageTabIcon(type: string): React.JSX.Element {
       return <Users size={13} />
     case 'pull-requests':
       return <GitPullRequest size={13} />
+    case 'ai-reviews':
+      return <Sparkles size={13} />
     case 'branch-cleanup':
       return <BrushCleaning size={13} />
     case 'conflict-radar':
@@ -161,7 +165,8 @@ export function TitleBar(): React.JSX.Element {
     () => countPendingReviews([...getFeedRepos(repos), ...getWorkspaceFeedRepos(workspacePrs)], prEvents, getReviewMarks(settings)),
     [repos, workspacePrs, prEvents, settings]
   )
-  const notifCount = inboxUnread + pendingReviews
+  const unseenAIReviews = useAIReviewsStore((s) => Object.values(s.reviews).filter(isReviewUnseen).length)
+  const notifCount = inboxUnread + pendingReviews + unseenAIReviews
   const isMac = window.api.platform === 'darwin'
 
   // ── drag state ──────────────────────────────────────────────────────────

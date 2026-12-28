@@ -1,5 +1,6 @@
 // ─── Shared domain types (used by main, preload and renderer) ───────────────
 
+import type { AIReviewSettings, ReviewDraft } from './aiReview'
 import type { EditorSetting } from './editors'
 
 export interface CommitAuthor {
@@ -1267,6 +1268,8 @@ export interface PrPendingComment {
   revision: PrDiffRevision | null
   /** Its file's patch when it was written: the same patch later means the same lines, whatever moved elsewhere. */
   patch?: string
+  /** The AI finding it came from, so the review knows it is already here and when it goes. */
+  aiFinding?: { reviewId: string; findingId: string }
 }
 
 /** How far a review got: the comments that went, and the host's words if it stopped. */
@@ -1276,6 +1279,8 @@ export interface PrReviewSubmitResult {
   /** The review itself (verdict and summary) went out. */
   reviewed: boolean
   error?: string
+  /** The host never answered the last request: it may have gone through all the same. */
+  isUnsure?: true
 }
 
 /** One CI check-run on a PR's head commit. */
@@ -1626,6 +1631,11 @@ export interface PrDetail {
   viewerUniqueName?: string | null
   /** Authors are display names two people can share: "yours" is matched on `viewerId` only. */
   viewerById?: boolean
+  /** The author's account, where `author` is a display name: what tells your own pull request apart. */
+  authorId?: string
+  authorUniqueName?: string
+  /** How a comment tags the author, on the hosts where `@name` does not (Azure DevOps, bitbucket.org). */
+  authorMention?: string
 }
 
 /** A work item a pull request is linked to. */
@@ -2145,6 +2155,8 @@ export interface BranchCompareResult {
   aheadCommits: GraphCommit[]
   behindCommits: GraphCommit[]
   diff: string
+  /** Why git gave no diff (a branch that is gone, no common ancestor), when it refused. */
+  diffError?: string
 }
 
 /**
@@ -2501,6 +2513,8 @@ export interface AIConfig {
   conflictStyle: ConflictStyle
   branchNamingStyle: BranchNamingStyle
   customInstructions: string
+  /** Settings → AI → Review; absent means the defaults (`getReviewSettings`). */
+  review?: Partial<AIReviewSettings>
   generateDescription: boolean
   /** Appends a Co-authored-by trailer to commits made in the app. Off unless the user turns it on. */
   coAuthor: boolean
@@ -2796,24 +2810,6 @@ export interface HoverExplainResult {
   lines: number[]
   startLine: number
   endLine: number
-}
-
-/** One AI PR-review finding, anchored to a real hunk of the reviewed diff. */
-export interface PRReviewFinding {
-  kind: 'risk' | 'suggestion'
-  severity: 'high' | 'medium' | 'low'
-  path: string
-  line: number
-  claim: string
-  suggestion: string
-}
-
-export interface PRReviewResult {
-  summary: string
-  /** Findings rendered as markdown, kept for plain-text consumers. */
-  risks: string
-  suggestions: string
-  findings: PRReviewFinding[]
 }
 
 /** A single repo mutation produced by the AI "Ask" feature, ready to execute. */
@@ -4723,6 +4719,8 @@ export type PageContent =
   | { type: 'pull-requests'; repoPath: string; from?: 'mission' }
   // Clean up local branches: one per repository.
   | { type: 'branch-cleanup'; repoPath: string }
+  // AI reviews: the history, with one open, its publish view, or a new one being set up.
+  | { type: 'ai-reviews'; repoPath: string; reviewId?: string; publish?: boolean; create?: ReviewDraft }
   // No `source`: every branch in `scope` against `target`. With one: that pair, file by file.
   | { type: 'conflict-radar'; repoPath: string; source?: string; target?: string; scope?: 'local' | 'remote' | 'all' }
 
@@ -5666,7 +5664,7 @@ export function defaultSettings(): AppSettings {
     desktopNotifications: false,
     confirmForcePush: true,
     mergeCommit: true,
-    sidebarOrder: ['local', 'todos', 'bookmarks', 'remotes', 'stashes', 'tags', 'prs', 'issues', 'milestones', 'releases', 'worktrees', 'submodules'],
+    sidebarOrder: ['local', 'todos', 'bookmarks', 'remotes', 'stashes', 'tags', 'prs', 'ai-reviews', 'issues', 'milestones', 'releases', 'worktrees', 'submodules'],
     sidebarHidden: [],
     onboardingCompleted: false,
     aiAccountsNoticeSeen: false,

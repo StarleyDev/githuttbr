@@ -312,7 +312,6 @@ export type ModalSpec =
   | { kind: 'compose-commits'; repoPath: string }
   | { kind: 'line-history'; repoPath: string; file: string; start: number; end: number; rev?: string }
   | { kind: 'timelapse'; repoPath: string }
-  | { kind: 'ai-pr-review'; repoPath: string; prTitle: string; sourceBranch: string; targetBranch: string; targets?: string[]; diff?: string }
   /** The colour picker. Deliberately knows nothing about what it is colouring:
    *  it is used by group tabs, folders and Repositories-page sections alike.
    *  `tabId` is optional so a page-local colour can reuse the same modal. */

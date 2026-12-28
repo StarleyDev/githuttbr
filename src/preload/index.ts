@@ -202,8 +202,6 @@ const api = {
       ipcRenderer.invoke('ai:generateIconPalette', prompt, cfg),
     generateBranchName: (description: string, cfg: unknown, ctx: unknown): Promise<unknown> =>
       ipcRenderer.invoke('ai:generateBranchName', description, cfg, ctx),
-    reviewPR: (diff: string, cfg: unknown): Promise<unknown> =>
-      ipcRenderer.invoke('ai:reviewPR', diff, cfg),
     prDescription: (commits: string, diff: string, cfg: unknown): Promise<unknown> =>
       ipcRenderer.invoke('ai:prDescription', commits, diff, cfg),
     planActions: (prompt: string, status: unknown, cfg: unknown): Promise<unknown> =>
@@ -224,6 +222,21 @@ const api = {
     },
     answerSlow: (id: number, choice: unknown): Promise<unknown> => ipcRenderer.invoke('ai:answerSlow', id, choice),
     cancelRequest: (tag: string): Promise<unknown> => ipcRenderer.invoke('ai:cancelRequest', tag)
+  },
+
+  aiReviews: {
+    list: (): Promise<unknown> => ipcRenderer.invoke('aiReviews:list'),
+    start: (request: unknown, cfg: unknown): Promise<unknown> => ipcRenderer.invoke('aiReviews:start', request, cfg),
+    continue: (id: string, cfg: unknown, accountLabel: string): Promise<unknown> =>
+      ipcRenderer.invoke('aiReviews:continue', id, cfg, accountLabel),
+    cancel: (id: string): Promise<unknown> => ipcRenderer.invoke('aiReviews:cancel', id),
+    delete: (id: string): Promise<unknown> => ipcRenderer.invoke('aiReviews:delete', id),
+    mark: (id: string, patch: unknown): Promise<unknown> => ipcRenderer.invoke('aiReviews:mark', id, patch),
+    onEvent: (cb: (event: unknown) => void): (() => void) => {
+      const listener = (_e: unknown, event: unknown): void => cb(event)
+      ipcRenderer.on('aiReviews:event', listener)
+      return () => ipcRenderer.removeListener('aiReviews:event', listener)
+    }
   },
 
   wiki: {

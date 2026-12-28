@@ -87,6 +87,20 @@ if [ "$1" = login ]; then echo "Logged in using ChatGPT"; else echo OK; fi`)
     }
   })
 
+  it('runs in the repository in the background only the CLI it can hold to reading', async () => {
+    const say = 'echo "$PWD $*"'
+    const ask = async (binary: 'claude' | 'codex' | 'gemini'): Promise<string> =>
+      (await runCliModel({ ...defaultAIConfig(), cli: binary, cliPath: await cli(`where-${binary}`, say), cliCwd: root }, [{ role: 'user', content: 'x' }], undefined, true)).text
+    const claude = await ask('claude')
+    expect(claude.startsWith(`${root} `)).toBe(true)
+    expect(claude).toContain('--tools Read,Grep,Glob --disallowedTools Read(//**/.env),')
+    expect(claude).toContain('--setting-sources user --strict-mcp-config')
+    const codex = await ask('codex')
+    expect(codex).not.toContain(`${root} `)
+    expect(codex).toContain('exec --skip-git-repo-check --sandbox read-only')
+    expect(await ask('gemini')).not.toContain(`${root} `)
+  })
+
   it('preserves routing on reload and refuses a later switch to API billing', async () => {
     const ai = defaultAIConfig()
     const account = { ...newAccount(ai.accounts, 'cli'), cli: 'codex' as const, subscription: true,

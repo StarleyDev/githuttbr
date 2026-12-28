@@ -85,6 +85,7 @@ interface BbcUser {
   display_name?: string
   uuid?: string
   nickname?: string
+  account_id?: string
   links?: { avatar?: { href?: string } }
 }
 
@@ -228,6 +229,8 @@ export function mapBbCloudPullDetail(pr: BbcPull, list: readonly BbcComment[]): 
     title: pr.title,
     body: pr.description ?? pr.summary?.raw ?? '',
     author: who(pr.author),
+    ...(pr.author?.uuid ? { authorId: pr.author.uuid } : {}),
+    ...(pr.author?.account_id ? { authorMention: `@{${pr.author.account_id}}` } : {}),
     source: pr.source?.branch?.name ?? '',
     target: pr.destination?.branch?.name ?? '',
     draft: !!pr.draft,

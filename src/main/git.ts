@@ -11726,12 +11726,16 @@ export const gitService = {
           }
         })
     }
+    let diffError: string | undefined
     const [aheadCommits, behindCommits, diff] = await Promise.all([
       parseLog(`${b}..${a}`),
       parseLog(`${a}..${b}`),
-      git.raw(['diff', ...DIFF_PREFIXES, `${b}...${a}`]).catch(() => '')
+      git.raw(['diff', ...DIFF_PREFIXES, `${b}...${a}`]).catch((err: Error) => {
+        diffError = err.message
+        return ''
+      })
     ])
-    return { aheadCommits, behindCommits, diff }
+    return { aheadCommits, behindCommits, diff, ...(diffError ? { diffError } : {}) }
   },
 
   /**

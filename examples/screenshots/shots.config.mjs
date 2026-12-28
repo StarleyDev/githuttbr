@@ -459,6 +459,87 @@ async function openPrTimelineShot(page, app, repoPath, fake) {
   }, { repoPath, remoteUrl: PR_TIMELINE_REMOTE, key: PR_TIMELINE_VISIT_KEY, at: fake.lastVisit })
 }
 
+/** Finished and running AI reviews, made up: the real thing would call a model. */
+function aiReviewFakes(repoPath) {
+  const now = Date.now()
+  const labels = {
+    verdictFix: 'Fix before merging', verdictAdjust: 'Worth adjusting before merging', verdictReady: 'Ready to merge',
+    blocking: 'Blocking', important: 'Important', minor: 'Minor', fixed: 'Fixed', open: 'Still open', unknown: 'Not checked',
+    previousHeading: 'From the previous round', positivesHeading: 'Done well', skippedHeading: 'Not reviewed',
+    generalFormat: '{author} **{verdict}**\n\n{summary}\n\n{findings}\n\n{previous}\n\n{positives}\n\n{skipped}',
+    findingFormat: '{mark} **{severity}: {title}**\n\n`{location}`\n\n{problem}\n\n**When it fails:** {scenario}\n\n**Suggestion:** {suggestion}'
+  }
+  const template = { id: 'full', name: '', steps: [], focus: [], rules: '', generalFormat: '', findingFormat: '' }
+  const pr = (number, author) => ({ number, remoteUrl: PR_TIMELINE_REMOTE, author, url: '' })
+  const base = (id, minutesAgo, target, over) => ({
+    id, createdAt: now - minutesAgo * 60e3, finishedAt: now - minutesAgo * 60e3, round: 1, template, templateLabel: 'Full', labels,
+    accountLabel: 'Claude', status: 'done', files: 6, parts: [{ label: 'src/search', files: 6, status: 'done' }], skipped: [],
+    summary: '', findings: [], positives: [], previous: [], seen: true, ...over, target: { repoPath, target: 'main', ...target }
+  })
+  const search = { title: 'Add workspace search', source: 'workspace-search', pr: pr(42, 'sam') }
+  const finding = (id, severity, path, line, code, title, problem, scenario, suggestion) => ({
+    id, part: 0, severity, path, line, side: 'new', code, title, problem, scenario, suggestion
+  })
+  const done = base('demo2-00000002', 12, search, {
+    round: 2,
+    files: 18,
+    summary: 'Adds a filename index per open repository and a search box in the command palette. The index is built on the main thread, which is what matters most here.',
+    findings: [
+      finding('1.1', 'blocking', 'src/search/index.ts', 12, '  const files = readAll(repo)', 'The index is read whole on every keystroke', 'The list of files is read again each time the query changes, with no limit.', 'In a repository with 90,000 files, typing freezes the window for seconds.', 'Build the index once per repository and reuse it until the file list changes.'),
+      finding('1.2', 'important', 'src/search/index.ts', 15, '  return files.filter((f) => f.includes(query))', 'The search tells upper and lower case apart', 'A query typed in lower case misses files with capital letters.', 'Searching for `readme` does not find `README.md`.', 'Compare both sides in lower case.'),
+      finding('1.3', 'minor', 'src/search/index.ts', 11, 'export function find(repo: string, query: string): string[] {', 'The name does not say what it finds', '`find` reads the same as the array method.', '', 'Call it `findFilesByName`.')
+    ],
+    positives: ['The cap of 50 results keeps the list readable.'],
+    previous: [
+      { title: 'The palette stays open after a result is picked', severity: 'important', path: 'src/palette.ts', status: 'fixed' },
+      { title: 'The index is read whole on every keystroke', severity: 'blocking', path: 'src/search/index.ts', status: 'open' }
+    ]
+  })
+  const first = base('demo1-00000001', 60 * 26, search, { publishedAt: now, findings: done.findings.slice(0, 2) })
+  const running = base('demo3-00000003', 2, { title: 'Cache the catalog index', source: 'cache-index', pr: pr(57, 'rita') }, {
+    status: 'running', finishedAt: undefined, files: 34, findings: done.findings.slice(0, 2),
+    parts: ['src/catalog', 'src/catalog/cache', 'src/api', 'src/api/routes', 'test'].map((label, i) => ({
+      label, files: 7, status: i < 2 ? 'done' : i === 2 ? 'running' : 'pending'
+    }))
+  })
+  const local = base('demo4-00000004', 60 * 50, { title: 'fix/login-timeout', source: 'fix/login-timeout' }, { findings: [] })
+  const stopped = base('demo5-00000005', 60 * 72, { title: 'Export to CSV', source: 'export-csv', pr: pr(38, 'noor') }, {
+    status: 'stopped', stopReason: 'planLimit', parts: running.parts.map((p, i) => ({ ...p, status: i < 2 ? 'done' : 'pending' }))
+  })
+  return Object.fromEntries([running, done, first, local, stopped].map((r) => [r.id, r]))
+}
+
+const AI_REVIEW_PATCH = [
+  '@@ -8,3 +8,8 @@',
+  " import { readAll } from './files'",
+  ' ',
+  ' const LIMIT = 50',
+  '+export function find(repo: string, query: string): string[] {',
+  '+  const files = readAll(repo)',
+  '+  // The palette shows the first ones.',
+  '+  const shown = files.slice(0, LIMIT)',
+  '+  return files.filter((f) => f.includes(query))',
+  '+}'
+].join('\n')
+
+/** The AI reviews page on one of the made-up reviews. `page` holds what else the page opens with. */
+async function openAIReviewShot(page, app, repoPath, content) {
+  await app.evaluate(({ ipcMain }, { detail, patch }) => {
+    for (const method of ['prDetail', 'prFiles']) ipcMain.removeHandler('hosting:' + method)
+    ipcMain.handle('hosting:prDetail', () => detail)
+    ipcMain.handle('hosting:prFiles', () => ({
+      files: [{ filename: 'src/search/index.ts', status: 'modified', additions: 6, deletions: 0, patch }],
+      revision: null
+    }))
+  }, { detail: { ...prTimelineFake({ full: true, comments: [] }).detail, viewer: 'mara' }, patch: AI_REVIEW_PATCH })
+  await page.evaluate(({ reviews, repoPath, content }) => {
+    window.__shot.aiReviews.setState({ reviews })
+    window.__shot.settings.getState().openPageTab({ type: 'ai-reviews', repoPath, ...content })
+  }, { reviews: aiReviewFakes(repoPath), repoPath, content })
+  await page.locator('.air-detail, .air-comment').first().waitFor()
+  await page.waitForTimeout(400)
+}
+
 const PR_UPDATES_REMOTE = 'https://dev.azure.com/example/studio/_git/catalog'
 const PR_UPDATES_FAKE = (() => {
   const sha = (tag) => tag.padEnd(40, '0')
@@ -1482,6 +1563,51 @@ export const shots = [
         window.__shot.settings.getState().openPageTab({ type: 'settings', page: 'usage' })
       })
       await page.locator('.ai-usage-table').waitFor()
+      await page.waitForTimeout(400)
+    }
+  },
+  {
+    // The AI reviews page: the history, and a finished second round open.
+    out: 'ai-reviews',
+    repos: ['octopus-merge'],
+    themes: ['light'],
+    drive: (page, repos, app) => openAIReviewShot(page, app, repos['octopus-merge'], { reviewId: 'demo2-00000002' })
+  },
+  {
+    // The same page while a review runs: its parts, and the status bar following it.
+    out: 'ai-review-running',
+    repos: ['octopus-merge'],
+    themes: ['light'],
+    drive: (page, repos, app) => openAIReviewShot(page, app, repos['octopus-merge'], { reviewId: 'demo3-00000003' })
+  },
+  {
+    // Publishing: the comments as they will read, and how they go.
+    out: 'ai-review-publish',
+    repos: ['octopus-merge'],
+    themes: ['light'],
+    drive: (page, repos, app) => openAIReviewShot(page, app, repos['octopus-merge'], { reviewId: 'demo2-00000002', publish: true })
+  },
+  {
+    // A pull request's AI reviews tab, with its rounds.
+    out: 'pr-ai-reviews',
+    repos: ['octopus-merge'],
+    themes: ['light'],
+    drive: async (page, repos, app) => {
+      await page.evaluate((reviews) => window.__shot.aiReviews.setState({ reviews }), aiReviewFakes(repos['octopus-merge']))
+      await openPrTimelineShot(page, app, repos['octopus-merge'], prTimelineFake({ full: true, comments: [] }))
+      await page.locator('.prp-tab', { hasText: 'AI reviews' }).click()
+      await page.locator('.air-round').first().waitFor()
+      await page.waitForTimeout(400)
+    }
+  },
+  {
+    // Settings → AI → Review: the models, and what one of them holds.
+    out: 'settings-ai-review',
+    repos: ['octopus-merge'],
+    themes: ['light'],
+    drive: async (page) => {
+      await page.evaluate(() => window.__shot.settings.getState().openPageTab({ type: 'settings', page: 'ai-review' }))
+      await page.locator('.air-model').first().waitFor()
       await page.waitForTimeout(400)
     }
   },

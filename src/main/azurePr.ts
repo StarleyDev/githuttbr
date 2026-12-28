@@ -175,6 +175,9 @@ export function mapAzurePr(r: AzureRepo, pr: AzPr, threads: AzThread[]): PrDetai
     title: pr.title,
     body: pr.description ?? '',
     author: nameOf(pr.createdBy),
+    // Azure tags people by identity id; a display name stays plain text.
+    ...(pr.createdBy?.id ? { authorMention: `@<${pr.createdBy.id}>`, authorId: pr.createdBy.id } : {}),
+    ...(pr.createdBy?.uniqueName ? { authorUniqueName: pr.createdBy.uniqueName } : {}),
     source: branchOf(pr.sourceRefName),
     target: branchOf(pr.targetRefName),
     draft: !!pr.isDraft,

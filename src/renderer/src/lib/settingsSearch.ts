@@ -23,6 +23,7 @@ export type SettingsPageId =
   | 'usage'
   | 'ai-models'
   | 'ai-writing'
+  | 'ai-review'
   | 'ai-chat'
   // Access & security
   | 'ssh'
@@ -60,6 +61,7 @@ export const SETTINGS_PAGE_KEYS: Record<SettingsPageId, TranslationKey> = {
   usage: 'settings.pageAiUsage',
   'ai-models': 'settings.pageAiModels',
   'ai-writing': 'settings.pageAiWriting',
+  'ai-review': 'settings.pageAiReview',
   'ai-chat': 'settings.pageAiChat',
   ssh: 'ssh.title',
   secrets: 'settings.pageSecrets',
@@ -94,6 +96,7 @@ export const SETTINGS_PAGE_OLD_KEYS: Partial<Record<SettingsPageId, readonly Tra
   usage: ['settings.ai'],
   'ai-models': ['settings.ai'],
   'ai-writing': ['settings.ai'],
+  'ai-review': ['settings.ai'],
   'ai-chat': ['settings.ai'],
   ssh: ['settings.security'],
   secrets: ['settings.security'],
@@ -177,6 +180,15 @@ export const SETTINGS_INDEX: readonly SettingsEntry[] = [
   e('ai-writing', 'settings.aiSectionBranches'),
   e('ai-writing', 'settings.conflictStyle', 'settings.conflictStyleHint'),
   e('ai-writing', 'settings.branchNamingStyle', 'settings.branchNamingStyleHint'),
+  e('ai-review', 'aiReviews.settingsModel', 'aiReviews.settingsModelHint'),
+  e('ai-review', 'aiReviews.settingsSteps'),
+  e('ai-review', 'aiReviews.settingsFocus'),
+  e('ai-review', 'aiReviews.settingsRules', 'aiReviews.settingsRulesHint'),
+  e('ai-review', 'aiReviews.settingsFormat', 'aiReviews.settingsFormatHint'),
+  e('ai-review', 'aiReviews.useEverywhere', 'aiReviews.useEverywhereHint'),
+  e('ai-review', 'aiReviews.useInRepos'),
+  e('ai-review', 'aiReviews.settingsLanguage'),
+  e('ai-review', 'aiReviews.settingsSave', 'aiReviews.settingsSaveHint'),
   e('ai-chat', 'settings.repoChat'),
   e('ai-chat', 'settings.repoChatEnable', 'settings.repoChatEnableHint'),
   e('ai-chat', 'settings.repoChatPermissions'),

@@ -9,6 +9,7 @@ import { takeAccountsNotice, useSettingsStore } from './stores/settings'
 import { refreshMutedChanges, useRepoStore, repoActions, type RepoData } from './stores/repo'
 import { openNotification } from './stores/notificationPr'
 import { useUIStore } from './stores/ui'
+import { watchReviews } from './stores/aiReviews'
 import { useInboxStore } from './stores/inbox'
 import { DEFAULT_CUSTOM_ICON_PALETTE, tabActiveRepoPath, tabRepos, type GroupTab, type PageTab, type PageContent, type SettingsErrorKind } from '../../shared/types'
 import { useT, t as tr, interp } from './i18n'
@@ -76,6 +77,8 @@ import { CiRunsPage } from './components/CiRunsPage'
 import { RangeDiffPage } from './components/RangeDiffPage'
 import { TimeMachinePage } from './components/TimeMachinePage'
 import { PullRequestsPage } from './components/PullRequestsPage'
+import { AIReviewsPage } from './components/AIReviewsPage'
+import { AIReviewStatusChip } from './components/AIReviewStatusChip'
 import { BranchCleanupPage } from './components/BranchCleanupPage'
 import { VaultPage } from './components/VaultPage'
 import { RepositoriesPage } from './components/RepositoriesPage'
@@ -311,6 +314,8 @@ function PageBody({ page }: { page: PageContent }): React.JSX.Element | null {
       return <PullRequestsPage repoPath={page.repoPath} fromMission={page.from === 'mission'} />
     case 'branch-cleanup':
       return <BranchCleanupPage repoPath={page.repoPath} />
+    case 'ai-reviews':
+      return <AIReviewsPage key={page.repoPath} page={page} />
     case 'devtools':
       return <DevToolsPage launchId={page.launchId} url={page.url} label={page.label} tool={page.tool} />
     case 'pr':
@@ -374,6 +379,8 @@ function PageView({ tab }: { tab: PageTab }): React.JSX.Element {
       return <PullRequestsPage repoPath={tab.page.repoPath} fromMission={tab.page.from === 'mission'} />
     case 'branch-cleanup':
       return <BranchCleanupPage repoPath={tab.page.repoPath} />
+    case 'ai-reviews':
+      return <AIReviewsPage key={tab.page.repoPath} page={tab.page} />
     case 'vault':
       return <VaultPage />
     case 'settings':
@@ -614,6 +621,9 @@ export default function App(): React.JSX.Element {
   // before settings finish loading from disk (load() resolves asynchronously
   // and its `set(...)` would otherwise clobber a tab added too early), so any
   // payload received pre-load is queued and flushed once settingsLoaded flips.
+  // The AI reviews go on in main: the app follows them from any screen.
+  useEffect(() => watchReviews(), [])
+
   useEffect(() => {
     const pending: CliOpenPayload[] = []
     const flush = (): void => {
@@ -1493,7 +1503,9 @@ export default function App(): React.JSX.Element {
       {/* Every other screen keeps the app's half of the status bar. */}
       {!(!detour && activeTab && repo && !repo.notGit && !repo.missingFolder && !repoPage) && (
         <footer className="statusbar">
-          <span />
+          <span>
+            <AIReviewStatusChip />
+          </span>
           <span className="status-right">
             <StatusBarAppLinks />
           </span>
@@ -1529,6 +1541,7 @@ export default function App(): React.JSX.Element {
               {repo.path}
             </button>
             <span className="status-right">
+              <AIReviewStatusChip />
               <ZoomControl compact />
               <span className="status-sep" />
               <TodoStatusChip path={repo.path} />

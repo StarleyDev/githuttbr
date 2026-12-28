@@ -36,7 +36,7 @@ import {
   validRevision
 } from '../shared/prLineAnchor'
 import { readMergeOptions } from '../shared/prMergeOptions'
-import { tokenCheckFailure, type TokenCheckResult } from '../shared/tokenCheck'
+import { isNetworkFailure, tokenCheckFailure, type TokenCheckResult } from '../shared/tokenCheck'
 import { finishPrCommits, PR_COMMITS_MAX, type RawPrCommit } from '../shared/prCommits'
 import { finishPrUpdates, groupGithubTimeline, groupUpdatesByHeads, type GithubTimelineItem } from '../shared/prUpdates'
 import { isEditedAfter, isValidCommentHandle, stripOuterNewlines } from '../shared/prCommentHandle'
@@ -4002,6 +4002,13 @@ export function isAboutReviewLines(err: unknown): boolean {
   return /\b(line|lines|start_line|position|diff|hunk|path)\b/i.test(words)
 }
 
+/** A write that may have gone through: the network failed under it, or the host answered with a failure of its own (5xx). */
+export function isUnansweredWrite(err: unknown): boolean {
+  const status = (err as { status?: unknown } | null)?.status
+  if (typeof status === 'number') return status >= 500
+  return isNetworkFailure(err) || /\(5\d\d\)/.test(err instanceof Error ? err.message : '')
+}
+
 /** At most this many comments in one review: a sanity bound on what crosses the IPC boundary. */
 const MAX_REVIEW_COMMENTS = 200
 
@@ -4054,7 +4061,7 @@ async function submitPrReview(
       // change request without a summary, are refused with one too. Only a refusal
       // that speaks of lines is named as one.
       const e = list.length && isAboutReviewLines(err) ? lineCommentFailure(err) : err
-      return { posted: 0, reviewed: false, error: e instanceof Error ? e.message : String(e) }
+      return { posted: 0, reviewed: false, error: e instanceof Error ? e.message : String(e), ...(isUnansweredWrite(err) ? { isUnsure: true } : {}) }
     }
   }
   let posted = 0
@@ -4071,7 +4078,7 @@ async function submitPrReview(
     }
     return { posted, reviewed: true }
   } catch (err) {
-    return { posted, reviewed: false, error: err instanceof Error ? err.message : String(err) }
+    return { posted, reviewed: false, error: err instanceof Error ? err.message : String(err), ...(isUnansweredWrite(err) ? { isUnsure: true } : {}) }
   }
 }
 

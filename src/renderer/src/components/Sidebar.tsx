@@ -65,6 +65,9 @@ import { refIntegrationItems } from '../lib/refMenuItems'
 import { menuActionIcon } from '../lib/menuActionIcons'
 import { repoWantsDevices, repoDevicePlatforms } from '../lib/launchDevices'
 import { locateBookmark, bookmarkLabel, sortBookmarks, baseName } from '../lib/bookmarks'
+import type { AIReview } from '../../../shared/aiReview'
+import { getLatestReviews, getReviewName, getReviewStatus, sortReviews } from '../lib/aiReviewView'
+import { openReview, useAIReviewsStore } from '../stores/aiReviews'
 import { useSettingsStore } from '../stores/settings'
 import { useLaunchStore } from '../stores/launch'
 import { gitApi, shellApi } from '../infrastructure/api'
@@ -123,7 +126,7 @@ import { canonicalRepoPath } from '../lib/repoAlias'
 import { gitlabServerBases } from '../../../shared/gitlabInstance'
 import { defaultSettings } from '../../../shared/types'
 import type { IconTone } from '../lib/iconTone'
-import type { BranchInfo, MergeRiskKind, ReleaseInfo, RemoteBranchInfo, StashInfo, TagInfo, WorktreeInfo, SubmoduleInfo, LaunchGroup, LaunchConfig, PullRequest, IssueInfo, MilestoneInfo, RemoteInfo, RepoTodo, RepoBookmark } from '../../../shared/types'
+import type { BranchInfo, MergeRiskKind, ReleaseInfo, RemoteBranchInfo, StashInfo, TagInfo, WorktreeInfo, SubmoduleInfo, LaunchGroup, LaunchConfig, PullRequest, IssueInfo, MilestoneInfo, RemoteInfo, RepoTodo, RepoBookmark, PageContent } from '../../../shared/types'
 import { openToolPage } from '../lib/toolPages'
 
 import { RemoteIcon } from './RemoteIcon'
@@ -170,6 +173,9 @@ const PR_FIELDS: SearchFields<PullRequest> = (pr) => [`#${pr.id}`, pr.title, pr.
 const ISSUE_FIELDS: SearchFields<IssueInfo> = (i) => [`#${i.number}`, i.title, i.author]
 const MILESTONE_FIELDS: SearchFields<MilestoneInfo> = (m) => [m.title]
 const BOOKMARK_FIELDS: SearchFields<RepoBookmark> = (b) => [bookmarkLabel(b), b.file]
+const AI_REVIEW_FIELDS: SearchFields<AIReview> = (r) => [getReviewName(r.target), r.target.source]
+/** The section shows this many; the page has them all. */
+const AI_REVIEW_ROWS = 5
 const TODO_FIELDS: SearchFields<RepoTodo> = (td) => [td.title]
 
 /**
@@ -401,6 +407,7 @@ const SECTION_MENU_ICONS: Record<string, { icon: React.JSX.Element; tone: IconTo
   local: { icon: <GitBranch size={14} />, tone: 'ref' },
   remotes: { icon: <Cloud size={14} />, tone: 'incoming' },
   prs: { icon: <GitPullRequest size={14} />, tone: 'ref' },
+  'ai-reviews': { icon: <Sparkles size={14} />, tone: 'ai' },
   issues: { icon: <CircleDot size={14} />, tone: 'outgoing' },
   milestones: { icon: <Milestone size={14} />, tone: 'ref' },
   tags: { icon: <Tag size={14} />, tone: 'ref' },
@@ -417,6 +424,7 @@ const SECTION_HINT_KEYS: Record<string, TranslationKey> = {
   local: 'sidebar.hintLocal',
   remotes: 'sidebar.hintRemotes',
   prs: 'sidebar.hintPrs',
+  'ai-reviews': 'aiReviews.sectionHint',
   issues: 'sidebar.hintIssues',
   milestones: 'sidebar.hintMilestones',
   tags: 'sidebar.hintTags',
@@ -1678,6 +1686,20 @@ export function Sidebar({ repo }: { repo: RepoData }): React.JSX.Element {
   // every detail view is keyed to, matching the click handlers above.
   const hostOrigin = (): RemoteInfo | undefined => repo.remotes.find((r) => r.name === 'origin') ?? repo.remotes[0]
 
+  /** A new review of this pull request, or of its branches where the app cannot read pull requests. */
+  const getPrReviewPage = (pr: PullRequest, remote?: RemoteInfo): PageContent => {
+    const origin = remote ?? hostOrigin()
+    const canReadPr = repoSupportsPrReview(repo.remotes, gitlabInstances(), forgejoInstances(), githubEnterprise(), bitbucketServers())
+    return {
+      type: 'ai-reviews',
+      repoPath: path,
+      create:
+        origin && canReadPr
+          ? { kind: 'pr', number: pr.id, remoteUrl: origin.url, title: pr.title }
+          : { kind: 'branch', source: `${origin?.name ?? 'origin'}/${pr.sourceBranch}`, target: `${origin?.name ?? 'origin'}/${pr.targetBranch}` }
+    }
+  }
+
   // A fork's PRs on its parent live on `upstream`; every other PR on origin.
   const prMenu = (pr: PullRequest, remote?: RemoteInfo): MenuItem[] => {
     const origin = remote ?? hostOrigin()
@@ -1709,13 +1731,7 @@ export function Sidebar({ repo }: { repo: RepoData }): React.JSX.Element {
             {
               label: t('sidebar.aiPrReview'),
               onClick: (): void =>
-                openModal({
-                  kind: 'ai-pr-review',
-                  repoPath: path,
-                  prTitle: pr.title,
-                  sourceBranch: pr.sourceBranch,
-                  targetBranch: pr.targetBranch
-                })
+                openPageTab(getPrReviewPage(pr, remote))
             } satisfies MenuItem
           ]
         : []),
@@ -1808,6 +1824,7 @@ export function Sidebar({ repo }: { repo: RepoData }): React.JSX.Element {
     local: t('sidebar.local'),
     remotes: t('sidebar.remotes'),
     prs: t('sidebar.pullRequests'),
+    'ai-reviews': t('sidebar.aiReviews'),
     issues: t('sidebar.issues'),
     milestones: t('sidebar.milestones'),
     tags: t('sidebar.tags'),
@@ -2283,13 +2300,7 @@ export function Sidebar({ repo }: { repo: RepoData }): React.JSX.Element {
               title={t('sidebar.aiPrReview')}
               onClick={(e) => {
                 e.stopPropagation()
-                openModal({
-                  kind: 'ai-pr-review',
-                  repoPath: path,
-                  prTitle: pr.title,
-                  sourceBranch: pr.sourceBranch!,
-                  targetBranch: pr.targetBranch!
-                })
+                openPageTab(getPrReviewPage(pr, remote))
               }}
             >
               <Sparkles size={11} />
@@ -2462,6 +2473,14 @@ export function Sidebar({ repo }: { repo: RepoData }): React.JSX.Element {
   const filteredTodos = useSidebarFiltered(sortedTodos, TODO_FIELDS, f)
   const filteredBookmarks = useSidebarFiltered(bookmarks, BOOKMARK_FIELDS, f)
 
+  // One row per pull request or branch: its newest review. The page has every round.
+  const allAIReviews = useAIReviewsStore((s) => s.reviews)
+  const latestAIReviews = useMemo(
+    () => getLatestReviews(sortReviews(Object.values(allAIReviews).filter((r) => r.target.repoPath === path))),
+    [allAIReviews, path]
+  )
+  const aiReviews = useSidebarFiltered(latestAIReviews, AI_REVIEW_FIELDS, f)
+
   // What each header counts. Remotes counts remotes when idle (how many places
   // you push to) and remote branches while filtering (what the filter found).
   const tallies: Record<string, SectionTally> = {
@@ -2470,6 +2489,7 @@ export function Sidebar({ repo }: { repo: RepoData }): React.JSX.Element {
       ? { matched: remotes.length, total: repo.branches.remotes.length }
       : { matched: repo.remotes.length, total: repo.remotes.length },
     prs: { matched: prs.length + upstreamPrs.length, total: repo.prs.length + repo.upstreamPrs.length },
+    'ai-reviews': { matched: aiReviews.length, total: latestAIReviews.length },
     issues: { matched: issues.length, total: repo.issues.length },
     milestones: { matched: milestones.length, total: openMilestones.length },
     tags: { matched: tags.length, total: repo.branches.tags.length },
@@ -2763,6 +2783,64 @@ export function Sidebar({ repo }: { repo: RepoData }): React.JSX.Element {
             </>
           )
         })()}
+      </Section>
+    ),
+    'ai-reviews': (
+      <Section
+        title={t('sidebar.aiReviews')}
+        icon={<Sparkles size={13} />}
+        tone="ai"
+        count={tallies['ai-reviews'].matched}
+        {...dragProps('ai-reviews')}
+        {...persistOpen('ai-reviews', latestAIReviews.length > 0)}
+        actions={
+          aiEnabled && (
+            <span
+              className="icon-btn"
+              role="button"
+              tabIndex={0}
+              aria-label={t('aiReviews.new')}
+              onKeyDown={keyActivate}
+              title={t('aiReviews.new')}
+              onClick={(e) => {
+                e.stopPropagation()
+                openPageTab({ type: 'ai-reviews', repoPath: path, create: {} })
+              }}
+            >
+              <Plus size={12} />
+            </span>
+          )
+        }
+      >
+        {latestAIReviews.length === 0 && <div className="sb-empty">{t('aiReviews.sectionEmpty')}</div>}
+        {aiReviews.slice(0, AI_REVIEW_ROWS).map((r) => {
+          const status = getReviewStatus(r)
+          const said = interp(t(status.text.key), status.text.vars)
+          return (
+            <div
+              key={r.id}
+              className="sb-item"
+              role="button"
+              tabIndex={0}
+              onKeyDown={keyActivate}
+              onClick={() => openReview(path, r.id)}
+              title={`${getReviewName(r.target)}\n${said}`}
+            >
+              <span className="sb-name">{getReviewName(r.target)}</span>
+              <span className={`air-status is-${status.tone}`} aria-label={said}>
+                <span className="air-dot" aria-hidden="true" />
+                {r.status === 'running'
+                  ? interp(t('aiReviews.rowRunning'), status.text.vars)
+                  : t(r.status === 'queued' ? 'aiReviews.badgeRunning' : r.status === 'stopped' ? 'aiReviews.badgeStopped' : r.publishedAt ? 'aiReviews.statusPublished' : 'aiReviews.badgeReady')}
+              </span>
+            </div>
+          )
+        })}
+        {latestAIReviews.length > 0 && (
+          <div className="sb-item air-see-all" role="button" tabIndex={0} onKeyDown={keyActivate} onClick={() => openReview(path)}>
+            <span className="sb-name">{t('aiReviews.seeAll')}</span>
+          </div>
+        )}
       </Section>
     ),
     issues: (

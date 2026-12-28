@@ -22,7 +22,7 @@ O menu lateral tem seis áreas, e as páginas de cada área são as abas no topo
 | Área | Páginas |
 |---|---|
 | **Perfil e contas** | Perfil e identidade · Assinatura de commits · Contas conectadas ([perfis](profiles.md)) |
-| **IA** | Provedores · Consumo e limites · Modelo por tarefa · Escrita · Chat do repositório ([IA](ai.md)) |
+| **IA** | Provedores · Consumo e limites · Modelo por tarefa · Escrita · Revisão ([Revisões com IA](ai-reviews.md)) · Chat do repositório ([IA](ai.md)) |
 | **Acesso e segurança** | Chaves SSH · Tokens e Cofre · Confirmações · Privacidade ([segurança](security.md)) |
 | **Aparência** | Tema · Layout · Código · Grafo · Terminal · Fontes e ícones, com uma [prévia ao vivo](themes.md#prévia-ao-vivo) |
 | **Git e sincronização** | Sincronização · Merge · Revisão de pull requests · Ferramentas |

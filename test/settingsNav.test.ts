@@ -15,7 +15,7 @@ describe('settings areas', () => {
     expect(SETTINGS_AREAS.map((a) => a.id)).toEqual(['profile', 'ai', 'access', 'appearance', 'git', 'system'])
     expect(SETTINGS_AREAS.map((a) => a.pages)).toEqual([
       ['profile', 'signing', 'integrations'],
-      ['ai', 'usage', 'ai-models', 'ai-writing', 'ai-chat'],
+      ['ai', 'usage', 'ai-models', 'ai-writing', 'ai-review', 'ai-chat'],
       ['ssh', 'secrets', 'security', 'privacy'],
       ['themes', 'layout', 'code', 'graph', 'terminal', 'fonts'],
       ['git', 'merge', 'review', 'tools'],

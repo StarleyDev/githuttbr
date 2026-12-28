@@ -9,14 +9,16 @@ export function createPendingComment(
   anchor: PrLineAnchor,
   body: string,
   revision: PrDiffRevision | null = null,
-  patch?: string
+  patch?: string,
+  aiFinding?: PrPendingComment['aiFinding']
 ): PrPendingComment {
   return {
     id: `p${Date.now().toString(36)}${(++seq).toString(36)}`,
     anchor,
     body: body.trim(),
     revision,
-    ...(patch !== undefined ? { patch } : {})
+    ...(patch !== undefined ? { patch } : {}),
+    ...(aiFinding ? { aiFinding } : {})
   }
 }
 

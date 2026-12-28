@@ -98,7 +98,7 @@ export function totalMatches(ids: readonly string[], tallies: Readonly<Record<st
 /**
  * The saved order reconciled with the sections that exist now: ids no longer
  * rendered (a host without issues) drop out, sections added since the order
- * was saved join at the end, and a duplicate keeps its first place.
+ * was saved join after the section that precedes them by default, and a duplicate keeps its first place.
  */
 export function mergeSectionOrder(saved: readonly string[] | undefined, available: readonly string[]): string[] {
   const avail = new Set(available)
@@ -110,7 +110,13 @@ export function mergeSectionOrder(saved: readonly string[] | undefined, availabl
       seen.add(id)
     }
   }
-  for (const id of available) if (!seen.has(id)) out.push(id)
+  available.forEach((id, i) => {
+    if (seen.has(id)) return
+    // One this order has never seen lands under its default neighbour, not at
+    // the bottom of a long sidebar where nobody would find it.
+    const before = i > 0 ? out.indexOf(available[i - 1]) : -1
+    out.splice(before < 0 ? out.length : before + 1, 0, id)
+  })
   return out
 }
 

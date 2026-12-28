@@ -28,6 +28,8 @@ import type { ChatMessage, ModelReply } from './aiTransport'
 
 /** How long a single CLI answer may take before it is killed. */
 const CLI_TIMEOUT_MS = 180_000
+/** The same for background work, where the agent reads around the repository first. */
+const CLI_BACKGROUND_TIMEOUT_MS = 15 * 60_000
 
 /** Cap on captured stdout, so a runaway CLI cannot exhaust memory. */
 const CLI_MAX_BUFFER = 8 * 1024 * 1024
@@ -46,9 +48,24 @@ interface CliSpec {
    * (`devin -p --prompt-file`), which also sidesteps the ~32k argv limit.
    */
   promptFile?: (path: string) => string[]
+  /** Added before the rest for background work, which nobody is watching. */
+  backgroundArgs?: string[]
+  /**
+   * Its flags can hold it to reading, and keep it out of files with secrets, so
+   * background work may run it in the repository. The others have no such
+   * switch: they run in an empty folder and see only what the prompt carries.
+   */
+  canReadRepo?: boolean
   /** Models worth offering before the user types their own. */
   models: string[]
 }
+
+/** Files with secrets, as Claude Code's deny rules: the shapes `isSecretFile` knows. */
+const SECRET_READS = [
+  '.env', '.env.*', '.envrc', '*.pem', '*.key', '*.p12', '*.pfx', '*.keystore', '*.jks', 'id_rsa', 'id_dsa', 'id_ecdsa', 'id_ed25519',
+  '.npmrc', '.pgpass', '*.mobileprovision', '*.provisionprofile', '*.p8', '.netrc', 'credentials', 'credentials.json',
+  ...['secret', 'secrets'].flatMap((name) => ['yaml', 'yml', 'json', 'toml', 'ini'].map((ext) => `${name}.${ext}`))
+].map((name) => `Read(//**/${name})`)
 
 const CLIS: Record<AICliBinary, CliSpec> = {
   claude: {
@@ -57,6 +74,12 @@ const CLIS: Record<AICliBinary, CliSpec> = {
     // `--output-format json` gives a parseable envelope with token usage.
     args: (model) => ['-p', '--output-format', 'json', ...(model ? ['--model', model] : [])],
     stdin: true,
+    // Settings of the user only: a project's own may carry hooks, which run commands.
+    // The two tool lists are variadic, so another flag has to close each.
+    backgroundArgs: [
+      '--tools', 'Read,Grep,Glob', '--disallowedTools', SECRET_READS.join(','), '--setting-sources', 'user', '--strict-mcp-config'
+    ],
+    canReadRepo: true,
     models: ['haiku', 'sonnet', 'opus']
   },
   gemini: {
@@ -71,6 +94,8 @@ const CLIS: Record<AICliBinary, CliSpec> = {
     label: 'Codex CLI',
     args: (model) => ['exec', ...(model ? ['--model', model] : []), '-'],
     stdin: true,
+    // It stops writes, not reads or commands: hence no `canReadRepo`.
+    backgroundArgs: ['--sandbox', 'read-only'],
     models: []
   },
   devin: {
@@ -87,6 +112,11 @@ const CLIS: Record<AICliBinary, CliSpec> = {
 
 export function cliSpec(binary: AICliBinary): CliSpec {
   return CLIS[binary] ?? CLIS.claude
+}
+
+/** Whether this account's CLI reads the repository by itself while it works in the background. */
+export function canCliReadRepo(cfg: Pick<AIConfig, 'cli'>): boolean {
+  return cliSpec(cfg.cli ?? 'claude').canReadRepo === true
 }
 
 export function cliModels(binary: AICliBinary): string[] {
@@ -194,23 +224,25 @@ const NO_USAGE: TokenUsage = { promptTokens: 0, completionTokens: 0, totalTokens
 export async function runCliModel(
   cfg: AIConfig,
   messages: ChatMessage[],
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  background = false
 ): Promise<ModelReply> {
   const stamped = (cfg.cliCwd ?? '').trim()
   const cwd = stamped && existsSync(stamped) ? stamped : undefined
-  if (cfg.subscription && !cwd) {
+  if (background ? !cwd || !canCliReadRepo(cfg) : cfg.subscription && !cwd) {
     const directory = await mkdtemp(join(tmpdir(), 'githuttbr-model-'))
     try {
-      return await invokeCli(cfg, messages, directory, true, signal)
+      return await invokeCli(cfg, messages, directory, true, signal, background)
     } finally {
       await rm(directory, { recursive: true, force: true })
     }
   }
-  return invokeCli(cfg, messages, cwd, false, signal)
+  return invokeCli(cfg, messages, cwd, false, signal, background)
 }
 
 async function invokeCli(
-  cfg: AIConfig, messages: ChatMessage[], cwd?: string, emptyDirectory = false, signal?: AbortSignal
+  cfg: AIConfig, messages: ChatMessage[], cwd?: string, emptyDirectory = false, signal?: AbortSignal,
+  background = false
 ): Promise<ModelReply> {
   await shellPathReady()
   const binary = cfg.cli ?? 'claude'
@@ -223,6 +255,7 @@ async function invokeCli(
     if (binary !== 'codex' && binary !== 'claude') throw new Error('Unsupported subscription CLI')
     await requireSubscription(file, binary, env, cwd)
   }
+  const timeout = background ? CLI_BACKGROUND_TIMEOUT_MS : undefined
   let code: number
   let stdout: string
   let stderr: string
@@ -231,17 +264,17 @@ async function invokeCli(
     try {
       const promptPath = join(dir, 'prompt.txt')
       await writeFile(promptPath, prompt, 'utf8')
-      ;({ code, stdout, stderr } = await run(file, [...spec.args(model), ...spec.promptFile(promptPath)], '', undefined, cwd, process.env, signal))
+      ;({ code, stdout, stderr } = await run(file, [...spec.args(model), ...spec.promptFile(promptPath)], '', timeout, cwd, process.env, signal))
     } finally {
       await rm(dir, { recursive: true, force: true }).catch(() => {})
     }
   } else {
     const args = spec.args(model)
-    if (cfg.subscription && binary === 'codex') {
-      if (emptyDirectory) args.splice(1, 0, '--skip-git-repo-check')
-      args.unshift(...CODEX_SUBSCRIPTION)
-    }
-    ;({ code, stdout, stderr } = await run(file, args, prompt, undefined, cwd, env, signal))
+    // Right after the subcommand (`-p`, `exec`), where both CLIs take options.
+    if (background && spec.backgroundArgs) args.splice(1, 0, ...spec.backgroundArgs)
+    if (emptyDirectory && binary === 'codex') args.splice(1, 0, '--skip-git-repo-check')
+    if (cfg.subscription && binary === 'codex') args.unshift(...CODEX_SUBSCRIPTION)
+    ;({ code, stdout, stderr } = await run(file, args, prompt, timeout, cwd, env, signal))
   }
   if (code !== 0) {
     const detail = (stderr || stdout).trim().slice(0, 300)

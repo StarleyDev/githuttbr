@@ -59,7 +59,7 @@ one family:
 
 A row of icon buttons with no labels does the opposite — each button gets its
 own color, so they can be told apart. On the [pull request page](pull-requests.md)
-the header's buttons read refresh blue, AI review the accent, preview locally
+the header's buttons read refresh blue, preview locally
 teal, go to source branch green and go to target branch orange (open in browser
 stays grey), and your own comments' **Edit** takes the accent and **Delete**
 red — there and on the issue page. Blue and teal are mixes of the theme's colors, so they follow it too.

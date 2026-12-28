@@ -247,3 +247,15 @@ describe('a review sent with its line comments — main', () => {
     expect(sent).toEqual([])
   })
 })
+
+describe('a write the host never answered', () => {
+  it('is told from a refusal', async () => {
+    const { isUnansweredWrite } = await import('../src/main/hosting')
+    expect(isUnansweredWrite(new TypeError('fetch failed'))).toBe(true)
+    expect(isUnansweredWrite(new DOMException('late', 'TimeoutError'))).toBe(true)
+    expect(isUnansweredWrite(new Error('GitHub API error (502)'))).toBe(true)
+    expect(isUnansweredWrite(Object.assign(new Error('Azure DevOps: busy'), { status: 503 }))).toBe(true)
+    expect(isUnansweredWrite(Object.assign(new Error('no'), { status: 403 }))).toBe(false)
+    expect(isUnansweredWrite(new Error('GitHub API error (422): line must be part of the diff'))).toBe(false)
+  })
+})
