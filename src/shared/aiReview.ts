@@ -1,3 +1,5 @@
+import type { Language } from './types'
+
 /**
  * AI reviews: the shapes that cross the boundary, the built-in review models,
  * and how a finished review is written out as Markdown. Pure, so main (which
@@ -23,6 +25,14 @@ export const MAX_RULES_CHARS = 20_000
 
 /** The language a review is written in: the app's own, or one picked for reviews. */
 export type ReviewLanguage = 'app' | 'en' | 'pt-BR'
+
+/** The language a project's Claude files ask for, and the file that said it. */
+export interface ProjectLanguage {
+  language: Language
+  file: string
+  /** The file is the user's own (`~/.claude`), not the project's. */
+  isUser: boolean
+}
 
 export type BuiltinReviewId = 'full' | 'quick' | 'security'
 
@@ -66,7 +76,10 @@ export interface AIReviewSettings {
   defaultTemplateId: string
   /** A repository with a model of its own, by path. */
   repoTemplates: Record<string, string>
+  /** For a project that asks for none. */
   language: ReviewLanguage
+  /** Languages picked by hand for a repository, by path: they win over what the project asks. */
+  repoLanguages: Record<string, Language>
   /** Also write each finished review to the repository's `.reviews/`. */
   saveToRepo: boolean
 }
@@ -76,6 +89,7 @@ export const DEFAULT_REVIEW_SETTINGS: AIReviewSettings = {
   defaultTemplateId: 'full',
   repoTemplates: {},
   language: 'app',
+  repoLanguages: {},
   saveToRepo: true
 }
 

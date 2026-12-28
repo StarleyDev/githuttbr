@@ -232,6 +232,7 @@ const api = {
     cancel: (id: string): Promise<unknown> => ipcRenderer.invoke('aiReviews:cancel', id),
     delete: (id: string): Promise<unknown> => ipcRenderer.invoke('aiReviews:delete', id),
     mark: (id: string, patch: unknown): Promise<unknown> => ipcRenderer.invoke('aiReviews:mark', id, patch),
+    language: (repoPath: string): Promise<unknown> => ipcRenderer.invoke('aiReviews:language', repoPath),
     onEvent: (cb: (event: unknown) => void): (() => void) => {
       const listener = (_e: unknown, event: unknown): void => cb(event)
       ipcRenderer.on('aiReviews:event', listener)

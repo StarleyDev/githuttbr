@@ -13,7 +13,7 @@ import { splitDiff } from '../../../shared/splitDiff'
 import type { PrDiffRevision, PrFile, PrLineAnchor, PrPendingComment, PrReviewEvent } from '../../../shared/types'
 import { interp, loadLocale, t } from '../i18n'
 import { aiReviewApi, gitApi, hostingApi, type PrTokens } from '../infrastructure/api'
-import { getReviewLabels, getReviewLanguage, getReviewTemplateName, REVIEW_LANGUAGE_NAMES } from '../lib/aiReviewLabels'
+import { getReviewLabels, getReviewLanguageFor, getReviewTemplateName, REVIEW_LANGUAGE_NAMES } from '../lib/aiReviewLabels'
 import { getSentFindings } from '../lib/aiReviewHold'
 import { getReviewShortName, getSeverityCounts, isReviewUnseen, STOP_KEYS } from '../lib/aiReviewView'
 import { configLabel } from '../lib/commitGeneration'
@@ -225,11 +225,15 @@ export async function startAIReview(start: ReviewStart, templateId?: string): Pr
   useAIReviewsStore.setState((s) => ({ starting: { ...s.starting, [key]: true } }))
   const { toast } = useUIStore.getState()
   try {
-    const { target, files, truncated } = await gatherChange(start)
+    const [{ target, files, truncated }, project] = await Promise.all([
+      gatherChange(start),
+      // A help, never a reason not to review.
+      aiReviewApi.readProjectLanguage(start.repoPath).catch(() => null)
+    ])
     const { settings, activeAI, aiFor } = useSettingsStore.getState()
     const review = getReviewSettings(activeAI().review)
     const template = listReviewTemplates(review).find((x) => x.id === templateId) ?? getReviewTemplateFor(review, start.repoPath)
-    const language = getReviewLanguage(review, settings.language ?? 'en')
+    const language = getReviewLanguageFor(review, start.repoPath, project, settings.language ?? 'en')
     await loadLocale(language)
     const cfg = aiFor('review')
     const started = await aiReviewApi.startReview(

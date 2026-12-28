@@ -2,6 +2,7 @@ import {
   isBuiltinReviewId,
   type AIReviewSettings,
   type BuiltinReviewId,
+  type ProjectLanguage,
   type ReviewLabels,
   type ReviewTemplate
 } from '../../../shared/aiReview'
@@ -23,6 +24,21 @@ export function getReviewTemplateName(template: ReviewTemplate, t: (key: Transla
 
 export function getReviewLanguage(settings: Pick<AIReviewSettings, 'language'>, appLanguage: Language): Language {
   return settings.language === 'app' ? appLanguage : settings.language
+}
+
+/** The language a repository is reviewed in: the one picked for it, the one its files ask for, then the settings'. */
+export function getReviewLanguageFor(
+  settings: Pick<AIReviewSettings, 'language' | 'repoLanguages'>,
+  repoPath: string,
+  project: ProjectLanguage | null,
+  appLanguage: Language
+): Language {
+  return settings.repoLanguages[repoPath] ?? project?.language ?? getReviewLanguage(settings, appLanguage)
+}
+
+export const REVIEW_LANGUAGE_KEYS: Record<Language, TranslationKey> = {
+  'pt-BR': 'aiReviews.languagePtBr',
+  en: 'aiReviews.languageEn'
 }
 
 /** The language as the model is told it. */

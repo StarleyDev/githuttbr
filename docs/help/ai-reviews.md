@@ -24,6 +24,21 @@ account chosen for **PR review** in [Model per task](ai.md#model-per-task).
 | **+** in the sidebar's **AI reviews** section, or **New review** on the page | Pick a pull request, a branch against another, or your uncommitted changes, and the review model |
 | A branch's or pull request's menu, or the command palette | Opens the page; the menus fill the form for you |
 
+**Language of the review** starts on *Automatic*, which uses the language your
+project asks for and shows which file said it. The first that says one wins:
+
+1. `language` in the project's `.claude/settings.local.json` or
+   `.claude/settings.json`.
+2. An instruction such as *Always respond in English* in the project's
+   `CLAUDE.local.md`, `CLAUDE.md`, `.claude/CLAUDE.md` or `AGENTS.md`.
+3. The `settings.json` and then the `CLAUDE.md` of your own Claude folder
+   (`~/.claude`).
+4. The language in **Settings → AI → Review**.
+
+Pick another and it is kept for that repository, also for the reviews that start
+at once. Pick *Automatic* to go back. Your own Claude files are read only on this
+computer, to find the language: their text is not sent by this.
+
 Uncommitted changes leave out new files git does not track yet. Stage them to
 include them.
 
@@ -129,7 +144,7 @@ original** undoes your changes to a ready-made one. In each model you set:
   request; the overview of the document always keeps its own form.
 - **Where to use it**: every repository, or only some.
 
-For every model, you choose the **language** of the review and whether each one is
+For every model, you choose the **language when the project does not say one** and whether each one is
 also saved in the repository's `.reviews` folder, one file per round. Saving is on
 from the start; untick it to keep reviews only in the app. The folder is kept out of
 git through `.git/info/exclude`, on this computer only.
@@ -138,6 +153,9 @@ git through `.git/info/exclude`, on this computer only.
 
 - **It can be wrong, and it can miss things.** It does not run the code or the
   tests.
+- **The language is found only in a clear instruction**, in English or Portuguese. A
+  file that orders two different ones counts as saying none. Reviews are written in
+  English or Brazilian Portuguese only.
 - **Files not sent:** lock files and other generated ones, files with no text to
   compare, and files that may hold secrets, such as `.env`. The review lists them.
 - **At most 40 parts.** What is past that is listed as not reviewed. Without

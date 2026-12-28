@@ -186,6 +186,7 @@ interface PreloadApi {
     cancel(id: string): Promise<unknown>
     delete(id: string): Promise<unknown>
     mark(id: string, patch: unknown): Promise<unknown>
+    language(repoPath: string): Promise<unknown>
     onEvent(cb: (event: import('../../shared/aiReview').ReviewEvent) => void): () => void
   }
   wiki: {

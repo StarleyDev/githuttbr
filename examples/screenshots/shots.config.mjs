@@ -1574,6 +1574,21 @@ export const shots = [
     drive: (page, repos, app) => openAIReviewShot(page, app, repos['octopus-merge'], { reviewId: 'demo2-00000002' })
   },
   {
+    // Starting one: what to review, the model, and the language the project asks for.
+    out: 'ai-review-new',
+    repos: ['octopus-merge'],
+    themes: ['light'],
+    prepare: async ({ repoPaths }) => {
+      await writeFile(join(repoPaths['octopus-merge'], 'CLAUDE.md'), 'Always respond in English.\n')
+    },
+    drive: async (page, repos, app) => {
+      await openAIReviewShot(page, app, repos['octopus-merge'], { create: { kind: 'uncommitted' } })
+      await page.getByText('Asked for by CLAUDE.md').waitFor()
+      // The language is read by now, and other shots use this repository.
+      await rm(join(repos['octopus-merge'], 'CLAUDE.md'))
+    }
+  },
+  {
     // The same page while a review runs: its parts, and the status bar following it.
     out: 'ai-review-running',
     repos: ['octopus-merge'],

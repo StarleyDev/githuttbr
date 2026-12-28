@@ -1,4 +1,4 @@
-import type { AIReview, ReviewEvent, ReviewRequest } from '../../../shared/aiReview'
+import type { AIReview, ProjectLanguage, ReviewEvent, ReviewRequest } from '../../../shared/aiReview'
 import type { SettingsDecryptResult } from '../../../shared/settingsEncryption'
 import type { TokenCheckResult } from '../../../shared/tokenCheck'
 import type { IconPaletteColors, UnpushedCommit } from '../../../shared/types'
@@ -1051,6 +1051,8 @@ export const aiReviewApi = {
   deleteReview: (id: string) => window.api.aiReviews.delete(id) as Promise<void>,
   markReview: (id: string, patch: { seen?: true; publishedIds?: string[]; publishedAt?: number; publishStartedAt?: number | null }) =>
     window.api.aiReviews.mark(id, patch) as Promise<void>,
+  /** The language the project's Claude files ask for; null when they ask for none. */
+  readProjectLanguage: (repoPath: string) => window.api.aiReviews.language(repoPath) as Promise<ProjectLanguage | null>,
   onReviewEvent: (cb: (event: ReviewEvent) => void): (() => void) => window.api.aiReviews.onEvent(cb)
 }
 

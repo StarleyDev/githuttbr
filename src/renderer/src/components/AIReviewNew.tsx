@@ -1,9 +1,18 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { gitlabServerBases } from '../../../shared/gitlabInstance'
 import { Loader2, Settings, Sparkles } from 'lucide-react'
-import { getReviewSettings, getReviewTemplateFor, isBuiltinReviewId, listReviewTemplates, type ReviewDraft } from '../../../shared/aiReview'
-import { interp, useT, type TranslationKey } from '../i18n'
-import { BUILTIN_REVIEW_KEYS, getReviewTemplateName } from '../lib/aiReviewLabels'
+import {
+  getReviewSettings,
+  getReviewTemplateFor,
+  isBuiltinReviewId,
+  listReviewTemplates,
+  type ProjectLanguage,
+  type ReviewDraft
+} from '../../../shared/aiReview'
+import type { Language } from '../../../shared/types'
+import { interp, useT, useUiLanguage, type TranslationKey } from '../i18n'
+import { aiReviewApi } from '../infrastructure/api'
+import { BUILTIN_REVIEW_KEYS, getReviewLanguageFor, getReviewTemplateName, REVIEW_LANGUAGE_KEYS } from '../lib/aiReviewLabels'
 import { configLabel } from '../lib/commitGeneration'
 import { defaultBranchName } from '../lib/graphFocus'
 import { bitbucketServerBasesOf, enterpriseBasesOf, prRemoteIdentity, repoSupportsPrReview } from '../lib/hosting'
@@ -65,6 +74,32 @@ export function AIReviewNew({ repoPath, draft }: { repoPath: string; draft?: Rev
   const [source, setSource] = useState(draft?.kind === 'branch' ? draft.source : current)
   const [target, setTarget] = useState(draft?.kind === 'branch' ? draft.target : main)
   const [templateId, setTemplateId] = useState(getReviewTemplateFor(settings, repoPath).id)
+
+  const appLanguage = useUiLanguage()
+  // Undefined until read: naming the settings' language meanwhile would be a wrong answer.
+  const [project, setProject] = useState<ProjectLanguage | null>()
+  useEffect(() => {
+    let isGone = false
+    void aiReviewApi
+      .readProjectLanguage(repoPath)
+      .catch(() => null)
+      .then((found) => !isGone && setProject(found))
+    return () => {
+      isGone = true
+    }
+  }, [repoPath])
+  const picked = settings.repoLanguages[repoPath]
+  const automatic = getReviewLanguageFor({ ...settings, repoLanguages: {} }, repoPath, project ?? null, appLanguage)
+  const languageHint = picked
+    ? t('aiReviews.languageKept')
+    : project
+      ? interp(t(project.isUser ? 'aiReviews.languageFromUser' : 'aiReviews.languageFromProject'), { file: project.file })
+      : t('aiReviews.languageFromSettings')
+  const pickLanguage = (language: Language | null): void => {
+    const others = Object.fromEntries(Object.entries(settings.repoLanguages).filter(([path]) => path !== repoPath))
+    const store = useSettingsStore.getState()
+    store.saveAIFor(store.activeProfile().id, { review: { ...settings, repoLanguages: language ? { ...others, [repoPath]: language } : others } })
+  }
 
   const refs: RefOption[] = [
     ...locals.map((b): RefOption => ({ value: b.name, kind: 'local' })),
@@ -146,6 +181,20 @@ export function AIReviewNew({ repoPath, draft }: { repoPath: string; draft?: Rev
             </label>
           ))}
         </fieldset>
+        <label className="air-field">
+          <span>{t('aiReviews.language')}</span>
+          <select value={picked ?? ''} onChange={(e) => pickLanguage((e.target.value || null) as Language | null)}>
+            <option value="">
+              {interp(t('aiReviews.languageAuto'), { language: project === undefined ? '…' : t(REVIEW_LANGUAGE_KEYS[automatic]) })}
+            </option>
+            {(Object.keys(REVIEW_LANGUAGE_KEYS) as Language[]).map((id) => (
+              <option key={id} value={id}>
+                {t(REVIEW_LANGUAGE_KEYS[id])}
+              </option>
+            ))}
+          </select>
+          {(picked || project !== undefined) && <span className="settings-hint">{languageHint}</span>}
+        </label>
       </SettingsCard>
 
       <p className="air-note">

@@ -30,6 +30,7 @@ import { findUsages, readRepoRules, readReviewCommits } from './aiReviewUsage'
 import { canCliReadRepo } from './aiCli'
 import { transportOf } from './aiTransport'
 import { parseLooseJson } from './grounding'
+import { readProjectLanguage } from './projectLanguage'
 
 /**
  * AI reviews run here, not in a screen: the renderer asks for one and may go
@@ -449,6 +450,9 @@ export function registerAiReviewHandlers(): void {
   ipcMain.handle('aiReviews:delete', async (_e, id: unknown) => {
     if (isReviewId(id)) await deleteReview(id)
   })
+  ipcMain.handle('aiReviews:language', (_e, repoPath: unknown) =>
+    typeof repoPath === 'string' && repoPath ? readProjectLanguage(repoPath) : null
+  )
   ipcMain.handle('aiReviews:mark', async (_e, id: unknown, patch: unknown) => {
     if (isReviewId(id)) await markReview(id, patch)
   })

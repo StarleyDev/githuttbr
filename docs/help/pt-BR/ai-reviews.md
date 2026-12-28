@@ -4,7 +4,7 @@ category: IA
 order: 83
 summary: Peça para a IA revisar um pull request, uma branch ou alterações não commitadas, guarde cada revisão e publique só o que você concorda.
 keywords: ia revisão code review pull request branch alterações não commitadas histórico segundo plano rodadas publicar comentários marcar autor menção pedir mudanças modelo regras importar markdown .reviews veredito bloqueante apontamentos sino
-source: e39b58cc6483b874c72bc03f1f4290d6c97db901
+source: 0a21735c0e6e2260b01e753573c00b3b80d04039
 ---
 
 # Revisões com IA
@@ -24,6 +24,20 @@ conta escolhida para **Revisão de PR** em *Modelo por tarefa*.
 | **Revisar com IA** num pull request | Começa na hora, com o modelo escolhido para aquele repositório |
 | **+** na seção **Revisões com IA** da barra lateral, ou **Nova revisão** na página | Escolha um pull request, uma branch contra outra ou as alterações não commitadas, e o modelo de revisão |
 | O menu de uma branch ou de um pull request, ou a paleta de comandos | Abre a página; os menus já preenchem o formulário |
+
+**Idioma da revisão** começa em *Automático*, que usa o idioma pedido pelo projeto e
+mostra em qual arquivo ele está. Vale o primeiro que disser um:
+
+1. O `language` do `.claude/settings.local.json` ou do `.claude/settings.json` do
+   projeto.
+2. Uma instrução como *Responder sempre em português* no `CLAUDE.local.md`, no
+   `CLAUDE.md`, no `.claude/CLAUDE.md` ou no `AGENTS.md` do projeto.
+3. O `settings.json` e depois o `CLAUDE.md` da sua pasta do Claude (`~/.claude`).
+4. O idioma em **Configurações → IA → Revisão**.
+
+Escolha outro e ele fica guardado para aquele repositório, também para as revisões que
+começam na hora. Escolha *Automático* para voltar. Os seus arquivos do Claude são lidos
+só neste computador, para descobrir o idioma: o texto deles não é enviado por isso.
 
 Nas alterações não commitadas, arquivos novos que o git ainda não acompanha ficam
 de fora. Coloque-os no stage para incluir.
@@ -130,7 +144,7 @@ original** desfaz o que você mudou num modelo pronto. Em cada modelo você defi
   documento mantém sempre a própria forma.
 - **Onde usar**: em todos os repositórios ou só em alguns.
 
-Para todos os modelos, você escolhe o **idioma** da revisão e se cada uma também é
+Para todos os modelos, você escolhe o **idioma quando o projeto não diz um** e se cada uma também é
 salva na pasta `.reviews` do repositório, um arquivo por rodada. Já vem ligado; desmarque
 para guardar as revisões só no app. A pasta fica fora do git pelo `.git/info/exclude`,
 só neste computador.
@@ -138,6 +152,9 @@ só neste computador.
 ## Limites
 
 - **Ela pode errar e pode deixar passar.** Ela não roda o código nem os testes.
+- **O idioma só é reconhecido numa instrução clara**, em inglês ou português. Um arquivo
+  que pede dois diferentes conta como se não dissesse nenhum. As revisões saem só em
+  inglês ou português do Brasil.
 - **Arquivos que não são enviados:** os de lock e outros gerados, os que não têm texto
   para comparar e os que podem ter senhas, como `.env`. A revisão lista quais foram.
 - **No máximo 40 partes.** O que passar disso aparece como não revisado. Sem *Ler todas
