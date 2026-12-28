@@ -42,14 +42,16 @@ export const usePrBulkStore = create<{ running: Running | null }>(() => ({
   running: null
 }))
 
-/** "Closing 2 of 4…", and "Updating the list…" once the last one went. */
+/** "Closing 2 of 4…", "Updating the list…" once the last one went, or that none could be changed. */
 export function getPrBulkProgress(running: Running): {
   key: TranslationKey
   vars: Record<string, number>
+  isWorking: boolean
 } {
   const total = running.keys.length
-  if (running.done >= total) return { key: 'prBulk.readingAgain', vars: {} }
-  return { key: COPY[running.write].busy, vars: { n: running.done + 1, total } }
+  if (running.failed.length >= total) return { key: 'prBulk.noneChanged', vars: {}, isWorking: false }
+  if (running.done >= total) return { key: 'prBulk.readingAgain', vars: {}, isWorking: true }
+  return { key: COPY[running.write].busy, vars: { n: running.done + 1, total }, isWorking: true }
 }
 
 /** Changes go one after the other: an Undo asked while another runs waits for it. */

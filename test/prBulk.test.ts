@@ -107,6 +107,7 @@ describe('several pull requests at once', () => {
     const change = changePullRequests([pick(1)], 'closed')
     await vi.waitFor(() => expect(toast).toHaveBeenCalled())
     expect(getPrBulkStep(usePrBulkStore.getState().running, pick(1))).toBe('failed')
+    expect(getPrBulkProgress(usePrBulkStore.getState().running!)).toEqual({ key: 'prBulk.noneChanged', vars: {}, isWorking: false })
     await vi.advanceTimersByTimeAsync(1500)
     await change
     expect(usePrBulkStore.getState().running).toBeNull()

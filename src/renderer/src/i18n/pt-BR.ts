@@ -7993,6 +7993,7 @@ export const ptBR: Dict = {
   'prBulk.drafting': 'Movendo para rascunho {n} de {total}…',
   'prBulk.reopening': 'Reabrindo {n} de {total}…',
   'prBulk.readying': 'Tirando do rascunho {n} de {total}…',
+  'prBulk.noneChanged': 'Nenhum pôde ser alterado',
   'prBulk.goesOn': 'Vai até o fim, mesmo se você sair desta tela.',
   'prBulk.stepChanged': 'alterado',
   'prBulk.stepFailed': 'não alterado',

@@ -7,10 +7,10 @@ export function PrBulkStatusChip(): React.JSX.Element | null {
   const t = useT()
   const running = usePrBulkStore((s) => s.running)
   if (!running) return null
-  const { key, vars } = getPrBulkProgress(running)
+  const { key, vars, isWorking } = getPrBulkProgress(running)
   return (
     <span className="status-issue-btn prl-bulk-chip">
-      <Loader2 size={11} className="spin" aria-hidden="true" />
+      {isWorking && <Loader2 size={11} className="spin" aria-hidden="true" />}
       <span>
         {t('prList.title')}: {interp(t(key), vars)}
       </span>

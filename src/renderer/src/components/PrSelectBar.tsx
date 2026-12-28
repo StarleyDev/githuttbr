@@ -102,8 +102,8 @@ export function PrSelectBar({
   const [format, setFormat] = useState<PrCopyFormat>(lastFormat)
   const running = usePrBulkStore((s) => s.running)
   const progress = running && getPrBulkProgress(running)
-  const isClosing = running?.write === 'closed'
-  const isDrafting = running?.write === 'draft'
+  const isClosing = progress?.isWorking && running?.write === 'closed'
+  const isDrafting = progress?.isWorking && running?.write === 'draft'
   const canClose = getPrsToChange(changeable, 'closed').length > 0
   const canDraft = getPrsToChange(changeable, 'draft').length > 0
   return (
@@ -111,7 +111,7 @@ export function PrSelectBar({
       <span className="prl-select-count" aria-live="polite">
         {progress ? (
           <>
-            <Loader2 size={16} className="spin" /> {interp(t(progress.key), progress.vars)}
+            {progress.isWorking && <Loader2 size={16} className="spin" />} {interp(t(progress.key), progress.vars)}
           </>
         ) : (
           interp(t(count === 1 ? 'prList.selectedOne' : 'prList.selected'), { n: count })

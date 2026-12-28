@@ -7991,6 +7991,7 @@ export const en = {
   'prBulk.drafting': 'Moving to draft {n} of {total}…',
   'prBulk.reopening': 'Reopening {n} of {total}…',
   'prBulk.readying': 'Taking out of draft {n} of {total}…',
+  'prBulk.noneChanged': 'None could be changed',
   'prBulk.goesOn': 'It goes on until the end, even if you leave this page.',
   'prBulk.stepChanged': 'changed',
   'prBulk.stepFailed': 'not changed',
