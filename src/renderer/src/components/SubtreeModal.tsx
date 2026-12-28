@@ -5,6 +5,7 @@ import { useUIStore } from '../stores/ui'
 import { repoActions } from '../stores/repo'
 import type { SubtreeInfo } from '../../../shared/types'
 import { useT, interp } from '../i18n'
+import { SettingsCard, SettingsRow } from './SettingsCard'
 
 /**
  * Subtrees vendored into this repository.
@@ -82,12 +83,18 @@ export function SubtreeModal({ repoPath }: { repoPath: string }): React.JSX.Elem
             const edit = edits[entry.prefix] ?? { url: '', ref: 'main' }
             const linked = !!edit.url.trim()
             return (
-              <div key={entry.prefix} className="subtree-row">
-                <div className="subtree-row-head">
-                  <strong>{entry.prefix}</strong>
-                  {!entry.present && <span className="subtree-tag">{t('subtree.missing')}</span>}
-                  {entry.lastSplit && <code title={t('subtree.lastSplit')}>{entry.lastSplit.slice(0, 7)}</code>}
-                  {entry.url && (
+              <SettingsCard
+                key={entry.prefix}
+                className="subtree-row"
+                title={
+                  <span className="subtree-row-name">
+                    {entry.prefix}
+                    {!entry.present && <span className="subtree-tag">{t('subtree.missing')}</span>}
+                    {entry.lastSplit && <code title={t('subtree.lastSplit')}>{entry.lastSplit.slice(0, 7)}</code>}
+                  </span>
+                }
+                aside={
+                  entry.url && (
                     <button
                       className="icon-btn tiny"
                       title={t('subtree.forget')}
@@ -95,8 +102,9 @@ export function SubtreeModal({ repoPath }: { repoPath: string }): React.JSX.Elem
                     >
                       <X size={12} />
                     </button>
-                  )}
-                </div>
+                  )
+                }
+              >
                 <div className="subtree-row-fields">
                   <input
                     className="modal-input"
@@ -140,7 +148,7 @@ export function SubtreeModal({ repoPath }: { repoPath: string }): React.JSX.Elem
                     <Scissors size={12} /> {t('subtree.split')}
                   </button>
                 </div>
-              </div>
+              </SettingsCard>
             )
           })}
         </div>
@@ -148,35 +156,43 @@ export function SubtreeModal({ repoPath }: { repoPath: string }): React.JSX.Elem
 
       {adding ? (
         <div className="subtree-add">
-          <label className="modal-label">{t('subtree.prefix')}</label>
-          <input
-            autoFocus
-            className="modal-input"
-            value={draft.prefix}
-            placeholder="vendor/library"
-            onChange={(e) => setDraft({ ...draft, prefix: e.target.value })}
-          />
-          <label className="modal-label">{t('subtree.url')}</label>
-          <input
-            className="modal-input"
-            value={draft.url}
-            placeholder={t('subtree.urlPlaceholder')}
-            onChange={(e) => setDraft({ ...draft, url: e.target.value })}
-          />
-          <label className="modal-label">{t('subtree.ref')}</label>
-          <input
-            className="modal-input"
-            value={draft.ref}
-            placeholder="main"
-            onChange={(e) => setDraft({ ...draft, ref: e.target.value })}
-          />
-          <label className="clone-partial">
-            <input type="checkbox" checked={squash} onChange={(e) => setSquash(e.target.checked)} />
-            <span>
-              {t('subtree.squash')}
-              <span className="modal-hint">{t('subtree.squashHint')}</span>
-            </span>
-          </label>
+          <SettingsCard icon={<Plus size={14} />} title={t('subtree.add')}>
+            <SettingsRow label={t('subtree.prefix')} wide>
+              <input
+                autoFocus
+                className="modal-input"
+                value={draft.prefix}
+                placeholder="vendor/library"
+                onChange={(e) => setDraft({ ...draft, prefix: e.target.value })}
+              />
+            </SettingsRow>
+            <SettingsRow label={t('subtree.url')} wide>
+              <input
+                className="modal-input"
+                value={draft.url}
+                placeholder={t('subtree.urlPlaceholder')}
+                onChange={(e) => setDraft({ ...draft, url: e.target.value })}
+              />
+            </SettingsRow>
+            <SettingsRow label={t('subtree.ref')} wide>
+              <input
+                className="modal-input"
+                value={draft.ref}
+                placeholder="main"
+                onChange={(e) => setDraft({ ...draft, ref: e.target.value })}
+              />
+            </SettingsRow>
+            <label className="settings-toggle-card">
+              <input type="checkbox" checked={squash} onChange={(e) => setSquash(e.target.checked)} />
+              <span className="settings-toggle-control" aria-hidden="true">
+                <span className="settings-toggle-thumb" />
+              </span>
+              <span className="settings-toggle-copy">
+                <strong>{t('subtree.squash')}</strong>
+                <span className="settings-hint">{t('subtree.squashHint')}</span>
+              </span>
+            </label>
+          </SettingsCard>
           <div className="modal-actions">
             <button className="btn ghost" type="button" onClick={() => setAdding(false)}>
               {t('common.cancel')}

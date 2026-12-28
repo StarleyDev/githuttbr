@@ -5,6 +5,7 @@ import { useUIStore } from '../stores/ui'
 import { useRepoStore } from '../stores/repo'
 import type { HistoryPathEntry, HistoryPurgeBackup, HistoryPurgePreview } from '../../../shared/types'
 import { useT, interp } from '../i18n'
+import { SettingsCard } from './SettingsCard'
 
 /** Human-readable byte size. */
 function fmtBytes(n: number): string {
@@ -221,111 +222,116 @@ export function HistoryPurgeModal({
       </h3>
       <p className="settings-hint">{t('purge.intro')}</p>
 
-      <span className="cis-seg purge-mode" role="group" aria-label={t('purge.modeLabel')}>
-        {(['path', 'text'] as const).map((m) => (
-          <button
-            key={m}
-            type="button"
-            className={`cis-seg-btn${mode === m ? ' active' : ''}`}
-            aria-pressed={mode === m}
-            onClick={() => {
-              setMode(m)
-              setPreview(null)
-            }}
-          >
-            {t(m === 'path' ? 'purge.modePath' : 'purge.modeText')}
-          </button>
-        ))}
-      </span>
-
-      {mode === 'text' ? (
-        <>
-          <label className="modal-label">{t('purge.textLabel')}</label>
-          <div className="repo-org-row">
-            <input
-              autoFocus
-              className="modal-input"
-              // A password field: the secret should not sit readable on screen.
-              type={showSecret ? 'text' : 'password'}
-              value={secret}
-              autoComplete="off"
-              spellCheck={false}
-              onChange={(e) => {
-                setSecret(e.target.value)
-                setPreview(null)
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') void check()
-              }}
-            />
-            <button className="btn ghost" type="button" onClick={() => setShowSecret((v) => !v)}>
-              {showSecret ? t('purge.hideText') : t('purge.showText')}
-            </button>
-            <button className="btn ghost" type="button" disabled={secret.length < 4 || checking} onClick={() => void check()}>
-              {checking ? <Loader2 size={14} className="spin" /> : <History size={14} />} {t('purge.check')}
-            </button>
-          </div>
-          <p className="settings-hint">{t('purge.textHint')}</p>
-        </>
-      ) : (
-        <>
-      <label className="modal-label">{t('purge.pathLabel')}</label>
-      <div className="repo-org-row">
-        <input
-          autoFocus
-          className="modal-input"
-          value={path}
-          placeholder="config/credentials.env"
-          onChange={(e) => {
-            setPath(e.target.value)
-            setPreview(null)
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') void check()
-          }}
-        />
-        <button className="btn ghost" type="button" onClick={() => void browse()}>
-          {loadingEntries ? <Loader2 size={14} className="spin" /> : <List size={14} />} {t('purge.browse')}
-        </button>
-        <button className="btn ghost" type="button" disabled={!path.trim() || checking} onClick={() => void check()}>
-          {checking ? <Loader2 size={14} className="spin" /> : <History size={14} />} {t('purge.check')}
-        </button>
-      </div>
-
-      {browsing && (
-        <div className="purge-picker">
-          <div className="purge-picker-search">
-            <Search size={13} />
-            <input
-              className="modal-input"
-              value={entryFilter}
-              placeholder={t('purge.filterPlaceholder')}
-              onChange={(e) => setEntryFilter(e.target.value)}
-            />
-          </div>
-          <p className="settings-hint">{t('purge.browseHint')}</p>
-          <div className="purge-picker-list">
-            {loadingEntries && <p className="settings-hint">{t('common.loading')}</p>}
-            {!loadingEntries && shown.length === 0 && <p className="settings-hint">{t('purge.noPaths')}</p>}
-            {shown.map((entry) => (
-              <button key={entry.path} className="purge-picker-row" type="button" onClick={() => void pick(entry)}>
-                <span className="purge-picker-path">{entry.path}</span>
-                {entry.deleted && <span className="purge-picker-tag">{t('purge.deleted')}</span>}
-                <span className="purge-picker-versions">
-                  {interp(t('purge.versions'), { n: String(entry.versions) })}
-                </span>
-                <span className="purge-picker-size">{fmtBytes(entry.bytes)}</span>
+      <SettingsCard
+        className="purge-target"
+        title={t('purge.modeLabel')}
+        aside={
+          <span className="cis-seg purge-mode" role="group" aria-label={t('purge.modeLabel')}>
+            {(['path', 'text'] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                className={`cis-seg-btn${mode === m ? ' active' : ''}`}
+                aria-pressed={mode === m}
+                onClick={() => {
+                  setMode(m)
+                  setPreview(null)
+                }}
+              >
+                {t(m === 'path' ? 'purge.modePath' : 'purge.modeText')}
               </button>
             ))}
-          </div>
-        </div>
-      )}
+          </span>
+        }
+      >
+        {mode === 'text' ? (
+          <>
+            <label className="modal-label">{t('purge.textLabel')}</label>
+            <div className="repo-org-row">
+              <input
+                autoFocus
+                className="modal-input"
+                // A password field: the secret should not sit readable on screen.
+                type={showSecret ? 'text' : 'password'}
+                value={secret}
+                autoComplete="off"
+                spellCheck={false}
+                onChange={(e) => {
+                  setSecret(e.target.value)
+                  setPreview(null)
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') void check()
+                }}
+              />
+              <button className="btn ghost" type="button" onClick={() => setShowSecret((v) => !v)}>
+                {showSecret ? t('purge.hideText') : t('purge.showText')}
+              </button>
+              <button className="btn ghost" type="button" disabled={secret.length < 4 || checking} onClick={() => void check()}>
+                {checking ? <Loader2 size={14} className="spin" /> : <History size={14} />} {t('purge.check')}
+              </button>
+            </div>
+            <p className="settings-hint">{t('purge.textHint')}</p>
+          </>
+        ) : (
+          <>
+            <label className="modal-label">{t('purge.pathLabel')}</label>
+            <div className="repo-org-row">
+              <input
+                autoFocus
+                className="modal-input"
+                value={path}
+                placeholder="config/credentials.env"
+                onChange={(e) => {
+                  setPath(e.target.value)
+                  setPreview(null)
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') void check()
+                }}
+              />
+              <button className="btn ghost" type="button" onClick={() => void browse()}>
+                {loadingEntries ? <Loader2 size={14} className="spin" /> : <List size={14} />} {t('purge.browse')}
+              </button>
+              <button className="btn ghost" type="button" disabled={!path.trim() || checking} onClick={() => void check()}>
+                {checking ? <Loader2 size={14} className="spin" /> : <History size={14} />} {t('purge.check')}
+              </button>
+            </div>
 
-        </>
-      )}
+            {browsing && (
+              <div className="purge-picker">
+                <div className="purge-picker-search">
+                  <Search size={13} />
+                  <input
+                    className="modal-input"
+                    value={entryFilter}
+                    placeholder={t('purge.filterPlaceholder')}
+                    onChange={(e) => setEntryFilter(e.target.value)}
+                  />
+                </div>
+                <p className="settings-hint">{t('purge.browseHint')}</p>
+                <div className="purge-picker-list">
+                  {loadingEntries && <p className="settings-hint">{t('common.loading')}</p>}
+                  {!loadingEntries && shown.length === 0 && <p className="settings-hint">{t('purge.noPaths')}</p>}
+                  {shown.map((entry) => (
+                    <button key={entry.path} className="purge-picker-row" type="button" onClick={() => void pick(entry)}>
+                      <span className="purge-picker-path">{entry.path}</span>
+                      {entry.deleted && <span className="purge-picker-tag">{t('purge.deleted')}</span>}
+                      <span className="purge-picker-versions">
+                        {interp(t('purge.versions'), { n: String(entry.versions) })}
+                      </span>
+                      <span className="purge-picker-size">{fmtBytes(entry.bytes)}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </>
+        )}
+      </SettingsCard>
 
       {preview && (
-        <div className="purge-preview">
+        <SettingsCard className="purge-preview">
           {preview.commits === 0 ? (
             <p className="settings-hint">{t('purge.noCommits')}</p>
           ) : (
@@ -359,13 +365,11 @@ export function HistoryPurgeModal({
               {preview.blocked && <p className="modal-hint">{preview.blocked}</p>}
             </>
           )}
-        </div>
+        </SettingsCard>
       )}
 
       {backups.length > 0 && (
-        <div className="purge-backups">
-          <h4>{t('purge.backupsTitle')}</h4>
-          <p className="settings-hint">{t('purge.backupsHint')}</p>
+        <SettingsCard title={t('purge.backupsTitle')} description={t('purge.backupsHint')}>
           {backups.map((backup) => (
             <div key={backup.prefix} className="purge-backup">
               <div className="purge-backup-head">
@@ -384,7 +388,7 @@ export function HistoryPurgeModal({
               </div>
             </div>
           ))}
-        </div>
+        </SettingsCard>
       )}
 
       <div className="modal-actions">

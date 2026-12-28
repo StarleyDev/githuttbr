@@ -13,6 +13,7 @@ import { getReviewStartKey, openReview, startAIReview, useAIReviewsStore, type R
 import { useRepoStore } from '../stores/repo'
 import { useSettingsStore } from '../stores/settings'
 import { RefPicker, type RefOption } from './RefPicker'
+import { SettingsCard } from './SettingsCard'
 
 type Kind = NonNullable<ReviewDraft['kind']>
 
@@ -91,58 +92,61 @@ export function AIReviewNew({ repoPath, draft }: { repoPath: string; draft?: Rev
       <h2>{t('aiReviews.new')}</h2>
       <p className="air-note">{t('aiReviews.newHint')}</p>
 
-      <fieldset className="air-choices">
-        <legend>{t('aiReviews.whatToReview')}</legend>
-        {KINDS.map((k) => (
-          <label key={k.id} className="air-choice">
-            <input type="radio" name="air-kind" checked={kind === k.id} onChange={() => setKind(k.id)} />
-            <span>
-              <strong>{t(k.labelKey)}</strong>
-              <span>{t(k.hintKey)}</span>
-            </span>
-          </label>
-        ))}
-      </fieldset>
-
-      {kind === 'pr' &&
-        (prs.length ? (
-          <label className="air-field">
-            <span>{t('aiReviews.kindPr')}</span>
-            <select value={pr?.key} onChange={(e) => setPrKey(e.target.value)}>
-              {prs.map((p) => (
-                <option key={p.key} value={p.key}>{`#${p.number} ${p.title}`}</option>
-              ))}
-            </select>
-          </label>
-        ) : (
-          <p className="air-note">{t('aiReviews.noOpenPrs')}</p>
-        ))}
-      {kind === 'branch' && (
-        <div className="air-branches">
-          <div className="air-field">
-            <span>{t('aiReviews.branchToReview')}</span>
-            <RefPicker value={source} options={refs} onChange={setSource} showKind />
+      <SettingsCard>
+        <fieldset className="air-choices">
+          <legend>{t('aiReviews.whatToReview')}</legend>
+          {KINDS.map((k) => (
+            <label key={k.id} className="air-choice">
+              <input type="radio" name="air-kind" checked={kind === k.id} onChange={() => setKind(k.id)} />
+              <span>
+                <strong>{t(k.labelKey)}</strong>
+                <span>{t(k.hintKey)}</span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+        {kind === 'pr' &&
+          (prs.length ? (
+            <label className="air-field">
+              <span>{t('aiReviews.kindPr')}</span>
+              <select value={pr?.key} onChange={(e) => setPrKey(e.target.value)}>
+                {prs.map((p) => (
+                  <option key={p.key} value={p.key}>{`#${p.number} ${p.title}`}</option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <p className="air-note">{t('aiReviews.noOpenPrs')}</p>
+          ))}
+        {kind === 'branch' && (
+          <div className="air-branches">
+            <div className="air-field">
+              <span>{t('aiReviews.branchToReview')}</span>
+              <RefPicker value={source} options={refs} onChange={setSource} showKind />
+            </div>
+            <div className="air-field">
+              <span>{t('aiReviews.branchAgainst')}</span>
+              <RefPicker value={target} options={refs} onChange={setTarget} showKind />
+            </div>
           </div>
-          <div className="air-field">
-            <span>{t('aiReviews.branchAgainst')}</span>
-            <RefPicker value={target} options={refs} onChange={setTarget} showKind />
-          </div>
-        </div>
-      )}
-      {kind === 'uncommitted' && <p className="air-note">{t('aiReviews.uncommittedNote')}</p>}
+        )}
+        {kind === 'uncommitted' && <p className="air-note">{t('aiReviews.uncommittedNote')}</p>}
+      </SettingsCard>
 
-      <fieldset className="air-choices">
-        <legend>{t('aiReviews.model')}</legend>
-        {templates.map((x) => (
-          <label key={x.id} className="air-choice">
-            <input type="radio" name="air-model" checked={templateId === x.id} onChange={() => setTemplateId(x.id)} />
-            <span>
-              <strong>{getReviewTemplateName(x, t)}</strong>
-              <span>{t(isBuiltinReviewId(x.id) ? BUILTIN_REVIEW_KEYS[x.id].hint : 'aiReviews.templateOwnHint')}</span>
-            </span>
-          </label>
-        ))}
-      </fieldset>
+      <SettingsCard>
+        <fieldset className="air-choices">
+          <legend>{t('aiReviews.model')}</legend>
+          {templates.map((x) => (
+            <label key={x.id} className="air-choice">
+              <input type="radio" name="air-model" checked={templateId === x.id} onChange={() => setTemplateId(x.id)} />
+              <span>
+                <strong>{getReviewTemplateName(x, t)}</strong>
+                <span>{t(isBuiltinReviewId(x.id) ? BUILTIN_REVIEW_KEYS[x.id].hint : 'aiReviews.templateOwnHint')}</span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+      </SettingsCard>
 
       <p className="air-note">
         {isAiOn

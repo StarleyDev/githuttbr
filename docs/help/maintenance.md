@@ -75,12 +75,12 @@ present and internally consistent.
 
 ## Background maintenance
 
-The checkbox registers the repository with **`git maintenance`**, which packs
+The switch registers the repository with **`git maintenance`**, which packs
 and prefetches on a schedule your operating system runs (launchd, systemd or
 Task Scheduler).
 
 Nothing here is GitHuttBr-specific: the same schedule serves your terminal, and
-`git maintenance unregister` undoes it from anywhere. Unticking the box does
+`git maintenance unregister` undoes it from anywhere. Turning it off does
 exactly that, and leaves the schedule in place for whatever other repositories
 are registered.
 

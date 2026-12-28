@@ -6,6 +6,7 @@ import { RefPicker, type RefOption } from './RefPicker'
 import type { MergeOptionChoice, MergeOptions } from '../../../shared/types'
 import { useSettingsStore } from '../stores/settings'
 import { useT, interp } from '../i18n'
+import { SettingsCard, SettingsRow } from './SettingsCard'
 import { getMergeDialogOptions } from '../lib/mergeDialogOptions'
 
 /**
@@ -108,58 +109,48 @@ export function MergeOptionsModal({
         <RefPicker value={ref} options={refOptions} onChange={setRef} />
       </div>
 
-      <div className="export-field">
-        <label className="modal-label">{t('mergeOpt.commit')}</label>
-        <select
-          className="modal-input"
-          value={commit}
-          onChange={(e) => setCommit(e.target.value as typeof commit)}
-        >
-          <option value="default">{t('mergeOpt.commitDefault')}</option>
-          <option value="noFf">{t('mergeOpt.commitNoFf')}</option>
-          <option value="ffOnly">{t('mergeOpt.commitFfOnly')}</option>
-          <option value="squash">{t('mergeOpt.commitSquash')}</option>
-          <option value="noCommit">{t('mergeOpt.commitNoCommit')}</option>
-        </select>
-      </div>
-
-      <div className="export-field">
-        <label className="modal-label">{t('mergeOpt.favour')}</label>
-        <select className="modal-input" value={favour} onChange={(e) => setFavour(e.target.value as typeof favour)}>
-          <option value="">{t('mergeOpt.favourNone')}</option>
-          <option value="ours">{interp(t('mergeOpt.favourOurs'), { current })}</option>
-          <option value="theirs">{t('mergeOpt.favourTheirs')}</option>
-        </select>
-        <span className="modal-hint">{t('mergeOpt.favourHint')}</span>
-      </div>
-
-      <div className="export-field">
-        <label className="modal-label">{t('mergeOpt.whitespace')}</label>
-        <select
-          className="modal-input"
-          value={ignoreSpace}
-          onChange={(e) => setIgnoreSpace(e.target.value as typeof ignoreSpace)}
-        >
-          <option value="">{t('mergeOpt.wsNone')}</option>
-          <option value="change">{t('mergeOpt.wsChange')}</option>
-          <option value="all">{t('mergeOpt.wsAll')}</option>
-          <option value="eol">{t('mergeOpt.wsEol')}</option>
-        </select>
-      </div>
-
-      <div className="export-field">
-        <label className="modal-label">{t('mergeOpt.strategy')}</label>
-        <select
-          className="modal-input"
-          value={strategy}
-          onChange={(e) => setStrategy(e.target.value as typeof strategy)}
-        >
-          <option value="ort">{t('mergeOpt.stratOrt')}</option>
-          <option value="subtree">{t('mergeOpt.stratSubtree')}</option>
-          <option value="resolve">{t('mergeOpt.stratResolve')}</option>
-        </select>
-        <span className="modal-hint">{t('mergeOpt.strategyHint')}</span>
-      </div>
+      <SettingsCard>
+        <SettingsRow label={t('mergeOpt.commit')} wide>
+          <select
+            value={commit}
+            onChange={(e) => setCommit(e.target.value as typeof commit)}
+          >
+            <option value="default">{t('mergeOpt.commitDefault')}</option>
+            <option value="noFf">{t('mergeOpt.commitNoFf')}</option>
+            <option value="ffOnly">{t('mergeOpt.commitFfOnly')}</option>
+            <option value="squash">{t('mergeOpt.commitSquash')}</option>
+            <option value="noCommit">{t('mergeOpt.commitNoCommit')}</option>
+          </select>
+        </SettingsRow>
+        <SettingsRow label={t('mergeOpt.favour')} hint={t('mergeOpt.favourHint')} wide>
+          <select value={favour} onChange={(e) => setFavour(e.target.value as typeof favour)}>
+            <option value="">{t('mergeOpt.favourNone')}</option>
+            <option value="ours">{interp(t('mergeOpt.favourOurs'), { current })}</option>
+            <option value="theirs">{t('mergeOpt.favourTheirs')}</option>
+          </select>
+        </SettingsRow>
+        <SettingsRow label={t('mergeOpt.whitespace')} wide>
+          <select
+            value={ignoreSpace}
+            onChange={(e) => setIgnoreSpace(e.target.value as typeof ignoreSpace)}
+          >
+            <option value="">{t('mergeOpt.wsNone')}</option>
+            <option value="change">{t('mergeOpt.wsChange')}</option>
+            <option value="all">{t('mergeOpt.wsAll')}</option>
+            <option value="eol">{t('mergeOpt.wsEol')}</option>
+          </select>
+        </SettingsRow>
+        <SettingsRow label={t('mergeOpt.strategy')} hint={t('mergeOpt.strategyHint')} wide>
+          <select
+            value={strategy}
+            onChange={(e) => setStrategy(e.target.value as typeof strategy)}
+          >
+            <option value="ort">{t('mergeOpt.stratOrt')}</option>
+            <option value="subtree">{t('mergeOpt.stratSubtree')}</option>
+            <option value="resolve">{t('mergeOpt.stratResolve')}</option>
+          </select>
+        </SettingsRow>
+      </SettingsCard>
 
       <pre className="mergeopt-preview">{preview}</pre>
 

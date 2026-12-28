@@ -46,6 +46,7 @@ import { RepoConfigTab } from './RepoConfigTab'
 import type { HostingProvider, LogEntry } from '../../../shared/types'
 import { getBoundProfileId, trimRepoPath } from '../../../shared/repoPathKey'
 import { RefPicker } from './RefPicker'
+import { SettingsCard, SettingsRow } from './SettingsCard'
 import { listCleanupBaseOptions } from '../lib/branchCleanup'
 import { effectiveProfileId, getCommitIdentity } from '../lib/repoProfile'
 
@@ -142,29 +143,6 @@ const PAGE_ICON: Record<RepoSettingsPage, React.ReactNode> = {
   insights: <Flame size={14} />,
   history: <History size={14} />,
   logs: <ScrollText size={14} />
-}
-
-/** One setting: what it is and why on the left, the control on the right. */
-function SettingRow({
-  label,
-  hint,
-  children,
-  danger
-}: {
-  label: string
-  hint: string
-  children: React.ReactNode
-  danger?: boolean
-}): React.JSX.Element {
-  return (
-    <div className={`repo-settings-row ${danger ? 'danger' : ''}`}>
-      <div className="repo-settings-row-text">
-        <span className="repo-settings-row-label">{label}</span>
-        <span className="repo-settings-row-hint">{hint}</span>
-      </div>
-      <div className="repo-settings-row-control">{children}</div>
-    </div>
-  )
 }
 
 function GeneralTab({ repoPath, onOpenPage }: { repoPath: string; onOpenPage: (p: RepoSettingsPage) => void }): React.JSX.Element {
@@ -308,16 +286,17 @@ function GeneralTab({ repoPath, onOpenPage }: { repoPath: string; onOpenPage: (p
           </button>
         </div>
       )}
-      <div className="repo-settings-rows">
-        <SettingRow label={t('repoSettings.displayName')} hint={t('repoSettings.displayNameHint')}>
+      {/* repo-settings-row: the hook the screenshot script waits for. */}
+      <SettingsCard className="repo-settings-row">
+        <SettingsRow label={t('repoSettings.displayName')} hint={t('repoSettings.displayNameHint')}>
           <input
             className="modal-input"
             value={alias}
             placeholder={repo?.name ?? ''}
             onChange={(e) => setAlias(e.target.value)}
           />
-        </SettingRow>
-        <SettingRow label={t('repoSettings.profile')} hint={t('repoSettings.profileHint')}>
+        </SettingsRow>
+        <SettingsRow label={t('repoSettings.profile')} hint={t('repoSettings.profileHint')}>
           <select className="modal-input" value={profileId} onChange={(e) => setProfileId(e.target.value)}>
             <option value="">{t('profile.auto')}</option>
             {profiles.map((p) => (
@@ -326,8 +305,8 @@ function GeneralTab({ repoPath, onOpenPage }: { repoPath: string; onOpenPage: (p
               </option>
             ))}
           </select>
-        </SettingRow>
-        <SettingRow label={t('repoSettings.signature')} hint={t('repoSettings.signatureHint')}>
+        </SettingsRow>
+        <SettingsRow label={t('repoSettings.signature')} hint={t('repoSettings.signatureHint')} wide>
           <div className="repo-signature">
             <span className="repo-signature-seg" role="radiogroup" aria-label={t('repoSettings.signature')}>
               <button type="button" role="radio" aria-checked={!ownSignature} className={!ownSignature ? 'on' : ''} onClick={() => setOwnSignature(false)}>
@@ -384,8 +363,8 @@ function GeneralTab({ repoPath, onOpenPage }: { repoPath: string; onOpenPage: (p
               incomplete={signatureIncomplete}
             />
           </div>
-        </SettingRow>
-        <SettingRow label={t('repoSettings.cleanupBase')} hint={t('repoSettings.cleanupBaseHint')}>
+        </SettingsRow>
+        <SettingsRow label={t('repoSettings.cleanupBase')} hint={t('repoSettings.cleanupBaseHint')}>
           <RefPicker
             className="modal-input repo-cleanup-base"
             value={cleanupBase}
@@ -395,8 +374,8 @@ function GeneralTab({ repoPath, onOpenPage }: { repoPath: string; onOpenPage: (p
             onCommit={setCleanupBase}
             showKind
           />
-        </SettingRow>
-        <SettingRow label={t('repoSettings.protectedBranches')} hint={t('repoSettings.protectedBranchesHint')}>
+        </SettingsRow>
+        <SettingsRow label={t('repoSettings.protectedBranches')} hint={t('repoSettings.protectedBranchesHint')} wide>
           {loading ? (
             <Loader2 size={15} className="spin" />
           ) : (
@@ -407,8 +386,8 @@ function GeneralTab({ repoPath, onOpenPage }: { repoPath: string; onOpenPage: (p
               placeholder={t('repoSettings.addBranch')}
             />
           )}
-        </SettingRow>
-        <SettingRow label={t('repoSettings.tabImage')} hint={t('repoSettings.tabImageHint')}>
+        </SettingsRow>
+        <SettingsRow label={t('repoSettings.tabImage')} hint={t('repoSettings.tabImageHint')} wide>
           <RepoImagePicker
             repoPath={repoPath}
             value={imagePath}
@@ -421,8 +400,8 @@ function GeneralTab({ repoPath, onOpenPage }: { repoPath: string; onOpenPage: (p
               <AlertTriangle size={13} /> {t('repoSettings.tabImageBroken')}
             </p>
           )}
-        </SettingRow>
-      </div>
+        </SettingsRow>
+      </SettingsCard>
       <div className="modal-actions">
         <button className="btn ghost" onClick={closeModal} disabled={saving}>
           {t('common.cancel')}
@@ -431,13 +410,18 @@ function GeneralTab({ repoPath, onOpenPage }: { repoPath: string; onOpenPage: (p
           {saving ? <Loader2 size={14} className="spin" /> : null} {t('common.save')}
         </button>
       </div>
-      <div className="repo-settings-rows repo-settings-danger">
-        <SettingRow label={t('repoSettings.removeFromList')} hint={t('repoSettings.removeFromListHint')} danger>
+      <SettingsCard
+        className="repo-settings-remove"
+        tone="danger"
+        icon={<AlertTriangle size={14} />}
+        title={t('repoSettings.removeFromList')}
+        description={t('repoSettings.removeFromListHint')}
+        aside={
           <button className="btn danger" onClick={confirmForget}>
             {t('repoSettings.removeFromListAction')}
           </button>
-        </SettingRow>
-      </div>
+        }
+      />
     </>
   )
 }
@@ -541,9 +525,9 @@ export function RepoSettingsModal({ repoPath, initialTab }: { repoPath: string; 
           ))}
         </nav>
         <section className="repo-settings-content">
-          {/* The page title reads like a Settings page heading: icon, accent, rule. */}
-          <div className="settings-general-header repo-settings-page-head">
-            <h4 className="settings-section-title">
+          {/* The page title reads like the heading of a Settings area. */}
+          <div className="settings-area-head repo-settings-page-head">
+            <h4>
               {PAGE_ICON[page]} {t(current.labelKey)}
             </h4>
             <p className="settings-hint">{t(current.descriptionKey)}</p>

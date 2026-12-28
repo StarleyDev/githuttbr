@@ -15,6 +15,7 @@ import {
 } from '../lib/settingsExport'
 import { settingsApi, infoApi, vaultApi, profileAvatarApi } from '../infrastructure/api'
 import { toastVaultRefused, vaultRefusalOf } from './VaultUnreadableNotice'
+import { SettingsCard } from './SettingsCard'
 import { withoutAISecretsSeed } from '../../../shared/aiScope'
 import { hasStoredImage } from '../../../shared/profileAvatar'
 import { stripSettingsSecrets } from '../../../shared/secrets'
@@ -221,105 +222,109 @@ export function ExportSettingsDialog({ onClose }: { onClose?: () => void }): Rea
           ))}
         </div>
 
-        {IMPORT_PARTS.map((id) => (
-          <div className={`import-part ${chosen[id] ? 'on' : ''}`} key={id}>
-            <label className="import-part-head">
-              <input type="checkbox" checked={chosen[id]} disabled={busy} onChange={() => toggle(id)} />
-              <b>{t(PART_COPY[id].title)}</b>
-              <span className="import-count">{counts[id]}</span>
-              <span className="import-what">{t(PART_COPY[id].hint)}</span>
-            </label>
-          </div>
-        ))}
-
-        {parts.length > 0 &&
-          (manifest.machinePaths ? (
-            <div className="import-why export-note">
-              <AlertTriangle size={13} aria-hidden="true" />
-              <span>{t('settingsExport.notePaths')}</span>
-            </div>
-          ) : (
-            <div className="import-why good export-note">
-              <Check size={13} aria-hidden="true" />
-              <span>{t('settingsExport.noteNoPaths')}</span>
+        <SettingsCard>
+          {IMPORT_PARTS.map((id) => (
+            <div className="import-part" key={id}>
+              <label className="import-part-head">
+                <input type="checkbox" checked={chosen[id]} disabled={busy} onChange={() => toggle(id)} />
+                <b>{t(PART_COPY[id].title)}</b>
+                <span className="import-count">{counts[id]}</span>
+                <span className="import-what">{t(PART_COPY[id].hint)}</span>
+              </label>
             </div>
           ))}
 
-        <label className={`export-opt ${secretsAllowed ? '' : 'off'}`}>
-          <input
-            type="checkbox"
-            checked={secrets}
-            disabled={!secretsAllowed || busy}
-            onChange={(e) => {
-              setIncludeSecrets(e.target.checked)
-              if (!e.target.checked) setShowWarn(false)
-            }}
-          />
-          <span>
-            <b>{t('settings.includeSecrets')}</b>
-            <small>{t(secretsAllowed ? 'settings.includeSecretsHint' : 'settingsExport.credentialsNeedProfiles')}</small>
-          </span>
-        </label>
+          {parts.length > 0 &&
+            (manifest.machinePaths ? (
+              <div className="import-why export-note">
+                <AlertTriangle size={13} aria-hidden="true" />
+                <span>{t('settingsExport.notePaths')}</span>
+              </div>
+            ) : (
+              <div className="import-why good export-note">
+                <Check size={13} aria-hidden="true" />
+                <span>{t('settingsExport.noteNoPaths')}</span>
+              </div>
+            ))}
+        </SettingsCard>
 
-        <label className="export-opt">
-          <input
-            type="checkbox"
-            checked={protect}
-            disabled={busy}
-            onChange={(e) => {
-              setProtect(e.target.checked)
-              if (e.target.checked) setShowWarn(false)
-              else clearPassword()
-            }}
-          />
-          <span>
-            <b>{t('settings.exportProtect')}</b>
-            <small>{t(secrets ? 'settingsExport.protectRecommended' : 'settings.exportProtectHint')}</small>
-          </span>
-        </label>
+        <SettingsCard>
+          <label className={`export-opt ${secretsAllowed ? '' : 'off'}`}>
+            <input
+              type="checkbox"
+              checked={secrets}
+              disabled={!secretsAllowed || busy}
+              onChange={(e) => {
+                setIncludeSecrets(e.target.checked)
+                if (!e.target.checked) setShowWarn(false)
+              }}
+            />
+            <span>
+              <b>{t('settings.includeSecrets')}</b>
+              <small>{t(secretsAllowed ? 'settings.includeSecretsHint' : 'settingsExport.credentialsNeedProfiles')}</small>
+            </span>
+          </label>
 
-        {protect && (
-          <div className="settings-export-password export-password">
-            <label className="settings-field">
-              <span className="settings-field-label">{t('settings.exportPassword')}</span>
-              <input
-                type="password"
-                autoComplete="new-password"
-                spellCheck={false}
-                value={password}
-                disabled={busy}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-            </label>
-            <label className="settings-field">
-              <span className="settings-field-label">{t('settings.exportPasswordConfirm')}</span>
-              <input
-                type="password"
-                autoComplete="new-password"
-                spellCheck={false}
-                value={passwordAgain}
-                aria-invalid={passwordsDiffer}
-                disabled={busy}
-                onChange={(e) => setPasswordAgain(e.target.value)}
-              />
-            </label>
-            {passwordsDiffer && (
-              <p className="settings-export-password-error" role="alert">
-                {t('settings.exportPasswordMismatch')}
-              </p>
-            )}
-            <div className="settings-export-norecovery">
-              <AlertTriangle size={14} aria-hidden="true" />
-              <div>
-                <strong>{t('settings.exportNoRecovery')}</strong>
-                <label className="settings-export-ack">
-                  <input type="checkbox" checked={noRecoveryAck} onChange={(e) => setNoRecoveryAck(e.target.checked)} />
-                  {t('settings.exportNoRecoveryAck')}
-                </label>
+          <label className="export-opt">
+            <input
+              type="checkbox"
+              checked={protect}
+              disabled={busy}
+              onChange={(e) => {
+                setProtect(e.target.checked)
+                if (e.target.checked) setShowWarn(false)
+                else clearPassword()
+              }}
+            />
+            <span>
+              <b>{t('settings.exportProtect')}</b>
+              <small>{t(secrets ? 'settingsExport.protectRecommended' : 'settings.exportProtectHint')}</small>
+            </span>
+          </label>
+
+          {protect && (
+            <div className="settings-export-password export-password">
+              <label className="settings-field">
+                <span className="settings-field-label">{t('settings.exportPassword')}</span>
+                <input
+                  type="password"
+                  autoComplete="new-password"
+                  spellCheck={false}
+                  value={password}
+                  disabled={busy}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+              </label>
+              <label className="settings-field">
+                <span className="settings-field-label">{t('settings.exportPasswordConfirm')}</span>
+                <input
+                  type="password"
+                  autoComplete="new-password"
+                  spellCheck={false}
+                  value={passwordAgain}
+                  aria-invalid={passwordsDiffer}
+                  disabled={busy}
+                  onChange={(e) => setPasswordAgain(e.target.value)}
+                />
+              </label>
+              {passwordsDiffer && (
+                <p className="settings-export-password-error" role="alert">
+                  {t('settings.exportPasswordMismatch')}
+                </p>
+              )}
+              <div className="settings-export-norecovery">
+                <AlertTriangle size={14} aria-hidden="true" />
+                <div>
+                  <strong>{t('settings.exportNoRecovery')}</strong>
+                  <label className="settings-export-ack">
+                    <input type="checkbox" checked={noRecoveryAck} onChange={(e) => setNoRecoveryAck(e.target.checked)} />
+                    {t('settings.exportNoRecoveryAck')}
+                  </label>
+                </div>
               </div>
             </div>
-          </div>
-        )}
+          )}
+        </SettingsCard>
 
         {manifestLines.length > 0 && (
           <div className="export-manifest" aria-label={t('settingsExport.manifestTitle')}>

@@ -4,6 +4,7 @@ import { gitApi, shellApi } from '../infrastructure/api'
 import { useUIStore } from '../stores/ui'
 import { useRepoStore, repoActions } from '../stores/repo'
 import { RefPicker, type RefOption } from './RefPicker'
+import { SettingsCard, SettingsRow } from './SettingsCard'
 import type { ArchiveFormat, BundleInfo, BundleScope } from '../../../shared/types'
 import { useT, interp } from '../i18n'
 
@@ -168,36 +169,38 @@ export function ExportModal({
         <>
           <p className="settings-hint">{t('export.bundleIntro')}</p>
 
-          <div className="export-scope">
-            {(['all', 'ref', 'range'] as const).map((kind) => (
-              <label key={kind} className="export-radio">
-                <input type="radio" checked={scope === kind} onChange={() => setScope(kind)} />
-                <span>
-                  {kind === 'all' ? t('export.scopeAll') : kind === 'ref' ? t('export.scopeRef') : t('export.scopeRange')}
-                </span>
-              </label>
-            ))}
-          </div>
-
-          {scope === 'ref' && (
-            <div className="export-field">
-              <label className="modal-label">{t('export.ref')}</label>
-              <RefPicker value={bundleRef} options={refOptions} onChange={setBundleRef} />
+          <SettingsCard>
+            <div className="export-scope">
+              {(['all', 'ref', 'range'] as const).map((kind) => (
+                <label key={kind} className="export-radio">
+                  <input type="radio" checked={scope === kind} onChange={() => setScope(kind)} />
+                  <span>
+                    {kind === 'all' ? t('export.scopeAll') : kind === 'ref' ? t('export.scopeRef') : t('export.scopeRange')}
+                  </span>
+                </label>
+              ))}
             </div>
-          )}
-          {scope === 'range' && (
-            <>
-              <div className="export-field">
-                <label className="modal-label">{t('export.rangeFrom')}</label>
-                <RefPicker value={rangeFrom} options={refOptions} placeholder="v1.0" onChange={setRangeFrom} />
+
+            {scope === 'ref' && (
+              <div className="settings-field wide export-field">
+                <span className="settings-field-label">{t('export.ref')}</span>
+                <RefPicker value={bundleRef} options={refOptions} onChange={setBundleRef} />
               </div>
-              <div className="export-field">
-                <label className="modal-label">{t('export.rangeTo')}</label>
-                <RefPicker value={rangeTo} options={refOptions} onChange={setRangeTo} />
-              </div>
-              <p className="settings-hint">{t('export.rangeHint')}</p>
-            </>
-          )}
+            )}
+            {scope === 'range' && (
+              <>
+                <div className="settings-field wide export-field">
+                  <span className="settings-field-label">{t('export.rangeFrom')}</span>
+                  <RefPicker value={rangeFrom} options={refOptions} placeholder="v1.0" onChange={setRangeFrom} />
+                </div>
+                <div className="settings-field wide export-field">
+                  <span className="settings-field-label">{t('export.rangeTo')}</span>
+                  <RefPicker value={rangeTo} options={refOptions} onChange={setRangeTo} />
+                </div>
+                <p className="settings-hint">{t('export.rangeHint')}</p>
+              </>
+            )}
+          </SettingsCard>
 
           <div className="modal-actions">
             <button className="btn ghost" type="button" disabled={busy} onClick={() => void openBundle()}>
@@ -214,11 +217,11 @@ export function ExportModal({
           </div>
 
           {incoming && (
-            <div className="export-incoming">
-              <div className="export-incoming-head">
-                <FileDown size={13} />
-                <strong>{incoming.file.split(/[/\\]/).pop()}</strong>
-              </div>
+            <SettingsCard
+              className="export-incoming"
+              icon={<FileDown size={14} />}
+              title={incoming.file.split(/[/\\]/).pop()}
+            >
               {!incoming.info.usable && (
                 <p className="export-warn">
                   {interp(t('export.missingPrereqs'), { n: String(incoming.info.prerequisites.length) })}
@@ -255,41 +258,37 @@ export function ExportModal({
                   <FileDown size={13} /> {t('export.importRefs')}
                 </button>
               </div>
-            </div>
+            </SettingsCard>
           )}
         </>
       ) : (
         <>
           <p className="settings-hint">{t('export.archiveIntro')}</p>
 
-          <div className="export-field">
-            <label className="modal-label">{t('export.ref')}</label>
-            <RefPicker value={archiveRef} options={refOptions} onChange={setArchiveRef} />
-          </div>
-          <div className="export-field">
-            <label className="modal-label">{t('export.format')}</label>
-            <select className="modal-input" value={format} onChange={(e) => setFormat(e.target.value as ArchiveFormat)}>
-              {/* i18n-ignore archive format names, not prose */}
-              <option value="zip">zip</option>
-              <option value="tar.gz">tar.gz</option>
-              <option value="tar">tar</option>
-            </select>
-          </div>
-          <div className="export-field">
-            <label className="modal-label">{t('export.prefix')}</label>
-            <input className="modal-input" value={prefix} onChange={(e) => setPrefix(e.target.value)} />
-            <span className="modal-hint">{t('export.prefixHint')}</span>
-          </div>
-          <div className="export-field">
-            <label className="modal-label">{t('export.subdir')}</label>
-            <input
-              className="modal-input"
-              value={subdir}
-              placeholder="docs"
-              onChange={(e) => setSubdir(e.target.value)}
-            />
-            <span className="modal-hint">{t('export.subdirHint')}</span>
-          </div>
+          <SettingsCard>
+            <SettingsRow label={t('export.ref')} wide>
+              <RefPicker value={archiveRef} options={refOptions} onChange={setArchiveRef} />
+            </SettingsRow>
+            <SettingsRow label={t('export.format')}>
+              <select className="modal-input" value={format} onChange={(e) => setFormat(e.target.value as ArchiveFormat)}>
+                {/* i18n-ignore archive format names, not prose */}
+                <option value="zip">zip</option>
+                <option value="tar.gz">tar.gz</option>
+                <option value="tar">tar</option>
+              </select>
+            </SettingsRow>
+            <SettingsRow label={t('export.prefix')} hint={t('export.prefixHint')} wide>
+              <input className="modal-input" value={prefix} onChange={(e) => setPrefix(e.target.value)} />
+            </SettingsRow>
+            <SettingsRow label={t('export.subdir')} hint={t('export.subdirHint')} wide>
+              <input
+                className="modal-input"
+                value={subdir}
+                placeholder="docs"
+                onChange={(e) => setSubdir(e.target.value)}
+              />
+            </SettingsRow>
+          </SettingsCard>
           <p className="settings-hint">{t('export.exportIgnore')}</p>
 
           <div className="modal-actions">

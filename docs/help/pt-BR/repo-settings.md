@@ -4,7 +4,7 @@ category: Ferramentas de workspace
 order: 94
 summary: Nome de exibição, perfil, branches protegidas e imagem da aba de um repositório, mais as regras, o cofre e a atividade dele.
 keywords: configurações do repo repo settings branches protegidas protected branches analytics log de operações operation log histórico informações engrenagem imagem da aba tab image ícone logo nome de exibição alias perfil remover da lista esquecer métricas configuração do projeto
-source: a6f49b780b5d34fce8fdbdc16c0c2e0e045ea4d2
+source: cb516c6d9e803e069fb7435bd51012cdb6d992eb
 ---
 
 # Configurações por repositório
@@ -41,7 +41,8 @@ fatos em vez de adjetivos.
 
 ## Geral
 
-Cada configuração é uma linha: o que ela faz à esquerda, o controle à direita.
+Cada configuração é uma linha: o que ela faz à esquerda, o controle à direita,
+ou abaixo do texto quando precisa de largura.
 Nada é gravado até você clicar em **Salvar**.
 
 | Linha | O que faz | Onde fica |

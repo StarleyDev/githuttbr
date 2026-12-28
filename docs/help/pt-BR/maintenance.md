@@ -78,12 +78,12 @@ presente e internamente consistente.
 
 ## Manutenção em segundo plano
 
-A caixa de seleção registra o repositório no **`git maintenance`**, que empacota e
+A chave registra o repositório no **`git maintenance`**, que empacota e
 faz prefetch numa agenda que o seu sistema operacional executa (launchd, systemd ou
 Agendador de Tarefas).
 
 Nada aqui é específico do GitHuttBr: a mesma agenda serve ao seu terminal, e
-`git maintenance unregister` desfaz isso de qualquer lugar. Desmarcar a caixa faz
+`git maintenance unregister` desfaz isso de qualquer lugar. Desligar a chave faz
 exatamente isso, e deixa a agenda no lugar para quaisquer outros repositórios
 registrados.
 

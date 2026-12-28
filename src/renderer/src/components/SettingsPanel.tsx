@@ -4344,9 +4344,9 @@ const RETENTION_OPTIONS: { labelKey: TranslationKey; value: number }[] = [
 
 function StatCard({ label, value }: { label: string; value: string }): React.JSX.Element {
   return (
-    <div style={{ background: 'var(--bg-3)', border: '1px solid var(--border-soft)', borderRadius: 8, padding: '10px 12px' }}>
-      <div style={{ fontSize: 11, color: 'var(--text-2)' }}>{label}</div>
-      <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--text-0)', marginTop: 2 }}>{value}</div>
+    <div className="repo-stat">
+      {label}
+      <strong>{value}</strong>
     </div>
   )
 }
@@ -4416,103 +4416,91 @@ export function AnalyticsSection({ aiEnabled }: { aiEnabled: boolean }): React.J
   const knownCost = Object.values(data.aiByModel).some((s: AIUsageStat) => s.cost > 0)
 
   return (
-    <div style={{ marginTop: 28 }}>
-      <h4 className="settings-section-title">
-        <Activity size={13} style={{ marginRight: 6, verticalAlign: '-2px' }} />
-        {t('analytics.title')}
-      </h4>
-      <p className="settings-hint">
-        {interp(t('analytics.subtitle'), {
+    <div className="repo-settings-cards">
+      <SettingsCard
+        icon={<Activity size={14} />}
+        title={t('analytics.title')}
+        description={interp(t('analytics.subtitle'), {
           since: data.since
             ? interp(t('analytics.since'), { date: new Date(data.since).toLocaleDateString() })
             : ''
         })}
-      </p>
-
-      <label className="settings-field" style={{ maxWidth: 220, marginTop: 12 }}>
-        <span className="settings-field-label">{t('analytics.retention')}</span>
-        <select value={data.retentionDays} onChange={(e) => void setRetention(Number(e.target.value))}>
-          {RETENTION_OPTIONS.map((o) => (
-            <option key={o.value} value={o.value}>
-              {t(o.labelKey)}
-            </option>
-          ))}
-        </select>
-        <span className="settings-hint">{t('analytics.retentionHint')}</span>
-      </label>
-
-      {totalActions === 0 ? (
-        <p className="settings-hint" style={{ marginTop: 12 }}>
-          {t('analytics.noActivity')}
-        </p>
-      ) : (
-        <>
-          {daily.length > 1 && (
-            <div style={{ marginTop: 16 }}>
-              <div style={{ fontSize: 11, color: 'var(--text-2)' }}>
-                {interp(t('analytics.dailyActivity'), {
-                  n: daily.length,
-                  dayWord: daily.length === 1 ? t('analytics.day') : t('analytics.days')
-                })}
-              </div>
-              <MiniBars data={daily} color="var(--accent)" />
-            </div>
-          )}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10, marginTop: 16 }}>
-            {events.map((e) => (
-              <StatCard key={e.label} label={e.label} value={String(e.count)} />
+      >
+        <label className="settings-field">
+          <span className="settings-field-label">{t('analytics.retention')}</span>
+          <select value={data.retentionDays} onChange={(e) => void setRetention(Number(e.target.value))}>
+            {RETENTION_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {t(o.labelKey)}
+              </option>
             ))}
-          </div>
-        </>
-      )}
+          </select>
+          <span className="settings-hint">{t('analytics.retentionHint')}</span>
+        </label>
+
+        {totalActions === 0 ? (
+          <p className="settings-hint">{t('analytics.noActivity')}</p>
+        ) : (
+          <>
+            {daily.length > 1 && (
+              <div className="repo-stats-block">
+                <span className="settings-field-label">
+                  {interp(t('analytics.dailyActivity'), {
+                    n: daily.length,
+                    dayWord: daily.length === 1 ? t('analytics.day') : t('analytics.days')
+                  })}
+                </span>
+                <MiniBars data={daily} color="var(--accent)" />
+              </div>
+            )}
+            <div className="repo-stats-block repo-stats">
+              {events.map((e) => (
+                <StatCard key={e.label} label={e.label} value={String(e.count)} />
+              ))}
+            </div>
+          </>
+        )}
+      </SettingsCard>
 
       {aiEnabled && (
-        <div style={{ marginTop: 24 }}>
-          <h5 style={{ margin: '0 0 4px', fontSize: 13, color: 'var(--text-0)' }}>{t('analytics.aiUsage')}</h5>
-          <p className="settings-hint">{t('analytics.aiUsageHint')}</p>
+        <SettingsCard icon={<Bot size={14} />} title={t('analytics.aiUsage')} description={t('analytics.aiUsageHint')}>
           {!aiHasData ? (
-            <p className="settings-hint" style={{ marginTop: 10 }}>
-              {t('analytics.noAiUsage')}
-            </p>
+            <p className="settings-hint">{t('analytics.noAiUsage')}</p>
           ) : (
             <>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 10, marginTop: 12 }}>
+              <div className="repo-stats-block repo-stats">
                 <StatCard label={t('analytics.requests')} value={String(data.aiTotal.requests)} />
                 <StatCard label={t('analytics.totalTokens')} value={formatTokens(data.aiTotal.totalTokens)} />
                 <StatCard label={t('analytics.promptCompletion')} value={`${formatTokens(data.aiTotal.promptTokens)} / ${formatTokens(data.aiTotal.completionTokens)}`} />
                 <StatCard label={t('analytics.estCost')} value={data.aiTotal.cost > 0 ? formatUsd(data.aiTotal.cost) : '—'} />
               </div>
-              <table style={{ width: '100%', marginTop: 16, borderCollapse: 'collapse', fontSize: 12 }}>
+              <table className="ai-usage-table">
                 <thead>
-                  <tr style={{ color: 'var(--text-2)', textAlign: 'left' }}>
-                    <th style={{ padding: '4px 6px', fontWeight: 500 }}>{t('analytics.feature')}</th>
-                    <th style={{ padding: '4px 6px', fontWeight: 500, textAlign: 'right' }}>{t('analytics.requests')}</th>
-                    <th style={{ padding: '4px 6px', fontWeight: 500, textAlign: 'right' }}>{t('analytics.tokens')}</th>
-                    <th style={{ padding: '4px 6px', fontWeight: 500, textAlign: 'right' }}>{t('analytics.estCost')}</th>
+                  <tr>
+                    <th>{t('analytics.feature')}</th>
+                    <th className="num">{t('analytics.requests')}</th>
+                    <th className="num">{t('analytics.tokens')}</th>
+                    <th className="num">{t('analytics.estCost')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {aiFeatures.map((f) => (
-                    <tr key={f.label} style={{ borderTop: '1px solid var(--border-soft)' }}>
-                      <td style={{ padding: '5px 6px', color: 'var(--text-1)' }}>{f.label}</td>
-                      <td style={{ padding: '5px 6px', textAlign: 'right' }}>{f.stat.requests}</td>
-                      <td style={{ padding: '5px 6px', textAlign: 'right' }}>{formatTokens(f.stat.totalTokens)}</td>
-                      <td style={{ padding: '5px 6px', textAlign: 'right' }}>{f.stat.cost > 0 ? formatUsd(f.stat.cost) : '—'}</td>
+                    <tr key={f.label}>
+                      <td>{f.label}</td>
+                      <td className="num">{f.stat.requests}</td>
+                      <td className="num">{formatTokens(f.stat.totalTokens)}</td>
+                      <td className="num">{f.stat.cost > 0 ? formatUsd(f.stat.cost) : '—'}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-              {!knownCost && (
-                <p className="settings-hint" style={{ marginTop: 8 }}>
-                  {t('settings.analyticsNoCost')}
-                </p>
-              )}
+              {!knownCost && <p className="settings-hint">{t('settings.analyticsNoCost')}</p>}
             </>
           )}
-        </div>
+        </SettingsCard>
       )}
 
-      <div style={{ marginTop: 18 }}>
+      <div>
         <button className="btn ghost small" onClick={() => void clear()}>
           <Trash2 size={13} />
           {t('settings.clearAnalytics')}
@@ -4570,20 +4558,12 @@ export function RepoHistorySection(): React.JSX.Element {
   const topAuthors = stats ? stats.authors.slice(0, 6) : []
 
   return (
-    <div style={{ marginTop: 28 }}>
-      <h4 className="settings-section-title">
-        <BarChart3 size={13} style={{ marginRight: 6, verticalAlign: '-2px' }} />
-        {t('repoHistory.title')}
-      </h4>
-      <p className="settings-hint">{t('repoHistory.subtitle')}</p>
-
+    <SettingsCard icon={<BarChart3 size={14} />} title={t('repoHistory.title')} description={t('repoHistory.subtitle')}>
       {allRepos.length === 0 ? (
-        <p className="settings-hint" style={{ marginTop: 12 }}>
-          {t('repoHistory.openRepo')}
-        </p>
+        <p className="settings-hint">{t('repoHistory.openRepo')}</p>
       ) : (
         <>
-          <label className="settings-field" style={{ maxWidth: 320, marginTop: 12 }}>
+          <label className="settings-field">
             <span className="settings-field-label">{t('logs.repository')}</span>
             <select value={selectedPath} onChange={(e) => setSelectedPath(e.target.value)}>
               {allRepos.map((r) => (
@@ -4593,17 +4573,15 @@ export function RepoHistorySection(): React.JSX.Element {
           </label>
 
           {loading ? (
-            <p className="settings-hint" style={{ marginTop: 12 }}>
+            <p className="settings-hint">
               <Loader2 size={13} className="spin" style={{ verticalAlign: '-2px', marginRight: 6 }} />
               {t('repoHistory.reading')}
             </p>
           ) : !stats || stats.totalCommits === 0 ? (
-            <p className="settings-hint" style={{ marginTop: 12 }}>
-              {t('repoHistory.noCommits')}
-            </p>
+            <p className="settings-hint">{t('repoHistory.noCommits')}</p>
           ) : (
             <>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 10, marginTop: 12 }}>
+              <div className="repo-stats-block repo-stats">
                 <StatCard label={t('repoHistory.totalCommits')} value={String(stats.totalCommits)} />
                 <StatCard label={t('repoHistory.authors')} value={String(stats.authors.length)} />
                 <StatCard label={t('repoHistory.firstCommit')} value={stats.first ? new Date(stats.first * 1000).toLocaleDateString() : '—'} />
@@ -4611,24 +4589,21 @@ export function RepoHistorySection(): React.JSX.Element {
               </div>
 
               {perDay.length > 1 && (
-                <div style={{ marginTop: 16 }}>
-                  <div style={{ fontSize: 11, color: 'var(--text-2)' }}>
+                <div className="repo-stats-block">
+                  <span className="settings-field-label">
                     {interp(t('repoHistory.commitsPerDay'), { n: perDay.length })}
-                  </div>
+                  </span>
                   <MiniBars data={perDay} color="var(--green)" />
                 </div>
               )}
 
-              <div style={{ marginTop: 16 }}>
-                <div style={{ fontSize: 11, color: 'var(--text-2)', marginBottom: 6 }}>
-                  {t('repoHistory.topAuthors')}
-                </div>
+              <div className="repo-stats-block">
+                <span className="settings-field-label">{t('repoHistory.topAuthors')}</span>
                 {topAuthors.map((a) => (
-                  <div key={a.name} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, padding: '4px 0', borderTop: '1px solid var(--border-soft)' }}>
-                    <span style={{ color: 'var(--text-1)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                      <GitCommit size={12} /> {a.name}
-                    </span>
-                    <span style={{ color: 'var(--text-2)' }}>{a.commits}</span>
+                  <div key={a.name} className="repo-stats-author">
+                    <GitCommit size={12} />
+                    <span>{a.name}</span>
+                    <span>{a.commits}</span>
                   </div>
                 ))}
               </div>
@@ -4636,7 +4611,7 @@ export function RepoHistorySection(): React.JSX.Element {
           )}
         </>
       )}
-    </div>
+    </SettingsCard>
   )
 }
 
@@ -4656,26 +4631,25 @@ export function OperationLogSection(): React.JSX.Element {
   }
 
   return (
-    <div style={{ marginTop: 28 }}>
-      <h4 className="settings-section-title">
-        <ScrollText size={13} style={{ marginRight: 6, verticalAlign: '-2px' }} />
-        {t('settings.opLogTitle')}
-      </h4>
-      <p className="settings-hint">{t('settings.opLogHint')}</p>
-      <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginTop: 12 }}>
+    <SettingsCard
+      icon={<ScrollText size={14} />}
+      title={t('settings.opLogTitle')}
+      description={t('settings.opLogHint')}
+      aside={
         <button className="btn ghost small" onClick={open}>
           <ScrollText size={13} />
           {t('settings.opLogOpen')}
         </button>
-        {count !== null && (
-          <span className="settings-hint">
-            {count === 0
-              ? t('settings.opLogEmpty')
-              : interp(t(count === 1 ? 'settings.opLogCountOne' : 'settings.opLogCountMany'), { n: count })}
-          </span>
-        )}
-      </div>
-    </div>
+      }
+    >
+      {count !== null && (
+        <span className="settings-hint">
+          {count === 0
+            ? t('settings.opLogEmpty')
+            : interp(t(count === 1 ? 'settings.opLogCountOne' : 'settings.opLogCountMany'), { n: count })}
+        </span>
+      )}
+    </SettingsCard>
   )
 }
 

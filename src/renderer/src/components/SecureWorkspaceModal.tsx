@@ -21,6 +21,7 @@ import { secureShareApi, vaultApi, gitApi } from '../infrastructure/api'
 import { useUIStore } from '../stores/ui'
 import { useRepoStore } from '../stores/repo'
 import { useSettingsStore } from '../stores/settings'
+import { SettingsCard, SettingsRow } from './SettingsCard'
 import { useT, interp } from '../i18n'
 import { tabRepos } from '../../../shared/types'
 import { NO_ITEMS } from '../lib/stableEmpty'
@@ -781,11 +782,12 @@ export function SecureWorkspaceModal({
             <>
               {opened.sections.map((s, i) =>
                 s.kind === 'vault' ? (
-                  <div key={i} className="wshare-section">
-                    <div className="wshare-section-head">
-                      <VaultIcon size={13} /> <strong>{t('wshare.vaultSection')}</strong>
-                      <span className="share-size">{t('wshare.mergeVault')}</span>
-                    </div>
+                  <SettingsCard
+                    key={i}
+                    icon={<VaultIcon size={14} />}
+                    title={t('wshare.vaultSection')}
+                    aside={<span className="share-size">{t('wshare.mergeVault')}</span>}
+                  >
                     <div className="share-list">
                       {s.entries.map((e) => (
                         <button key={e.key} className="share-row" onClick={() => toggleVaultKey(i, e.key)}>
@@ -795,16 +797,18 @@ export function SecureWorkspaceModal({
                         </button>
                       ))}
                     </div>
-                  </div>
+                  </SettingsCard>
                 ) : s.kind === 'workspace' ? (
-                  <div key={i} className="wshare-section">
-                    <div className="wshare-section-head">
+                  <SettingsCard
+                    key={i}
+                    title={
                       <button className="wshare-check" onClick={() => setWsSel((prev) => ({ ...prev, [i]: !prev[i] }))}>
                         {wsSel[i] ? <CheckSquare size={13} /> : <Square size={13} />}
                         <LayoutGrid size={13} /> <strong>{s.name}</strong>
                       </button>
-                      <span className="share-size">{interp(t('wshare.wsSummary'), { tabs: s.tabs.length })}</span>
-                    </div>
+                    }
+                    aside={<span className="share-size">{interp(t('wshare.wsSummary'), { tabs: s.tabs.length })}</span>}
+                  >
                     <div className="share-list">
                       {s.tabs.map((tab, j) => {
                         const repos = tab.kind === 'repo' ? [tab.repo] : tab.repos
@@ -830,15 +834,15 @@ export function SecureWorkspaceModal({
                         )
                       })}
                     </div>
-                  </div>
+                  </SettingsCard>
                 ) : s.kind === 'notes' ? (
-                  <div key={i} className="wshare-section">
-                    <div className="wshare-section-head">
-                      <StickyNote size={13} /> <strong>{interp(t('wshare.notesSection'), { folder: s.folder })}</strong>
-                      <span className="share-size">{interp(t('wshare.notesCount'), { n: s.noteCount })}</span>
-                    </div>
-                    <div className="wshare-target">
-                      <span className="settings-hint">{t('wshare.target')}</span>
+                  <SettingsCard
+                    key={i}
+                    icon={<StickyNote size={14} />}
+                    title={interp(t('wshare.notesSection'), { folder: s.folder })}
+                    aside={<span className="share-size">{interp(t('wshare.notesCount'), { n: s.noteCount })}</span>}
+                  >
+                    <SettingsRow label={t('wshare.target')}>
                       <select
                         className="modal-input"
                         value={targets[i] ?? ''}
@@ -851,15 +855,17 @@ export function SecureWorkspaceModal({
                           </option>
                         ))}
                       </select>
-                      <label className="settings-hint">
+                    </SettingsRow>
+                    <label className="settings-field">
+                      <span className="settings-field-label">{t('wshare.notesOverwrite')}</span>
+                      <span className="settings-field-control">
                         <input
                           type="checkbox"
                           checked={!!notesOverwrite[i]}
                           onChange={(e) => setNotesOverwrite((prev) => ({ ...prev, [i]: e.target.checked }))}
-                        />{' '}
-                        {t('wshare.notesOverwrite')}
-                      </label>
-                    </div>
+                        />
+                      </span>
+                    </label>
                     {targets[i] && notesPrev[i] && (
                       <p className="settings-hint">
                         {interp(t('wshare.notesPreview'), {
@@ -870,19 +876,22 @@ export function SecureWorkspaceModal({
                         })}
                       </p>
                     )}
-                  </div>
+                  </SettingsCard>
                 ) : (
-                  <div key={i} className="wshare-section">
-                    <div className="wshare-section-head">
-                      <FolderGit2 size={13} /> <strong>{s.project}</strong>
-                      {targets[i] && normalizeRemote(s.remote) && (
+                  <SettingsCard
+                    key={i}
+                    icon={<FolderGit2 size={14} />}
+                    title={s.project}
+                    aside={
+                      targets[i] &&
+                      normalizeRemote(s.remote) && (
                         <span className="share-badge" title={t('wshare.matched')}>
                           {t('wshare.matched')}
                         </span>
-                      )}
-                    </div>
-                    <div className="wshare-target">
-                      <span className="settings-hint">{t('wshare.target')}</span>
+                      )
+                    }
+                  >
+                    <SettingsRow label={t('wshare.target')}>
                       <select
                         className="modal-input"
                         value={targets[i] ?? ''}
@@ -895,7 +904,7 @@ export function SecureWorkspaceModal({
                           </option>
                         ))}
                       </select>
-                    </div>
+                    </SettingsRow>
                     {!targets[i] ? (
                       <div className="settings-hint">{t('wshare.selectRepoFirst')}</div>
                     ) : !previews[i] ? (
@@ -928,7 +937,7 @@ export function SecureWorkspaceModal({
                         ))}
                       </div>
                     )}
-                  </div>
+                  </SettingsCard>
                 )
               )}
               <div className="modal-actions">

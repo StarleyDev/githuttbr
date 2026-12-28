@@ -5,6 +5,7 @@ import { useUIStore } from '../stores/ui'
 import { repoActions } from '../stores/repo'
 import type { FsckReport, MaintenanceStats } from '../../../shared/types'
 import { useT, interp } from '../i18n'
+import { SettingsCard } from './SettingsCard'
 
 /** Human-readable byte size. */
 function fmtBytes(n: number): string {
@@ -103,86 +104,90 @@ export function MaintenanceModal({ repoPath }: { repoPath: string }): React.JSX.
         <p className="settings-hint">{t('common.loading')}</p>
       ) : (
         <>
-          <div className="maint-total">
-            <strong>{fmtBytes(stats.gitBytes)}</strong>
-            <span className="settings-hint">{t('maint.onDisk')}</span>
-          </div>
-
-          <div className="maint-bar" title={t('maint.barTitle')}>
-            <span className="maint-seg packed" style={{ width: pct(packed) }} />
-            <span className="maint-seg loose" style={{ width: pct(loose) }} />
-            <span className="maint-seg waste" style={{ width: pct(waste) }} />
-          </div>
-
-          <div className="maint-rows">
-            <div className="maint-row">
-              <span className="maint-dot packed" />
-              <span className="maint-label">{t('maint.packed')}</span>
-              <span className="maint-count">
-                {interp(t('maint.objects'), { n: String(stats.packedObjects), packs: String(stats.packs) })}
-              </span>
-              <span className="maint-size">{fmtBytes(stats.packBytes)}</span>
+          <SettingsCard className="maint-usage">
+            <div className="maint-total">
+              <strong>{fmtBytes(stats.gitBytes)}</strong>
+              <span className="settings-hint">{t('maint.onDisk')}</span>
             </div>
-            <div className="maint-row">
-              <span className="maint-dot loose" />
-              <span className="maint-label">{t('maint.loose')}</span>
-              <span className="maint-count">
-                {interp(t('maint.looseCount'), { n: String(stats.looseObjects), dup: String(stats.prunePackable) })}
-              </span>
-              <span className="maint-size">{fmtBytes(stats.looseBytes)}</span>
-            </div>
-            <div className="maint-row">
-              <span className="maint-dot waste" />
-              <span className="maint-label">{t('maint.unreachable')}</span>
-              <span className="maint-count">
-                {interp(t('maint.unreachableCount'), {
-                  n: String(stats.prunable),
-                  garbage: String(stats.garbageFiles)
-                })}
-              </span>
-              <span className="maint-size">{fmtBytes(stats.prunableBytes + stats.garbageBytes)}</span>
-            </div>
-          </div>
 
-          <p className="settings-hint">
-            {stats.lastPack
-              ? interp(t('maint.lastPack'), { when: new Date(stats.lastPack).toLocaleDateString() })
-              : t('maint.neverPacked')}
-          </p>
+            <div className="maint-bar" title={t('maint.barTitle')}>
+              <span className="maint-seg packed" style={{ width: pct(packed) }} />
+              <span className="maint-seg loose" style={{ width: pct(loose) }} />
+              <span className="maint-seg waste" style={{ width: pct(waste) }} />
+            </div>
 
-          {stats.gcLog.trim() && (
-            <p className="maint-warn">
-              <AlertTriangle size={12} style={{ verticalAlign: '-2px', marginRight: 4 }} />
-              {t('maint.gcLog')}
+            <div className="maint-rows">
+              <div className="maint-row">
+                <span className="maint-dot packed" />
+                <span className="maint-label">{t('maint.packed')}</span>
+                <span className="maint-count">
+                  {interp(t('maint.objects'), { n: String(stats.packedObjects), packs: String(stats.packs) })}
+                </span>
+                <span className="maint-size">{fmtBytes(stats.packBytes)}</span>
+              </div>
+              <div className="maint-row">
+                <span className="maint-dot loose" />
+                <span className="maint-label">{t('maint.loose')}</span>
+                <span className="maint-count">
+                  {interp(t('maint.looseCount'), { n: String(stats.looseObjects), dup: String(stats.prunePackable) })}
+                </span>
+                <span className="maint-size">{fmtBytes(stats.looseBytes)}</span>
+              </div>
+              <div className="maint-row">
+                <span className="maint-dot waste" />
+                <span className="maint-label">{t('maint.unreachable')}</span>
+                <span className="maint-count">
+                  {interp(t('maint.unreachableCount'), {
+                    n: String(stats.prunable),
+                    garbage: String(stats.garbageFiles)
+                  })}
+                </span>
+                <span className="maint-size">{fmtBytes(stats.prunableBytes + stats.garbageBytes)}</span>
+              </div>
+            </div>
+
+            <p className="settings-hint">
+              {stats.lastPack
+                ? interp(t('maint.lastPack'), { when: new Date(stats.lastPack).toLocaleDateString() })
+                : t('maint.neverPacked')}
             </p>
-          )}
 
-          {reclaimed !== null && (
-            <p className="maint-reclaimed">
-              {reclaimed > 0
-                ? interp(t('maint.reclaimed'), { size: fmtBytes(reclaimed) })
-                : t('maint.reclaimedNothing')}
-            </p>
-          )}
+            {stats.gcLog.trim() && (
+              <p className="maint-warn">
+                <AlertTriangle size={12} style={{ verticalAlign: '-2px', marginRight: 4 }} />
+                {t('maint.gcLog')}
+              </p>
+            )}
 
-          <div className="maint-actions">
-            <button className="btn ghost small" disabled={busy} onClick={() => run('gc')}>
-              {busy ? <Loader2 size={12} className="spin" /> : <Zap size={12} />} {t('maint.gc')}
-            </button>
-            <button className="btn ghost small" disabled={busy} onClick={() => run('aggressive')}>
-              <Boxes size={12} /> {t('maint.aggressive')}
-            </button>
-            <button className="btn ghost small" disabled={busy} onClick={() => run('commitGraph')}>
-              <Activity size={12} /> {t('maint.commitGraph')}
-            </button>
-            <button className="btn ghost small" disabled={busy} onClick={check}>
-              <Stethoscope size={12} /> {t('maint.fsck')}
-            </button>
-            <button className="btn danger small" disabled={busy || !stats.prunable} onClick={prune}>
-              {t('maint.prune')}
-            </button>
-          </div>
-          <p className="settings-hint">{t('maint.gcHint')}</p>
+            {reclaimed !== null && (
+              <p className="maint-reclaimed">
+                {reclaimed > 0
+                  ? interp(t('maint.reclaimed'), { size: fmtBytes(reclaimed) })
+                  : t('maint.reclaimedNothing')}
+              </p>
+            )}
+          </SettingsCard>
+
+          <SettingsCard className="maint-jobs">
+            <div className="maint-actions">
+              <button className="btn ghost small" disabled={busy} onClick={() => run('gc')}>
+                {busy ? <Loader2 size={12} className="spin" /> : <Zap size={12} />} {t('maint.gc')}
+              </button>
+              <button className="btn ghost small" disabled={busy} onClick={() => run('aggressive')}>
+                <Boxes size={12} /> {t('maint.aggressive')}
+              </button>
+              <button className="btn ghost small" disabled={busy} onClick={() => run('commitGraph')}>
+                <Activity size={12} /> {t('maint.commitGraph')}
+              </button>
+              <button className="btn ghost small" disabled={busy} onClick={check}>
+                <Stethoscope size={12} /> {t('maint.fsck')}
+              </button>
+              <button className="btn danger small" disabled={busy || !stats.prunable} onClick={prune}>
+                {t('maint.prune')}
+              </button>
+            </div>
+            <p className="settings-hint">{t('maint.gcHint')}</p>
+          </SettingsCard>
 
           {fsck && (
             <div className={`maint-fsck ${fsck.missing ? 'bad' : ''}`}>
@@ -195,19 +200,26 @@ export function MaintenanceModal({ repoPath }: { repoPath: string }): React.JSX.
             </div>
           )}
 
-          <label className="clone-partial maint-schedule">
-            <input
-              type="checkbox"
-              checked={stats.scheduled}
-              disabled={busy}
-              onChange={(e) => schedule(e.target.checked)}
-            />
-            <span>
-              <CalendarClock size={12} style={{ verticalAlign: '-2px', marginRight: 5 }} />
-              {t('maint.schedule')}
-              <span className="modal-hint">{t('maint.scheduleHint')}</span>
-            </span>
-          </label>
+          <SettingsCard>
+            <label className="settings-toggle-card">
+              <input
+                type="checkbox"
+                checked={stats.scheduled}
+                disabled={busy}
+                onChange={(e) => schedule(e.target.checked)}
+              />
+              <span className="settings-toggle-control" aria-hidden="true">
+                <span className="settings-toggle-thumb" />
+              </span>
+              <span className="settings-toggle-copy">
+                <strong>
+                  <CalendarClock size={12} style={{ verticalAlign: '-2px', marginRight: 5 }} />
+                  {t('maint.schedule')}
+                </strong>
+                <span className="settings-hint">{t('maint.scheduleHint')}</span>
+              </span>
+            </label>
+          </SettingsCard>
         </>
       )}
     </div>

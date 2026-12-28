@@ -40,7 +40,8 @@ adjectives.
 
 ## General
 
-Each setting is a row: what it does on the left, the control on the right.
+Each setting is a row: what it does on the left, the control on the right, or
+under the text when it needs the width.
 Nothing is stored until you press **Save**.
 
 | Row | What it does | Stored in |

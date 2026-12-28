@@ -20,6 +20,7 @@ import {
   type Attr
 } from '../lib/gitattributes'
 import { useT, interp } from '../i18n'
+import { SettingsCard } from './SettingsCard'
 
 /** Parse what someone typed into the attributes box back into tokens. */
 function parseInput(text: string): Attr[] {
@@ -214,71 +215,74 @@ export function AttributesModal({ repoPath }: { repoPath: string }): React.JSX.E
       )}
       {current.local && <p className="attrs-local">{t('attrs.localFile')}</p>}
 
-      <div className="attrs-rules">
-        {rules.length === 0 ? (
-          <p className="settings-hint">{t('attrs.none')}</p>
-        ) : (
-          rules.map((rule) => (
-            <div key={rule.pattern} className="attrs-row">
-              <code className="attrs-pattern">{rule.pattern}</code>
-              <span className="attrs-attrs">{rule.attrs.map(formatAttr).join(' ')}</span>
-              <button
-                className="icon-btn tiny"
-                title={t('attrs.remove')}
-                disabled={busy}
-                onClick={() => drop(rule.pattern)}
-              >
-                <Trash2 size={12} />
-              </button>
-            </div>
-          ))
-        )}
-      </div>
-
-      <div className="attrs-presets">
-        {ATTR_PRESETS.map((preset) => (
-          <button
-            key={preset.id}
-            className="btn ghost tiny"
-            title={preset.attrs.map(formatAttr).join(' ')}
-            onClick={() => {
-              setPattern(preset.pattern)
-              setAttrText(preset.attrs.map(formatAttr).join(' '))
-            }}
-          >
-            {t(`attrs.preset.${preset.id}` as 'attrs.preset.union')}
-          </button>
-        ))}
-      </div>
-
-      <div className="attrs-add">
-        <input
-          className="modal-input attrs-pattern-input"
-          value={pattern}
-          spellCheck={false}
-          placeholder="*.md" // i18n-ignore a glob pattern, not prose
-          onChange={(e) => setPattern(e.target.value)}
-        />
-        <input
-          className="modal-input"
-          value={attrText}
-          spellCheck={false}
-          placeholder="merge=union" // i18n-ignore a git attribute, not prose
-          onChange={(e) => setAttrText(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') add()
-          }}
-        />
-        <button className="btn primary small" disabled={busy || !pattern.trim() || !attrText.trim()} onClick={add}>
-          <Plus size={13} /> {t('attrs.add')}
-        </button>
-      </div>
-
-      <div className="attrs-section">
-        <div className="attrs-section-head">
-          <Search size={13} /> {t('attrs.checkTitle')}
+      <SettingsCard className="attrs-rules-card">
+        <div className="attrs-rules">
+          {rules.length === 0 ? (
+            <p className="settings-hint">{t('attrs.none')}</p>
+          ) : (
+            rules.map((rule) => (
+              <div key={rule.pattern} className="attrs-row">
+                <code className="attrs-pattern">{rule.pattern}</code>
+                <span className="attrs-attrs">{rule.attrs.map(formatAttr).join(' ')}</span>
+                <button
+                  className="icon-btn tiny"
+                  title={t('attrs.remove')}
+                  disabled={busy}
+                  onClick={() => drop(rule.pattern)}
+                >
+                  <Trash2 size={12} />
+                </button>
+              </div>
+            ))
+          )}
         </div>
-        <p className="settings-hint">{t('attrs.checkHint')}</p>
+
+        <div className="attrs-presets">
+          {ATTR_PRESETS.map((preset) => (
+            <button
+              key={preset.id}
+              className="btn ghost tiny"
+              title={preset.attrs.map(formatAttr).join(' ')}
+              onClick={() => {
+                setPattern(preset.pattern)
+                setAttrText(preset.attrs.map(formatAttr).join(' '))
+              }}
+            >
+              {t(`attrs.preset.${preset.id}` as 'attrs.preset.union')}
+            </button>
+          ))}
+        </div>
+
+        <div className="attrs-add">
+          <input
+            className="modal-input attrs-pattern-input"
+            value={pattern}
+            spellCheck={false}
+            placeholder="*.md" // i18n-ignore a glob pattern, not prose
+            onChange={(e) => setPattern(e.target.value)}
+          />
+          <input
+            className="modal-input"
+            value={attrText}
+            spellCheck={false}
+            placeholder="merge=union" // i18n-ignore a git attribute, not prose
+            onChange={(e) => setAttrText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') add()
+            }}
+          />
+          <button className="btn primary small" disabled={busy || !pattern.trim() || !attrText.trim()} onClick={add}>
+            <Plus size={13} /> {t('attrs.add')}
+          </button>
+        </div>
+      </SettingsCard>
+
+      <SettingsCard
+        className="attrs-section"
+        icon={<Search size={14} />}
+        title={t('attrs.checkTitle')}
+        description={t('attrs.checkHint')}
+      >
         <div className="attrs-add">
           <input
             className="modal-input"
@@ -309,13 +313,14 @@ export function AttributesModal({ repoPath }: { repoPath: string }): React.JSX.E
             )}
           </div>
         )}
-      </div>
+      </SettingsCard>
 
-      <div className="attrs-section">
-        <div className="attrs-section-head">
-          <Wrench size={13} /> {t('attrs.driversTitle')}
-        </div>
-        <p className="settings-hint">{t('attrs.driversHint')}</p>
+      <SettingsCard
+        className="attrs-section"
+        icon={<Wrench size={14} />}
+        title={t('attrs.driversTitle')}
+        description={t('attrs.driversHint')}
+      >
         {drivers.map((driver) => (
           <div key={`${driver.scope}:${driver.name}`} className="attrs-driver">
             <code>diff={driver.name}</code>
@@ -412,13 +417,14 @@ export function AttributesModal({ repoPath }: { repoPath: string }): React.JSX.E
             </button>
           ))}
         </div>
-      </div>
+      </SettingsCard>
 
-      <div className="attrs-section">
-        <div className="attrs-section-head">
-          <Filter size={13} /> {t('attrs.filtersTitle')}
-        </div>
-        <p className="settings-hint">{t('attrs.filtersHint')}</p>
+      <SettingsCard
+        className="attrs-section"
+        icon={<Filter size={14} />}
+        title={t('attrs.filtersTitle')}
+        description={t('attrs.filtersHint')}
+      >
         {filters.map((filter) => (
           <div key={`${filter.scope}:${filter.name}`} className="attrs-driver">
             <code>filter={filter.name}</code>
@@ -524,7 +530,7 @@ export function AttributesModal({ repoPath }: { repoPath: string }): React.JSX.E
             ))}
           </div>
         )}
-      </div>
+      </SettingsCard>
     </div>
   )
 }

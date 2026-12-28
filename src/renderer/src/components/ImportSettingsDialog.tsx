@@ -24,6 +24,7 @@ import {
 import { fsApi, infoApi, keychainApi, vaultApi, profileAvatarApi, SettingsSaveRefused } from '../infrastructure/api'
 import { hasSettingsSecrets } from '../../../shared/secrets'
 import { toastVaultRefused, vaultRefusalOf, type VaultRefusal } from './VaultUnreadableNotice'
+import { SettingsCard } from './SettingsCard'
 import type { AppSettings } from '../../../shared/types'
 
 type Spec = Extract<ModalSpec, { kind: 'settings-import' }>
@@ -616,7 +617,7 @@ export function ImportSettingsDialog({ spec, onClose }: { spec: Spec; onClose?: 
     // Exported without this part (a preset): nothing to import, so not offered.
     const absent = !present[id]
     return (
-      <div className={`import-part ${on ? 'on' : ''} ${absent ? 'absent' : ''}`} key={id}>
+      <div className={`import-part ${absent ? 'absent' : ''}`} key={id}>
         <label className="import-part-head">
           <input type="checkbox" checked={on} disabled={!chosen || locked || absent} onChange={() => toggle(id)} />
           <b>{t(PART_COPY[id].title)}</b>
@@ -649,48 +650,50 @@ export function ImportSettingsDialog({ spec, onClose }: { spec: Spec; onClose?: 
         </p>
       ) : (
         <div className="import-body">
-          {part('profiles', profilesBox())}
-          {hasSecrets && profileMode === 'replace' && (
-            <div className={`import-secrets ${chosen.profiles ? '' : 'off'}`}>
-              <span>{t('settingsImport.credentialsLabel')}</span>
-              <span className="import-mini-seg" role="group" aria-label={t('settingsImport.credentialsLabel')}>
-                <button
-                  type="button"
-                  aria-pressed={secrets === 'merge'}
-                  disabled={!chosen.profiles || locked}
-                  onClick={() => setSecrets('merge')}
-                >
-                  {t('settings.importSecretsMerge')}
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={secrets === 'replace'}
-                  disabled={!chosen.profiles || locked}
-                  onClick={() => setSecrets('replace')}
-                >
-                  {t('settings.importSecretsReplace')}
-                </button>
-              </span>
-              {secrets === 'replace' && chosen.profiles && (
-                <span className="import-secrets-warn">{t('settingsImport.credentialsReplaceHint')}</span>
-              )}
-            </div>
-          )}
-          {hasSecrets && weakKeychain && chosen.profiles && (
-            <div className="import-why">
-              <AlertTriangle size={13} aria-hidden="true" />
-              <span>{t('settingsImport.credentialsWeakKeychain')}</span>
-            </div>
-          )}
-          {part('prefs')}
-          {part(
-            'repos',
-            <>
-              {reposNote()}
-              {remapBox()}
-            </>
-          )}
-          {part('machine', machineNote())}
+          <SettingsCard>
+            {part('profiles', profilesBox())}
+            {hasSecrets && profileMode === 'replace' && (
+              <div className={`import-secrets ${chosen.profiles ? '' : 'off'}`}>
+                <span>{t('settingsImport.credentialsLabel')}</span>
+                <span className="import-mini-seg" role="group" aria-label={t('settingsImport.credentialsLabel')}>
+                  <button
+                    type="button"
+                    aria-pressed={secrets === 'merge'}
+                    disabled={!chosen.profiles || locked}
+                    onClick={() => setSecrets('merge')}
+                  >
+                    {t('settings.importSecretsMerge')}
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={secrets === 'replace'}
+                    disabled={!chosen.profiles || locked}
+                    onClick={() => setSecrets('replace')}
+                  >
+                    {t('settings.importSecretsReplace')}
+                  </button>
+                </span>
+                {secrets === 'replace' && chosen.profiles && (
+                  <span className="import-secrets-warn">{t('settingsImport.credentialsReplaceHint')}</span>
+                )}
+              </div>
+            )}
+            {hasSecrets && weakKeychain && chosen.profiles && (
+              <div className="import-why">
+                <AlertTriangle size={13} aria-hidden="true" />
+                <span>{t('settingsImport.credentialsWeakKeychain')}</span>
+              </div>
+            )}
+            {part('prefs')}
+            {part(
+              'repos',
+              <>
+                {reposNote()}
+                {remapBox()}
+              </>
+            )}
+            {part('machine', machineNote())}
+          </SettingsCard>
         </div>
       )}
 

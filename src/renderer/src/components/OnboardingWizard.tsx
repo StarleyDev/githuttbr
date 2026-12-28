@@ -33,6 +33,7 @@ import { isEncryptedSettingsExport } from '../../../shared/settingsEncryption'
 import { useProfileAvatarsStore } from '../stores/profileAvatars'
 import { IntegrationsPage } from './SettingsPanel'
 import { OnboardingAIStep, useOnboardingAI } from './OnboardingAIStep'
+import { SettingsCard, SettingsRow } from './SettingsCard'
 import {
   ONBOARDING_STEPS,
   addAccountInUse,
@@ -462,25 +463,27 @@ function IntegrationsStep({
           {t('onboarding.tokensNote')}
         </span>
       </div>
-      <div className="settings-app-picker onboarding-app-picker">
-        <span className="settings-app-picker-name">
-          <ExternalLink size={13} />
-          {data.defaultOpenApp?.name ?? t('onboarding.noAppSelected')}
-        </span>
-        <button
-          type="button"
-          className="btn ghost small"
-          onClick={async () => {
-            const app = await shellApi.pickApplication()
-            if (app) patch({ defaultOpenApp: app })
-          }}
+      <SettingsCard className="onboarding-app-picker">
+        <SettingsRow
+          label={
+            <>
+              <ExternalLink size={13} /> {data.defaultOpenApp?.name ?? t('onboarding.noAppSelected')}
+            </>
+          }
+          hint={t('onboarding.appPickerHint')}
         >
-          {t('onboarding.chooseApp')}
-        </button>
-      </div>
-      <div className="settings-hint onboarding-app-picker-hint">
-        {t('onboarding.appPickerHint')}
-      </div>
+          <button
+            type="button"
+            className="btn ghost small"
+            onClick={async () => {
+              const app = await shellApi.pickApplication()
+              if (app) patch({ defaultOpenApp: app })
+            }}
+          >
+            {t('onboarding.chooseApp')}
+          </button>
+        </SettingsRow>
+      </SettingsCard>
     </>
   )
 }

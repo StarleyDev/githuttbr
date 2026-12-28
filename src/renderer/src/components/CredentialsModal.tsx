@@ -3,6 +3,7 @@ import { AlertTriangle, KeyRound, Loader2, ShieldCheck, Trash2 } from 'lucide-re
 import { gitApi } from '../infrastructure/api'
 import { useUIStore } from '../stores/ui'
 import { repoActions } from '../stores/repo'
+import { SettingsCard } from './SettingsCard'
 import type { CredentialStatus } from '../../../shared/types'
 import { useT, interp } from '../i18n'
 
@@ -72,7 +73,7 @@ export function CredentialsModal({ repoPath }: { repoPath: string }): React.JSX.
         <p className="settings-hint">{t('common.loading')}</p>
       ) : (
         <>
-          <div className="creds-current">
+          <SettingsCard>
             {status.helpers.length === 0 ? (
               <p className="creds-warn">
                 <AlertTriangle size={12} /> {t('creds.none')}
@@ -100,12 +101,10 @@ export function CredentialsModal({ repoPath }: { repoPath: string }): React.JSX.
                 </div>
               ))
             )}
-          </div>
+          </SettingsCard>
 
           {status.urlRules.length > 0 && (
-            <div className="creds-section">
-              <div className="creds-section-head">{t('creds.perUrl')}</div>
-              <p className="settings-hint">{t('creds.perUrlHint')}</p>
+            <SettingsCard title={t('creds.perUrl')} description={t('creds.perUrlHint')}>
               {status.urlRules.map((rule) => (
                 <div key={`${rule.scope}:${rule.url}`} className="creds-row">
                   <span className="creds-scope">{rule.scope}</span>
@@ -117,11 +116,10 @@ export function CredentialsModal({ repoPath }: { repoPath: string }): React.JSX.
                   </code>
                 </div>
               ))}
-            </div>
+            </SettingsCard>
           )}
 
-          <div className="creds-section">
-            <div className="creds-section-head">{t('creds.changeTitle')}</div>
+          <SettingsCard title={t('creds.changeTitle')}>
             <div className="creds-scope-pick">
               <label className="export-radio">
                 <input type="radio" checked={scope === 'global'} onChange={() => setScope('global')} />
@@ -155,7 +153,7 @@ export function CredentialsModal({ repoPath }: { repoPath: string }): React.JSX.
                 {t('creds.clear')}
               </button>
             </div>
-          </div>
+          </SettingsCard>
 
           {status.plaintextFile.exists && (
             <p className="creds-warn">
@@ -168,9 +166,7 @@ export function CredentialsModal({ repoPath }: { repoPath: string }): React.JSX.
           )}
 
           {status.httpsHosts.length > 0 && (
-            <div className="creds-section">
-              <div className="creds-section-head">{t('creds.forgetHeading')}</div>
-              <p className="settings-hint">{t('creds.forgetHint')}</p>
+            <SettingsCard title={t('creds.forgetHeading')} description={t('creds.forgetHint')}>
               {status.httpsHosts.map((host) => (
                 <div key={host} className="creds-row">
                   <code className="creds-value">{host}</code>
@@ -179,7 +175,7 @@ export function CredentialsModal({ repoPath }: { repoPath: string }): React.JSX.
                   </button>
                 </div>
               ))}
-            </div>
+            </SettingsCard>
           )}
         </>
       )}

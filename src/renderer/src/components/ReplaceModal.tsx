@@ -6,6 +6,7 @@ import { useRepoStore, repoActions } from '../stores/repo'
 import { RefPicker, type RefOption } from './RefPicker'
 import type { ReplaceStatus } from '../../../shared/types'
 import { useT, interp } from '../i18n'
+import { SettingsCard } from './SettingsCard'
 
 /**
  * `git replace`: telling git to read one object wherever another was asked for.
@@ -92,7 +93,7 @@ export function ReplaceModal({ repoPath, commit }: { repoPath: string; commit?: 
             </p>
           )}
 
-          <div className="replace-list">
+          <SettingsCard className="replace-list">
             {status.refs.length === 0 ? (
               <p className="settings-hint">{t('replace.none')}</p>
             ) : (
@@ -123,13 +124,14 @@ export function ReplaceModal({ repoPath, commit }: { repoPath: string; commit?: 
                 </div>
               ))
             )}
-          </div>
+          </SettingsCard>
 
-          <div className="replace-section">
-            <div className="replace-head">
-              <Scissors size={13} /> {t('replace.graftTitle')}
-            </div>
-            <p className="settings-hint">{t('replace.graftHint')}</p>
+          <SettingsCard
+            className="replace-section"
+            icon={<Scissors size={14} />}
+            title={t('replace.graftTitle')}
+            description={t('replace.graftHint')}
+          >
             <div className="export-field">
               <label className="modal-label">{t('replace.commit')}</label>
               <RefPicker value={target} options={refOptions} onChange={setTarget} />
@@ -165,7 +167,7 @@ export function ReplaceModal({ repoPath, commit }: { repoPath: string; commit?: 
                 {busy ? <Loader2 size={13} className="spin" /> : <Scissors size={13} />} {t('replace.graft')}
               </button>
             </div>
-          </div>
+          </SettingsCard>
 
           <p className="settings-hint">{t('replace.shareHint')}</p>
         </>

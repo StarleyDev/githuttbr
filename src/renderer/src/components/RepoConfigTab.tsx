@@ -19,6 +19,7 @@ import {
 import { gitApi } from '../infrastructure/api'
 import { useRepoStore } from '../stores/repo'
 import { BranchMultiSelect } from './BranchMultiSelect'
+import { SettingsCard, SettingsRow } from './SettingsCard'
 import { useT, interp } from '../i18n'
 import { REPO_CONFIG_FILE, emptyRepoConfig } from '../../../shared/repoConfig'
 import { doctorCheckKey, doctorDetailKey, repoConfigIssueKey, ticketSegments } from '../lib/repoConfig'
@@ -250,44 +251,42 @@ export function RepoConfigTab({ repoPath }: { repoPath: string }): React.JSX.Ele
       )}
 
       {doctor.length > 0 && (
-        <section className="rc-section">
-          <div className="theme-section-header">
-            <h4 className="settings-section-title">
-              <Stethoscope size={13} style={{ marginRight: 6, verticalAlign: '-2px' }} />
-              {t('doctor.title')}
-            </h4>
-            <div className="theme-section-actions">
-              <button className="btn ghost small" disabled={checking} onClick={() => void recheck()}>
-                {checking ? <Loader2 size={12} className="spin" /> : <RefreshCw size={12} />} {t('doctor.recheck')}
-              </button>
-            </div>
-          </div>
-          <span className="settings-hint">{t('doctor.hint')}</span>
+        <SettingsCard
+          className="rc-section"
+          icon={<Stethoscope size={14} />}
+          title={t('doctor.title')}
+          description={t('doctor.hint')}
+          aside={
+            <button className="btn ghost small" disabled={checking} onClick={() => void recheck()}>
+              {checking ? <Loader2 size={12} className="spin" /> : <RefreshCw size={12} />} {t('doctor.recheck')}
+            </button>
+          }
+        >
           {doctor.map((c) => (
             <DoctorRow key={c.id} check={c} repoPath={repoPath} />
           ))}
-        </section>
+        </SettingsCard>
       )}
 
-      <section className="rc-section">
-        <h4 className="settings-section-title">
-          <ShieldCheck size={13} style={{ marginRight: 6, verticalAlign: '-2px' }} />
-          {t('repoConfig.protect')}
-        </h4>
-        <span className="settings-hint">{t('repoConfig.protectHint')}</span>
+      <SettingsCard
+        className="rc-section"
+        icon={<ShieldCheck size={14} />}
+        title={t('repoConfig.protect')}
+        description={t('repoConfig.protectHint')}
+      >
         <BranchMultiSelect
           options={branchOptions}
           value={draft.protect ?? []}
           onChange={(protect) => patch((cur) => ({ ...cur, protect }))}
         />
-      </section>
+      </SettingsCard>
 
-      <section className="rc-section">
-        <h4 className="settings-section-title">
-          <Link2 size={13} style={{ marginRight: 6, verticalAlign: '-2px' }} />
-          {t('repoConfig.links')}
-        </h4>
-        <span className="settings-hint">{t('repoConfig.linksHint')}</span>
+      <SettingsCard
+        className="rc-section"
+        icon={<Link2 size={14} />}
+        title={t('repoConfig.links')}
+        description={t('repoConfig.linksHint')}
+      >
         <div className="rc-list">
           {links.map((link, i) => (
             <div className="rc-row" key={i}>
@@ -346,47 +345,51 @@ export function RepoConfigTab({ repoPath }: { repoPath: string }): React.JSX.Ele
             </div>
           </div>
         )}
-      </section>
+      </SettingsCard>
 
-      <section className="rc-section">
-        <h4 className="settings-section-title">
-          <GitCommitHorizontal size={13} style={{ marginRight: 6, verticalAlign: '-2px' }} />
-          {t('repoConfig.commit')}
-        </h4>
-        <span className="settings-hint">{t('repoConfig.scopesHint')}</span>
+      <SettingsCard
+        className="rc-section"
+        icon={<GitCommitHorizontal size={14} />}
+        title={t('repoConfig.commit')}
+        description={t('repoConfig.scopesHint')}
+      >
         <BranchMultiSelect
           options={[]}
           value={draft.commit?.scopes ?? []}
           placeholder={t('repoConfig.scopesPlaceholder')}
           onChange={(scopes) => patch((cur) => ({ ...cur, commit: { ...cur.commit, scopes } }))}
         />
-        <label className="rc-check">
+        <label className="settings-toggle-card">
           <input
             type="checkbox"
             checked={draft.commit?.ticketFromBranch ?? false}
             onChange={(e) => patch((cur) => ({ ...cur, commit: { ...cur.commit, ticketFromBranch: e.target.checked } }))}
           />
-          <span>{t('repoConfig.ticketFromBranch')}</span>
+          <span className="settings-toggle-control" aria-hidden="true">
+            <span className="settings-toggle-thumb" />
+          </span>
+          <span className="settings-toggle-copy">
+            <strong>{t('repoConfig.ticketFromBranch')}</strong>
+          </span>
         </label>
-        <span className="settings-hint">{t('repoConfig.trailersHint')}</span>
-        <LineList
-          values={draft.commit?.trailers ?? []}
-          placeholder={t('repoConfig.trailerPlaceholder')}
-          addLabel={t('repoConfig.addTrailer')}
-          onChange={(trailers) => patch((cur) => ({ ...cur, commit: { ...cur.commit, trailers } }))}
-        />
-      </section>
+        <div className="settings-field wide">
+          <span className="settings-hint">{t('repoConfig.trailersHint')}</span>
+          <LineList
+            values={draft.commit?.trailers ?? []}
+            placeholder={t('repoConfig.trailerPlaceholder')}
+            addLabel={t('repoConfig.addTrailer')}
+            onChange={(trailers) => patch((cur) => ({ ...cur, commit: { ...cur.commit, trailers } }))}
+          />
+        </div>
+      </SettingsCard>
 
-      <section className="rc-section">
-        <h4 className="settings-section-title">
-          <GitPullRequest size={13} style={{ marginRight: 6, verticalAlign: '-2px' }} />
-          {t('repoConfig.pr')}
-        </h4>
-        <span className="settings-hint">{t('repoConfig.issueKeywordHint')}</span>
-        <div className="rc-row">
-          <label className="rc-label" htmlFor="rc-issue-keyword">
-            {t('repoConfig.issueKeyword')}
-          </label>
+      <SettingsCard
+        className="rc-section"
+        icon={<GitPullRequest size={14} />}
+        title={t('repoConfig.pr')}
+        description={t('repoConfig.issueKeywordHint')}
+      >
+        <SettingsRow label={<label htmlFor="rc-issue-keyword">{t('repoConfig.issueKeyword')}</label>}>
           <select
             id="rc-issue-keyword"
             className="rc-input rc-choice"
@@ -398,104 +401,116 @@ export function RepoConfigTab({ repoPath }: { repoPath: string }): React.JSX.Ele
             <option value="refs">{t('repoConfig.issueKeywordRefs')}</option>
             <option value="closes">{t('repoConfig.issueKeywordCloses')}</option>
           </select>
-        </div>
-      </section>
+        </SettingsRow>
+      </SettingsCard>
 
-      <section className="rc-section">
-        <h4 className="settings-section-title">
-          <PackageCheck size={13} style={{ marginRight: 6, verticalAlign: '-2px' }} />
-          {t('repoConfig.requires')}
-        </h4>
-        <span className="settings-hint">{t('repoConfig.requiresHint')}</span>
-        <div className="rc-row">
-          <label className="rc-label">{t('repoConfig.reqNode')}</label>
+      <SettingsCard
+        className="rc-section"
+        icon={<PackageCheck size={14} />}
+        title={t('repoConfig.requires')}
+        description={t('repoConfig.requiresHint')}
+      >
+        <SettingsRow label={t('repoConfig.reqNode')}>
           <input
-            className="rc-input rc-narrow"
+            className="rc-input"
             value={draft.requires?.node ?? ''}
             placeholder={t('repoConfig.reqNodePlaceholder')}
             onChange={(e) => patch((cur) => ({ ...cur, requires: { ...cur.requires, node: e.target.value } }))}
           />
-          <label className="rc-label">{t('repoConfig.reqHooksPath')}</label>
+        </SettingsRow>
+        <SettingsRow label={t('repoConfig.reqHooksPath')}>
           <input
-            className="rc-input rc-narrow"
+            className="rc-input"
             value={draft.requires?.hooksPath ?? ''}
             placeholder={t('repoConfig.reqHooksPlaceholder')}
             onChange={(e) => patch((cur) => ({ ...cur, requires: { ...cur.requires, hooksPath: e.target.value } }))}
           />
-        </div>
-        <label className="rc-check">
+        </SettingsRow>
+        <label className="settings-toggle-card">
           <input
             type="checkbox"
             checked={draft.requires?.submodules ?? false}
             onChange={(e) => patch((cur) => ({ ...cur, requires: { ...cur.requires, submodules: e.target.checked } }))}
           />
-          <span>{t('repoConfig.reqSubmodules')}</span>
+          <span className="settings-toggle-control" aria-hidden="true">
+            <span className="settings-toggle-thumb" />
+          </span>
+          <span className="settings-toggle-copy">
+            <strong>{t('repoConfig.reqSubmodules')}</strong>
+          </span>
         </label>
-        <label className="rc-check">
+        <label className="settings-toggle-card">
           <input
             type="checkbox"
             checked={draft.requires?.lfs ?? false}
             onChange={(e) => patch((cur) => ({ ...cur, requires: { ...cur.requires, lfs: e.target.checked } }))}
           />
-          <span>{t('repoConfig.reqLfs')}</span>
+          <span className="settings-toggle-control" aria-hidden="true">
+            <span className="settings-toggle-thumb" />
+          </span>
+          <span className="settings-toggle-copy">
+            <strong>{t('repoConfig.reqLfs')}</strong>
+          </span>
         </label>
-        <span className="settings-hint">{t('repoConfig.reqFilesHint')}</span>
-        <div className="rc-list">
-          {files.map((f, i) => (
-            <div className="rc-row" key={i}>
-              <input
-                className="rc-input rc-narrow"
-                value={f.path}
-                placeholder={t('repoConfig.filePath')}
-                onChange={(e) => setFile(i, { path: e.target.value })}
-              />
-              <input
-                className="rc-input rc-narrow"
-                value={f.from ?? ''}
-                placeholder={t('repoConfig.fileFrom')}
-                onChange={(e) => setFile(i, { from: e.target.value })}
-              />
-              <input
-                className="rc-input"
-                value={f.why ?? ''}
-                placeholder={t('repoConfig.fileWhy')}
-                onChange={(e) => setFile(i, { why: e.target.value })}
-              />
-              <button
-                className="btn ghost small rc-del"
-                title={t('repoConfig.remove')}
-                onClick={() =>
-                  patch((cur) => ({ ...cur, requires: { ...cur.requires, files: files.filter((_, j) => j !== i) } }))
-                }
-              >
-                <Trash2 size={12} />
-              </button>
-            </div>
-          ))}
-          <button
-            className="btn ghost small"
-            onClick={() =>
-              patch((cur) => ({ ...cur, requires: { ...cur.requires, files: [...files, { path: '' }] } }))
-            }
-          >
-            <Plus size={12} /> {t('repoConfig.addFile')}
-          </button>
+        <div className="settings-field wide">
+          <span className="settings-hint">{t('repoConfig.reqFilesHint')}</span>
+          <div className="rc-list">
+            {files.map((f, i) => (
+              <div className="rc-row" key={i}>
+                <input
+                  className="rc-input rc-narrow"
+                  value={f.path}
+                  placeholder={t('repoConfig.filePath')}
+                  onChange={(e) => setFile(i, { path: e.target.value })}
+                />
+                <input
+                  className="rc-input rc-narrow"
+                  value={f.from ?? ''}
+                  placeholder={t('repoConfig.fileFrom')}
+                  onChange={(e) => setFile(i, { from: e.target.value })}
+                />
+                <input
+                  className="rc-input"
+                  value={f.why ?? ''}
+                  placeholder={t('repoConfig.fileWhy')}
+                  onChange={(e) => setFile(i, { why: e.target.value })}
+                />
+                <button
+                  className="btn ghost small rc-del"
+                  title={t('repoConfig.remove')}
+                  onClick={() =>
+                    patch((cur) => ({ ...cur, requires: { ...cur.requires, files: files.filter((_, j) => j !== i) } }))
+                  }
+                >
+                  <Trash2 size={12} />
+                </button>
+              </div>
+            ))}
+            <button
+              className="btn ghost small"
+              onClick={() =>
+                patch((cur) => ({ ...cur, requires: { ...cur.requires, files: [...files, { path: '' }] } }))
+              }
+            >
+              <Plus size={12} /> {t('repoConfig.addFile')}
+            </button>
+          </div>
         </div>
-      </section>
+      </SettingsCard>
 
-      <section className="rc-section">
-        <h4 className="settings-section-title">
-          <ListChecks size={13} style={{ marginRight: 6, verticalAlign: '-2px' }} />
-          {t('repoConfig.checklist')}
-        </h4>
-        <span className="settings-hint">{t('repoConfig.checklistHint')}</span>
+      <SettingsCard
+        className="rc-section"
+        icon={<ListChecks size={14} />}
+        title={t('repoConfig.checklist')}
+        description={t('repoConfig.checklistHint')}
+      >
         <LineList
           values={draft.checklist?.push ?? []}
           placeholder={t('repoConfig.checklistPlaceholder')}
           addLabel={t('repoConfig.addChecklistItem')}
           onChange={(push) => patch((cur) => ({ ...cur, checklist: { push } }))}
         />
-      </section>
+      </SettingsCard>
 
       <div className="modal-actions rc-actions">
         <span className="settings-hint">{interp(t('repoConfig.dirtyHint'), { file: REPO_CONFIG_FILE })}</span>
