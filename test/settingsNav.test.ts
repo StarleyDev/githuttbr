@@ -1,22 +1,25 @@
 import { describe, expect, it } from 'vitest'
 import {
   DEFAULT_SETTINGS_PAGE,
-  SETTINGS_NAV_GROUPS,
+  SETTINGS_AREAS,
   SETTINGS_PAGE_ORDER,
   countAccountProblems,
-  resolveSettingsPage,
-  settingsGroupOf
+  countAreaMatches,
+  getSettingsArea,
+  resolveSettingsPage
 } from '../src/renderer/src/lib/settingsNav'
 import { SETTINGS_PAGE_KEYS, type SettingsPageId } from '../src/renderer/src/lib/settingsSearch'
 
-describe('settings menu groups', () => {
-  it('has the four approved groups, in order', () => {
-    expect(SETTINGS_NAV_GROUPS.map((g) => g.id)).toEqual(['you', 'appearance', 'behaviour', 'system'])
-    expect(SETTINGS_NAV_GROUPS.map((g) => g.pages)).toEqual([
-      ['profile', 'integrations', 'ai'],
-      ['themes', 'graph', 'layout'],
-      ['general', 'git', 'security', 'analyzers'],
-      ['workspaces', 'shortcuts', 'environment', 'data', 'about']
+describe('settings areas', () => {
+  it('has the six approved areas, in order', () => {
+    expect(SETTINGS_AREAS.map((a) => a.id)).toEqual(['profile', 'ai', 'access', 'appearance', 'git', 'system'])
+    expect(SETTINGS_AREAS.map((a) => a.pages)).toEqual([
+      ['profile', 'signing', 'integrations'],
+      ['ai', 'usage', 'ai-models', 'ai-writing', 'ai-chat'],
+      ['ssh', 'secrets', 'security', 'privacy'],
+      ['themes', 'layout', 'code', 'graph', 'terminal', 'fonts'],
+      ['git', 'merge', 'review', 'tools'],
+      ['general', 'workspaces', 'shortcuts', 'environment', 'analyzers', 'data', 'about']
     ])
   })
 
@@ -26,11 +29,17 @@ describe('settings menu groups', () => {
     expect(new Set(SETTINGS_PAGE_ORDER).size).toBe(SETTINGS_PAGE_ORDER.length)
   })
 
-  it('knows the group of each page', () => {
-    expect(settingsGroupOf('integrations')).toBe('you')
-    expect(settingsGroupOf('graph')).toBe('appearance')
-    expect(settingsGroupOf('analyzers')).toBe('behaviour')
-    expect(settingsGroupOf('data')).toBe('system')
+  it('knows the area of each page', () => {
+    expect(getSettingsArea('integrations').id).toBe('profile')
+    expect(getSettingsArea('usage').id).toBe('ai')
+    expect(getSettingsArea('graph').id).toBe('appearance')
+    expect(getSettingsArea('data').id).toBe('system')
+  })
+
+  it('adds up the search matches of an area from its pages', () => {
+    const access = getSettingsArea('ssh')
+    expect(countAreaMatches(access, { ssh: 2, privacy: 1, git: 5 })).toBe(3)
+    expect(countAreaMatches(access, {})).toBe(0)
   })
 })
 
@@ -53,11 +62,6 @@ describe('settings page ids', () => {
     expect(resolveSettingsPage(id)).toBe(id)
   })
 
-  it('sends Themes with the Graph tab to the Graph page', () => {
-    expect(resolveSettingsPage('themes', 'graph')).toBe('graph')
-    expect(resolveSettingsPage('themes', 'theme')).toBe('themes')
-  })
-
   it('opens the new pages by id and by alias', () => {
     expect(resolveSettingsPage('graph')).toBe('graph')
     expect(resolveSettingsPage('git')).toBe('git')
@@ -67,6 +71,8 @@ describe('settings page ids', () => {
     expect(resolveSettingsPage('git-sync')).toBe('git')
     expect(resolveSettingsPage('code-analyzers')).toBe('analyzers')
     expect(resolveSettingsPage('backup')).toBe('data')
+    expect(resolveSettingsPage('ssh-keys')).toBe('ssh')
+    expect(resolveSettingsPage('keychain')).toBe('secrets')
   })
 
   it('leaves an unknown or empty id to the caller', () => {

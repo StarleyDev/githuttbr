@@ -26,6 +26,8 @@ import { requestCloseTab } from './lib/repositoryMenuItems'
 import { repoChatAvailable, rightPanelToggleAction } from './lib/repoChatUI'
 import { APP_ISSUES_NEW_URL } from '../../shared/appRepo'
 import { openToolPage } from './lib/toolPages'
+import { openSettings } from './lib/openSettings'
+import { isDialogOpen } from './lib/dialogOpen'
 
 const ISSUES_URL = APP_ISSUES_NEW_URL
 
@@ -74,6 +76,25 @@ export function openRepositoryDialog(): void {
   })
 }
 
+/** Commands that leave the tab on screen, or lead there. Under a dialog they would discard what it holds. */
+const LEAVES_TAB: ReadonlySet<string> = new Set([
+  'settings',
+  'new-tab',
+  'open-repository',
+  'close-tab',
+  'reopen-tab',
+  'code-search',
+  'mission-control',
+  'vault',
+  'repositories',
+  'changelog',
+  'licenses',
+  'command-palette',
+  'repo-switcher',
+  'pr-previous',
+  'pr-next'
+])
+
 /**
  * Run an app command by id. Returns false when the command exists but its
  * preconditions do not hold (no repository open, nothing to close) — the
@@ -82,6 +103,8 @@ export function openRepositoryDialog(): void {
 export function runAppCommand(id: string): boolean {
   const ui = useUIStore.getState()
   const st = useSettingsStore.getState()
+
+  if ((LEAVES_TAB.has(id) || id.startsWith('open-recent:')) && isDialogOpen()) return false
 
   // Recent repositories carry their path in the id; there is one command per
   // entry rather than one command taking an argument, because a menu item can
@@ -97,7 +120,7 @@ export function runAppCommand(id: string): boolean {
   switch (id) {
     // ── Application ──
     case 'settings':
-      ui.openModal({ kind: 'settings' })
+      openSettings()
       return true
     case 'check-updates':
       useUpdatesStore.getState().reveal()
@@ -168,7 +191,7 @@ export function runAppCommand(id: string): boolean {
     case 'pr-previous':
     case 'pr-next': {
       const page = activePrPage()
-      if (!page || ui.modal) return false
+      if (!page) return false
       return stepPr(page, id === 'pr-previous' ? -1 : 1)
     }
     case 'vault':

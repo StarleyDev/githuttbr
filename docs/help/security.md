@@ -13,21 +13,21 @@ you turn it on, your AI provider.
 
 ![Security settings](../screenshots/settings-security.webp)
 
-## The Security & confirmations page
+## The Access & security area
 
-**Settings → Security & confirmations** starts with what holds right now, in
-one strip: whether secrets are masked, whether the OS keychain is in use, and
-whether a force push asks first — with *turning it on is recommended* while it
-does not. The strip only reports; the switches are below it.
+**Settings → Access & security** has four pages:
 
-| Block | What it holds |
+| Page | What it holds |
 |---|---|
-| **Ask before something dangerous** | **Confirm before force push**, the large-file threshold, and a line that cannot be switched: discard, hard reset and deleting a protected branch always ask, and each confirmation says what would be lost |
-| **Privacy** | **Mask secret values**, **Load images from other sites in comments**, and the [Vault](vault.md) |
-| **OS keychain**, **SSH keys** | Where tokens are kept ([below](#the-os-keychain)) and the keys your agent holds ([SSH keys](ssh-keys.md)) |
+| **SSH keys** | The keys on this machine, the agent, and a test per host ([SSH keys](ssh-keys.md)) |
+| **Tokens & Vault** | Where tokens are kept ([below](#the-os-keychain)) and the [Vault](vault.md) |
+| **Confirmations** | One strip with what holds right now, then **Confirm before force push**, the large-file threshold, and a line that cannot be switched: discard, hard reset and deleting a protected branch always ask, and each confirmation says what would be lost |
+| **Privacy** | **Mask secret values** and **Load images from other sites in comments** |
 
-The force-push confirmation used to sit on General. Protected branches are set
-per repository, in its [settings](repo-settings.md).
+The strip on Confirmations only reports: whether secrets are masked, whether the
+OS keychain is in use, and whether a force push asks first — with *turning it on
+is recommended* while it does not. Protected branches are set per repository, in
+its [settings](repo-settings.md).
 
 ## Secret masking
 
@@ -48,7 +48,7 @@ stage. An eye toggle reveals them per view. `.env.example`, `.sample` and
 | Guard | When |
 |---|---|
 | **Secret file** | Committing something that looks like a credential — with a one-click *Ignore & untrack* |
-| **Large file** | Committing an oversized blob (threshold in Settings → Security & confirmations) |
+| **Large file** | Committing an oversized blob (threshold in Settings → Confirmations) |
 | **Build noise** | Committing `xcuserdata/`, `DerivedData/` or a `.DS_Store` — with the same one-click *Ignore & untrack* |
 | **Protected branch** | Committing straight to `main`/`master`, or force-pushing one |
 | **Tracked secrets** | Pushing a repository that *tracks* a secret file — warned once per session |
@@ -123,7 +123,7 @@ permission dialog can appear, GitHuttBr explains what is being stored, what it
 cannot do (an app only ever reads back the entry it created — your other
 passwords are unreachable), and that saying no is fine: tokens then live in
 memory for the session only, the vault stays closed, and you can turn it on
-later in **Settings → Security & confirmations → OS keychain**.
+later in **Settings → Tokens & Vault → OS keychain**.
 
 A fresh install makes **zero** keychain calls until something actually needs
 storing.
@@ -161,7 +161,7 @@ more: the settings load again normally.
 On Linux the keychain is a secret service — GNOME Keyring or KWallet. When none
 is running, the system still "encrypts", but with a fixed password that is the
 same on every machine: the tokens and keys are scrambled, not protected.
-Settings → Security & confirmations says so under the keychain status — *No keyring is running…*
+Settings → Tokens & Vault says so under the keychain status — *No keyring is running…*
 — so the word *keychain* never stands for protection that is not there.
 
 So that nothing new lands in a store anyone could unscramble, a token you type
@@ -199,7 +199,7 @@ saving settings, and the Vault, stay busy until it answers or GitHuttBr restarts
 If you dismiss the system's keychain prompt, the keyring is locked, or the token
 store was written by another copy of GitHuttBr (a development build, a re-signed
 one), GitHuttBr **cannot read your saved tokens — and leaves them untouched**.
-Settings → Security & confirmations says *GitHuttBr could not read your saved tokens*, and a token
+Settings → Tokens & Vault says *GitHuttBr could not read your saved tokens*, and a token
 you type meanwhile is kept for the session only (the field says so too). It is
 never written over the store it could not read: that would replace every saved
 token with the one you just typed.

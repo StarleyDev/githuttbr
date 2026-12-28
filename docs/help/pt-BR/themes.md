@@ -53,7 +53,7 @@ grupo se ler como uma família:
   no destaque; e uma cor por grupo: Inspecionar ciano, Branches e histórico no
   destaque, Arquivos e patches verde, Repositório laranja, Segredos e
   compartilhamento vermelho.
-- **Páginas das Configurações** — Layout e terminal, Workspaces e IA na cor de destaque; Perfil e identidade, Analisadores de código e Ambiente em verde; Contas conectadas, Git e sincronização e Dados e backup em ciano; Temas e Grafo em laranja; Segurança e confirmações em vermelho. Geral, Atalhos e Sobre ficam cinza.
+- **Áreas das Configurações** — IA na cor de destaque; Perfil e contas em verde; Git e sincronização em ciano; Aparência em laranja; Acesso e segurança em vermelho. Sistema fica cinza.
 
 Uma fileira de botões só com ícone, sem nome, faz o contrário: cada botão ganha
 a sua cor, para se distinguirem. Na [página do pull request](pull-requests.md),
@@ -131,9 +131,9 @@ visual de sempre, ícone incluído. A cor nunca é a
 Uma fonte que só existe num sistema operacional deixa o app diferente em cada
 máquina, e fonte de código é gosto pessoal: tem quem queira `=>` desenhado como
 uma seta só, e tem quem queira cada caractere exatamente como foi digitado.
-**Configurações → Temas → Fontes** define as duas, ao vivo.
+**Configurações → Fontes e ícones** define as duas, ao vivo.
 
-![Configurações → Temas → Fontes: as fontes da interface e do código, cada uma desenhada nela mesma](../../screenshots/settings-fonts.webp)
+![Configurações → Fontes e ícones: as fontes da interface e do código, cada uma desenhada nela mesma](../../screenshots/settings-fonts.webp)
 
 | Configuração | Opções |
 |--------------|--------|
@@ -175,56 +175,24 @@ Uma cor do tema acompanha o tema, no claro e no escuro. Uma cor personalizada
 fica exatamente como foi escolhida em qualquer tema, então escolha uma que se leia
 nos dois fundos.
 
-![Configurações → Temas: as quatro faixas da nota de release, cada uma com as cores e a bolinha personalizada](../../screenshots/settings-release-colors.webp)
+![Configurações → Tema: as quatro faixas da nota de release, cada uma com as cores e a bolinha personalizada](../../screenshots/settings-release-colors.webp)
 
-## Como as Configurações se organizam
+## Prévia ao vivo
 
-O menu lateral agrupa as páginas pelo assunto:
+Ao lado de cada página de Aparência fica o workspace em miniatura: barra lateral,
+grafo de commits, um diff e o terminal, desenhados com o tema, a paleta, a densidade
+e o layout atuais. **Passe o mouse sobre um cartão de tema**, ou chegue nele pelo
+teclado, e a prévia veste aquele tema antes de você escolher; saia dele e ela volta.
+Mudar uma opção de layout ou do grafo move a prévia na hora, já que essas valem ao
+clicar.
 
-| Grupo | Páginas |
-|---|---|
-| **Você** | Perfil e identidade · Contas conectadas · IA — as duas primeiras editam o perfil nomeado no título ([perfis](profiles.md)) |
-| **Aparência** | Temas · Grafo · Layout e terminal |
-| **Comportamento** | Geral · Git e sincronização · Segurança e confirmações · Analisadores de código |
-| **Sistema** | Workspaces · Atalhos · Ambiente · Dados e backup · Sobre |
+![Configurações → Tema com a prévia ao vivo ao lado dos cartões](../../screenshots/settings-preview.webp)
 
-Geral guarda só o que é do app como um todo — Idioma, As abas de repositório mostram, Notificações do sistema, Abrir o changelog depois das atualizações, Avisar ao fechar. O resto que ficava ali foi para a página a que pertence, e a nota da própria página leva até lá:
+É um exemplo, não o seu repositório, e precisa de espaço: com a tela das
+Configurações estreita, a prévia dá lugar às próprias opções. As fontes da interface
+valem para o app inteiro, então o próprio app é a prévia delas.
 
-| Opção | Agora em |
-|---|---|
-| Commits carregados no início, Commits por “carregar mais”, Carregar mais automaticamente ao rolar, Datas relativas, Mostrar avatares, Usar fotos de perfil do GitHub | **Grafo** — junto com Paleta das faixas, Cantos das linhas, Densidade das linhas, Estilo dos nós, Foco do grafo, Layout dos stashes, Espessura das linhas, que eram a aba Grafo de Temas |
-| Fetch automático a cada (minutos), Sempre criar um commit de merge, Lembrar resoluções de conflito, Ferramentas externas de diff e merge, Editor externo, App padrão do “Abrir com” | **Git e sincronização** |
-| Confirmar antes de um force push | **Segurança e confirmações** |
-| Analisadores de código, launch.json | **Analisadores de código** |
-| Visualizador de arquivos, Animar o avatar do perfil, Ocultar tarefas concluídas, Agrupar refs por prefixo | **Layout e terminal** |
-
-Integrações agora é **Contas conectadas** e Dados é **Dados e backup**. Nada mudou no que cada opção faz, e as configurações salvas continuam como estão. Um link que abre uma página pelo nome antigo ainda chega à página certa.
-
-## Encontrar uma configuração
-
-As Configurações se espalham por muitas páginas, e a opção que você quer raramente está onde
-você imagina: você sabe que ela existe, não em qual página fica. O campo de
-busca no cabeçalho das Configurações, ao lado do botão de fechar, procura em
-todas as páginas de uma vez.
-
-![Buscando “terminal” nas configurações](../../screenshots/settings-search.webp)
-
-Enquanto você digita, o lado direito lista as configurações encontradas,
-agrupadas por página — cada uma com o nome, a descrição de uma linha e a página
-onde fica. A barra lateral esmaece as páginas sem resultado e mostra a contagem
-nas que têm.
-
-- Ela compara o nome da opção, a descrição e o nome da página — também a página em que a opção ficava antes de o menu ser reagrupado, então "general fetch" ainda acha a busca automática em Git e sincronização, e "integrations" acha Contas conectadas. Maiúsculas e acentos são ignorados, e cada palavra digitada precisa aparecer, então "terminal font" se reduz às opções de fonte do terminal.
-- Ela procura no idioma da interface e em inglês ao mesmo tempo: com o app em
-  português, digitar "token" ou "font" ainda acha a configuração.
-- Clique num resultado, ou tecle **Enter** para o primeiro, para abrir a página, rolar até a opção e destacá-la por um instante.
-- **Esc** limpa a busca; um segundo **Esc** fecha as Configurações.
-
-A busca olha nomes e descrições, não os valores que você definiu. As listas de
-servidores por host em Integrações (GitHub Enterprise Server, GitLab
-autogerenciado, Bitbucket Data Center) abrem a página Integrações; a aba do host
-você escolhe. Atalhos de teclado individuais não são indexados — a busca acha a
-página Atalhos, cujo editor lista todos eles.
+Como as Configurações se organizam, e como buscar nelas: [Configurações](settings.md).
 
 ## Layout
 
@@ -236,6 +204,6 @@ padrão com um duplo clique na barra —, uma
 barra lateral colapsável para quando o grafo merece a janela inteira, e posição do
 terminal por repositório.
 
-A mesma página, **Configurações → Layout e terminal**, também guarda os extras da barra de título e da barra lateral — **Animar o avatar do perfil**, **Ocultar tarefas concluídas**, **Agrupar refs por prefixo** — e a margem de alterações e o minimapa do visualizador de arquivos.
+A mesma página, **Configurações → Layout**, também guarda os extras da barra de título e da barra lateral — **Animar o avatar do perfil**, **Ocultar tarefas concluídas**, **Agrupar refs por prefixo**. A margem de alterações e o minimapa do visualizador de arquivos ficam em **Configurações → Código**.
 
 **Veja também:** [O grafo de commits](graph.md) · [Perfis](profiles.md)

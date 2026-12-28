@@ -126,6 +126,7 @@ interface PreloadApi {
     status(): Promise<import('../../shared/sshKeys').SshStatus>
     generate(name: string, comment: string, passphrase: string): Promise<string>
     addToAgent(publicKeyPath: string, passphrase: string): Promise<string>
+    removeFromAgent(publicKeyPath: string): Promise<string>
     test(host: string): Promise<import('../../shared/sshKeys').SshTest>
   }
   editor: {
@@ -152,6 +153,7 @@ interface PreloadApi {
     listModels(cfg: unknown, force?: boolean): Promise<unknown>
     signInSubscription(binary: string, path: string, requestId: string): Promise<unknown>
     cancelSubscriptionSignIn(requestId: string): Promise<void>
+    readPlanLimits(binary: string, path: string): Promise<unknown>
     testSubscription(binary: string, path: string): Promise<unknown>
     detectCli(opts?: { versions?: boolean }): Promise<unknown>
     explainCode(code: string, lang: string, cfg: unknown): Promise<unknown>

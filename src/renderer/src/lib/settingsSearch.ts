@@ -14,50 +14,101 @@
 import type { TranslationKey } from '../i18n'
 
 export type SettingsPageId =
+  // Profile & accounts
   | 'profile'
+  | 'signing'
   | 'integrations'
+  // AI
   | 'ai'
-  | 'themes'
-  | 'graph'
-  | 'layout'
-  | 'general'
-  | 'git'
+  | 'usage'
+  | 'ai-models'
+  | 'ai-writing'
+  | 'ai-chat'
+  // Access & security
+  | 'ssh'
+  | 'secrets'
   | 'security'
-  | 'analyzers'
+  | 'privacy'
+  // Appearance
+  | 'themes'
+  | 'layout'
+  | 'code'
+  | 'graph'
+  | 'terminal'
+  | 'fonts'
+  // Git & sync
+  | 'git'
+  | 'merge'
+  | 'review'
+  | 'tools'
+  // System
+  | 'general'
   | 'workspaces'
   | 'shortcuts'
   | 'environment'
+  | 'analyzers'
   | 'data'
   | 'about'
 
-/** Each page's name in the sidebar. Searched too: "terminal" finds the Layout
- *  page's terminal settings, but "layout" should find the page itself. */
+/** Each page's name on its tab. Searched too: "terminal" finds the terminal's
+ *  settings, but "layout" should find the page itself. */
 export const SETTINGS_PAGE_KEYS: Record<SettingsPageId, TranslationKey> = {
   profile: 'settings.pageProfile',
+  signing: 'settings.pageSigning',
   integrations: 'settings.pageAccounts',
-  ai: 'settings.ai',
-  themes: 'settings.themes',
-  graph: 'settings.pageGraph',
-  layout: 'settings.pageLayout',
-  general: 'settings.general',
-  git: 'settings.pageGit',
+  ai: 'settings.pageAiProviders',
+  usage: 'settings.pageAiUsage',
+  'ai-models': 'settings.pageAiModels',
+  'ai-writing': 'settings.pageAiWriting',
+  'ai-chat': 'settings.pageAiChat',
+  ssh: 'ssh.title',
+  secrets: 'settings.pageSecrets',
   security: 'settings.pageSecurity',
-  analyzers: 'settings.pageAnalyzers',
+  privacy: 'settings.privacyTitle',
+  themes: 'settings.pageTheme',
+  layout: 'settings.pageLayout',
+  code: 'settings.pageCode',
+  graph: 'settings.pageGraph',
+  terminal: 'settings.pageTerminal',
+  fonts: 'settings.pageFonts',
+  git: 'settings.gitSync',
+  merge: 'settings.gitMerging',
+  review: 'settings.prReview',
+  tools: 'settings.pageTools',
+  general: 'settings.general',
   workspaces: 'settings.workspaces',
   shortcuts: 'settings.shortcuts',
   environment: 'settings.environment',
+  analyzers: 'settings.pageAnalyzers',
   data: 'settings.pageData',
   about: 'settings.about'
 }
 
-/** The names pages had before the menu was regrouped. Searched as well, so
- *  someone who learnt "Integrations" or "Data" still finds those pages. */
+/** The names pages went by, and the area each sits in now. Searched as well, so
+ *  someone who learnt "Integrations" or "Themes" still finds those pages. */
 export const SETTINGS_PAGE_OLD_KEYS: Partial<Record<SettingsPageId, readonly TranslationKey[]>> = {
   profile: ['settings.profile'],
+  signing: ['settings.profile'],
   integrations: ['settings.integrations'],
+  ai: ['settings.ai'],
+  usage: ['settings.ai'],
+  'ai-models': ['settings.ai'],
+  'ai-writing': ['settings.ai'],
+  'ai-chat': ['settings.ai'],
+  ssh: ['settings.security'],
+  secrets: ['settings.security'],
+  security: ['settings.security'],
+  privacy: ['settings.security'],
+  themes: ['settings.themes'],
+  code: ['settings.themes'],
+  terminal: ['settings.themes'],
+  fonts: ['settings.themes'],
   graph: ['settings.themes', 'settings.graph'],
   layout: ['settings.layout'],
-  security: ['settings.security'],
+  git: ['settings.pageGit'],
+  merge: ['settings.pageGit'],
+  review: ['settings.pageGit'],
+  tools: ['settings.pageGit'],
   data: ['settings.data']
 }
 
@@ -82,14 +133,14 @@ const renamed = (page: SettingsPageId, key: TranslationKey, hint: TranslationKey
   aka
 })
 
-/** In sidebar order, then top to bottom within a page — the order ties keep. */
+/** Roughly in menu order, then top to bottom within a page — the order ties keep. */
 export const SETTINGS_INDEX: readonly SettingsEntry[] = [
   // Profile & identity — the header card, then the page
   e('profile', 'settings.newProfile'),
   e('profile', 'settings.gitIdentity'),
   e('profile', 'profileAvatar.title'),
-  e('profile', 'signing.title'),
-  e('profile', 'signing.signAll', 'signing.signAllHint'),
+  e('signing', 'signing.title', undefined, 'profile'),
+  e('signing', 'signing.signAll', 'signing.signAllHint', 'profile'),
   e('profile', 'settings.pageAccounts', 'settings.accountsSummaryHint'),
 
   // Connected accounts
@@ -102,51 +153,60 @@ export const SETTINGS_INDEX: readonly SettingsEntry[] = [
   // AI — everything about an AI lives on the AI page, the general one's or a
   // profile's own; the Profile page only says which one the profile uses
   e('ai', 'settings.aiEnabled', 'settings.aiEnabledHint'),
-  e('ai', 'settings.aiSectionCommits'),
-  e('ai', 'settings.commitStyle', 'settings.commitStyleHint'),
-  e('ai', 'settings.generateDescription', 'settings.generateDescriptionHint'),
-  e('ai', 'settings.coAuthor', 'settings.coAuthorHint'),
-  e('ai', 'settings.coAuthorIdentity'),
-  renamed('ai', 'settings.commitRules', 'settings.commitRulesHint', ['settings.customInstructions']),
-  e('ai', 'settings.commitPreview', 'settings.commitPreviewHint'),
-  e('ai', 'settings.aiSectionExplain'),
-  e('ai', 'settings.explainStyle', 'settings.explainStyleHint'),
-  e('ai', 'settings.hoverExplain', 'settings.hoverExplainHint'),
-  e('ai', 'settings.hoverExplainKey', 'settings.hoverExplainKeyHint'),
-  e('ai', 'settings.aiSectionBranches'),
-  e('ai', 'settings.conflictStyle', 'settings.conflictStyleHint'),
-  e('ai', 'settings.branchNamingStyle', 'settings.branchNamingStyleHint'),
-  e('ai', 'settings.repoChat'),
-  e('ai', 'settings.repoChatEnable', 'settings.repoChatEnableHint'),
-  e('ai', 'settings.repoChatPermissions'),
-  e('ai', 'settings.repoChatRead', 'settings.repoChatReadHint'),
-  renamed('ai', 'settings.repoChatGitActions', 'settings.repoChatGitActionsHint', ['settings.repoChatActions']),
+  e('ai', 'settings.aiAccounts', 'settings.aiAccountsHint'),
+  e('ai', 'planLimits.payWith'),
+  e('usage', 'aiUsage.title', 'aiUsage.intro'),
+  e('usage', 'planLimits.title', 'planLimits.intro'),
+  e('usage', 'aiUsage.limit', 'aiUsage.limitHint'),
+  e('usage', 'aiUsage.pauseAtLimit', 'aiUsage.pauseAtLimitHint'),
+  e('usage', 'aiUsage.byAccount'),
+  e('usage', 'aiUsage.byTask'),
+  e('ai-models', 'settings.featureModels', 'settings.featureModelsHint'),
+  e('ai-writing', 'settings.aiSectionCommits'),
+  e('ai-writing', 'settings.commitStyle', 'settings.commitStyleHint'),
+  e('ai-writing', 'settings.generateDescription', 'settings.generateDescriptionHint'),
+  e('ai-writing', 'settings.coAuthor', 'settings.coAuthorHint'),
+  e('ai-writing', 'settings.coAuthorIdentity'),
+  renamed('ai-writing', 'settings.commitRules', 'settings.commitRulesHint', ['settings.customInstructions']),
+  e('ai-writing', 'settings.commitPreview', 'settings.commitPreviewHint'),
+  e('ai-writing', 'settings.aiSectionExplain'),
+  e('ai-writing', 'settings.explainStyle', 'settings.explainStyleHint'),
+  e('ai-writing', 'settings.hoverExplain', 'settings.hoverExplainHint'),
+  e('ai-writing', 'settings.hoverExplainKey', 'settings.hoverExplainKeyHint'),
+  e('ai-writing', 'settings.aiSectionBranches'),
+  e('ai-writing', 'settings.conflictStyle', 'settings.conflictStyleHint'),
+  e('ai-writing', 'settings.branchNamingStyle', 'settings.branchNamingStyleHint'),
+  e('ai-chat', 'settings.repoChat'),
+  e('ai-chat', 'settings.repoChatEnable', 'settings.repoChatEnableHint'),
+  e('ai-chat', 'settings.repoChatPermissions'),
+  e('ai-chat', 'settings.repoChatRead', 'settings.repoChatReadHint'),
+  renamed('ai-chat', 'settings.repoChatGitActions', 'settings.repoChatGitActionsHint', ['settings.repoChatActions']),
   // Its old name said the opposite ("read-only"); both still find it.
-  renamed('ai', 'settings.repoChatFiles', 'settings.repoChatFilesHint', ['settings.repoChatReadOnly']),
-  renamed('ai', 'settings.repoChatRemote', 'settings.repoChatRemoteActionsHint', ['settings.repoChatRemoteActions']),
-  renamed('ai', 'settings.repoChatApprovalTitle', 'settings.repoChatApprovalHint', ['chat.approvalTitle']),
-  renamed('ai', 'settings.repoChatCommitted', 'settings.repoChatCommittedHint', ['settings.repoChatPrivacy']),
+  renamed('ai-chat', 'settings.repoChatFiles', 'settings.repoChatFilesHint', ['settings.repoChatReadOnly']),
+  renamed('ai-chat', 'settings.repoChatRemote', 'settings.repoChatRemoteActionsHint', ['settings.repoChatRemoteActions']),
+  renamed('ai-chat', 'settings.repoChatApprovalTitle', 'settings.repoChatApprovalHint', ['chat.approvalTitle']),
+  renamed('ai-chat', 'settings.repoChatCommitted', 'settings.repoChatCommittedHint', ['settings.repoChatPrivacy']),
   e('ai', 'settings.aiByProfile', 'settings.aiByProfileHint'),
   e('profile', 'settings.profileAiTitle', 'settings.profileAiGeneral'),
   e('profile', 'settings.useOwnAi', 'settings.profileAiGeneral'),
 
   // Themes
   e('themes', 'settings.appearance'),
-  e('themes', 'settings.iconColors', 'settings.iconColorsHint'),
-  e('themes', 'settings.iconPalette', 'settings.iconPaletteHint'),
+  e('fonts', 'settings.iconColors', 'settings.iconColorsHint', 'themes'),
+  e('fonts', 'settings.iconPalette', 'settings.iconPaletteHint', 'themes'),
   e('themes', 'settings.missionReleaseTiers', 'settings.missionReleaseTiersHint'),
   e('themes', 'settings.appTheme'),
-  e('themes', 'settings.codeTheme'),
-  e('themes', 'settings.codeFontSize'),
-  e('themes', 'settings.fonts', 'settings.fontsHint'),
-  e('themes', 'settings.uiFont'),
-  e('themes', 'settings.codeFont'),
-  e('themes', 'settings.fontWeight'),
-  e('themes', 'settings.uiSize'),
-  e('themes', 'settings.terminalTheme'),
-  e('themes', 'settings.terminalFontSize'),
-  e('themes', 'settings.terminalFontFamily', 'settings.terminalFontFamilyHint'),
-  e('themes', 'settings.terminalPoshTheme', 'settings.terminalPoshThemeHint'),
+  e('code', 'settings.codeTheme', undefined, 'themes'),
+  e('code', 'settings.codeFontSize', undefined, 'themes'),
+  e('fonts', 'settings.fonts', 'settings.fontsHint', 'themes'),
+  e('fonts', 'settings.uiFont', undefined, 'themes'),
+  e('fonts', 'settings.codeFont', undefined, 'themes'),
+  e('fonts', 'settings.fontWeight', undefined, 'themes'),
+  e('fonts', 'settings.uiSize', undefined, 'themes'),
+  e('terminal', 'settings.terminalTheme', undefined, 'themes'),
+  e('terminal', 'settings.terminalFontSize', undefined, 'themes'),
+  e('terminal', 'settings.terminalFontFamily', 'settings.terminalFontFamilyHint', 'themes'),
+  e('terminal', 'settings.terminalPoshTheme', 'settings.terminalPoshThemeHint', 'themes'),
 
   // Graph — history and rows came from General, the drawing from Themes' Graph tab
   e('graph', 'settings.pageGraph', 'settings.graphPageIntro'),
@@ -169,13 +229,12 @@ export const SETTINGS_INDEX: readonly SettingsEntry[] = [
 
   // Layout & terminal
   e('layout', 'settings.layout'),
-  e('layout', 'settings.livePreview'),
   e('layout', 'settings.sidebarSide', 'settings.sidebarSideHint'),
   e('layout', 'settings.sidebarSections', 'settings.sidebarSectionsHint'),
   e('layout', 'settings.rightPanelFullHeight', 'settings.rightPanelFullHeightHint'),
-  e('layout', 'settings.terminalPlacement', 'settings.terminalPlacementHint'),
-  e('layout', 'settings.terminalShell', 'settings.terminalShellHint'),
-  e('layout', 'settings.openTerminalOnRepoOpen', 'settings.openTerminalOnRepoOpenHint'),
+  e('terminal', 'settings.terminalPlacement', 'settings.terminalPlacementHint', 'layout'),
+  e('terminal', 'settings.terminalShell', 'settings.terminalShellHint', 'layout'),
+  e('terminal', 'settings.openTerminalOnRepoOpen', 'settings.openTerminalOnRepoOpenHint', 'layout'),
   e('layout', 'settings.tabsPosition', 'settings.tabsPositionHint'),
   e('layout', 'settings.hideDetailsWhileEditing', 'settings.hideDetailsWhileEditingHint'),
   e('layout', 'settings.tabSizing', 'settings.tabSizingHint'),
@@ -187,9 +246,9 @@ export const SETTINGS_INDEX: readonly SettingsEntry[] = [
   e('layout', 'settings.avatarMotion', 'settings.avatarMotionHint', 'general'),
   e('layout', 'settings.todosHideDone', 'settings.todosHideDoneHint', 'general'),
   e('layout', 'settings.groupBranches', 'settings.groupBranchesHint', 'general'),
-  e('layout', 'settings.fileViewer', 'settings.fileViewerIntro', 'general'),
-  e('layout', 'settings.showChangeGutter', 'settings.showChangeGutterHint', 'general'),
-  e('layout', 'settings.showMinimap', 'settings.showMinimapHint', 'general'),
+  e('code', 'settings.fileViewer', 'settings.fileViewerIntro', 'general'),
+  e('code', 'settings.showChangeGutter', 'settings.showChangeGutterHint', 'general'),
+  e('code', 'settings.showMinimap', 'settings.showMinimapHint', 'general'),
 
   // General — only what is about the app as a whole
   e('general', 'settings.general'),
@@ -204,19 +263,19 @@ export const SETTINGS_INDEX: readonly SettingsEntry[] = [
   e('git', 'settings.gitSync', undefined, 'general'),
   e('git', 'settings.autoFetch', 'settings.autoFetchHint', 'general'),
   e('git', 'settings.missionRefresh', 'settings.missionRefreshHint', 'general'),
-  e('git', 'settings.gitMerging', undefined, 'general'),
-  e('git', 'settings.mergeCommit', 'settings.mergeCommitHint', 'general'),
-  e('git', 'settings.prReview', undefined, 'general'),
-  e('git', 'settings.prAutoMark', 'settings.prAutoMarkHint', 'general'),
-  e('git', 'settings.prAutoMarkSeconds', 'settings.prAutoMarkSecondsHint', 'general'),
-  e('git', 'rerere.title', 'rerere.intro', 'general'),
-  e('git', 'rerere.enable', 'rerere.enableHint', 'general'),
-  e('git', 'rerere.autoUpdate', 'rerere.autoUpdateHint', 'general'),
-  e('git', 'difftool.title', 'difftool.intro', 'general'),
-  e('git', 'difftool.keepBackup', 'difftool.keepBackupHint', 'general'),
-  e('git', 'settings.editor', 'settings.editorHint', 'general'),
-  e('git', 'settings.editorChoice', undefined, 'general'),
-  e('git', 'settings.defaultOpenApp', 'settings.defaultOpenAppHint', 'general'),
+  e('merge', 'settings.gitMerging', undefined, 'general'),
+  e('merge', 'settings.mergeCommit', 'settings.mergeCommitHint', 'general'),
+  e('review', 'settings.prReview', undefined, 'general'),
+  e('review', 'settings.prAutoMark', 'settings.prAutoMarkHint', 'general'),
+  e('review', 'settings.prAutoMarkSeconds', 'settings.prAutoMarkSecondsHint', 'general'),
+  e('merge', 'rerere.title', 'rerere.intro', 'general'),
+  e('merge', 'rerere.enable', 'rerere.enableHint', 'general'),
+  e('merge', 'rerere.autoUpdate', 'rerere.autoUpdateHint', 'general'),
+  e('tools', 'difftool.title', 'difftool.intro', 'general'),
+  e('tools', 'difftool.keepBackup', 'difftool.keepBackupHint', 'general'),
+  e('tools', 'settings.editor', 'settings.editorHint', 'general'),
+  e('tools', 'settings.editorChoice', undefined, 'general'),
+  e('tools', 'settings.defaultOpenApp', 'settings.defaultOpenAppHint', 'general'),
 
   // Security & confirmations
   e('security', 'settings.pageSecurity', 'settings.securityIntro'),
@@ -224,12 +283,13 @@ export const SETTINGS_INDEX: readonly SettingsEntry[] = [
   e('security', 'settings.confirmForcePush', 'settings.confirmForcePushHint', 'general'),
   e('security', 'settings.largeFileWarn', 'settings.largeFileWarnHint'),
   e('security', 'settings.secAlwaysAsk', 'settings.secAlwaysAskHint'),
-  e('security', 'settings.privacyTitle'),
-  e('security', 'settings.maskSecrets', 'settings.maskSecretsHint'),
-  e('security', 'settings.commentImagesFromOtherSites', 'settings.commentImagesFromOtherSitesHint'),
-  e('security', 'settings.vault'),
-  e('security', 'keychain.settingsTitle'),
-  e('security', 'ssh.title'),
+  e('privacy', 'settings.privacyTitle', undefined, 'security'),
+  e('privacy', 'settings.maskSecrets', 'settings.maskSecretsHint', 'security'),
+  e('privacy', 'settings.commentImagesFromOtherSites', 'settings.commentImagesFromOtherSitesHint', 'security'),
+  e('secrets', 'settings.vault', undefined, 'security'),
+  e('secrets', 'keychain.settingsTitle', undefined, 'security'),
+  e('ssh', 'ssh.title', 'ssh.intro', 'security'),
+  e('ssh', 'ssh.hosts', 'ssh.hostsHint', 'security'),
 
   // Code analyzers — from General
   e('analyzers', 'settings.analyzerMode', 'settings.analyzerModeHint', 'general'),

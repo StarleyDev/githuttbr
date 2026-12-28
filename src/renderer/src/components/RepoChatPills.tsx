@@ -18,6 +18,7 @@ import {
 import { useSettingsStore } from '../stores/settings'
 import { useUIStore } from '../stores/ui'
 import { useModelCatalogs } from './useModelCatalogs'
+import { openSettings } from '../lib/openSettings'
 
 type PillId = 'model' | 'caps' | 'approval'
 
@@ -293,7 +294,7 @@ export function RepoChatPills({ ai, profileId }: { ai: AIConfig; profileId: stri
             className="repo-chat-pop-link"
             onClick={() => {
               setOpen(null)
-              openModal({ kind: 'settings', page: 'ai' })
+              openSettings('ai')
             }}
           >
             <Settings size={12} aria-hidden="true" /> {t('chat.allChatSettings')}

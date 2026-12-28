@@ -4,7 +4,7 @@ category: Sincronização e vários repositórios
 order: 50
 summary: Ficar em dia, com proteções nas operações que mordem.
 keywords: fetch pull push force forçado auto-fetch prune remotes upstream branch protegida vários remotes fork mirror push tags all sem remoto adicionar remoto enviar vários branches muitos branches lote atomic agentes push.default simple rastreia origin/main checkout -b nome de upstream diferente
-source: 1cca702021a77a21468d4634dfe6104cd55afef3
+source: 202d98408ae26014cff02934651a2fd80d84dba1
 ---
 
 # Fetch, pull e push
@@ -239,7 +239,7 @@ de trabalho. É o botão para quando você quer *ver* o que os outros fizeram se
 mexer no seu próprio trabalho.
 
 Há também o **auto-fetch** em segundo plano num intervalo que você define
-(Configurações → Geral). Passe o mouse no botão Fetch e a idade aparece embaixo —
+(Configurações → Git e sincronização). Passe o mouse no botão Fetch e a idade aparece embaixo —
 *há 4min* — em âmbar assim que um fetch passa de quinze minutos. Ela nunca ocupa
 espaço na barra, porque responde a uma pergunta que você só faz enquanto vai
 clicar no botão. É lida do `FETCH_HEAD`, então um `git fetch` rodado num terminal

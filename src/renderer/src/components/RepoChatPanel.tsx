@@ -60,6 +60,7 @@ import { useRepoChatStore, type RepoChatEntry } from '../stores/chat'
 import { repoActions, useRepoStore } from '../stores/repo'
 import { useSettingsStore } from '../stores/settings'
 import { useUIStore } from '../stores/ui'
+import { openSettings } from '../lib/openSettings'
 
 /** Why a pinned item never reached the provider — one key per refusal reason. */
 const SKIP_REASON_KEYS: Record<string, TranslationKey> = {
@@ -754,7 +755,7 @@ export function RepoChatPanel({ repoPath, repoName }: { repoPath: string; repoNa
           <button
             type="button"
             className="btn primary small"
-            onClick={() => openModal({ kind: 'settings', page: 'ai' })}
+            onClick={() => openSettings('ai')}
           >
             <Settings size={13} /> {t('chat.openSettings')}
           </button>

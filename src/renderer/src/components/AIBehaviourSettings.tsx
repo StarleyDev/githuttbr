@@ -183,8 +183,11 @@ function SentenceWith({ template, token, children }: { template: string; token: 
 export function AIBehaviourSettings({
   ai,
   onChange,
-  scope
+  scope,
+  part
 }: {
+  /** `writing`: commits, explanations, branches. `chat`: what the repository chat may do. */
+  part: 'writing' | 'chat'
   ai: AIConfig
   onChange: (next: AIConfig) => void
   /** `general` or `profile:<id>`; onboarding passes none and gets no scope line. */
@@ -214,313 +217,319 @@ export function AIBehaviourSettings({
         </p>
       )}
 
-      <section className="ai-card">
-        <h4><GitCommit size={14} /> {t('settings.aiSectionCommits')}</h4>
-        <div className="settings-field" data-setting="settings.commitStyle">
-          <span className="settings-field-label">{t('settings.commitStyle')}</span>
-          <div className="ai-style-row">
-            <ChoiceGroup
-              label={t('settings.commitStyle')}
-              value={featured ? ai.commitStyle : undefined}
-              options={FEATURED_COMMIT_STYLES.map((s) => s.id)}
-              onChange={(commitStyle) => onChange({ ...ai, commitStyle })}
-              className="ai-style-cards"
-              itemClassName="ai-style-card"
-            >
-              {(id) => (
-                <>
-                  <strong>{t(FEATURED_COMMIT_STYLES.find((s) => s.id === id)?.nameKey ?? 'commitStyleName.conventional')}</strong>
-                  <code>{commitStyleExample(id)}</code>
-                </>
-              )}
-            </ChoiceGroup>
-            <label className={`ai-style-card more${featured ? '' : ' active'}`}>
-              <select
-                aria-label={t('settings.commitStyleMore')}
-                value={featured ? '' : ai.commitStyle}
-                onChange={(e) => e.target.value && onChange({ ...ai, commitStyle: e.target.value as CommitStyle })}
-              >
-                {featured && <option value="" disabled hidden>{t('settings.commitStyleMore')}</option>}
-                {MORE_COMMIT_STYLES.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {t(s.key)}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <span className="settings-hint">{t('settings.commitStyleHint')}</span>
-        </div>
-
-        <div className="settings-grid two">
-          <label className="settings-toggle-card">
-            <input
-              type="checkbox"
-              checked={ai.generateDescription}
-              onChange={(e) => onChange({ ...ai, generateDescription: e.target.checked })}
-            />
-            <span className="settings-toggle-control" aria-hidden="true">
-              <span className="settings-toggle-thumb" />
-            </span>
-            <span className="settings-toggle-copy">
-              <strong>{t('settings.generateDescription')}</strong>
-              <span className="settings-hint">{t('settings.generateDescriptionHint')}</span>
-            </span>
-          </label>
-          <label className="settings-toggle-card">
-            <input
-              type="checkbox"
-              checked={ai.coAuthor === true}
-              onChange={(e) => onChange({ ...ai, coAuthor: e.target.checked })}
-            />
-            <span className="settings-toggle-control" aria-hidden="true">
-              <span className="settings-toggle-thumb" />
-            </span>
-            <span className="settings-toggle-copy">
-              <strong>{t('settings.coAuthor')}</strong>
-              <span className="settings-hint">{t('settings.coAuthorHint')}</span>
-            </span>
-          </label>
-        </div>
-        {ai.coAuthor === true && (
-          <label className="settings-field">
-            <span className="settings-field-label">{t('settings.coAuthorIdentity')}</span>
-            <input
-              value={coAuthorValue}
-              placeholder={t('settings.coAuthorPlaceholder')}
-              aria-invalid={!coAuthorValid}
-              onChange={(e) => onChange({ ...ai, coAuthorIdentity: e.target.value })}
-            />
-            {!coAuthorValid && (
-              <span className="connected-account-error" role="alert">
-                {t('settings.coAuthorInvalid')}
-              </span>
-            )}
-          </label>
-        )}
-
-        {/* The stored field is still `customInstructions`; only commit generation reads it. */}
-        <label className="settings-field">
-          <span className="settings-field-label">{t('settings.commitRules')}</span>
-          <span className="settings-hint">{t('settings.commitRulesHint')}</span>
-          <textarea
-            rows={3}
-            value={ai.customInstructions}
-            placeholder={t('settings.customInstructionsPlaceholder')}
-            onChange={(e) => onChange({ ...ai, customInstructions: e.target.value })}
-          />
-        </label>
-
-        <div className="settings-field ai-preview" data-setting="settings.commitPreview">
-          <span className="settings-field-label">{t('settings.commitPreview')}</span>
-          <pre className="ai-preview-message">{commitPreview(ai)}</pre>
-          <span className="settings-hint">{t('settings.commitPreviewHint')}</span>
-        </div>
-      </section>
-
-      <section className="ai-card">
-        <h4><MessageSquare size={14} /> {t('settings.aiSectionExplain')}</h4>
-        <div className="settings-field" data-setting="settings.explainStyle">
-          <span className="settings-field-label">{t('settings.explainStyle')}</span>
-          <ChoiceGroup
-            label={t('settings.explainStyle')}
-            value={explain.id}
-            options={EXPLAIN_STYLE_NAMES.map((s) => s.id)}
-            onChange={(explainStyle: ExplainStyle) => onChange({ ...ai, explainStyle })}
-            className="ai-pills"
-            itemClassName="ai-pill"
-          >
-            {(id) => t(EXPLAIN_STYLE_NAMES.find((s) => s.id === id)?.nameKey ?? 'explainStyleName.normal')}
-          </ChoiceGroup>
-          <span className="settings-hint">{t(explain.key)}</span>
-        </div>
-
-        <div className="ai-hover-row" data-setting="settings.hoverExplain">
-          <Switch checked={hoverOn} label={t('settings.hoverExplain')} onChange={(hoverExplain) => onChange({ ...ai, hoverExplain })} />
-          <span className="settings-toggle-copy">
-            <span className="ai-hover-sentence">
-              <SentenceWith
-                template={t(hoverKey === 'none' ? 'settings.hoverExplainNoKey' : 'settings.hoverExplainWhile')}
-                token="key"
-              >
-                <select
-                  className="ai-kbd"
-                  data-setting="settings.hoverExplainKey"
-                  aria-label={t('settings.hoverExplainKey')}
-                  value={hoverKey}
-                  disabled={!hoverOn}
-                  onChange={(e) => onChange({ ...ai, hoverExplainKey: e.target.value as HoverModifier })}
+      {part === 'writing' && (
+        <>
+          <section className="ai-card">
+            <h4><GitCommit size={14} /> {t('settings.aiSectionCommits')}</h4>
+            <div className="settings-field" data-setting="settings.commitStyle">
+              <span className="settings-field-label">{t('settings.commitStyle')}</span>
+              <div className="ai-style-row">
+                <ChoiceGroup
+                  label={t('settings.commitStyle')}
+                  value={featured ? ai.commitStyle : undefined}
+                  options={FEATURED_COMMIT_STYLES.map((s) => s.id)}
+                  onChange={(commitStyle) => onChange({ ...ai, commitStyle })}
+                  className="ai-style-cards"
+                  itemClassName="ai-style-card"
                 >
-                  {HOVER_MODIFIERS.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {t(m.key)}
+                  {(id) => (
+                    <>
+                      <strong>{t(FEATURED_COMMIT_STYLES.find((s) => s.id === id)?.nameKey ?? 'commitStyleName.conventional')}</strong>
+                      <code>{commitStyleExample(id)}</code>
+                    </>
+                  )}
+                </ChoiceGroup>
+                <label className={`ai-style-card more${featured ? '' : ' active'}`}>
+                  <select
+                    aria-label={t('settings.commitStyleMore')}
+                    value={featured ? '' : ai.commitStyle}
+                    onChange={(e) => e.target.value && onChange({ ...ai, commitStyle: e.target.value as CommitStyle })}
+                  >
+                    {featured && <option value="" disabled hidden>{t('settings.commitStyleMore')}</option>}
+                    {MORE_COMMIT_STYLES.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {t(s.key)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <span className="settings-hint">{t('settings.commitStyleHint')}</span>
+            </div>
+
+            <div className="settings-grid two">
+              <label className="settings-toggle-card">
+                <input
+                  type="checkbox"
+                  checked={ai.generateDescription}
+                  onChange={(e) => onChange({ ...ai, generateDescription: e.target.checked })}
+                />
+                <span className="settings-toggle-control" aria-hidden="true">
+                  <span className="settings-toggle-thumb" />
+                </span>
+                <span className="settings-toggle-copy">
+                  <strong>{t('settings.generateDescription')}</strong>
+                  <span className="settings-hint">{t('settings.generateDescriptionHint')}</span>
+                </span>
+              </label>
+              <label className="settings-toggle-card">
+                <input
+                  type="checkbox"
+                  checked={ai.coAuthor === true}
+                  onChange={(e) => onChange({ ...ai, coAuthor: e.target.checked })}
+                />
+                <span className="settings-toggle-control" aria-hidden="true">
+                  <span className="settings-toggle-thumb" />
+                </span>
+                <span className="settings-toggle-copy">
+                  <strong>{t('settings.coAuthor')}</strong>
+                  <span className="settings-hint">{t('settings.coAuthorHint')}</span>
+                </span>
+              </label>
+            </div>
+            {ai.coAuthor === true && (
+              <label className="settings-field">
+                <span className="settings-field-label">{t('settings.coAuthorIdentity')}</span>
+                <input
+                  value={coAuthorValue}
+                  placeholder={t('settings.coAuthorPlaceholder')}
+                  aria-invalid={!coAuthorValid}
+                  onChange={(e) => onChange({ ...ai, coAuthorIdentity: e.target.value })}
+                />
+                {!coAuthorValid && (
+                  <span className="connected-account-error" role="alert">
+                    {t('settings.coAuthorInvalid')}
+                  </span>
+                )}
+              </label>
+            )}
+
+            {/* The stored field is still `customInstructions`; only commit generation reads it. */}
+            <label className="settings-field">
+              <span className="settings-field-label">{t('settings.commitRules')}</span>
+              <span className="settings-hint">{t('settings.commitRulesHint')}</span>
+              <textarea
+                rows={3}
+                value={ai.customInstructions}
+                placeholder={t('settings.customInstructionsPlaceholder')}
+                onChange={(e) => onChange({ ...ai, customInstructions: e.target.value })}
+              />
+            </label>
+
+            <div className="settings-field ai-preview" data-setting="settings.commitPreview">
+              <span className="settings-field-label">{t('settings.commitPreview')}</span>
+              <pre className="ai-preview-message">{commitPreview(ai)}</pre>
+              <span className="settings-hint">{t('settings.commitPreviewHint')}</span>
+            </div>
+          </section>
+
+          <section className="ai-card">
+            <h4><MessageSquare size={14} /> {t('settings.aiSectionExplain')}</h4>
+            <div className="settings-field" data-setting="settings.explainStyle">
+              <span className="settings-field-label">{t('settings.explainStyle')}</span>
+              <ChoiceGroup
+                label={t('settings.explainStyle')}
+                value={explain.id}
+                options={EXPLAIN_STYLE_NAMES.map((s) => s.id)}
+                onChange={(explainStyle: ExplainStyle) => onChange({ ...ai, explainStyle })}
+                className="ai-pills"
+                itemClassName="ai-pill"
+              >
+                {(id) => t(EXPLAIN_STYLE_NAMES.find((s) => s.id === id)?.nameKey ?? 'explainStyleName.normal')}
+              </ChoiceGroup>
+              <span className="settings-hint">{t(explain.key)}</span>
+            </div>
+
+            <div className="ai-hover-row" data-setting="settings.hoverExplain">
+              <Switch checked={hoverOn} label={t('settings.hoverExplain')} onChange={(hoverExplain) => onChange({ ...ai, hoverExplain })} />
+              <span className="settings-toggle-copy">
+                <span className="ai-hover-sentence">
+                  <SentenceWith
+                    template={t(hoverKey === 'none' ? 'settings.hoverExplainNoKey' : 'settings.hoverExplainWhile')}
+                    token="key"
+                  >
+                    <select
+                      className="ai-kbd"
+                      data-setting="settings.hoverExplainKey"
+                      aria-label={t('settings.hoverExplainKey')}
+                      value={hoverKey}
+                      disabled={!hoverOn}
+                      onChange={(e) => onChange({ ...ai, hoverExplainKey: e.target.value as HoverModifier })}
+                    >
+                      {HOVER_MODIFIERS.map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {t(m.key)}
+                        </option>
+                      ))}
+                    </select>
+                  </SentenceWith>
+                </span>
+                <span className="settings-hint">{t('settings.hoverExplainHint')}</span>
+              </span>
+            </div>
+          </section>
+
+          <section className="ai-card">
+            <h4><GitMerge size={14} /> {t('settings.aiSectionBranches')}</h4>
+            <div className="settings-grid two">
+              <label className="settings-field">
+                <span className="settings-field-label">{t('settings.conflictStyle')}</span>
+                <span className="settings-hint">{t('settings.conflictStyleHint')}</span>
+                <select
+                  value={ai.conflictStyle ?? 'clean'}
+                  onChange={(e) => onChange({ ...ai, conflictStyle: e.target.value as ConflictStyle })}
+                >
+                  {CONFLICT_STYLES.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {t(s.key)}
                     </option>
                   ))}
                 </select>
-              </SentenceWith>
-            </span>
-            <span className="settings-hint">{t('settings.hoverExplainHint')}</span>
-          </span>
-        </div>
-      </section>
+                <span className="ai-example">
+                  <span className="ai-example-label">{t('settings.styleExample')}</span>
+                  <pre>{conflictExample(ai.conflictStyle)}</pre>
+                </span>
+              </label>
+              <label className="settings-field">
+                <span className="settings-field-label">{t('settings.branchNamingStyle')}</span>
+                <span className="settings-hint">{t('settings.branchNamingStyleHint')}</span>
+                <select
+                  value={ai.branchNamingStyle ?? 'prefix/description'}
+                  onChange={(e) => onChange({ ...ai, branchNamingStyle: e.target.value as BranchNamingStyle })}
+                >
+                  {BRANCH_NAMING_STYLES.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {t(s.key)}
+                    </option>
+                  ))}
+                </select>
+                <span className="ai-example">
+                  <span className="ai-example-label">{t('settings.styleExample')}</span>
+                  <pre>{branchNameExample(ai.branchNamingStyle)}</pre>
+                </span>
+              </label>
+            </div>
+          </section>
+        </>
+      )}
 
-      <section className="ai-card">
-        <h4><GitMerge size={14} /> {t('settings.aiSectionBranches')}</h4>
-        <div className="settings-grid two">
-          <label className="settings-field">
-            <span className="settings-field-label">{t('settings.conflictStyle')}</span>
-            <span className="settings-hint">{t('settings.conflictStyleHint')}</span>
-            <select
-              value={ai.conflictStyle ?? 'clean'}
-              onChange={(e) => onChange({ ...ai, conflictStyle: e.target.value as ConflictStyle })}
-            >
-              {CONFLICT_STYLES.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {t(s.key)}
-                </option>
-              ))}
-            </select>
-            <span className="ai-example">
-              <span className="ai-example-label">{t('settings.styleExample')}</span>
-              <pre>{conflictExample(ai.conflictStyle)}</pre>
-            </span>
-          </label>
-          <label className="settings-field">
-            <span className="settings-field-label">{t('settings.branchNamingStyle')}</span>
-            <span className="settings-hint">{t('settings.branchNamingStyleHint')}</span>
-            <select
-              value={ai.branchNamingStyle ?? 'prefix/description'}
-              onChange={(e) => onChange({ ...ai, branchNamingStyle: e.target.value as BranchNamingStyle })}
-            >
-              {BRANCH_NAMING_STYLES.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {t(s.key)}
-                </option>
-              ))}
-            </select>
-            <span className="ai-example">
-              <span className="ai-example-label">{t('settings.styleExample')}</span>
-              <pre>{branchNameExample(ai.branchNamingStyle)}</pre>
-            </span>
-          </label>
-        </div>
-      </section>
-
-      <section className="ai-card">
-        <div className="ai-card-header">
-          <h4><Bot size={14} /> {t('settings.repoChat')}</h4>
-          <span data-setting="settings.repoChatEnable" title={t('settings.repoChatEnableHint')}>
-            <Switch checked={can.chat} label={t('settings.repoChatEnable')} onChange={(repoChat) => onChange({ ...ai, repoChat })} />
-          </span>
-        </div>
-        <span className="settings-hint">{t('settings.repoChatEnableHint')}</span>
-
-        <p className={`ai-chat-summary${can.chat ? '' : ' off'}`} role="status">
-          {interp(t(summary.key), {
-            abilities: list(summary.abilities.map((k) => t(k))),
-            approval: summary.approval ? t(summary.approval) : ''
-          })}
-        </p>
-
-        <fieldset className="ai-chat-body" disabled={!can.chat}>
-          <span className="settings-field-label">{t('settings.repoChatPermissions')}</span>
-          <ul className="ai-permissions">
-            <li className="ai-permission" data-setting="settings.repoChatRead">
-              <span className="ai-permission-icon" aria-hidden="true"><Eye size={15} /></span>
-              <span className="settings-toggle-copy">
-                <strong>{t('settings.repoChatRead')}</strong>
-                <span className="settings-hint">{t('settings.repoChatReadHint')}</span>
-              </span>
-              <span className="ai-permission-always">{t('settings.repoChatAlways')}</span>
-            </li>
-            <li className="ai-permission" data-setting="settings.repoChatGitActions">
-              <span className="ai-permission-icon" aria-hidden="true"><GitBranch size={15} /></span>
-              <span className="settings-toggle-copy">
-                <strong id={`${ids}-git`}>{t('settings.repoChatGitActions')}</strong>
-                <span className="settings-hint">{t('settings.repoChatGitActionsHint')}</span>
-              </span>
-              <Switch
-                checked={can.git}
-                labelledBy={`${ids}-git`}
-                onChange={(repoChatActions) => onChange({ ...ai, repoChatActions })}
-              />
-            </li>
-            <li className={`ai-permission${can.git ? '' : ' disabled'}`} data-setting="settings.repoChatFiles">
-              <span className="ai-permission-icon" aria-hidden="true"><FilePen size={15} /></span>
-              <span className="settings-toggle-copy">
-                <strong id={`${ids}-files`}>{t('settings.repoChatFiles')}</strong>
-                <span className="settings-hint">{t('settings.repoChatFilesHint')}</span>
-              </span>
-              {/* Shown as the inverse of the stored `repoChatReadOnly`. */}
-              <Switch
-                checked={fileEditsAllowed(ai)}
-                labelledBy={`${ids}-files`}
-                disabled={!can.git}
-                onChange={(allowed) => onChange(withFileEdits(ai, allowed))}
-              />
-            </li>
-            <li className={`ai-permission${can.git ? '' : ' disabled'}`} data-setting="settings.repoChatRemote">
-              <span className="ai-permission-icon" aria-hidden="true"><CloudUpload size={15} /></span>
-              <span className="settings-toggle-copy">
-                <strong id={`${ids}-remote`}>{t('settings.repoChatRemote')}</strong>
-                <span className="settings-hint">{t('settings.repoChatRemoteActionsHint')}</span>
-              </span>
-              <Switch
-                checked={ai.repoChatRemoteActions === true}
-                labelledBy={`${ids}-remote`}
-                disabled={!can.git}
-                onChange={(repoChatRemoteActions) => onChange({ ...ai, repoChatRemoteActions })}
-              />
-            </li>
-          </ul>
-
-          <div className="settings-field" data-setting="settings.repoChatApprovalTitle">
-            <span className="settings-field-label">{t('settings.repoChatApprovalTitle')}</span>
-            <ChoiceGroup
-              label={t('settings.repoChatApprovalTitle')}
-              value={can.approval}
-              options={APPROVALS.map((a) => a.id)}
-              onChange={(repoChatApproval) => onChange({ ...ai, repoChatApproval })}
-              className="ai-approval-cards"
-              itemClassName="ai-approval-card"
-              disabled={!can.chat || !can.git}
-            >
-              {(id) => {
-                const a = APPROVALS.find((x) => x.id === id) ?? APPROVALS[0]
-                return (
-                  <>
-                    <strong>{t(a.key)}</strong>
-                    <span className="settings-hint">{t(a.hint)}</span>
-                  </>
-                )
-              }}
-            </ChoiceGroup>
-            <span className="settings-hint ai-approval-note">
-              <ShieldCheck size={12} aria-hidden="true" /> {t('settings.repoChatApprovalHint')}
+      {part === 'chat' && (
+        <section className="ai-card">
+          <div className="ai-card-header">
+            <h4><Bot size={14} /> {t('settings.repoChat')}</h4>
+            <span data-setting="settings.repoChatEnable" title={t('settings.repoChatEnableHint')}>
+              <Switch checked={can.chat} label={t('settings.repoChatEnable')} onChange={(repoChat) => onChange({ ...ai, repoChat })} />
             </span>
           </div>
+          <span className="settings-hint">{t('settings.repoChatEnableHint')}</span>
 
-          <div className="ai-privacy">
-            <span className="settings-field-label">
-              <Lock size={11} aria-hidden="true" /> {t('settings.repoChatPrivacy')}
-            </span>
-            <label className="settings-toggle-card">
-              <input
-                type="checkbox"
-                checked={ai.repoChatCommittedOnly === true}
-                onChange={(e) => onChange({ ...ai, repoChatCommittedOnly: e.target.checked })}
-              />
-              <span className="settings-toggle-control" aria-hidden="true">
-                <span className="settings-toggle-thumb" />
+          <p className={`ai-chat-summary${can.chat ? '' : ' off'}`} role="status">
+            {interp(t(summary.key), {
+              abilities: list(summary.abilities.map((k) => t(k))),
+              approval: summary.approval ? t(summary.approval) : ''
+            })}
+          </p>
+
+          <fieldset className="ai-chat-body" disabled={!can.chat}>
+            <span className="settings-field-label">{t('settings.repoChatPermissions')}</span>
+            <ul className="ai-permissions">
+              <li className="ai-permission" data-setting="settings.repoChatRead">
+                <span className="ai-permission-icon" aria-hidden="true"><Eye size={15} /></span>
+                <span className="settings-toggle-copy">
+                  <strong>{t('settings.repoChatRead')}</strong>
+                  <span className="settings-hint">{t('settings.repoChatReadHint')}</span>
+                </span>
+                <span className="ai-permission-always">{t('settings.repoChatAlways')}</span>
+              </li>
+              <li className="ai-permission" data-setting="settings.repoChatGitActions">
+                <span className="ai-permission-icon" aria-hidden="true"><GitBranch size={15} /></span>
+                <span className="settings-toggle-copy">
+                  <strong id={`${ids}-git`}>{t('settings.repoChatGitActions')}</strong>
+                  <span className="settings-hint">{t('settings.repoChatGitActionsHint')}</span>
+                </span>
+                <Switch
+                  checked={can.git}
+                  labelledBy={`${ids}-git`}
+                  onChange={(repoChatActions) => onChange({ ...ai, repoChatActions })}
+                />
+              </li>
+              <li className={`ai-permission${can.git ? '' : ' disabled'}`} data-setting="settings.repoChatFiles">
+                <span className="ai-permission-icon" aria-hidden="true"><FilePen size={15} /></span>
+                <span className="settings-toggle-copy">
+                  <strong id={`${ids}-files`}>{t('settings.repoChatFiles')}</strong>
+                  <span className="settings-hint">{t('settings.repoChatFilesHint')}</span>
+                </span>
+                {/* Shown as the inverse of the stored `repoChatReadOnly`. */}
+                <Switch
+                  checked={fileEditsAllowed(ai)}
+                  labelledBy={`${ids}-files`}
+                  disabled={!can.git}
+                  onChange={(allowed) => onChange(withFileEdits(ai, allowed))}
+                />
+              </li>
+              <li className={`ai-permission${can.git ? '' : ' disabled'}`} data-setting="settings.repoChatRemote">
+                <span className="ai-permission-icon" aria-hidden="true"><CloudUpload size={15} /></span>
+                <span className="settings-toggle-copy">
+                  <strong id={`${ids}-remote`}>{t('settings.repoChatRemote')}</strong>
+                  <span className="settings-hint">{t('settings.repoChatRemoteActionsHint')}</span>
+                </span>
+                <Switch
+                  checked={ai.repoChatRemoteActions === true}
+                  labelledBy={`${ids}-remote`}
+                  disabled={!can.git}
+                  onChange={(repoChatRemoteActions) => onChange({ ...ai, repoChatRemoteActions })}
+                />
+              </li>
+            </ul>
+
+            <div className="settings-field" data-setting="settings.repoChatApprovalTitle">
+              <span className="settings-field-label">{t('settings.repoChatApprovalTitle')}</span>
+              <ChoiceGroup
+                label={t('settings.repoChatApprovalTitle')}
+                value={can.approval}
+                options={APPROVALS.map((a) => a.id)}
+                onChange={(repoChatApproval) => onChange({ ...ai, repoChatApproval })}
+                className="ai-approval-cards"
+                itemClassName="ai-approval-card"
+                disabled={!can.chat || !can.git}
+              >
+                {(id) => {
+                  const a = APPROVALS.find((x) => x.id === id) ?? APPROVALS[0]
+                  return (
+                    <>
+                      <strong>{t(a.key)}</strong>
+                      <span className="settings-hint">{t(a.hint)}</span>
+                    </>
+                  )
+                }}
+              </ChoiceGroup>
+              <span className="settings-hint ai-approval-note">
+                <ShieldCheck size={12} aria-hidden="true" /> {t('settings.repoChatApprovalHint')}
               </span>
-              <span className="settings-toggle-copy">
-                <strong>{t('settings.repoChatCommitted')}</strong>
-                <span className="settings-hint">{t('settings.repoChatCommittedHint')}</span>
+            </div>
+
+            <div className="ai-privacy">
+              <span className="settings-field-label">
+                <Lock size={11} aria-hidden="true" /> {t('settings.repoChatPrivacy')}
               </span>
-            </label>
-          </div>
-        </fieldset>
-      </section>
+              <label className="settings-toggle-card">
+                <input
+                  type="checkbox"
+                  checked={ai.repoChatCommittedOnly === true}
+                  onChange={(e) => onChange({ ...ai, repoChatCommittedOnly: e.target.checked })}
+                />
+                <span className="settings-toggle-control" aria-hidden="true">
+                  <span className="settings-toggle-thumb" />
+                </span>
+                <span className="settings-toggle-copy">
+                  <strong>{t('settings.repoChatCommitted')}</strong>
+                  <span className="settings-hint">{t('settings.repoChatCommittedHint')}</span>
+                </span>
+              </label>
+            </div>
+          </fieldset>
+        </section>
+      )}
     </div>
   )
 }

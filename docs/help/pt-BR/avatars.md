@@ -4,7 +4,7 @@ category: Deixe do seu jeito
 order: 103
 summary: Fotos do Gravatar, depois as fotos de perfil do GitHub, depois um avatar blob gerado — e um rosto na barra de título que reage ao repositório.
 keywords: avatar avatares gravatar github noreply foto de perfil enterprise ghes blobatar autor foto imagem identicon rosto offline privacidade e-mail hash humor expressão animação movimento triste irritado contente pensativo assustado incerto doente sonolento desanexado stash adormecido
-source: ec587929d824af09cf5aab163bcec541e1fb94d8
+source: 2cb0241a1cd05c8c9f1c391cbfb4eb4215fcaefc
 ---
 
 # Avatares de autor
@@ -150,7 +150,7 @@ reais, e é nela que se deve acreditar. O rosto só diz *tem algo aí*, de relan
 ### Movimento
 
 O avatar da barra de título respira e pisca por conta própria. Desligue em
-**Configurações → Layout e terminal → Animar o avatar do perfil** — a expressão continua
+**Configurações → Layout → Animar o avatar do perfil** — a expressão continua
 seguindo o repositório, só para de se mover. O movimento também é dispensado
 automaticamente quando o seu sistema pede movimento reduzido.
 

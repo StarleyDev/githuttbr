@@ -33,6 +33,8 @@ export function pageTabLabel(page: PageContent, t: (key: TranslationKey) => stri
       return t('tab.insights')
     case 'vault':
       return t('tab.vault')
+    case 'settings':
+      return t('settings.title')
     case 'repositories':
       return t('tab.repositories')
     case 'changelog':

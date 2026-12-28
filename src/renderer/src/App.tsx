@@ -79,6 +79,7 @@ import { PullRequestsPage } from './components/PullRequestsPage'
 import { BranchCleanupPage } from './components/BranchCleanupPage'
 import { VaultPage } from './components/VaultPage'
 import { RepositoriesPage } from './components/RepositoriesPage'
+import { SettingsPage } from './components/SettingsPanel'
 import { ReleasePage } from './components/ReleasePage'
 import { IssueDetailPage } from './components/IssueDetailPage'
 import { MilestoneDetailPage } from './components/MilestoneDetailPage'
@@ -98,6 +99,7 @@ import { getLinkClickAction } from '../../shared/externalUrl'
 import { cliViewAction, type CliAction } from './lib/cliView'
 import type { CliOpenPayload } from '../../shared/cli'
 import { runAppCommand } from './appCommands'
+import { isDialogOpen } from './lib/dialogOpen'
 import { chooseRepositories } from './openRepositories'
 import { useAppMenu } from './useAppMenu'
 import { trackRepoSwitch } from './lib/repoSwitch'
@@ -374,6 +376,8 @@ function PageView({ tab }: { tab: PageTab }): React.JSX.Element {
       return <BranchCleanupPage repoPath={tab.page.repoPath} />
     case 'vault':
       return <VaultPage />
+    case 'settings':
+      return <SettingsPage tabId={tab.id} page={tab.page.page} />
     case 'repositories':
       return <RepositoriesPage />
     case 'licenses':
@@ -704,8 +708,10 @@ export default function App(): React.JSX.Element {
         return
       }
 
+      const dialogOpen = isDialogOpen()
+
       // Reopen the last closed tab (⌘⇧T).
-      if ((e.metaKey || e.ctrlKey) && e.shiftKey && !e.altKey && e.key.toLowerCase() === 't') {
+      if (!dialogOpen && (e.metaKey || e.ctrlKey) && e.shiftKey && !e.altKey && e.key.toLowerCase() === 't') {
         e.preventDefault()
         st.reopenClosedTab()
         return
@@ -715,7 +721,7 @@ export default function App(): React.JSX.Element {
       // while a modal owns the screen or the caret sits in an editor or terminal —
       // there ⌘W would close a tab the user is not even looking at.
       const tabAction = tabActionFromEvent(e)
-      if (tabAction && !typing && !ui.modal) {
+      if (tabAction && !typing && !dialogOpen) {
         e.preventDefault()
         if (tabAction === 'new') openLauncher()
         else if (st.settings.activeTabId) requestCloseTab(st.settings.activeTabId)
@@ -730,7 +736,7 @@ export default function App(): React.JSX.Element {
       if (tabIndex !== null) {
         e.preventDefault()
         const tab = st.settings.tabs[tabIndex]
-        if (tab) st.setActiveTab(tab.id)
+        if (tab && !dialogOpen) st.setActiveTab(tab.id)
         return
       }
 

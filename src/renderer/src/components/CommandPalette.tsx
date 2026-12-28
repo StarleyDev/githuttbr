@@ -74,6 +74,7 @@ import { setServiceCommands } from '../serviceCommands'
 import { baseName } from '../lib/bookmarks'
 import { openPrPreview } from '../lib/prPreviewPage'
 import { openToolPage } from '../lib/toolPages'
+import { openSettings } from '../lib/openSettings'
 
 // Display label for a group id (groups stay English internally for sorting).
 const GROUP_KEYS: Record<string, TranslationKey> = {
@@ -354,14 +355,14 @@ export function CommandPalette(): React.JSX.Element {
       { id: 'notifications', title: t('cmd.notifications'), group: 'Actions', keywords: 'inbox review mention github bell', icon: <Bell size={15} />, run: act(() => useSettingsStore.getState().openPageTab({ type: 'notifications' })) },
       { id: 'changelog', title: t('cmd.changelog'), group: 'Actions', keywords: 'release notes version', icon: <FileText size={15} />, run: act(() => useSettingsStore.getState().openPageTab({ type: 'changelog' })) },
       { id: 'licenses', title: t('cmd.licenses'), group: 'Actions', keywords: 'open source third party attribution notices mit apache', icon: <Scale size={15} />, run: act(() => useSettingsStore.getState().openPageTab({ type: 'licenses' })) },
-      { id: 'settings', title: t('cmd.settings'), group: 'Actions', keywords: 'preferences config', icon: <Settings size={15} />, run: act(() => ui.openModal({ kind: 'settings' })) },
-      { id: 'ssh-keys', title: t('cmd.sshKeys'), group: 'Actions', keywords: 'ssh key agent ssh-add publickey permission denied git@ remote fingerprint', icon: <KeyRound size={15} />, run: act(() => ui.openModal({ kind: 'settings', page: 'security' })) },
-      { id: 'settings-security', title: t('cmd.settingsSecurity'), group: 'Actions', keywords: 'preferences mask secrets large file protected branch vault', icon: <Settings size={15} />, run: act(() => ui.openModal({ kind: 'settings', page: 'security' })) },
+      { id: 'settings', title: t('cmd.settings'), group: 'Actions', keywords: 'preferences config', icon: <Settings size={15} />, run: act(() => openSettings()) },
+      { id: 'ssh-keys', title: t('cmd.sshKeys'), group: 'Actions', keywords: 'ssh key agent ssh-add publickey permission denied git@ remote fingerprint', icon: <KeyRound size={15} />, run: act(() => openSettings('ssh')) },
+      { id: 'settings-security', title: t('cmd.settingsSecurity'), group: 'Actions', keywords: 'preferences mask secrets large file protected branch vault', icon: <Settings size={15} />, run: act(() => openSettings('security')) },
       ...(repoPath ? [{ id: 'remote-auth', title: t('cmd.remoteAuth'), group: 'Actions', keywords: 'remote sign in login account credential token scopes workflow permission push auth who', icon: <Settings size={15} />, run: act(() => ui.openModal({ kind: 'remoteAuth', path: repoPath })) } as Command] : []),
-      { id: 'settings-environment', title: t('cmd.settingsEnvironment'), group: 'Actions', keywords: 'environment doctor diagnostics health git version lfs node-pty terminal credential helper gh scopes workflow inotify watches', icon: <Settings size={15} />, run: act(() => ui.openModal({ kind: 'settings', page: 'environment' })) },
-      { id: 'settings-shortcuts', title: t('cmd.settingsShortcuts'), group: 'Actions', keywords: 'preferences keybindings rebind keys', icon: <Settings size={15} />, run: act(() => ui.openModal({ kind: 'settings', page: 'shortcuts' })) },
-      { id: 'settings-ai', title: t('cmd.settingsAi'), group: 'Actions', keywords: 'preferences openai model provider', icon: <Settings size={15} />, run: act(() => ui.openModal({ kind: 'settings', page: 'ai' })) },
-      { id: 'settings-themes', title: t('cmd.settingsThemes'), group: 'Actions', keywords: 'preferences appearance colors', icon: <Settings size={15} />, run: act(() => ui.openModal({ kind: 'settings', page: 'themes' })) },
+      { id: 'settings-environment', title: t('cmd.settingsEnvironment'), group: 'Actions', keywords: 'environment doctor diagnostics health git version lfs node-pty terminal credential helper gh scopes workflow inotify watches', icon: <Settings size={15} />, run: act(() => openSettings('environment')) },
+      { id: 'settings-shortcuts', title: t('cmd.settingsShortcuts'), group: 'Actions', keywords: 'preferences keybindings rebind keys', icon: <Settings size={15} />, run: act(() => openSettings('shortcuts')) },
+      { id: 'settings-ai', title: t('cmd.settingsAi'), group: 'Actions', keywords: 'preferences openai model provider', icon: <Settings size={15} />, run: act(() => openSettings('ai')) },
+      { id: 'settings-themes', title: t('cmd.settingsThemes'), group: 'Actions', keywords: 'preferences appearance colors', icon: <Settings size={15} />, run: act(() => openSettings('themes')) },
       { id: 'cheatsheet', title: t('cmd.cheatsheet'), group: 'Actions', keywords: 'shortcuts keys cheatsheet rebind hotkeys', icon: <Keyboard size={15} />, run: act(() => ui.openModal({ kind: 'cheatsheet' })) }
     )
 

@@ -138,6 +138,8 @@ const api = {
       ipcRenderer.invoke('ssh:generate', name, comment, passphrase),
     addToAgent: (publicKeyPath: string, passphrase: string): Promise<string> =>
       ipcRenderer.invoke('ssh:addToAgent', publicKeyPath, passphrase),
+    removeFromAgent: (publicKeyPath: string): Promise<string> =>
+      ipcRenderer.invoke('ssh:removeFromAgent', publicKeyPath),
     test: (host: string): Promise<unknown> => ipcRenderer.invoke('ssh:test', host)
   },
 
@@ -170,6 +172,7 @@ const api = {
       ipcRenderer.invoke('ai:signInSubscription', binary, path, requestId),
     cancelSubscriptionSignIn: (requestId: string): Promise<void> =>
       ipcRenderer.invoke('ai:cancelSubscriptionSignIn', requestId),
+    readPlanLimits: (binary: string, path: string): Promise<unknown> => ipcRenderer.invoke('ai:planLimits', binary, path),
     testSubscription: (binary: string, path: string): Promise<unknown> => ipcRenderer.invoke('ai:testSubscription', binary, path),
     detectCli: (opts?: { versions?: boolean }): Promise<unknown> => ipcRenderer.invoke('ai:detectCli', opts),
     explainCode: (code: string, lang: string, cfg: unknown): Promise<unknown> =>

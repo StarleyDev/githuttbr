@@ -9,6 +9,7 @@ import { repoDisplayName } from '../lib/repoAlias'
 import { scanRepoAvatars, type RepoAvatarKind, type RepoAvatarScan } from '../lib/repoAvatar'
 import { AVATAR_MAX_SIDE, avatarFitSize } from '../../../shared/profileAvatar'
 import type { Profile, ProfileAvatar as ProfileAvatarSetting } from '../../../shared/types'
+import { useSettingsRepo } from '../lib/useSettingsRepo'
 
 /** A repository the avatar can come from: one bound to the profile, else the one open now. */
 export interface ProfileRepo {
@@ -29,7 +30,7 @@ const KIND_KEY: Record<RepoAvatarKind, TranslationKey> = {
 export function useProfileRepos(profileId: string): ProfileRepo[] {
   const repoProfiles = useSettingsStore((s) => s.settings.repoProfiles)
   const aliases = useSettingsStore((s) => s.settings.repoAliases)
-  const open = useSettingsStore((s) => s.activeRepo())
+  const open = useSettingsRepo()
   return useMemo(() => {
     const bound = Object.entries(repoProfiles ?? {})
       .filter(([, pid]) => pid === profileId)

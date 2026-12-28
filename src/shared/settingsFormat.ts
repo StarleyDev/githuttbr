@@ -129,6 +129,8 @@ const KNOWN_SETTINGS: { [K in keyof Required<AppSettings>]: true } = {
   worktreeAutoGroup: true,
   worktreeShortLabels: true,
   worktreeCopyIgnored: true,
+  aiMonthlyLimit: true,
+  aiPauseAtLimit: true,
   maskSecrets: true,
   commentImagesFromOtherSites: true,
   showChangeGutter: true,

@@ -4,7 +4,7 @@ category: Comece por aqui
 order: 3
 summary: Muitos repositórios sem se afogar: abas, grupos, pastas e workspaces.
 keywords: workspace workspaces abas tabs grupos groups pastas folders múltiplos repositórios organizar alternar layout ir para repositório seletor tamanho das abas
-source: cfba72cd8455e176e54d907d3ba0ee659f039775
+source: 00195a62f77a7798a530622c2a9ebef6a46d2c18
 ---
 
 # Workspaces, abas e grupos
@@ -32,7 +32,7 @@ tinha nas mãos.
 
 ### Abas à esquerda
 
-**Configurações → Layout e terminal → Posição das abas → À esquerda** leva a
+**Configurações → Layout → Posição das abas → À esquerda** leva a
 faixa para uma coluna ao lado da janela, uma aba por linha e os repositórios de
 um grupo recuados embaixo do chip dele. É a mesma faixa — arrastar para
 reordenar, soltar uma aba num grupo, todo menu do botão direito — com espaço
@@ -41,7 +41,7 @@ coluna para alargá-la; ela começa na largura mínima.
 
 ### Tamanho das abas
 
-Por padrão (**Configurações → Layout e terminal → Tamanho das abas → Ajustar**) as abas se
+Por padrão (**Configurações → Layout → Tamanho das abas → Ajustar**) as abas se
 comportam como as de um navegador: quando a faixa fica sem espaço, elas encolhem
 por igual até uma largura mínima, e só rolam quando até esse piso é atingido.
 **Fixo** volta ao comportamento clássico — cada aba mantém a largura do conteúdo

@@ -4,7 +4,7 @@ category: Comece por aqui
 order: 2
 summary: O assistente da primeira abertura — identidade Git, contas de hospedagem, IA, aparência — e o que cada passo salva.
 keywords: onboarding primeira execução primeira abertura assistente configuração boas-vindas importar configurações identidade git contas ia assinatura chave api ollama lm studio claude code codex pular first run
-source: 3d1caab7e69696f051751344ac528c783fc98ef9
+source: 040f93060826433631b560b9df186fbba0e38133
 ---
 
 # Primeira execução
@@ -28,9 +28,9 @@ A coluna da esquerda lista os passos. Um check verde marca um passo preenchido, 
 | Passo | O que define | Onde mudar depois |
 |---|---|---|
 | Identidade Git | O nome do perfil, e o nome e o email dos seus commits | Configurações → Perfil e identidade |
-| Contas | Tokens do GitHub, GitLab, Azure DevOps, Bitbucket, Forgejo e servidores próprios, e o app de **Abrir com…** | Configurações → Contas conectadas; o app em Configurações → Git e sincronização |
+| Contas | Tokens do GitHub, GitLab, Azure DevOps, Bitbucket, Forgejo e servidores próprios, e o app de **Abrir com…** | Configurações → Contas conectadas; o app em Configurações → Git e sincronização → Ferramentas |
 | Inteligência artificial | Uma conta de IA, colocada em uso | Configurações → IA |
-| Aparência | Tema e modo claro, escuro ou automático | Configurações → Temas |
+| Aparência | Tema e modo claro, escuro ou automático | Configurações → Tema |
 | Pronto | Nada novo — um resumo do que foi configurado | — |
 
 **Pular por enquanto** fecha o assistente em qualquer passo e mantém o que você já preencheu.
@@ -43,7 +43,7 @@ até você configurá-la em [Configurações → IA](ai.md):
 | Cartão | O que usa | O que precisa |
 |---|---|---|
 | Minha assinatura | Claude Code ou Codex, logado com o seu plano | O CLI instalado e logado |
-| Chave de API | OpenAI, Anthropic, Gemini, Groq, OpenRouter ou Mistral | Uma chave do provedor |
+| Chave de API | OpenAI, Anthropic, Gemini, Grok, Groq, OpenRouter ou Mistral | Uma chave do provedor |
 | No meu computador | Ollama ou LM Studio, rodando localmente — nada sai da máquina | O servidor iniciado |
 
 Quando o Claude Code ou o Codex é encontrado neste computador, o cartão de assinatura diz qual e a versão, e escolher o cartão o testa: um prompt curto, depois **Testado: respondeu em N s. Pronto para usar.** Se nenhum for encontrado, ou o CLI não estiver logado, o cartão mostra a mesma configuração de conexão de [Configurações → IA](ai.md).

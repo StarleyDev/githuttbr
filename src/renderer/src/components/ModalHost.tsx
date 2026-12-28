@@ -26,7 +26,6 @@ import {
   type RepoHost,
   type ResetStrategy
 } from '../../../shared/types'
-import { SettingsPanel } from './SettingsPanel'
 import { planWorktreeGroup, worktreeOpening, worktreeGroupName } from '../lib/worktrees'
 import { AIConfigWizard } from './AIConfigWizard'
 import { InteractiveRebase } from './InteractiveRebase'
@@ -80,6 +79,7 @@ import { GITLAB_COM, preferredGitlabBase } from '../../../shared/gitlabInstance'
 import { defaultOptionIndex, isPickInput, normalizeOptions } from '../lib/launchInputs'
 import { AIAccountsNotice } from './AIAccountsNotice'
 import { ScannedReposModal } from './ScannedReposModal'
+import { openSettings } from '../lib/openSettings'
 
 /**
  * After a scan, offer the folder tree as workspaces. Up-to-date rows stay
@@ -900,7 +900,7 @@ function RepoPicker({
                 type="button"
                 onClick={() => {
                   closeModal()
-                  openModal({ kind: 'settings', page: 'integrations' })
+                  openSettings('integrations')
                 }}
               >
                 {interp(t('modal.connect'), { service: meta.label })}
@@ -2593,8 +2593,6 @@ export function ModalHost(): React.JSX.Element {
                   ? 'modal-create-pr'
                   : SETTINGS_WIDTH_MODALS.has(modal.kind)
                   ? 'modal-lg-auto'
-                  : modal.kind === 'settings'
-                  ? 'modal-wide modal-settings'
                   : modal.kind === 'settings-import' || modal.kind === 'settings-export'
                   ? 'modal-settings-import'
                   : modal.kind === 'gitflow'
@@ -2665,7 +2663,6 @@ export function ModalHost(): React.JSX.Element {
               {modal.kind === 'editRemote' && <EditRemoteModal spec={modal} />}
               {modal.kind === 'clone' && <CloneModal spec={modal} />}
               {modal.kind === 'work-item-branch' && <WorkItemBranchModal spec={modal} />}
-              {modal.kind === 'settings' && <SettingsPanel initialPage={modal.page} initialThemeTab={modal.themeTab} />}
               {modal.kind === 'scanned-repos' && <ScannedReposModal spec={modal} />}
               {modal.kind === 'create-repo' && <CreateRepoModal spec={modal} />}
               {modal.kind === 'ai-config-wizard' && <AIConfigWizard spec={modal} />}

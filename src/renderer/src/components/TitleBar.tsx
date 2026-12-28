@@ -43,6 +43,8 @@ import {
   requestCloseOtherTabs
 } from '../lib/repositoryMenuItems'
 import { useT, interp } from '../i18n'
+import { openSettings } from '../lib/openSettings'
+import { PlanLimitsButton } from './PlanLimits'
 
 export { requestCloseTab }
 
@@ -93,6 +95,8 @@ export function pageTabIcon(type: string): React.JSX.Element {
       return <Radar size={13} />
     case 'vault':
       return <KeyRound size={13} />
+    case 'settings':
+      return <Settings size={13} />
     case 'repositories':
       return <FolderGit2 size={13} />
     case 'logs':
@@ -1589,10 +1593,11 @@ export function TitleBar(): React.JSX.Element {
           <Bell size={16} />
           {notifCount > 0 && <span className="notif-badge">{notifCount > 99 ? '99+' : notifCount}</span>}
         </button>
+      <PlanLimitsButton />
       <button
         className="titlebar-action"
         title={t('titlebar.settings')}
-        onClick={() => openModal({ kind: 'settings' })}
+        onClick={() => openSettings()}
       >
         <Settings size={16} />
       </button>

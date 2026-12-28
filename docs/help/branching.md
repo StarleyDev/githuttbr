@@ -19,7 +19,7 @@ header and press <kbd>Alt</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd>. The same *Move
 section up* and *Move section down* entries are in the header's right-click
 menu (<kbd>Shift</kbd>+<kbd>F10</kbd> opens it from the keyboard).
 
-Section visibility works on two levels. **Settings → Layout & terminal → Sidebar
+Section visibility works on two levels. **Settings → Layout → Sidebar
 sections** is the global default every repository and new worktree starts
 with. The sections menu inside the sidebar (the ⚙ button next to the filter
 box) toggles sections for the current repository only; from that same menu,
@@ -89,7 +89,7 @@ A prefix with one child is still a folder — `release/1.2.3` is `release`
 containing `1.2.3` — so adding `release/1.2.4` later does not reshape the
 tree. A run of single-child folders collapses into one header
 (`dependabot/npm_and_yarn`). Folder headers use a folder mark; the ref itself
-uses a branch, remote or tag mark. **Settings → Layout & terminal → Group refs
+uses a branch, remote or tag mark. **Settings → Layout → Group refs
 by prefix** turns the folders off, for a flat list.
 
 Right-click a folder header to act on the whole group: *Delete all branches

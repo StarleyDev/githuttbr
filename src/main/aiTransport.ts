@@ -45,7 +45,10 @@ export interface ApiUsage {
 
 export function parseUsage(raw: ApiUsage | undefined): TokenUsage {
   const prompt = raw?.prompt_tokens ?? raw?.input_tokens ?? 0
-  const completion = raw?.completion_tokens ?? raw?.output_tokens ?? 0
+  const answered = raw?.completion_tokens ?? raw?.output_tokens ?? 0
+  // Grok and Gemini report the thinking apart: it is in the total, billed as
+  // output, and missing from the completion count.
+  const completion = Math.max(answered, (raw?.total_tokens ?? 0) - prompt)
   return { promptTokens: prompt, completionTokens: completion, totalTokens: raw?.total_tokens ?? prompt + completion }
 }
 
@@ -132,14 +135,15 @@ function positiveInteger(value: number | undefined, fallback: number, maximum = 
 }
 
 /**
- * OpenAI's reasoning families reject the legacy `max_tokens` field. Model ids
- * may be provider-qualified (OpenRouter) or fine-tuned, so compare the base id.
+ * OpenAI's reasoning families reject the legacy `max_tokens` field, and xAI has
+ * deprecated it. Model ids may be provider-qualified (OpenRouter) or fine-tuned,
+ * so compare the base id.
  */
 export function usesMaxCompletionTokens(model: string): boolean {
   const normalized = model.trim().toLowerCase()
   const qualifiedBase = normalized.split('/').pop() ?? normalized
   const base = qualifiedBase.startsWith('ft:') ? qualifiedBase.slice(3).split(':')[0] : qualifiedBase
-  return /^(?:o[1-9](?:[-.]|$)|gpt-5(?:[-.]|$))/.test(base)
+  return /^(?:o[1-9](?:[-.]|$)|gpt-[56](?:[-.]|$)|grok-)/.test(base)
 }
 
 /**

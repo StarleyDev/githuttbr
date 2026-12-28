@@ -5,6 +5,8 @@ import { otherAccounts } from '../lib/aiGuard'
 import { accountLabel } from '../../../shared/aiAccounts'
 import { useAIPromptStore, type AIPrompt } from '../stores/aiPrompt'
 import { useSettingsStore } from '../stores/settings'
+import { useUIStore } from '../stores/ui'
+import { formatUsd } from '../lib/aiUsage'
 import { useT, interp } from '../i18n'
 
 /**
@@ -17,6 +19,7 @@ export function AIRequestPrompt(): React.JSX.Element | null {
   const showSlow = useAIPromptStore((s) => s.showSlow)
   const dropSlow = useAIPromptStore((s) => s.dropSlow)
   const askUnreachable = useAIPromptStore((s) => s.askUnreachable)
+  const toast = useUIStore((s) => s.toast)
 
   // Every guarded AI call answers through these from now on.
   useEffect(() => {
@@ -24,6 +27,7 @@ export function AIRequestPrompt(): React.JSX.Element | null {
       askUnreachable,
       cancelledMessage: () => t('aiGuard.cancelled'),
       unreachableMessage: (label) => interp(t('aiGuard.unreachable'), { name: label }),
+      limitMessage: () => t('aiUsage.limitPaused'),
       keysKnown: () => useSettingsStore.getState().unlocked
     })
     return () => setAIGuardDeps(null)
@@ -33,9 +37,16 @@ export function AIRequestPrompt(): React.JSX.Element | null {
     () =>
       aiApi.onRequestEvent((event) => {
         if (event.type === 'slow') showSlow(event.id, event.label, event.accountId)
-        else dropSlow(event.id)
+        else if (event.type === 'done') dropSlow(event.id)
+        else {
+          // One toast per line crossed: main announces 80% and 100% once each a month.
+          toast('info', interp(t(event.level === 'reached' ? 'aiUsage.toastReached' : 'aiUsage.toastNear'), {
+            spent: formatUsd(event.spent),
+            limit: formatUsd(event.limit)
+          }))
+        }
       }),
-    [showSlow, dropSlow]
+    [showSlow, dropSlow, toast, t]
   )
 
   if (!prompts.length) return null

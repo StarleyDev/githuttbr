@@ -4,7 +4,7 @@ import { promisify } from 'util'
 import { existsSync, readdirSync } from 'fs'
 import { readFile, mkdir, chmod } from 'fs/promises'
 import { homedir } from 'os'
-import { join } from 'path'
+import { dirname, join } from 'path'
 import { isShotMode } from './shotMode'
 import {
   agentFingerprints,
@@ -119,8 +119,19 @@ export async function sshGenerate(name: string, comment: string, passphrase: str
   return `${target}.pub`
 }
 
+/**
+ * Only a public key file directly inside the SSH directory: the path comes from
+ * the renderer, and ssh-add would read one that starts with `-` as an option.
+ */
+export function isListedKeyPath(path: string): boolean {
+  return path.endsWith('.pub') && dirname(path) === sshDir()
+}
+
+const NOT_LISTED = 'This key is not in the SSH folder of this computer.'
+
 /** Load a key into the running agent. Returns '' on success, else the reason. */
 export async function sshAddToAgent(publicKeyPath: string, passphrase: string): Promise<string> {
+  if (!isListedKeyPath(publicKeyPath)) return NOT_LISTED
   const privatePath = privateKeyName(publicKeyPath)
   if (!existsSync(privatePath)) return 'The private key for this entry is not on this machine.'
   // macOS can persist the passphrase in the login keychain, which is the whole
@@ -169,6 +180,18 @@ function readAddResult(output: string): string {
   return output.trim()
 }
 
+/**
+ * Take a key out of the running agent. The file stays where it is: this only
+ * stops the agent from offering the key. Returns '' on success, else the reason.
+ */
+export async function sshRemoveFromAgent(publicKeyPath: string): Promise<string> {
+  if (!isListedKeyPath(publicKeyPath)) return NOT_LISTED
+  // Given the public half, ssh-add never opens the private key.
+  const res = await run('ssh-add', ['-d', publicKeyPath])
+  const output = `${res.stdout}${res.stderr}`.trim()
+  return !output || /identity removed/i.test(output) ? '' : output
+}
+
 /** `ssh -T git@host`: does this machine authenticate to that host at all? */
 export async function sshTest(host: string): Promise<SshTest> {
   const target = TEST_HOSTS[host]
@@ -197,5 +220,6 @@ export function registerSshHandlers(): void {
   ipcMain.handle('ssh:addToAgent', (_e, publicKeyPath: string, passphrase: string) =>
     sshAddToAgent(publicKeyPath, passphrase)
   )
+  ipcMain.handle('ssh:removeFromAgent', (_e, publicKeyPath: string) => sshRemoveFromAgent(publicKeyPath))
   ipcMain.handle('ssh:test', (_e, host: string) => sshTest(host))
 }

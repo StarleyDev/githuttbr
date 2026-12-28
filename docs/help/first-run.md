@@ -36,9 +36,9 @@ are.
 | Step | What it sets | Where to change it later |
 |---|---|---|
 | Git identity | The profile's name, and the name and email on your commits | Settings → Profile & identity |
-| Accounts | Tokens for GitHub, GitLab, Azure DevOps, Bitbucket, Forgejo and self-hosted servers, and the app for **Open with…** | Settings → Connected accounts; the app in Settings → Git & sync |
+| Accounts | Tokens for GitHub, GitLab, Azure DevOps, Bitbucket, Forgejo and self-hosted servers, and the app for **Open with…** | Settings → Connected accounts; the app in Settings → Git & sync → Tools |
 | Artificial intelligence | One AI account, put in use | Settings → AI |
-| Appearance | Theme and light, dark or automatic mode | Settings → Themes |
+| Appearance | Theme and light, dark or automatic mode | Settings → Theme |
 | Done | Nothing new — a summary of what was set up | — |
 
 **Skip for now** closes the wizard on any step and keeps what you entered so far.
@@ -51,7 +51,7 @@ until you set it up in [Settings → AI](ai.md):
 | Card | What it uses | What it needs |
 |---|---|---|
 | My subscription | Claude Code or Codex, signed in with your plan | The CLI installed and signed in |
-| API key | OpenAI, Anthropic, Gemini, Groq, OpenRouter or Mistral | A key from the provider |
+| API key | OpenAI, Anthropic, Gemini, Grok, Groq, OpenRouter or Mistral | A key from the provider |
 | On my computer | Ollama or LM Studio, running locally — nothing leaves the machine | The server started |
 
 When Claude Code or Codex is found on this computer, the subscription card says

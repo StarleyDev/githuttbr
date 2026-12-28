@@ -54,10 +54,8 @@ one family:
   orange; the branch tools (Absorb, the radars, Local CI, comparisons) in the
   accent; and one color per group: Inspect cyan, Branches & history the accent,
   Files & patches green, Repository orange, Secrets & sharing red.
-- **Settings pages** — Layout & terminal, Workspaces and AI in the accent;
-  Profile & identity, Code analyzers and Environment green; Connected accounts,
-  Git & sync and Data & backup cyan; Themes and Graph orange; Security &
-  confirmations red. General, Shortcuts and About stay grey.
+- **Settings areas** — AI in the accent; Profile & accounts green; Git & sync
+  cyan; Appearance orange; Access & security red. System stays grey.
 
 A row of icon buttons with no labels does the opposite — each button gets its
 own color, so they can be told apart. On the [pull request page](pull-requests.md)
@@ -129,10 +127,10 @@ is never the only clue — every icon keeps its label.
 
 A font that only exists on one operating system makes the app look different on
 every machine, and a code font is personal: some people want `=>` drawn as one
-arrow, others want every character exactly as typed. **Settings → Themes →
-Fonts** sets both, live.
+arrow, others want every character exactly as typed. **Settings → Fonts &
+icons** sets both, live.
 
-![Settings → Themes → Fonts: the interface and code fonts, each drawn in itself](../screenshots/settings-fonts.webp)
+![Settings → Fonts & icons: the interface and code fonts, each drawn in itself](../screenshots/settings-fonts.webp)
 
 | Setting | Options |
 |---------|---------|
@@ -173,66 +171,24 @@ or a **custom color** from the swatch at the end of its row.
 A theme color follows the theme, in light and dark. A custom color stays exactly
 as picked in every theme, so pick one that reads on both backgrounds.
 
-![Settings → Themes: the four release note ranges, each with its colors and a custom swatch](../screenshots/settings-release-colors.webp)
+![Settings → Theme: the four release note ranges, each with its colors and a custom swatch](../screenshots/settings-release-colors.webp)
 
-## How Settings is organised
+## Live preview
 
-The side menu groups its pages by what they are about:
+Beside every Appearance page sits the workspace in miniature: sidebar, commit
+graph, a diff and the terminal, drawn with your current theme, palette, density
+and layout. **Rest the pointer on a theme card**, or reach it with the keyboard,
+and the preview wears that theme before you pick it; move away and it goes back.
+Changing a layout or graph option moves the preview at once, since those apply
+as you click.
 
-| Group | Pages |
-|---|---|
-| **You** | Profile & identity · Connected accounts · AI — the first two edit the profile named in the heading ([profiles](profiles.md)) |
-| **Appearance** | Themes · Graph · Layout & terminal |
-| **Behaviour** | General · Git & sync · Security & confirmations · Code analyzers |
-| **System** | Workspaces · Shortcuts · Environment · Data & backup · About |
+![Settings → Theme with the live preview beside the theme cards](../screenshots/settings-preview.webp)
 
-General keeps only what is about the app as a whole — language, what repository
-tabs show, desktop notifications, opening the changelog after an update, and
-the warning when closing the app. Everything else it used to hold moved to the
-page it belongs to, and General's own note links there:
+It is a sample, not your repository, and it needs room: when the Settings pane is
+narrow the preview steps aside for the options themselves. Interface fonts apply
+to the whole app, so the app is their preview.
 
-| Option | Now in |
-|---|---|
-| Initial commits loaded, commits per "load more", auto-load on scroll, relative dates, avatars, GitHub profile pictures | **Graph**, with the palette, corners, density, node style, focus, stash layout and line width that were Themes' Graph tab |
-| Auto-fetch, always create a merge commit, remember conflict resolutions, external diff & merge tools, external editor, default "Open with" app | **Git & sync** |
-| Confirm before force push | **Security & confirmations** |
-| When code analyzers run, launch.json | **Code analyzers** |
-| File viewer (change gutter, minimap), animate the profile avatar, hide completed todos, group refs by prefix (the sidebar's lists) | **Layout & terminal** |
-
-Integrations is now **Connected accounts**, Data is **Data & backup**. Nothing
-about what a setting does changed, and saved settings carry over as they are.
-A link that opens a page by its old name still lands on the right one.
-
-## Finding a setting
-
-Settings is spread over many pages, and the option you want is rarely where you would
-guess: you know it exists, not which page holds it. The search field in the
-Settings header, next to the close button, looks through every page at once.
-
-![Searching Settings for “terminal”](../screenshots/settings-search.webp)
-
-As you type, the right-hand side lists the matching settings grouped by page —
-each with its name, its one-line description and the page it lives on. The
-sidebar dims the pages with no match and shows a count on the ones that have
-some.
-
-- It matches a setting's name, its description and the page's name — also the
-  page it lived on before the menu was regrouped, so "general fetch" still
-  finds auto-fetch on Git & sync, and "integrations" finds Connected accounts.
-  Case and accents are ignored, and every word you type has to appear, so "terminal
-  font" narrows to the terminal's font settings.
-- It searches in the interface language and in English at the same time:
-  someone using the app in Portuguese who types "token" or "font" still finds
-  the setting.
-- Click a result, or press **Enter** for the first one, to open its page,
-  scroll to the setting and highlight it for a moment.
-- **Esc** clears the search; a second **Esc** closes Settings.
-
-It searches names and descriptions, not the values you have set. The per-host
-server lists on Connected accounts (GitHub Enterprise Server, self-managed GitLab,
-Bitbucket Data Center) open the Connected accounts page; you pick the host's tab
-yourself. Individual keyboard shortcuts are not indexed — the search finds the
-Shortcuts page, whose editor lists them.
+How Settings itself is laid out, and how to search it: [Settings](settings.md).
 
 ## Layout
 
@@ -245,9 +201,9 @@ sidebar for when the graph deserves the whole window, where the
 [terminal](terminal.md) docks (under the graph by default) and whether it opens
 with each repository, and the global **Sidebar sections** checklist — the default set of
 panes every repository sidebar starts with (a repository can override it from
-its own sections menu). The same page, **Settings → Layout & terminal**, also
+its own sections menu). The same page, **Settings → Layout**, also
 holds the title bar and sidebar extras — **Animate the profile avatar**, **Hide
-completed todos**, **Group refs by prefix** — and the file viewer's change
-gutter and minimap.
+completed todos**, **Group refs by prefix**. The file viewer's change gutter and
+minimap are on **Settings → Code**.
 
 **See also:** [The commit graph](graph.md) · [Profiles](profiles.md)

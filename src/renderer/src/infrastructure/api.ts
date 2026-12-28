@@ -244,6 +244,7 @@ import type { EditMenuLabels } from '../../../shared/editMenu'
 import type { CliOpenPayload } from '../../../shared/cli'
 import type { TranslationKey } from '../i18n'
 import { guardAI, type GuardDeps } from '../lib/aiGuard'
+import type { PlanLimitsReading } from '../../../shared/aiPlanLimits'
 
 // Typed adapter over the IPC bridge — the only place that talks to window.api.
 const call = <T>(method: string, ...args: unknown[]): Promise<T> => window.api.git(method, ...args) as Promise<T>
@@ -979,6 +980,9 @@ export const aiApi = {
   signInSubscription: (binary: SubscriptionCli, path: string, requestId: string) =>
     window.api.ai.signInSubscription(binary, path, requestId) as Promise<SubscriptionTest>,
   cancelSubscriptionSignIn: (requestId: string) => window.api.ai.cancelSubscriptionSignIn(requestId),
+  /** How much of the plan a signed-in CLI pays with is used. The CLI itself is asked; no model is. */
+  readPlanLimits: (binary: SubscriptionCli, path: string) =>
+    window.api.ai.readPlanLimits(binary, path) as Promise<PlanLimitsReading>,
   testSubscription: (binary: SubscriptionCli, path: string) =>
     window.api.ai.testSubscription(binary, path) as Promise<SubscriptionTest>,
   /** `versions` also runs each found CLI's `--version` — one spawn per CLI, so only where it is shown. */
@@ -1295,6 +1299,8 @@ export const sshApi = {
   /** Resolves to '' on success, or to ssh-add's own complaint. */
   addToAgent: (publicKeyPath: string, passphrase: string) =>
     window.api.ssh.addToAgent(publicKeyPath, passphrase),
+  /** Resolves to '' on success, or to ssh-add's own complaint. The key file is left alone. */
+  removeFromAgent: (publicKeyPath: string) => window.api.ssh.removeFromAgent(publicKeyPath),
   test: (host: string) => window.api.ssh.test(host)
 }
 

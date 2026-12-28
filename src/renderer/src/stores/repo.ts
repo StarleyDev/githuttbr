@@ -84,6 +84,7 @@ import { trimRepoPath } from '../../../shared/repoPathKey'
 import { createElement } from 'react'
 import { UserPen } from 'lucide-react'
 import { ReauthorPreview, type ReauthorDraft } from '../components/ReauthorPreview'
+import { openSettings } from '../lib/openSettings'
 
 /** Repos already warned this session about pushing tracked secrets (don't nag). */
 const secretPushWarned = new Set<string>()
@@ -2357,7 +2358,7 @@ export const repoActions = {
         ...(plan.addTokenFirst
           ? {
               secondaryLabel: t('urlCred.addTokenFirst'),
-              onSecondary: () => useUIStore.getState().openModal({ kind: 'settings', page: 'integrations' })
+              onSecondary: () => openSettings('integrations')
             }
           : {})
       })

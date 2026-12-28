@@ -3,8 +3,8 @@ title: Recursos de IA
 category: IA
 order: 80
 summary: Opcionais, agnósticos de provedor, e ancorados no seu código de verdade.
-keywords: ia ai openai anthropic ollama llm local mensagem de commit explicar revisão wiki ancorado grounded contas conta chave api assinatura cli claude codex gemini modelos lento timeout demorando continuar aguardando cancelar não está respondendo ollama fechado trocar de conta outra conta
-source: 0564c5dda66f011f7e3134be36a57ea94f95e5b4
+keywords: limites do plano 5 horas semana ritmo anel pagar com ia ai openai anthropic ollama llm local mensagem de commit explicar revisão wiki ancorado grounded contas conta chave api assinatura cli claude codex gemini modelos lento timeout demorando continuar aguardando cancelar não está respondendo ollama fechado trocar de conta outra conta
+source: 63e4a92e86d19ff58719133c25a8bc46bdb61921
 ---
 
 # Recursos de IA
@@ -80,8 +80,8 @@ Uma **conta** é um jeito de alcançar um modelo: um provedor, onde encontrá-lo
 como ele se autentica. Você pode configurar várias e elas convivem — uma chave
 do trabalho, uma pessoal, um modelo local, uma CLI em que você já entrou.
 
-As predefinições cobrem **OpenAI, Anthropic, Google Gemini, OpenRouter, Groq,
-Mistral** e **Ollama** (inteiramente local), além de qualquer endpoint
+As predefinições cobrem **OpenAI, Anthropic, Google Gemini, Grok (xAI),
+OpenRouter, Groq, Mistral** e **Ollama** (inteiramente local), além de qualquer endpoint
 compatível com OpenAI.
 
 **Uma chave nunca sai desta máquina sem criptografia.** Uma conta com chave
@@ -390,6 +390,74 @@ pedido vai de novo para a conta que você escolheu para aquela tarefa.
 Isso vale para todo recurso de IA — mensagens de commit, chat, revisão,
 explicar, conflitos, temas, a wiki — porque todos passam pela mesma chamada.
 
+## Consumo e limites
+
+### Quanto resta do seu plano
+
+Com uma conta que usa o Claude Code ou o Codex, a barra de título mostra um anel
+pequeno: a linha de fora é a janela de 5 horas, a de dentro é a semana. Clique nele
+para ver os números. As mesmas barras aparecem em **Configurações → IA → Consumo e
+limites** e na própria conta. O anel mostra a
+conta em uso, ou a primeira com plano quando ela não tem um.
+
+![Limites do plano, abertos pela barra de título](../../screenshots/plan-limits.webp)
+
+| Você vê | Significa |
+|---|---|
+| **13%** | A parte do plano já usada, por qualquer app e não só por este |
+| A marca na barra | Quanto da janela já passou |
+| **Abaixo do ritmo** / **Acima do ritmo** | Você está antes ou depois dessa marca. Depois dela, o plano acaba antes de renovar se continuar assim |
+| **em 3 h 37 min** | Quando essa janela recomeça |
+
+Os números vêm da CLI em que você entrou. O GitHuttBr pergunta a ela quando o app
+abre, quando você volta para a janela (no máximo a cada 10 minutos) e quando você
+abre uma dessas telas. **Tentar de novo**, um teste de conexão que passa e uma janela
+que renova na tela também perguntam. Nenhum modelo é chamado, então perguntar não gasta o plano, e
+o app nunca lê as credenciais da CLI. Uma conta com chave de API não tem plano: ela
+segue o limite mensal abaixo.
+
+Numa conta do Claude ou da OpenAI, **Pagar com** alterna entre a assinatura e uma
+chave de API. Salvar a troca limpa os modelos escolhidos para essa conta em
+**Modelo por tarefa**, porque o outro lado pode não conhecê-los.
+
+![Uma conta do Claude pagando com a assinatura](../../screenshots/ai-pay-with.webp)
+
+### O que o app consumiu
+
+**Configurações → IA → Consumo e limites** responde quanto os recursos de IA consumiram
+hoje, nos últimos 7 dias ou nos últimos 30: requisições, tokens e custo estimado **por
+conta**, e tokens **por tarefa**.
+
+![Consumo de IA: o mês comparado ao limite, depois contas e tarefas](../../screenshots/settings-ai-usage.webp)
+
+| Cobrança | O que diz a coluna de custo |
+|---|---|
+| **Por uso** — uma chave de API | Uma estimativa pelo preço público de tabela do provedor |
+| **Assinatura** — uma CLI com login | *No plano*: essas chamadas já estão pagas |
+| **Local** — um modelo nesta máquina | *Grátis* |
+
+Um **limite mensal** em dólares cobre as contas cobradas por uso. Você é avisado uma vez
+em 80% e uma vez em 100%. Com **Pausar no limite** ligado, novas requisições para essas
+contas param até o mês que vem ou até você aumentar o limite; assinaturas e modelos
+locais continuam. Sem ele, o limite só avisa.
+
+O que esta página não sabe dizer:
+
+- **Um plano que a CLI não informa.** Uma CLI desatualizada, sem login, ou que não seja
+  o Claude Code nem o Codex, não tem limites para mostrar.
+- **O que você gastou fora daqui.** Só entram as chamadas deste app neste computador,
+  então o teto que vale de verdade ainda é o do provedor.
+- **O preço de um modelo que ela não conhece.** Ela diz *Preço desconhecido* em vez de
+  chutar, e essas chamadas não entram no limite.
+- **Uma requisição que já saiu.** O limite é verificado antes de cada uma, então a última,
+  ou várias ao mesmo tempo, podem ultrapassá-lo. Uma requisição cancelada não é contada,
+  embora o provedor ainda possa cobrar por ela.
+- **Quem de fato cobra em um endereço personalizado.** Todo endereço nesta máquina conta
+  como *Local*, mesmo um gateway que repassa para um provedor pago, e qualquer outro
+  endereço conta como *Por uso*.
+- **Dias anteriores a esta página.** O uso antigo não era guardado por conta; os totais
+  gerais continuam na visão de histórico do repositório.
+
 ## Limites
 
 - **Só servidores locais são vigiados para saber se foram fechados.** Um
@@ -403,8 +471,7 @@ explicar, conflitos, temas, a wiki — porque todos passam pela mesma chamada.
 - Filtrar a lista de um provedor para modelos de chat é feito pelo nome, então um
   modelo de chat com nome incomum pode ficar de fora. Digite-o você mesmo.
 - Uma conta de CLI não consegue informar o uso de tokens a menos que a CLI o
-  faça, então os números de uso e custo nas configurações vão subestimar essas
-  chamadas.
+  faça, então os tokens dela podem aparecer como *Não informado* em Consumo e limites.
 - Voltar para uma versão anterior à IA geral perde as chaves da IA geral: essa
   versão não sabe onde elas ficam e as descarta ao salvar. As contas continuam;
   basta digitar as chaves de novo. A IA própria de um perfil não é afetada.

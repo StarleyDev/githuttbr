@@ -4,7 +4,7 @@ category: Segurança
 order: 70
 summary: Mascaramento, proteções, o chaveiro do sistema — e o que o GitHuttBr se recusa a fazer.
 keywords: segurança security imagens nos comentários pixel de rastreamento endereço ip imagens de terceiros clique para carregar segredos secrets mascaramento masking chaveiro keychain safeStorage tokens branch protegida arquivo grande proteção guard privacidade importar exportar configurações ilegível backup partes traduzir caminhos remapear outro computador máquina nova mesclar perfis substituir perfis escolher o que exportar backup completo outro computador para o time manifesto senha appimage textconv arquivo de configurações danificado credential helper apparmor sandbox
-source: 1d6d4d38c21671916683fc42baaacbaf79bf87fd
+source: 152cf7e4b07347e19f0e19a4487f5f475aafe3ff
 ---
 
 # Segurança e segredos
@@ -14,17 +14,18 @@ se você ligar, para o seu provedor de IA.
 
 ![Configurações de segurança](../../screenshots/settings-security.webp)
 
-## A página Segurança e confirmações
+## A área Acesso e segurança
 
-**Configurações → Segurança e confirmações** começa com o que vale agora, numa faixa só: se os segredos estão mascarados, se o chaveiro do sistema está em uso e se o force push pede confirmação — com *recomendamos ligar* enquanto não pede. A faixa só informa; as chaves ficam abaixo dela.
+**Configurações → Acesso e segurança** tem quatro páginas:
 
-| Bloco | O que contém |
+| Página | O que contém |
 |---|---|
-| **Perguntar antes de algo perigoso** | **Confirmar antes de um force push**, o limite de arquivo grande e uma linha que não se desliga: descartar, reset hard e apagar um branch protegido sempre perguntam, e cada confirmação diz o que seria perdido |
-| **Privacidade** | **Mascarar valores secretos**, **Carregar imagens de outros sites nos comentários** e o [Cofre](vault.md) |
-| **Chaveiro do sistema**, **Chaves SSH** | Onde os tokens ficam e as chaves que o agente carrega ([chaves SSH](ssh-keys.md)) |
+| **Chaves SSH** | As chaves desta máquina, o agente e um teste por host ([chaves SSH](ssh-keys.md)) |
+| **Tokens e Cofre** | Onde os tokens ficam e o [Cofre](vault.md) |
+| **Confirmações** | Uma faixa com o que vale agora, depois **Confirmar antes de um force push**, o limite de arquivo grande e uma linha que não se desliga: descartar, reset hard e apagar um branch protegido sempre perguntam, e cada confirmação diz o que seria perdido |
+| **Privacidade** | **Mascarar valores secretos** e **Carregar imagens de outros sites nos comentários** |
 
-A confirmação de force push ficava em Geral. Branches protegidos se definem por repositório, nas [configurações do repositório](repo-settings.md).
+A faixa em Confirmações só informa: se os segredos estão mascarados, se o chaveiro do sistema está em uso e se o force push pede confirmação — com *recomendamos ligar* enquanto não pede. Branches protegidos se definem por repositório, nas [configurações do repositório](repo-settings.md).
 
 ## Mascaramento de segredos
 
@@ -45,7 +46,7 @@ tratados como templates, não como segredos.
 | Proteção | Quando |
 |---|---|
 | **Arquivo de segredo** | Ao commitar algo que parece uma credencial — com um *Ignorar e parar de rastrear* em um clique |
-| **Arquivo grande** | Ao commitar um blob acima do tamanho (limite em Configurações → Segurança e confirmações) |
+| **Arquivo grande** | Ao commitar um blob acima do tamanho (limite em Configurações → Confirmações) |
 | **Lixo de build** | Ao commitar `xcuserdata/`, `DerivedData/` ou um `.DS_Store` — com o mesmo *Ignorar e parar de rastrear* em um clique |
 | **Branch protegida** | Ao commitar direto na `main`/`master`, ou dar force push numa delas |
 | **Segredos rastreados** | Ao dar push num repositório que *rastreia* um arquivo de segredo — avisado uma vez por sessão |
@@ -122,7 +123,7 @@ próprio sistema possa aparecer, o GitHuttBr explica o que está sendo guardado,
 ele não consegue fazer (um app só consegue ler de volta a entrada que ele mesmo
 criou — as suas outras senhas são inalcançáveis), e que dizer não está tudo bem: os
 tokens então vivem na memória apenas pela sessão, o Cofre fica fechado, e você pode
-ligar depois em **Configurações → Segurança e confirmações → Chaveiro do sistema**.
+ligar depois em **Configurações → Tokens e Cofre → Chaveiro do sistema**.
 
 Uma instalação nova faz **zero** chamadas ao chaveiro até algo de fato precisar ser
 guardado.
@@ -160,7 +161,7 @@ que ninguém mais pode responder: as configurações carregam de novo normalment
 No Linux, o chaveiro é um serviço de segredos — GNOME Keyring ou KWallet. Quando
 nenhum está rodando, o sistema ainda "criptografa", mas com uma senha fixa, igual
 em todas as máquinas: os tokens e as chaves ficam embaralhados, não protegidos.
-Configurações → Segurança e confirmações avisa isso embaixo do status do chaveiro — *Nenhum
+Configurações → Tokens e Cofre avisa isso embaixo do status do chaveiro — *Nenhum
 chaveiro está rodando…* — para a palavra *chaveiro* nunca prometer uma proteção
 que não existe.
 
@@ -202,7 +203,7 @@ ou o GitHuttBr ser reiniciado.
 Se você fecha o pedido do chaveiro do sistema, o chaveiro está bloqueado ou o
 armazenamento de tokens foi gravado por outra cópia do GitHuttBr (um build de
 desenvolvimento, uma versão assinada de novo), o GitHuttBr **não consegue ler os seus
-tokens salvos — e os deixa intactos**. Configurações → Segurança e confirmações diz *O GitHuttBr não
+tokens salvos — e os deixa intactos**. Configurações → Tokens e Cofre diz *O GitHuttBr não
 conseguiu ler seus tokens salvos*, e um token que você digitar enquanto isso fica só
 pela sessão (o campo também avisa). Ele nunca é gravado por cima do armazenamento que
 não pôde ser lido: isso trocaria todos os tokens salvos pelo que você acabou de

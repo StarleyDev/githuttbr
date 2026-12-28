@@ -33,9 +33,9 @@ SOFTWARE.
 
 --------------------------------------------------------------------------
 
-Hosting service marks (src/renderer/src/components/HostLogos.tsx) come from
-Simple Icons (https://simpleicons.org). The GitHub, GitLab and Bitbucket marks
-are CC0 1.0. The Forgejo mark is © Forgejo contributors, licensed under
+Service marks (src/renderer/src/components/HostLogos.tsx and ClaudeLogo.tsx) come
+from Simple Icons (https://simpleicons.org). The GitHub, GitLab, Bitbucket and
+Claude marks are CC0 1.0. The Forgejo mark is © Forgejo contributors, licensed under
 CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/); see
 https://codeberg.org/forgejo/meta/src/branch/readme/branding/README.md.
 Each mark is a trademark of its owner and is used only to name its service.

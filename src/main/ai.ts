@@ -1,10 +1,24 @@
 import { BrowserWindow, ipcMain } from 'electron'
 import type { AIConfig, AISlowChoice, AppThemeColors, AskAction, AskPlan, BranchNamingStyle, CodeThemeColors, ConflictStyle, EditSelectionRequest, ExplainStyle, PRReviewResult, RepoStatus } from '../shared/types'
-import { recordAIUsage } from './analytics'
-import { activeProfileAiKey } from './settings'
-import { callModel, missingCredential, transportOf, type ChatMessage, type ModelCallOptions } from './aiTransport'
+import { getMonthlyApiSpend, recordAIUsage, type UsageAccount } from './analytics'
+import { getBudgetCrossing, getBudgetLevel, getMonthlyLimit } from '../shared/aiBudget'
+import { activeProfileAiKey, settingsNow } from './settings'
+import {
+  baseUrl,
+  callModel,
+  isLocal,
+  missingCredential,
+  transportOf,
+  type ChatMessage,
+  type ModelCallOptions,
+  type ModelReply
+} from './aiTransport'
+import { accountLabel } from '../shared/aiAccounts'
+import { getUsageScope } from '../shared/aiScope'
+import { aiProviderPreset } from '../shared/types'
 import { listAccountModels } from './aiModels'
-import { answerSlowAIRequest, cancelAIRequestsByTag, runWithAIRequestTag, setAIRequestListener } from './aiRequests'
+import { AI_LIMIT, announceAIEvent, answerSlowAIRequest, cancelAIRequestsByTag, runWithAIRequestTag, setAIRequestListener } from './aiRequests'
+import { readPlanLimits } from './aiPlanLimits'
 import { detectCliBinaries, signInSubscription, testSubscription } from './aiCli'
 import { createHash } from 'node:crypto'
 import { PRODUCT_NAME } from '../shared/brand'
@@ -211,6 +225,49 @@ function shapeSummary(summary: string, cfg: AIConfig): string {
   return summary.trim()
 }
 
+/** The account behind a config, as the usage ledger names it. */
+async function getUsageAccount(cfg: AIConfig): Promise<UsageAccount> {
+  const scope = getUsageScope(await settingsNow().catch(() => null))
+  const provider = cfg.provider ?? 'custom'
+  const account = (cfg.accounts ?? []).find((a) => a.id === cfg.accountId)
+  const transport = transportOf(cfg)
+  const name = account ? accountLabel(account) : aiProviderPreset(provider).label
+  return {
+    key: `${scope.id}:${provider}:${cfg.accountId ?? ''}`,
+    label: scope.name ? `${name} · ${scope.name}` : name,
+    provider,
+    billing: transport === 'cli' ? 'plan' : isLocal(baseUrl(cfg)) ? 'local' : 'api'
+  }
+}
+
+/** The user's monthly limit, read when a call is made so a change applies at once. */
+async function readAIBudget(): Promise<{ limit: number; pause: boolean }> {
+  const settings = await settingsNow().catch(() => null)
+  return { limit: getMonthlyLimit(settings?.aiMonthlyLimit), pause: settings?.aiPauseAtLimit === true }
+}
+
+/** Refuses a call billed per token once the month's limit is spent, when the user asked for that. */
+async function assertWithinAIBudget(account: UsageAccount): Promise<void> {
+  if (account.billing !== 'api') return
+  const { limit, pause } = await readAIBudget()
+  if (!pause || getBudgetLevel(await getMonthlyApiSpend(), limit) !== 'reached') return
+  throw new Error(`${AI_LIMIT} The monthly AI spending limit was reached.`)
+}
+
+/** Records a call and warns once each time the month passes 80% or 100% of the limit. */
+async function recordUsageAndWarn(
+  feature: string,
+  model: string,
+  usage: ModelReply['usage'],
+  account: UsageAccount
+): Promise<void> {
+  const { before, after } = await recordAIUsage(feature, model, usage, account)
+  if (after === before) return
+  const { limit } = await readAIBudget()
+  const level = getBudgetCrossing(before, after, limit)
+  if (level) announceAIEvent({ type: 'budget', level, spent: after, limit })
+}
+
 /** One chat completion against the account's provider, as raw message text. */
 export async function chatComplete(
   input: AIConfig,
@@ -223,8 +280,11 @@ export async function chatComplete(
   if (missingCredential(cfg)) throw new Error('No AI API key configured. Add one in Settings → AI.')
 
   const model = cfg.model || (transportOf(cfg) === 'cli' ? '' : 'gpt-4o-mini')
+  const account = await getUsageAccount(cfg)
+  await assertWithinAIBudget(account)
   const reply = await callModel({ ...cfg, model }, messages, temperature, options)
-  void recordAIUsage(feature, model || cfg.cli || 'claude', reply.usage)
+  // The answer is already here: a ledger that cannot be written must not lose it.
+  void recordUsageAndWarn(feature, model || cfg.cli || 'claude', reply.usage, account).catch(() => undefined)
   return reply.text
 }
 
@@ -1237,6 +1297,7 @@ export function registerAiHandlers(): void {
   ipcMain.handle('ai:listModels', async (_e, cfg: AIConfig, force?: boolean) =>
     listAccountModels(await withStoredKey(cfg), force === true)
   )
+  ipcMain.handle('ai:planLimits', (_event, binary: unknown, path: unknown) => readPlanLimits(binary, path))
   ipcMain.handle('ai:testSubscription', (_event, binary, path) => testSubscription(binary, path))
   // Renderer input: only a literal `versions: true` asks for the extra spawns.
   ipcMain.handle('ai:detectCli', (_event, opts: unknown) =>

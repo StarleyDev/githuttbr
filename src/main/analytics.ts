@@ -6,10 +6,13 @@ import {
   emptyAnalytics,
   emptyAIUsageStat,
   type ActivityEvent,
+  type AIBilling,
+  type AIProvider,
   type Analytics,
   type AIUsageStat,
   type DayBucket
 } from '../shared/types'
+import { estimateAICost } from '../shared/aiPricing'
 
 /** Token counts pulled from a single OpenAI-compatible API response. */
 export interface TokenUsage {
@@ -72,33 +75,6 @@ function todayBucket(a: Analytics): DayBucket {
   return bucket
 }
 
-// Rough public list prices, USD per 1M tokens [input, output]. Matched by
-// substring on the model id (first hit wins, so order specific → generic).
-// Unknown models cost 0 — tokens are still tracked, only the $ estimate is omitted.
-const PRICING: [string, number, number][] = [
-  ['gpt-4o-mini', 0.15, 0.6],
-  ['gpt-4o', 2.5, 10],
-  ['gpt-4.1-mini', 0.4, 1.6],
-  ['gpt-4.1', 2, 8],
-  ['claude-3-5-haiku', 0.8, 4],
-  ['claude-3-5-sonnet', 3, 15],
-  ['claude-3-7-sonnet', 3, 15],
-  ['llama-3.3-70b', 0.59, 0.79],
-  ['llama-3.1-8b', 0.05, 0.08],
-  ['mixtral-8x7b', 0.24, 0.24],
-  ['mistral-small', 0.2, 0.6],
-  ['mistral-medium', 0.4, 2],
-  ['mistral-large', 2, 6],
-  ['codestral', 0.3, 0.9]
-]
-
-function estimateCost(model: string, prompt: number, completion: number): number {
-  const m = model.toLowerCase()
-  const hit = PRICING.find(([key]) => m.includes(key))
-  if (!hit) return 0
-  return (prompt * hit[1] + completion * hit[2]) / 1_000_000
-}
-
 function addUsage(stat: AIUsageStat, u: TokenUsage, cost: number): void {
   stat.requests += 1
   stat.promptTokens += u.promptTokens
@@ -116,24 +92,70 @@ export async function recordEvent(type: ActivityEvent): Promise<void> {
   scheduleSave()
 }
 
-/** Fold one API response's token usage into the ledger (lifetime totals + today's bucket). */
-export async function recordAIUsage(feature: string, model: string, u: TokenUsage): Promise<void> {
-  if (u.promptTokens <= 0 && u.completionTokens <= 0 && u.totalTokens <= 0) return
+/** The account a call went through, as the ledger remembers it. */
+export interface UsageAccount {
+  /** Tells accounts apart: the general AI and a profile's own may both hold one called `default`. */
+  key: string
+  label: string
+  provider: AIProvider
+  billing: AIBilling
+}
+
+const monthKey = (): string => dayKey().slice(0, 7)
+
+/** What API accounts have spent since the first of this month, in estimated dollars. */
+export async function getMonthlyApiSpend(): Promise<number> {
+  const a = await load()
+  return a.aiMonth?.month === monthKey() ? a.aiMonth.cost : 0
+}
+
+/**
+ * Fold one reply's usage into the ledger: lifetime totals, and today's split by
+ * account and feature. Only an account billed per token gets a cost — a plan's
+ * calls are already paid for, and a local server charges nothing.
+ *
+ * Returns the month's API spending before and after, for the limit warning.
+ */
+export async function recordAIUsage(
+  feature: string,
+  model: string,
+  u: TokenUsage,
+  account: UsageAccount
+): Promise<{ before: number; after: number }> {
   const a = await load()
   if (!a.since) a.since = Date.now()
-  const cost = estimateCost(model, u.promptTokens, u.completionTokens)
+  const metered = u.promptTokens > 0 || u.completionTokens > 0 || u.totalTokens > 0
+  const price = account.billing === 'api' && metered ? estimateAICost(model, u, dayKey()) : 0
+  const cost = price ?? 0
   addUsage(a.aiTotal, u, cost)
   addUsage((a.aiByFeature[feature] ??= emptyAIUsageStat()), u, cost)
   addUsage((a.aiByModel[model] ??= emptyAIUsageStat()), u, cost)
-  addUsage(todayBucket(a).ai, u, cost)
+  const bucket = todayBucket(a)
+  addUsage(bucket.ai, u, cost)
+  addUsage(((bucket.aiFeatures ??= {})[feature] ??= emptyAIUsageStat()), u, cost)
+  const { key, ...named } = account
+  const accounts = (bucket.aiAccounts ??= {})
+  const row = (accounts[key] = {
+    ...(accounts[key] ?? { ...emptyAIUsageStat(), unpriced: 0, unmetered: 0 }),
+    ...named
+  })
+  addUsage(row, u, cost)
+  if (price === null) row.unpriced += 1
+  if (!metered) row.unmetered += 1
+
+  const month = monthKey()
+  const before = a.aiMonth?.month === month ? a.aiMonth.cost : 0
+  a.aiMonth = { month, cost: before + cost }
   scheduleSave()
+  return { before, after: before + cost }
 }
 
 export function registerAnalyticsHandlers(): void {
   ipcMain.handle('analytics:get', () => load())
-  ipcMain.handle('analytics:clear', () => {
-    const retentionDays = cache?.retentionDays ?? 0
-    cache = { ...emptyAnalytics(), retentionDays }
+  ipcMain.handle('analytics:clear', async () => {
+    const { retentionDays, aiMonth } = await load()
+    // The month's spending stays: clearing statistics must not hand out a new allowance.
+    cache = { ...emptyAnalytics(), retentionDays, ...(aiMonth ? { aiMonth } : {}) }
     scheduleSave()
     return cache
   })

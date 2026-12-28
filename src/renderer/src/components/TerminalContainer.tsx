@@ -24,6 +24,7 @@ import { terminalCloseTarget, terminalShortcutFromEvent } from '../lib/terminalS
 import { panelDisplayName, groupDisplayName } from '../lib/terminalTitles'
 import { terminalShellChoices } from '../lib/terminalShells'
 import { useSettingsStore } from '../stores/settings'
+import { openSettings } from '../lib/openSettings'
 
 const MIN_PANEL_PX = 80
 
@@ -154,7 +155,7 @@ export function TerminalContainer({ cwd }: { cwd: string }): React.JSX.Element {
         {
           label: t('terminal.changeDefaultShell'),
           icon: <Settings2 size={15} />,
-          onClick: (): void => useUIStore.getState().openModal({ kind: 'settings', page: 'layout' })
+          onClick: (): void => openSettings('terminal')
         }
       ])
     })

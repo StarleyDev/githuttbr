@@ -15,6 +15,7 @@ const PUBLIC_HOSTS = new Set([
   'api.openai.com',
   'api.anthropic.com',
   'api.groq.com',
+  'api.grok.com',
   'api.mistral.ai',
   'generativelanguage.googleapis.com'
 ])

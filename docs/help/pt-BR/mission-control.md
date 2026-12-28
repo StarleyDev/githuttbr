@@ -32,7 +32,7 @@ lista, então as contagens se comparam como numa tabela:
 | **Último commit** | Assunto e autor: o que o repositório estava fazendo, sem abri-lo |
 | **Local** | Conflitos · ↓ para baixar · ↑ para enviar · no stage · modificados · não rastreados · stashes. Passe o mouse para ver o que cada uma conta |
 | **Hospedagem** | Os pull requests abertos, com os que aguardam a **sua** revisão em âmbar, e o CI do HEAD. Clique no número para abrir a página de **Pull requests** daquele repositório, ou em **CI** para abrir as execuções |
-| **Release** | A tag mais recente alcançável do HEAD, e quantos commits vieram depois dela — **em dia** quando nenhum. O número muda de cor conforme a release atrasa: cinza até 5 commits, amarelo até 20, vermelho acima, em quatro faixas que você muda — cor personalizada incluída — em [**Configurações → Temas → Cores da nota de release**](themes.md#cores-da-nota-de-release) |
+| **Release** | A tag mais recente alcançável do HEAD, e quantos commits vieram depois dela — **em dia** quando nenhum. O número muda de cor conforme a release atrasa: cinza até 5 commits, amarelo até 20, vermelho acima, em quatro faixas que você muda — cor personalizada incluída — em [**Configurações → Tema → Cores da nota de release**](themes.md#cores-da-nota-de-release) |
 | **Atividade** | Um sparkline de commits de 14 dias, e quantos commits são |
 | **Tempo** | Quanto tempo desde o último commit, e desde o último **fetch** |
 
@@ -69,7 +69,7 @@ commits estão esperando para ser enviados e quais arquivos estão sujos.
 - **Fetch em N desatualizados** aparece quando há branches com upstream sem fetch
   há um dia ou mais, e faz fetch só nelas — as que podem estar com o "para baixar" errado.
 - Ela se atualiza sozinha a cada 30 segundos enquanto está aberta — mude em
-  **Configurações → Git e sincronização → Atualização do Mission Control**, no
+  **Configurações → Git e sincronização → Sincronização → Atualização do Mission Control**, no
   mínimo 30 segundos. Nada roda com a tela fechada.
 
 | Tecla | Ação |

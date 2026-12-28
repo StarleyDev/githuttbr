@@ -76,10 +76,10 @@ describe('settings search', () => {
   })
 
   it('finds a moved setting by the page it used to live on', () => {
-    // Auto-fetch moved from General to Git & sync; "general fetch" still finds it.
+    // Auto-fetch moved from General to Git & sync → Sync; "general fetch" still finds it.
     const hits = searchSettings('general fetch', inEnglish)
     expect(hits).toContainEqual(expect.objectContaining({ key: 'settings.autoFetch', page: 'git' }))
-    // Force push confirmation moved to Security & confirmations.
+    // Force push confirmation moved to Confirmations.
     expect(searchSettings('general force push', inEnglish).map((e) => e.page)).toContain('security')
   })
 
@@ -96,8 +96,8 @@ describe('settings search', () => {
 
   it('counts matches per page for the sidebar', () => {
     const counts = countSettingsByPage(searchSettings('terminal', inEnglish))
+    expect(counts.terminal).toBeGreaterThan(0)
     expect(counts.layout).toBeGreaterThan(0)
-    expect(counts.themes).toBeGreaterThan(0)
     expect(counts.profile).toBeUndefined()
   })
 })
@@ -129,7 +129,10 @@ describe('settings index', () => {
       'BitbucketServerSettings.tsx',
       'ProfileAvatarSettings.tsx',
       'ProfileAccountsSummary.tsx',
-      'AboutSettingsPage.tsx'
+      'AboutSettingsPage.tsx',
+      'AIAccounts.tsx',
+      'AIUsagePage.tsx',
+      'SshKeysPage.tsx'
     ]
     // Only what a Settings page actually renders: SettingsPanel.tsx also hosts
     // sections the per-repository settings dialog uses, which this search does
@@ -155,7 +158,18 @@ describe('settings index', () => {
       'ShortcutsPage',
       'DataPage',
       'EnvironmentPage',
-      'AboutSettingsPage'
+      'AboutSettingsPage',
+      'SigningSection',
+      'AIUsagePage',
+      'SshKeysPage',
+      'SecretsPage',
+      'PrivacyPage',
+      'CodeAppearancePage',
+      'TerminalPage',
+      'FontsPage',
+      'MergePage',
+      'PrReviewPage',
+      'GitToolsPage'
     ]
     const rendered = new Set<string>()
     const stack = [...pageRoots]

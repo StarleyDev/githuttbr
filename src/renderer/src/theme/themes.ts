@@ -1139,49 +1139,63 @@ export function resolveCodeColors(theme: CodeTheme, mode: ThemeMode): CodeThemeC
   return theme[resolveMode(mode)]
 }
 
+/** An app palette as the CSS variables the interface reads — for the whole app, or for one preview of it. */
+export function getAppThemeVars(c: AppThemeColors): Record<string, string> {
+  return {
+    '--bg-0': c.bg0,
+    '--bg-1': c.bg1,
+    '--bg-2': c.bg2,
+    '--bg-3': c.bg3,
+    '--bg-4': c.bg4,
+    '--border': c.border,
+    '--border-soft': c.borderSoft,
+    '--text-0': c.text0,
+    '--text-1': c.text1,
+    '--text-2': c.text2,
+    '--accent': c.accent,
+    '--accent-soft': hexToRgba(c.accent, 0.14),
+    '--green': c.green,
+    '--red': c.red,
+    '--yellow': c.yellow,
+    '--purple': c.purple
+  }
+}
+
+/** A code palette as the CSS variables highlighted code reads. */
+export function getCodeThemeVars(c: CodeThemeColors): Record<string, string> {
+  return {
+    '--code-bg': c.bg,
+    '--code-text': c.text,
+    '--code-comment': c.comment,
+    '--code-keyword': c.keyword,
+    '--code-string': c.string,
+    '--code-number': c.number,
+    '--code-function': c.function,
+    '--code-title': c.title,
+    '--code-variable': c.variable,
+    '--code-type': c.type,
+    '--code-builtin': c.builtin,
+    '--code-attr': c.attr,
+    '--code-tag': c.tag,
+    '--code-operator': c.operator,
+    '--code-meta': c.meta
+  }
+}
+
+function setRootVars(vars: Record<string, string>): void {
+  for (const [name, value] of Object.entries(vars)) document.documentElement.style.setProperty(name, value)
+}
+
 export function applyAppTheme(theme: AppTheme, mode: ThemeMode): void {
   const r = document.documentElement
   const resolved = resolveMode(mode)
-  const c = theme[resolved]
   r.style.colorScheme = resolved
   r.dataset.mode = resolved
-  r.style.setProperty('--bg-0', c.bg0)
-  r.style.setProperty('--bg-1', c.bg1)
-  r.style.setProperty('--bg-2', c.bg2)
-  r.style.setProperty('--bg-3', c.bg3)
-  r.style.setProperty('--bg-4', c.bg4)
-  r.style.setProperty('--border', c.border)
-  r.style.setProperty('--border-soft', c.borderSoft)
-  r.style.setProperty('--text-0', c.text0)
-  r.style.setProperty('--text-1', c.text1)
-  r.style.setProperty('--text-2', c.text2)
-  r.style.setProperty('--accent', c.accent)
-  r.style.setProperty('--accent-soft', hexToRgba(c.accent, 0.14))
-  r.style.setProperty('--green', c.green)
-  r.style.setProperty('--red', c.red)
-  r.style.setProperty('--yellow', c.yellow)
-  r.style.setProperty('--purple', c.purple)
+  setRootVars(getAppThemeVars(theme[resolved]))
 }
 
 export function applyCodeTheme(theme: CodeTheme, mode: ThemeMode, fontSize: number): void {
-  const r = document.documentElement
-  const c = theme[resolveMode(mode)]
-  r.style.setProperty('--code-bg', c.bg)
-  r.style.setProperty('--code-text', c.text)
-  r.style.setProperty('--code-comment', c.comment)
-  r.style.setProperty('--code-keyword', c.keyword)
-  r.style.setProperty('--code-string', c.string)
-  r.style.setProperty('--code-number', c.number)
-  r.style.setProperty('--code-function', c.function)
-  r.style.setProperty('--code-title', c.title)
-  r.style.setProperty('--code-variable', c.variable)
-  r.style.setProperty('--code-type', c.type)
-  r.style.setProperty('--code-builtin', c.builtin)
-  r.style.setProperty('--code-attr', c.attr)
-  r.style.setProperty('--code-tag', c.tag)
-  r.style.setProperty('--code-operator', c.operator)
-  r.style.setProperty('--code-meta', c.meta)
-  r.style.setProperty('--code-font-size', `${fontSize}px`)
+  setRootVars({ ...getCodeThemeVars(theme[resolveMode(mode)]), '--code-font-size': `${fontSize}px` })
 }
 
 function hexToRgba(hex: string, alpha: number): string {

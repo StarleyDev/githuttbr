@@ -10,7 +10,7 @@
  *   a 404, means alive, and two refused probes in a row end the call at once.
  *
  * The outcome reaches the renderer as a tagged error message — `[ai:cancelled]`,
- * `[ai:switch:<accountId>]`, `[ai:unreachable]` — because an Error crossing IPC
+ * `[ai:switch:<accountId>]`, `[ai:unreachable]`, `[ai:limit]` — because an Error crossing IPC
  * keeps only its message.
  */
 
@@ -51,6 +51,12 @@ export function setAIRequestListener(fn: (event: AIRequestEvent) => void): void 
   listener = fn
 }
 
+/** Tell the renderer about something other than one call's progress (the spending limit). */
+export function announceAIEvent(event: AIRequestEvent): void {
+  listener(event)
+}
+
+export const AI_LIMIT = '[ai:limit]'
 export const AI_CANCELLED = '[ai:cancelled]'
 export const AI_UNREACHABLE = '[ai:unreachable]'
 export const aiSwitchTag = (accountId: string): string => `[ai:switch:${accountId}]`

@@ -37,7 +37,7 @@ export function useSettingsSearch(): SettingsSearchState {
   return { query, setQuery, matches, counts, active: query.trim().length > 0 }
 }
 
-/** The field in the Settings header, beside the modal's close button. */
+/** The field in the Settings header. */
 export function SettingsSearchField({
   search,
   onPickFirst
@@ -59,8 +59,7 @@ export function SettingsSearchField({
         onChange={(e) => search.setQuery(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === 'Escape' && search.query) {
-            // First Esc clears the search; only an empty field lets the
-            // modal's own Esc close Settings.
+            // Esc clears the search here, before any shortcut of the app sees it.
             e.preventDefault()
             e.stopPropagation()
             search.setQuery('')

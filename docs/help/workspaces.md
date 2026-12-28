@@ -29,7 +29,7 @@ keypress after <kbd>⌘W</kbd> cannot close work you were still holding.
 
 ### Tabs on the left
 
-**Settings → Layout & terminal → Tab position → On the left** moves the strip
+**Settings → Layout → Tab position → On the left** moves the strip
 into a column beside the window, one tab per row and a group's repositories
 indented under its chip. It is the same strip — drag to reorder, drop a tab on
 a group, every right-click menu — with room for far more repositories than a
@@ -38,7 +38,7 @@ narrowest.
 
 ### Tab sizing
 
-By default (**Settings → Layout & terminal → Tab sizing → Fit**) tabs behave like a
+By default (**Settings → Layout → Tab sizing → Fit**) tabs behave like a
 browser's: when the strip runs out of room they shrink equally toward a
 minimum width, and only scroll once even that floor is reached. **Fixed**
 restores the classic behaviour — every tab keeps its content width and the

@@ -4,7 +4,7 @@ category: Ferramentas de workspace
 order: 90
 summary: Um PTY de verdade acoplado embaixo do grafo, aberto junto com cada repositório, com abas por repositório.
 keywords: terminal shell shell de login login shell chsh fish zsh bash etc shells shell padrão pty xterm console abas tabs acoplado posição centro embaixo abrir ao iniciar abrir automaticamente autocompletar npm run scripts make makefile composer branch checkout
-source: 29fa0b7294814b7c950151718bf47e2fbbe31487
+source: f7785e2a7b1ff3b56976eeed15d6d7071509e09e
 ---
 
 # Terminal integrado
@@ -16,7 +16,7 @@ prompt, seus aliases.
 
 - **Várias abas por repositório**, cada uma começando na pasta daquele repositório.
 - Ele fica **embaixo do grafo** por padrão, com as barras laterais mantendo a
-  altura inteira; Configurações → Layout e terminal o leva para a **borda de baixo
+  altura inteira; Configurações → Terminal o leva para a **borda de baixo
   inteira** ou para uma **coluna à direita**. O painel lembra o tamanho dele.
   Atualizar para a 4.40 move uma vez para o centro um terminal acoplado embaixo;
   qualquer posição que você escolher depois disso fica como você definiu.
@@ -27,7 +27,7 @@ prompt, seus aliases.
   até a próxima inicialização; trocar de aba não o traz de volta. Cada
   repositório visitado custa um processo de shell, então, se você passa por
   muitos, desligue **Abrir o terminal quando um repositório abrir** em
-  Configurações → Layout e terminal.
+  Configurações → Terminal.
 - Cada terminal lembra **onde você estava lendo**: troque de terminal, de grupo
   ou de aba de repositório e o histórico de rolagem fica no lugar — preso ao fim
   quando já acompanhava a saída, de volta à mesma linha quando não.
@@ -125,7 +125,7 @@ saia e entre de novo na sessão.
 ou `false` são pulados. Um shell que não está em `/etc/shells` — comum num shell
 do Homebrew — é usado mesmo assim; o app só anota isso no log.
 
-Para escolher outro, Configurações → Layout e terminal → **Shell do terminal**
+Para escolher outro, Configurações → Terminal → **Shell do terminal**
 lista *Padrão do sistema* (com o shell que ele detectou), todo shell utilizável
 de `/etc/shells` e **Personalizado…** para qualquer outro caminho. A escolha vale
 para terminais novos; os abertos mantêm o shell deles. Se um caminho
@@ -133,7 +133,7 @@ personalizado deixar de existir, o terminal abre o seu padrão do sistema e
 imprime um aviso com os dois — uma vez por caminho e por execução do app, não em
 todo terminal.
 
-![O seletor de shell do terminal em Configurações → Layout e terminal](../../screenshots/settings-terminal-shell.webp)
+![O seletor de shell do terminal em Configurações → Terminal](../../screenshots/settings-terminal-shell.webp)
 
 **Windows** escolhe entre PowerShell, PowerShell Core (`pwsh`), `cmd`, Git Bash,
 WSL ou um executável próprio, no mesmo lugar. Lá, o *Padrão do sistema* é o
@@ -186,7 +186,7 @@ um shell de login, e não só no de um interativo.
 ## Tema e Oh My Posh
 
 O visual do terminal (tema, tamanho e família da fonte) fica em
-Configurações → Temas → Tema do terminal e vale na hora para todas as sessões.
+Configurações → Terminal → Tema do terminal e vale na hora para todas as sessões.
 
 Se o [Oh My Posh](https://ohmyposh.dev) estiver instalado, a seção de tema do
 terminal também lista todo `*.omp.json` em `%POSH_THEMES_PATH%`, com prévia ao

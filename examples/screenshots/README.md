@@ -114,7 +114,7 @@ Add one entry to [`shots.config.mjs`](./shots.config.mjs):
   userData: async (userDataDir) => { /* writeFile(join(userDataDir, …)) */ },
   // Optional: put the running UI into the target state.
   drive: async (page, repoPaths) => {
-    await page.evaluate(() => window.__shot.ui.getState().openModal({ kind: 'settings', page: 'general' }))
+    await page.evaluate(() => window.__shot.settings.getState().openPageTab({ type: 'settings', page: 'general' }))
   }
 }
 ```

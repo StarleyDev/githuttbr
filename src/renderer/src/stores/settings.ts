@@ -1317,6 +1317,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
           page.type === 'compare' ||
           page.type === 'local-ci' ||
           page.type === 'pr-preview' ||
+          (page.type === 'settings' && !!page.page) ||
           (page.type === 'time-machine' && !!page.view) ||
           (isToolPage(page) && hasToolTarget(page)) ||
           page.type === 'conflict-radar')

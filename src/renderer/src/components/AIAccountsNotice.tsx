@@ -3,6 +3,7 @@ import { Bot } from 'lucide-react'
 import { useUIStore } from '../stores/ui'
 import { useSettingsStore } from '../stores/settings'
 import { useT } from '../i18n'
+import { openSettings } from '../lib/openSettings'
 
 /**
  * The one-time notice shown after an install is migrated to AI accounts.
@@ -43,7 +44,7 @@ export function AIAccountsNotice(): React.JSX.Element {
           className="btn primary"
           onClick={() => {
             update((s) => ({ ...s, aiAccountsNoticeSeen: true }))
-            openModal({ kind: 'settings', page: 'ai' })
+            openSettings('ai')
           }}
         >
           {t('aiNotice.open')}

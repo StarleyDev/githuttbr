@@ -9,6 +9,7 @@ import { interp, useT } from '../i18n'
 import { ACCOUNT_STATUS_LABEL, type AccountStatusView } from '../lib/aiAccountDraft'
 import { aiStatusView, inUsePatch, needsCliDetection, type AIStatusRow } from '../lib/aiStatusBar'
 import { useModelCatalogs } from './useModelCatalogs'
+import { openSettings } from '../lib/openSettings'
 
 interface PopoverPosition {
   left: number
@@ -209,14 +210,14 @@ export function AIStatusChip({ repoPath }: { repoPath: string }): React.JSX.Elem
               <button
                 type="button"
                 className="ai-chip-link"
-                onClick={() => openPage(() => openModal({ kind: 'settings', page: 'ai' }))}
+                onClick={() => openPage(() => openSettings('ai'))}
               >
                 <Settings size={12} /> {t('aiStatus.configure')}
               </button>
               <button
                 type="button"
                 className="ai-chip-link"
-                onClick={() => openPage(() => openModal({ kind: 'repo-settings', repoPath, tab: 'analytics' }))}
+                onClick={() => openPage(() => openSettings('usage'))}
               >
                 <BarChart3 size={12} /> {t('aiStatus.usage')}
               </button>

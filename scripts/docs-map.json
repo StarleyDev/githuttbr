@@ -52,7 +52,6 @@
       "repo-settings": "repo-settings",
       "secure-share": "secure-share",
       "secure-workspace": "secure-share",
-      "settings": "themes",
       "sparse": "lfs-sparse",
       "stack": "stacks",
       "subtree": "subtree",
@@ -100,7 +99,8 @@
       "notifications": "hosting",
       "logs": "repo-settings",
       "licenses": "licenses",
-      "repositories": "repositories"
+      "repositories": "repositories",
+      "settings": "settings"
     },
     "exempt": {
       "changelog": "The app's own 'What's new' release notes, not a Git feature."
@@ -167,7 +167,7 @@
       "replace": "replace",
       "secure-export": "secure-share",
       "secure-import": "secure-share",
-      "settings": "themes",
+      "settings": "settings",
       "settings-ai": "ai",
       "settings-security": "security",
       "remote-auth": "credentials",

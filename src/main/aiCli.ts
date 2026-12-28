@@ -158,7 +158,12 @@ export function flattenMessages(messages: ChatMessage[]): string {
 interface ClaudeEnvelope {
   result?: string
   is_error?: boolean
-  usage?: { input_tokens?: number; output_tokens?: number }
+  usage?: {
+    input_tokens?: number
+    output_tokens?: number
+    cache_read_input_tokens?: number
+    cache_creation_input_tokens?: number
+  }
 }
 
 function parseClaudeReply(stdout: string): ModelReply | null {
@@ -166,11 +171,14 @@ function parseClaudeReply(stdout: string): ModelReply | null {
     const json = JSON.parse(stdout) as ClaudeEnvelope
     if (json?.is_error) throw new Error(json.result || 'Claude Code request failed')
     if (typeof json?.result !== 'string') return null
-    const usage: TokenUsage = {
-      promptTokens: json.usage?.input_tokens ?? 0,
-      completionTokens: json.usage?.output_tokens ?? 0,
-      totalTokens: (json.usage?.input_tokens ?? 0) + (json.usage?.output_tokens ?? 0)
-    }
+    // Claude Code caches its prompt, and `input_tokens` is only what missed the
+    // cache — a few tokens of a request that read thousands.
+    const prompt =
+      (json.usage?.input_tokens ?? 0) +
+      (json.usage?.cache_read_input_tokens ?? 0) +
+      (json.usage?.cache_creation_input_tokens ?? 0)
+    const completion = json.usage?.output_tokens ?? 0
+    const usage: TokenUsage = { promptTokens: prompt, completionTokens: completion, totalTokens: prompt + completion }
     return { text: json.result, usage }
   } catch (error) {
     if (!(error instanceof SyntaxError)) throw error
@@ -249,7 +257,7 @@ async function invokeCli(
 
 // Provider CLIs also accept API credentials from the launching shell. A subscription
 // account must use the CLI's own login even when GitHuttBr inherited those variables.
-function subscriptionEnv(): NodeJS.ProcessEnv {
+export function subscriptionEnv(): NodeJS.ProcessEnv {
   const env = { ...process.env }
   for (const key of [
     'ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'CLAUDE_CODE_OAUTH_TOKEN',
@@ -259,7 +267,7 @@ function subscriptionEnv(): NodeJS.ProcessEnv {
   return env
 }
 
-const CODEX_SUBSCRIPTION = ['-c', 'forced_login_method="chatgpt"', '-c', 'model_provider="openai"']
+export const CODEX_SUBSCRIPTION = ['-c', 'forced_login_method="chatgpt"', '-c', 'model_provider="openai"']
 
 async function requireSubscription(
   file: string, binary: SubscriptionCli, env: NodeJS.ProcessEnv, cwd?: string

@@ -15,7 +15,6 @@ import type {
   SettingsBundle
 } from '../../../shared/types'
 import type { WorktreeGroupPlan } from '../lib/worktrees'
-import type { SettingsPageId } from '../lib/settingsSearch'
 import type { WorkspaceCandidate } from '../lib/workspacePlan'
 import { touchMru } from '../lib/repoSwitcher'
 import { ZOOM_KEY, clampZoom, readZoom } from '../lib/zoom'
@@ -257,8 +256,6 @@ export type ModalSpec =
     }
   | { kind: 'create-branch'; path: string; currentBranch?: string; description?: string; initialName?: string }
   | { kind: 'work-item-branch'; path: string; remoteUrl: string }
-  /** `themeTab: 'graph'` with `page: 'themes'` still opens the Graph page, as it did the Graph tab. */
-  | { kind: 'settings'; page?: SettingsPageId; themeTab?: 'theme' | 'graph' }
   /** A picked, unlocked settings export: choose its parts before applying. */
   | { kind: 'settings-import'; settings: Partial<AppSettings>; bundle: SettingsBundle | null }
   /** Choose the parts of this machine's settings an export file carries. */
@@ -524,6 +521,9 @@ interface UIState {
    *  deleting a profile — where `openModal` would replace the very screen the
    *  user is working in, and every bit of its state with it. */
   dialog: DialogSpec | null
+  /** Goes up each time something outside Settings sends the user to one of its pages. */
+  settingsVisits: number
+  countSettingsVisit(): void
   /** While set, Esc, a backdrop click and ✕ do not close the modal or the
    *  stacked dialog — for one in the middle of a write it must see through
    *  (the settings import). The dialog closes itself when it is done. */
@@ -700,6 +700,8 @@ export const useUIStore = create<UIState>((set, get) => ({
   contextMenu: null,
   modal: null,
   dialog: null,
+  settingsVisits: 0,
+  countSettingsVisit: () => set((s) => ({ settingsVisits: s.settingsVisits + 1 })),
   closeLocked: false,
   toasts: [],
   commandPaletteOpen: false,

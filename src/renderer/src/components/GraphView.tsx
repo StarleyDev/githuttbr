@@ -41,6 +41,7 @@ import { refIntegrationItems } from '../lib/refMenuItems'
 import { menuActionIcon } from '../lib/menuActionIcons'
 import { NO_ITEMS } from '../lib/stableEmpty'
 import { emojifyGitmoji } from '../../../shared/gitmoji'
+import { openSettings } from '../lib/openSettings'
 
 const LANE_W = 24
 const LEFT_PAD = 16
@@ -643,7 +644,7 @@ export function GraphView({ repo }: { repo: RepoData }): React.JSX.Element {
       {
         label: t('graph.themeSettings'),
         icon: <Settings2 size={14} />,
-        onClick: () => openModal({ kind: 'settings', page: 'graph' })
+        onClick: () => openSettings('graph')
       },
       { separator: true },
       ...ids.map((id) => ({

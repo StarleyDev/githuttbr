@@ -8,7 +8,7 @@ keywords: ssh chave key keys agente agent ssh-add ssh-keygen ed25519 publickey p
 
 # Chaves SSH
 
-**Configurações → Segurança e confirmações → Chaves SSH.**
+**Configurações → Acesso e segurança → Chaves SSH.**
 
 ## Por que isto existe ao lado dos tokens
 
@@ -32,10 +32,11 @@ Tecnicamente verdadeiro, inútil como conselho.
 
 ![Cada chave em ~/.ssh com seu tipo, impressão digital e se o agente a está segurando](../../screenshots/ssh-keys.webp)
 
-## O que a seção te conta
+## O que a página te conta
 
-Cada chave encontrada em `~/.ssh` mostra seu tipo, tamanho, impressão digital e
-comentário, mais o único fato que explica a maioria das falhas repentinas:
+Cada chave encontrada em `~/.ssh` é uma linha com o tipo e o tamanho; clique nela
+para ver a impressão digital, o comentário, a própria chave pública e o que dá para
+fazer com ela. A linha também mostra o único fato que explica a maioria das falhas repentinas:
 
 **no agente** / **fora do agente.** Uma chave que o agente não está segurando não
 consegue autenticar nada, e o agente esquece o conteúdo dele ao reiniciar, a menos
@@ -48,17 +49,28 @@ geralmente é isto.
 |--------|--------------|
 | **Copiar chave pública** | Coloca a linha do `.pub` na área de transferência, pronta para colar em qualquer host |
 | **Adicionar ao agente** | `ssh-add` (com `--apple-use-keychain` no macOS, para sobreviver a um reboot) |
+| **Remover do agente** | `ssh-add -d`, depois de perguntar. O arquivo continua em `~/.ssh` |
 | **Enviar para o GitHub** | `POST /user/keys` com o token deste perfil |
 | **Gerar chave** | `ssh-keygen -t ed25519`, comentada com o seu e-mail do git |
-| **Testar conexão** | `ssh -T git@<host>`, traduzido numa frase |
+| **Testar conexão**, **Testar todos** | `ssh -T git@<host>`, traduzido numa frase |
 
 **Testar conexão** existe porque a resposta do próprio ssh é enganosa: o GitHub te
 autentica com sucesso e *depois* sai com um código de falha, já que ele não oferece
 um shell. O GitHuttBr lê a mensagem em vez do código de saída, e mostra a saída crua
 embaixo para você conferir a leitura dele.
 
+## Quais repositórios dependem dela
+
+A lista **Hosts** mostra, ao lado de cada serviço, os repositórios abertos que chegam
+nele por SSH, para você saber o que para de funcionar antes de tirar uma chave do
+agente. Só entram repositórios abertos desde que o app iniciou, e só github.com,
+gitlab.com, bitbucket.org e Azure DevOps: um servidor autogerenciado é outra máquina,
+sobre a qual estes testes não dizem nada.
+
 ## Os limites, ditos com todas as letras
 
+- **O teste responde pela máquina, não por uma chave.** O ssh oferece as chaves que
+  tem e o host aceita uma; qual delas, o app não pode prometer.
 - **O envio é só para o GitHub.** GitLab, Bitbucket e Azure DevOps ganham *Copiar
   chave pública* e um link direto para a página de configuração de chaves deles.
   Registrar chaves nos outros três não está implementado, e o botão não finge o

@@ -1,32 +1,39 @@
 /**
- * The Settings side menu: which pages exist, how they group, and how an id
- * from anywhere else — a deep link, `openModal({ kind: 'settings', page })`,
- * the command palette, a page remembered from an older version — lands on one.
+ * Settings' routes: six areas in the side menu, each with its pages as tabs,
+ * and how an id from anywhere else — a deep link, `openSettings('ssh')`, the
+ * command palette, a page remembered from an older version — lands on one.
  *
  * Pure, so the grouping and the id mapping are pinned by tests rather than by
- * whoever last edited the panel.
+ * whoever last edited the page.
  */
 import type { TranslationKey } from '../i18n'
 import type { SettingsPageId } from './settingsSearch'
 
-export type SettingsNavGroupId = 'you' | 'appearance' | 'behaviour' | 'system'
+export type SettingsAreaId = 'profile' | 'ai' | 'access' | 'appearance' | 'git' | 'system'
 
-export interface SettingsNavGroup {
-  id: SettingsNavGroupId
+export interface SettingsArea {
+  id: SettingsAreaId
   labelKey: TranslationKey
+  /** The area's tabs, first one the area opens on. */
   pages: readonly SettingsPageId[]
 }
 
-/** The menu, top to bottom. Every page sits in exactly one group. */
-export const SETTINGS_NAV_GROUPS: readonly SettingsNavGroup[] = [
-  { id: 'you', labelKey: 'settings.navGroupYou', pages: ['profile', 'integrations', 'ai'] },
-  { id: 'appearance', labelKey: 'settings.navGroupAppearance', pages: ['themes', 'graph', 'layout'] },
-  { id: 'behaviour', labelKey: 'settings.navGroupBehaviour', pages: ['general', 'git', 'security', 'analyzers'] },
-  { id: 'system', labelKey: 'settings.navGroupSystem', pages: ['workspaces', 'shortcuts', 'environment', 'data', 'about'] }
+/** The menu, top to bottom. Every page sits in exactly one area. */
+export const SETTINGS_AREAS: readonly SettingsArea[] = [
+  { id: 'profile', labelKey: 'settings.areaProfile', pages: ['profile', 'signing', 'integrations'] },
+  { id: 'ai', labelKey: 'settings.ai', pages: ['ai', 'usage', 'ai-models', 'ai-writing', 'ai-chat'] },
+  { id: 'access', labelKey: 'settings.areaAccess', pages: ['ssh', 'secrets', 'security', 'privacy'] },
+  { id: 'appearance', labelKey: 'settings.appearance', pages: ['themes', 'layout', 'code', 'graph', 'terminal', 'fonts'] },
+  { id: 'git', labelKey: 'settings.pageGit', pages: ['git', 'merge', 'review', 'tools'] },
+  {
+    id: 'system',
+    labelKey: 'settings.areaSystem',
+    pages: ['general', 'workspaces', 'shortcuts', 'environment', 'analyzers', 'data', 'about']
+  }
 ]
 
 /** Every page, in menu order. */
-export const SETTINGS_PAGE_ORDER: readonly SettingsPageId[] = SETTINGS_NAV_GROUPS.flatMap((g) => g.pages)
+export const SETTINGS_PAGE_ORDER: readonly SettingsPageId[] = SETTINGS_AREAS.flatMap((a) => a.pages)
 
 /** Where Settings opens when nothing says otherwise. */
 export const DEFAULT_SETTINGS_PAGE: SettingsPageId = 'general'
@@ -44,25 +51,30 @@ const PAGE_ALIASES: Record<string, SettingsPageId> = {
   'git-sync': 'git',
   sync: 'git',
   confirmations: 'security',
+  'ssh-keys': 'ssh',
+  vault: 'secrets',
+  keychain: 'secrets',
+  'ai-usage': 'usage',
+  icons: 'fonts',
   'code-analyzers': 'analyzers',
   backup: 'data'
 }
 
-/**
- * The page an id opens. `themeTab` is the old way into the graph settings —
- * Themes with its Graph tab — which is now a page of its own. Unknown ids give
- * `undefined`, so the caller decides the fallback.
- */
-export function resolveSettingsPage(page: string | undefined | null, themeTab?: string): SettingsPageId | undefined {
+/** The page an id opens. Unknown ids give `undefined`, so the caller decides the fallback. */
+export function resolveSettingsPage(page: string | undefined | null): SettingsPageId | undefined {
   if (!page) return undefined
-  if (page === 'themes' && themeTab === 'graph') return 'graph'
   if ((SETTINGS_PAGE_ORDER as readonly string[]).includes(page)) return page as SettingsPageId
-  return PAGE_ALIASES[page]
+  return Object.hasOwn(PAGE_ALIASES, page) ? PAGE_ALIASES[page] : undefined
 }
 
-/** The group a page sits in. */
-export function settingsGroupOf(page: SettingsPageId): SettingsNavGroupId {
-  return (SETTINGS_NAV_GROUPS.find((g) => g.pages.includes(page)) ?? SETTINGS_NAV_GROUPS[0]).id
+/** The area a page sits in. */
+export function getSettingsArea(page: SettingsPageId): SettingsArea {
+  return SETTINGS_AREAS.find((a) => a.pages.includes(page)) ?? SETTINGS_AREAS[0]
+}
+
+/** How many search matches an area holds, over all its pages. */
+export function countAreaMatches(area: SettingsArea, counts: Partial<Record<SettingsPageId, number>>): number {
+  return area.pages.reduce((sum, page) => sum + (counts[page] ?? 0), 0)
 }
 
 /**

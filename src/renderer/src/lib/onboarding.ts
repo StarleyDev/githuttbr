@@ -99,7 +99,7 @@ export const AI_CHOICES: readonly { id: AIChoice; titleKey: TranslationKey; desc
 ]
 
 /** The hosted providers the API-key card offers, most asked-for first. */
-export const API_KEY_PROVIDERS: readonly AIProvider[] = ['openai', 'anthropic', 'google', 'groq', 'openrouter', 'mistral']
+export const API_KEY_PROVIDERS: readonly AIProvider[] = ['openai', 'anthropic', 'google', 'xai', 'groq', 'openrouter', 'mistral']
 
 export type LocalServer = 'ollama' | 'lmstudio'
 

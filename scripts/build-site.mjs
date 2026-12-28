@@ -340,7 +340,7 @@ const HOSTS = [
   { name: 'Bitbucket Data Center', beta: true }
 ]
 
-const AI_PROVIDERS = ['OpenAI', 'Anthropic', 'Gemini', 'OpenRouter', 'Groq', 'Mistral', 'Ollama']
+const AI_PROVIDERS = ['OpenAI', 'Anthropic', 'Gemini', 'Grok', 'OpenRouter', 'Groq', 'Mistral', 'Ollama']
 
 // One card per platform. `asset` is a fragment of the installer's file name in
 // the latest release (the names carry the version, so they cannot be written

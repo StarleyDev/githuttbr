@@ -147,7 +147,7 @@ git actually is.
 | **[Remote sign-in check](docs/help/credentials.md#which-account-a-push-uses)** | Right-click a remote: see the account and token scopes for each push destination, including separate push URLs. |
 | **[Token in a remote URL](docs/help/credentials.md#a-password-saved-in-the-remote-url)** | An old clone with `user:token@` in its remote URL ignores your profile's token. GitHuttBr flags it, explains the failing push, and takes it out of `.git/config` once you confirm. |
 | **[Environment check](docs/help/environment.md)** | Git version, LFS, the native terminal, git's credential helper, the GitHub CLI's `workflow` scope and the inotify limit — checked in one place, each fix a command to copy. |
-| **[SSH keys](docs/help/ssh-keys.md)** | See which key the agent is holding, generate one, test the host — the auth path tokens never covered. |
+| **[SSH keys](docs/help/ssh-keys.md)** | See which key the agent is holding, add or remove it, generate one, test each host — the auth path tokens never covered. |
 
 <table>
 <tr>
@@ -177,10 +177,11 @@ a widget you approve under always-ask, auto-safe, or auto-all rules and can undo
 as one plan (or from an error toast's "fix with AI").
 [**Several accounts at once**](docs/help/ai.md) — an OpenAI key for commit
 messages, Claude for chat, a local Ollama for the rest — with model lists fetched
-live from each provider. OpenAI, Anthropic, Google Gemini, OpenRouter, Groq,
-Mistral, Ollama, any compatible endpoint, or a [signed-in CLI](docs/help/ai.md)
+live from each provider. OpenAI, Anthropic, Google Gemini, Grok, OpenRouter,
+Groq, Mistral, Ollama, any compatible endpoint, or a [signed-in CLI](docs/help/ai.md)
 you already pay for. Connect your [ChatGPT or Claude subscription](docs/help/ai.md#using-a-subscription-instead-of-an-api-key) during [first-run setup](docs/help/first-run.md), which finds Claude Code or Codex on the machine and tests it, or in Settings → AI.
 A provider is [tested before it is saved](docs/help/ai.md#adding-and-editing-a-provider), and each one shows whether it is ready, missing a key or not responding.
+[Usage by account and by task](docs/help/ai.md#usage-and-limits), with a monthly limit that can pause paid calls.
 The status bar names [the AI in use](docs/help/ai.md#the-ai-in-use-from-the-status-bar) for the profile — general or its own — and switches its provider in one click.
 
 ### Make it yours
@@ -190,12 +191,13 @@ The status bar names [the AI in use](docs/help/ai.md#the-ai-in-use-from-the-stat
 </div>
 
 [Themes](docs/help/themes.md) in light and dark, plus **AI-generated** ones, and
+a [live preview](docs/help/themes.md#live-preview) before you pick ·
 [icon colour palettes](docs/help/themes.md#icon-colors) for the toolbar, sidebar and menus ·
 [bundled interface and code fonts](docs/help/themes.md#fonts), JetBrains Mono NL included ·
 [the interface in English or Portuguese (Brazil)](docs/help/languages.md) ·
 [screen-reader and keyboard accessibility](docs/help/accessibility.md) ·
 [rebindable shortcuts](docs/help/keyboard.md) ·
-[settings search](docs/help/themes.md#finding-a-setting) — type part of a setting's
+[settings search](docs/help/settings.md#finding-a-setting) — type part of a setting's
 name and land on it, in your language or in English ·
 [a native macOS menu bar](docs/help/menu-bar.md) that shows the keys you actually
 bound · [profiles](docs/help/profiles.md)

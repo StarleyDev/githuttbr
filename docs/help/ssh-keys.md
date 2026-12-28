@@ -8,7 +8,7 @@ keywords: ssh key keys agent ssh-add ssh-keygen ed25519 publickey permission den
 
 # SSH keys
 
-**Settings → Security & confirmations → SSH keys.**
+**Settings → Access & security → SSH keys.**
 
 ## Why this exists next to the tokens
 
@@ -32,10 +32,11 @@ Technically true, useless as advice.
 
 ![Each key in ~/.ssh with its type, fingerprint and whether the agent is holding it](../screenshots/ssh-keys.webp)
 
-## What the section tells you
+## What the page tells you
 
-Each key found in `~/.ssh` shows its type, size, fingerprint and comment, plus
-the one fact that explains most sudden failures:
+Each key found in `~/.ssh` is one row with its type and size; press it for the
+fingerprint, the comment, the public key itself and what you can do with it. The
+row also shows the one fact that explains most sudden failures:
 
 **in agent** / **not in agent.** A key the agent is not holding cannot
 authenticate anything, and the agent forgets its contents on reboot unless the
@@ -47,17 +48,28 @@ OS was told otherwise. "It worked yesterday" is usually this.
 |--------|--------------|
 | **Copy public key** | Puts the `.pub` line on the clipboard, ready to paste into any host |
 | **Add to agent** | `ssh-add` (with `--apple-use-keychain` on macOS, so it survives a reboot) |
+| **Remove from agent** | `ssh-add -d`, after asking. The file stays in `~/.ssh` |
 | **Upload to GitHub** | `POST /user/keys` with this profile's token |
 | **Generate key** | `ssh-keygen -t ed25519`, commented with your git email |
-| **Test connection** | `ssh -T git@<host>`, translated into a sentence |
+| **Test connection**, **Test all** | `ssh -T git@<host>`, translated into a sentence |
 
 **Test connection** exists because ssh's own answer is misleading: GitHub
 authenticates you successfully and *then* exits with a failure code, since it
 does not offer a shell. GitHuttBr reads the message rather than the exit code, and
 shows the raw output underneath so you can check its reading.
 
+## Which repositories depend on it
+
+The **Hosts** list names, beside each service, the open repositories that reach
+it over SSH, so you know what stops working before you take a key out of the
+agent. Only repositories opened since the app started are known, and only
+github.com, gitlab.com, bitbucket.org and Azure DevOps: a self-managed server is
+another machine, which these tests say nothing about.
+
 ## The limits, stated plainly
 
+- **The test answers for the machine, not for one key.** ssh offers the keys it
+  has and the host takes one; which one is not something the app can promise.
 - **Upload is GitHub-only.** GitLab, Bitbucket and Azure DevOps get *Copy public
   key* and a link straight to their key settings page. Registering keys on the
   other three is not implemented, and the button does not pretend otherwise.
@@ -72,7 +84,7 @@ shows the raw output underneath so you can check its reading.
 
 ## What never leaves your machine
 
-**GitHuttBr never reads, displays or transmits a private key.** The section lists
+**GitHuttBr never reads, displays or transmits a private key.** The page lists
 public halves and fingerprints. The only thing that is ever sent anywhere is the
 public key you explicitly press **Upload** on — and that goes to GitHub, under
 your own token, after a confirmation that names the fingerprint.

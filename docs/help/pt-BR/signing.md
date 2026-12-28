@@ -4,12 +4,12 @@ category: Recuperação e proteção
 order: 61
 summary: Assinatura GPG, SSH ou X.509, com um selo de verificação por commit.
 keywords: assinar assinatura sign signing gpg ssh x509 verificado verified signature selo badge confiança trust
-source: c280d1d4c9360e783084fdbca6c4310b6ff37f77
+source: 2ed117347d5cb1f86eead23de0160d3ae033addd
 ---
 
 # Commits assinados
 
-Ligue a assinatura por repositório (**Configurações → Perfil e identidade → Assinatura de commits**, com o repositório aberto — cada mudança é salva nele na hora): GPG,
+Ligue a assinatura por repositório (**Configurações → Assinatura de commits**, que edita o último repositório que você olhou — cada mudança é salva nele na hora): GPG,
 SSH ou X.509, com a chave que você escolher. O GitHuttBr escreve `commit.gpgsign`,
 `gpg.format` e `user.signingkey` para aquele repositório — a mesma configuração que
 qualquer outra ferramenta lê.

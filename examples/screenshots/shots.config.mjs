@@ -141,6 +141,53 @@ async function openCompareShot(page, repoPath, mode) {
 }
 
 /**
+ * A made-up Claude plan: the real numbers belong to whoever is capturing. Main
+ * never reads a plan under --shot, so without this nothing shows.
+ */
+async function fakePlanLimits(app, page) {
+  await app.evaluate(({ ipcMain }) => {
+    const limit = (windowMins, percent, leftMins) => ({
+      windowMins,
+      percent,
+      resetsAt: Date.now() + leftMins * 60_000 - 1000,
+      severity: 'normal'
+    })
+    // The account form says where the CLI is, which would be a path of this machine.
+    ipcMain.removeHandler('ai:detectCli')
+    ipcMain.handle('ai:detectCli', () => [{ binary: 'claude', label: 'Claude Code', path: '/opt/demo/bin/claude' }])
+    ipcMain.removeHandler('ai:planLimits')
+    ipcMain.handle('ai:planLimits', () => ({
+      status: 'ok',
+      readAt: Date.now(),
+      limits: [limit(300, 13, 217), limit(10_080, 41, 5_300)]
+    }))
+  })
+  await page.evaluate(() => {
+    window.__shot.settings.getState().update((s) => ({
+      ...s,
+      ai: {
+        ...s.ai,
+        enabled: true,
+        defaultAccountId: 'plan',
+        accounts: [
+          {
+            id: 'plan',
+            label: 'Claude',
+            provider: 'cli',
+            endpoint: '',
+            apiKey: '',
+            cli: 'claude',
+            cliPath: '/opt/demo/bin/claude',
+            subscription: true,
+            model: 'sonnet'
+          }
+        ]
+      }
+    }))
+  })
+}
+
+/**
  * A loopback stand-in for an OpenAI-compatible provider: it answers the model
  * listing, and a chat completion with one fixed commit message, so an AI shot
  * can show a "Ready" provider and a finished generation without reaching one
@@ -1185,7 +1232,7 @@ export const shots = [
     repos: ['octopus-merge'],
     themes: ['light'],
     drive: async (page) => {
-      await page.evaluate(() => window.__shot.ui.getState().openModal({ kind: 'settings', page: 'ai' }))
+      await page.evaluate(() => window.__shot.settings.getState().openPageTab({ type: 'settings', page: 'ai' }))
       await page.getByRole('button', { name: 'Use my subscription' }).click()
       await page.getByRole('button', { name: 'Test connection' }).waitFor()
     }
@@ -1233,7 +1280,7 @@ export const shots = [
           const lab = { ...local, id: 'custom', label: 'Lab server', provider: 'custom', endpoint: 'http://127.0.0.1:9/v1' }
           return { ...s, ai: { ...s.ai, accounts: [local, plan, gateway, hosted, lab], defaultAccountId: 'ollama' } }
         })
-        window.__shot.ui.getState().openModal({ kind: 'settings', page: 'ai' })
+        window.__shot.settings.getState().openPageTab({ type: 'settings', page: 'ai' })
       }, port)
       await page.locator('.ai-accounts-item .ai-status.ready').first().waitFor()
       await page.locator('.ai-accounts-item .ai-status.failing').waitFor()
@@ -1247,17 +1294,133 @@ export const shots = [
     }
   },
   {
+    // Settings as a page tab: six areas on the left, the area's pages as tabs.
+    out: 'settings-page',
+    repos: ['octopus-merge'],
+    themes: ['light'],
+    drive: async (page) => {
+      await page.evaluate(() => window.__shot.settings.getState().openPageTab({ type: 'settings', page: 'security' }))
+      await page.locator('.settings-tab.active').waitFor()
+      await page.waitForTimeout(400)
+    }
+  },
+  {
+    // The live preview wearing a theme the pointer rests on, not the one in use.
+    out: 'settings-preview',
+    repos: ['octopus-merge'],
+    themes: ['light'],
+    drive: async (page) => {
+      await page.evaluate(() => window.__shot.settings.getState().openPageTab({ type: 'settings', page: 'themes' }))
+      await page.locator('.appearance-preview').waitFor()
+      await page.locator('.theme-card').nth(3).hover()
+      await page.waitForTimeout(400)
+    }
+  },
+  {
+    // The title bar's plan ring with its panel open.
+    out: 'plan-limits',
+    clipTo: '.plan-limits-panel',
+    clipPad: 52,
+    repos: ['octopus-merge'],
+    themes: ['dark'],
+    drive: async (page, _repos, app) => {
+      await fakePlanLimits(app, page)
+      await page.locator('.plan-limits-btn').click()
+      await page.locator('.plan-limits-panel .plan-limit').first().waitFor()
+      await page.waitForTimeout(300)
+    }
+  },
+  {
+    // One subscription account open: how it pays, and what is left of the plan.
+    out: 'ai-pay-with',
+    repos: ['octopus-merge'],
+    themes: ['dark'],
+    drive: async (page, _repos, app) => {
+      await fakePlanLimits(app, page)
+      await page.evaluate(() => window.__shot.settings.getState().openPageTab({ type: 'settings', page: 'ai' }))
+      await page.locator('.ai-account .plan-limit').first().waitFor()
+      await page.waitForTimeout(400)
+    }
+  },
+  {
+    // Settings → AI → Usage & limits. The ledger is made up: the real one says
+    // what this machine's owner used AI for, and with which accounts.
+    out: 'settings-ai-usage',
+    repos: ['octopus-merge'],
+    themes: ['light'],
+    drive: async (page, _repos, app) => {
+      await app.evaluate(({ ipcMain }) => {
+        const d = new Date()
+        const two = (n) => String(n).padStart(2, '0')
+        const date = `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`
+        const stat = (requests, promptTokens, completionTokens, cost) => ({
+          requests,
+          promptTokens,
+          completionTokens,
+          totalTokens: promptTokens + completionTokens,
+          cost
+        })
+        const account = (label, provider, billing, s, extra = {}) => ({
+          ...s,
+          label,
+          provider,
+          billing,
+          unpriced: 0,
+          unmetered: 0,
+          ...extra
+        })
+        const total = stat(214, 1_904_000, 221_000, 8.62)
+        ipcMain.removeHandler('analytics:get')
+        ipcMain.handle('analytics:get', () => ({
+          since: d.getTime(),
+          retentionDays: 365,
+          days: [
+            {
+              date,
+              events: {},
+              ai: total,
+              aiAccounts: {
+                a: account('OpenAI', 'openai', 'api', stat(96, 812_000, 94_000, 5.3)),
+                b: account('Claude (subscription)', 'cli', 'plan', stat(71, 690_000, 88_000, 0)),
+                c: account('Grok', 'xai', 'api', stat(29, 322_000, 31_000, 3.32)),
+                d: account('Local models', 'ollama', 'local', stat(18, 80_000, 8_000, 0))
+              },
+              aiFeatures: {
+                reviewPR: stat(24, 802_000, 71_000, 4.1),
+                repoChatAnswer: stat(58, 610_000, 83_000, 2.9),
+                commitMessage: stat(103, 301_000, 32_000, 0.9),
+                explainCode: stat(21, 120_000, 24_000, 0.5),
+                resolveConflict: stat(8, 71_000, 11_000, 0.22)
+              }
+            }
+          ],
+          aiTotal: total,
+          aiByModel: {},
+          aiByFeature: {},
+          aiMonth: { month: date.slice(0, 7), cost: 8.62 }
+        }))
+      })
+      await fakePlanLimits(app, page)
+      await page.evaluate(() => {
+        window.__shot.settings.getState().update((s) => ({ ...s, aiMonthlyLimit: 20 }))
+        window.__shot.settings.getState().openPageTab({ type: 'settings', page: 'usage' })
+      })
+      await page.locator('.ai-usage-table').waitFor()
+      await page.waitForTimeout(400)
+    }
+  },
+  {
     // Settings → Git & sync: the auto-fetch and Mission Control refresh side by side.
     out: 'settings-git-sync',
     repos: ['octopus-merge'],
     themes: ['dark'],
     drive: async (page) => {
-      await page.evaluate(() => window.__shot.ui.getState().openModal({ kind: 'settings', page: 'git' }))
+      await page.evaluate(() => window.__shot.settings.getState().openPageTab({ type: 'settings', page: 'git' }))
       await page.waitForTimeout(600)
     }
   },
   {
-    // Settings → Themes, scrolled to Release note colors: four ranges, the
+    // Settings → Theme, scrolled to Release note colors: four ranges, the
     // fourth given a custom colour so the picked swatch shows.
     out: 'settings-release-colors',
     repos: ['octopus-merge'],
@@ -1269,7 +1432,7 @@ export const shots = [
           missionReleaseTiers: { limits: [5, 20, 50], tones: ['muted', 'yellow', 'red', '#c084fc'] }
         }))
       )
-      await page.evaluate(() => window.__shot.ui.getState().openModal({ kind: 'settings', page: 'themes' }))
+      await page.evaluate(() => window.__shot.settings.getState().openPageTab({ type: 'settings', page: 'themes' }))
       await page.waitForTimeout(600)
       await page.evaluate(() =>
         document.querySelector('[data-setting="settings.missionReleaseTiers"]')?.scrollIntoView({ block: 'center' })
@@ -1278,13 +1441,13 @@ export const shots = [
     }
   },
   {
-    // Settings → AI, scrolled to Commit messages: the style cards with their
+    // Settings → AI → Writing, at Commit messages: the style cards with their
     // sample lines, the two switches, the extra rules and the static preview.
     out: 'settings-ai-commits',
     repos: ['octopus-merge'],
     themes: ['light'],
     drive: async (page) => {
-      await page.evaluate(() => window.__shot.ui.getState().openModal({ kind: 'settings', page: 'ai' }))
+      await page.evaluate(() => window.__shot.settings.getState().openPageTab({ type: 'settings', page: 'ai-writing' }))
       await page.waitForTimeout(400)
       await page.evaluate(() => {
         const heading = [...document.querySelectorAll('.ai-card h4')].find((el) =>
@@ -1344,7 +1507,7 @@ export const shots = [
     repos: ['octopus-merge'],
     themes: ['light'],
     drive: async (page) => {
-      await page.evaluate(() => window.__shot.ui.getState().openModal({ kind: 'settings', page: 'ai' }))
+      await page.evaluate(() => window.__shot.settings.getState().openPageTab({ type: 'settings', page: 'ai' }))
       await page.locator('.ai-accounts-bar .btn', { hasText: 'Add provider' }).click()
       await page.locator('.ai-account.draft select').first().selectOption('custom')
       await page.locator('.ai-account-name').fill('Local server')
@@ -1377,7 +1540,7 @@ export const shots = [
           const hosted = { ...local, id: 'openai', label: 'OpenAI', provider: 'openai', endpoint: '', model: 'gpt-4o-mini' }
           return { ...s, ai: { ...s.ai, accounts: [local, hosted], defaultAccountId: 'ollama' } }
         })
-        window.__shot.ui.getState().openModal({ kind: 'settings', page: 'ai' })
+        window.__shot.settings.getState().openPageTab({ type: 'settings', page: 'ai' })
       })
       // The status lives on the provider's row in the list now, not in the editor's header.
       await page.locator('.ai-accounts-item.failing').first().waitFor()
@@ -1401,15 +1564,14 @@ export const shots = [
     }
   },
   {
-    // Settings → AI, scrolled to the Repository chat card: the switch in its
+    // Settings → AI → Repository chat: the switch in its
     // header, the sentence summing up what the AI may do, the permission rows,
     // the approval cards and the privacy box.
     out: 'settings-repo-chat',
     repos: ['octopus-merge'],
     themes: ['light'],
     drive: async (page) => {
-      // Repository chat belongs to the AI a profile uses, so it lives on the AI page.
-      await page.evaluate(() => window.__shot.ui.getState().openModal({ kind: 'settings', page: 'ai' }))
+      await page.evaluate(() => window.__shot.settings.getState().openPageTab({ type: 'settings', page: 'ai-chat' }))
       await page.waitForTimeout(400)
       await page.evaluate(() => {
         // The section has no id of its own — its heading is the only handle;
@@ -1423,7 +1585,7 @@ export const shots = [
     }
   },
   {
-    // Settings → Themes → Fonts: each option drawn in its own font, with a
+    // Settings → Fonts & icons: each option drawn in its own font, with a
     // code font picked so the selected state shows.
     out: 'settings-fonts',
     repos: ['octopus-merge'],
@@ -1432,7 +1594,7 @@ export const shots = [
       await page.evaluate(() =>
         window.__shot.settings.getState().update((s) => ({ ...s, codeFont: 'jetbrains-mono-nl' }))
       )
-      await page.evaluate(() => window.__shot.ui.getState().openModal({ kind: 'settings', page: 'themes' }))
+      await page.evaluate(() => window.__shot.settings.getState().openPageTab({ type: 'settings', page: 'fonts' }))
       await page.waitForTimeout(600)
       await page.evaluate(() =>
         document.querySelector('[data-setting="settings.uiFont"]')?.scrollIntoView({ block: 'center' })
@@ -1445,7 +1607,7 @@ export const shots = [
     repos: ['octopus-merge'],
     themes: ['light'],
     drive: async (page) => {
-      await page.evaluate(() => window.__shot.ui.getState().openModal({ kind: 'settings', page: 'themes' }))
+      await page.evaluate(() => window.__shot.settings.getState().openPageTab({ type: 'settings', page: 'themes' }))
     }
   },
   {
@@ -1455,7 +1617,7 @@ export const shots = [
     repos: ['octopus-merge'],
     themes: ['light'],
     drive: async (page) => {
-      await page.evaluate(() => window.__shot.ui.getState().openModal({ kind: 'settings', page: 'general' }))
+      await page.evaluate(() => window.__shot.settings.getState().openPageTab({ type: 'settings', page: 'general' }))
       await page.waitForTimeout(400)
       await page.locator('.settings-search input').fill('terminal')
       await page.waitForTimeout(400)
@@ -1468,9 +1630,9 @@ export const shots = [
     repos: ['octopus-merge'],
     themes: ['dark'],
     drive: async (page) => {
-      await page.evaluate(() => window.__shot.ui.getState().openModal({ kind: 'settings', page: 'graph' }))
-      await page.locator('.graph-style-layout').waitFor()
-      await page.evaluate(() => document.querySelector('.graph-style-layout')?.scrollIntoView({ block: 'start' }))
+      await page.evaluate(() => window.__shot.settings.getState().openPageTab({ type: 'settings', page: 'graph' }))
+      await page.locator('.graph-style-controls').waitFor()
+      await page.evaluate(() => document.querySelector('.graph-style-controls')?.scrollIntoView({ block: 'start' }))
       await page.waitForTimeout(400)
     }
   },
@@ -1522,7 +1684,7 @@ export const shots = [
     themes: ['light'],
     drive: async (page) => {
       await page.evaluate(() =>
-        window.__shot.ui.getState().openModal({ kind: 'settings', page: 'general' })
+        window.__shot.settings.getState().openPageTab({ type: 'settings', page: 'general' })
       )
       await page.waitForTimeout(400)
       await page.click('.langpick-btn').catch(() => {})
@@ -2639,7 +2801,7 @@ export const shots = [
           { id: 'gh', status: 'warn', actual: 'repo', fix: 'gh auth refresh -h github.com -s workflow' }
         ])
       })
-      await page.evaluate(() => window.__shot.ui.getState().openModal({ kind: 'settings', page: 'environment' }))
+      await page.evaluate(() => window.__shot.settings.getState().openPageTab({ type: 'settings', page: 'environment' }))
       await page.locator('.env-check-row').nth(4).waitFor()
     }
   },
@@ -2655,7 +2817,7 @@ export const shots = [
       await fakeRollbackData(app)
       await page.evaluate(() => {
         window.__shot.rollback.setState({ appVersion: '4.52.0', support: { supported: true, kind: 'appimage' } })
-        window.__shot.ui.getState().openModal({ kind: 'settings', page: 'about' })
+        window.__shot.settings.getState().openPageTab({ type: 'settings', page: 'about' })
       })
       await page.locator('.rollback-row').nth(2).waitFor()
       await page.locator('.backup-row').nth(1).waitFor()
@@ -2671,7 +2833,7 @@ export const shots = [
       await fakeRollbackData(app)
       await page.evaluate(() => {
         window.__shot.rollback.setState({ appVersion: '4.52.0', support: { supported: true, kind: 'appimage' } })
-        window.__shot.ui.getState().openModal({ kind: 'settings', page: 'about' })
+        window.__shot.settings.getState().openPageTab({ type: 'settings', page: 'about' })
       })
       await page.locator('.rollback-row').first().waitFor()
       await page.evaluate(() =>
@@ -2689,12 +2851,12 @@ export const shots = [
     repos: ['octopus-merge'],
     themes: ['light'],
     drive: async (page) => {
-      await page.evaluate(() => window.__shot.ui.getState().openModal({ kind: 'settings', page: 'shortcuts' }))
+      await page.evaluate(() => window.__shot.settings.getState().openPageTab({ type: 'settings', page: 'shortcuts' }))
       await page.waitForTimeout(400)
     }
   },
   {
-    // Settings → Layout & terminal → Terminal shell on macOS/Linux. The detected shell and
+    // Settings → Terminal → Terminal shell on macOS/Linux. The detected shell and
     // the /etc/shells list are faked: the real ones describe this machine.
     out: 'settings-terminal-shell',
     repos: ['octopus-merge'],
@@ -2708,19 +2870,19 @@ export const shots = [
           shells: ['/bin/bash', '/bin/dash', '/bin/ksh', '/bin/sh', '/bin/tcsh', '/bin/zsh', '/opt/homebrew/bin/fish']
         }))
       })
-      await page.evaluate(() => window.__shot.ui.getState().openModal({ kind: 'settings', page: 'layout' }))
+      await page.evaluate(() => window.__shot.settings.getState().openPageTab({ type: 'settings', page: 'terminal' }))
       await page.locator('.terminal-shell-field select').waitFor()
       await page.waitForTimeout(400)
     }
   },
   {
-    // Settings → Security & confirmations: the status strip, the "ask before
-    // something dangerous" block and Privacy.
+    // Settings → Confirmations: the status strip and the "ask before something
+    // dangerous" block.
     out: 'settings-security',
     repos: ['octopus-merge'],
     themes: ['light'],
     drive: async (page) => {
-      await page.evaluate(() => window.__shot.ui.getState().openModal({ kind: 'settings', page: 'security' }))
+      await page.evaluate(() => window.__shot.settings.getState().openPageTab({ type: 'settings', page: 'security' }))
       await page.waitForTimeout(400)
     }
   },
@@ -2733,7 +2895,7 @@ export const shots = [
     themes: ['light'],
     drive: async (page) => {
       await page.evaluate(() => {
-        window.__shot.ui.getState().openModal({ kind: 'settings', page: 'data' })
+        window.__shot.settings.getState().openPageTab({ type: 'settings', page: 'data' })
         window.__shot.ui.getState().openDialog({ kind: 'settings-export' })
       })
       const protect = page.locator('.export-opt', { hasText: 'Protect with a password' })
@@ -2788,7 +2950,7 @@ export const shots = [
     out: 'forgejo-integration',
     repos: ['octopus-merge'],
     drive: async (page) => {
-      await page.evaluate(() => window.__shot.ui.getState().openModal({ kind: 'settings', page: 'integrations' }))
+      await page.evaluate(() => window.__shot.settings.getState().openPageTab({ type: 'settings', page: 'integrations' }))
       await page.getByRole('button', { name: 'Forgejo', exact: true }).click()
       await page.locator('input[aria-required="true"]').fill('https://forge.example.org')
     }
@@ -2799,7 +2961,7 @@ export const shots = [
     out: 'forgejo-address-needed',
     repos: ['octopus-merge'],
     drive: async (page) => {
-      await page.evaluate(() => window.__shot.ui.getState().openModal({ kind: 'settings', page: 'integrations' }))
+      await page.evaluate(() => window.__shot.settings.getState().openPageTab({ type: 'settings', page: 'integrations' }))
       await page.getByRole('button', { name: 'Forgejo', exact: true }).click()
       await page.locator('input[aria-required="true"]').fill('http://forge.example.org')
       await page.waitForTimeout(300)
@@ -2812,7 +2974,7 @@ export const shots = [
     out: 'token-check-unreachable',
     repos: ['octopus-merge'],
     drive: async (page) => {
-      await page.evaluate(() => window.__shot.ui.getState().openModal({ kind: 'settings', page: 'integrations' }))
+      await page.evaluate(() => window.__shot.settings.getState().openPageTab({ type: 'settings', page: 'integrations' }))
       await page.getByRole('button', { name: 'Forgejo', exact: true }).click()
       await page.locator('input[aria-required="true"]').fill('https://forge.example.invalid')
       // Main honours an address only once the profile holding it is saved.
@@ -2828,7 +2990,7 @@ export const shots = [
     out: 'github-enterprise',
     repos: ['octopus-merge'],
     drive: async (page) => {
-      await page.evaluate(() => window.__shot.ui.getState().openModal({ kind: 'settings', page: 'integrations' }))
+      await page.evaluate(() => window.__shot.settings.getState().openPageTab({ type: 'settings', page: 'integrations' }))
       const field = page.getByPlaceholder('github.example.corp')
       await field.fill('github.example.corp')
       await page.getByRole('button', { name: 'Add server' }).click()
@@ -2845,7 +3007,7 @@ export const shots = [
     out: 'gitlab-servers',
     repos: ['octopus-merge'],
     drive: async (page) => {
-      await page.evaluate(() => window.__shot.ui.getState().openModal({ kind: 'settings', page: 'integrations' }))
+      await page.evaluate(() => window.__shot.settings.getState().openPageTab({ type: 'settings', page: 'integrations' }))
       await page.getByRole('button', { name: 'GitLab', exact: true }).click()
       const field = page.getByPlaceholder('gitlab.example.corp — or with a path, example.com/gitlab')
       for (const server of ['gitlab.example.corp', 'git.example.org/gitlab']) {
@@ -2864,7 +3026,7 @@ export const shots = [
     out: 'bitbucket-data-center',
     repos: ['octopus-merge'],
     drive: async (page) => {
-      await page.evaluate(() => window.__shot.ui.getState().openModal({ kind: 'settings', page: 'integrations' }))
+      await page.evaluate(() => window.__shot.settings.getState().openPageTab({ type: 'settings', page: 'integrations' }))
       await page.locator('.remote-tab', { hasText: 'Bitbucket' }).click()
       const field = page.getByPlaceholder('bitbucket.example.corp/bitbucket')
       await field.fill('bitbucket.example.corp/bitbucket')
@@ -2882,7 +3044,7 @@ export const shots = [
     repos: ['octopus-merge'],
     themes: ['dark'],
     drive: async (page) => {
-      await page.evaluate(() => window.__shot.ui.getState().openModal({ kind: 'settings', page: 'integrations' }))
+      await page.evaluate(() => window.__shot.settings.getState().openPageTab({ type: 'settings', page: 'integrations' }))
       await page.waitForTimeout(500)
     }
   },
@@ -4749,7 +4911,7 @@ export const shots = [
     repos: ['octopus-merge'],
     themes: ['light'],
     drive: async (page) => {
-      await page.evaluate(() => window.__shot.ui.getState().openModal({ kind: 'settings', page: 'profile' }))
+      await page.evaluate(() => window.__shot.settings.getState().openPageTab({ type: 'settings', page: 'profile' }))
       await page.waitForTimeout(600)
     }
   },
@@ -4799,7 +4961,7 @@ export const shots = [
           terminalShell: '/bin/zsh',
           defaultOpenApp: { name: 'Code', path: '/Applications/Visual Studio Code.app' }
         }
-        window.__shot.ui.getState().openModal({ kind: 'settings', page: 'data' })
+        window.__shot.settings.getState().openPageTab({ type: 'settings', page: 'data' })
         window.__shot.ui.getState().openDialog({ kind: 'settings-import', settings, bundle: null })
       }, { repos, from })
       const parts = page.locator('.import-part input[type="checkbox"]')
@@ -4824,7 +4986,7 @@ export const shots = [
     themes: ['light'],
     drive: async (page) => {
       await page.evaluate(() => {
-        window.__shot.ui.getState().openModal({ kind: 'settings', page: 'data' })
+        window.__shot.settings.getState().openPageTab({ type: 'settings', page: 'data' })
         window.__shot.ui.getState().openDialog({ kind: 'settings-export' })
       })
       const preset = page.locator('.export-preset').nth(1)
@@ -4899,7 +5061,7 @@ export const shots = [
           repoProfiles: { ...s.repoProfiles, [path]: s.activeProfileId },
           repoAliases: { ...s.repoAliases, [path]: 'my-app' }
         }))
-        window.__shot.ui.getState().openModal({ kind: 'settings', page: 'profile' })
+        window.__shot.settings.getState().openPageTab({ type: 'settings', page: 'profile' })
       }, root)
       await page.click('.settings-profile-avatar-btn')
       // The suggestion appears on "Automatic"; "Choose another" opens the list.
@@ -4919,7 +5081,7 @@ export const shots = [
     repos: ['octopus-merge'],
     themes: ['light'],
     drive: async (page) => {
-      await page.evaluate(() => window.__shot.ui.getState().openModal({ kind: 'settings', page: 'profile' }))
+      await page.evaluate(() => window.__shot.settings.getState().openPageTab({ type: 'settings', page: 'profile' }))
       await page.waitForTimeout(400)
       // The block is now the last thing on the Profile page, so the page can only
       // scroll far enough to show it at the bottom.
@@ -4941,7 +5103,7 @@ export const shots = [
         const inUse = st.settings.activeProfileId
         st.addProfile('Work')
         st.setActiveProfile(inUse)
-        window.__shot.ui.getState().openModal({ kind: 'settings', page: 'integrations' })
+        window.__shot.settings.getState().openPageTab({ type: 'settings', page: 'integrations' })
       })
       const picker = page.locator('.settings-profile-bar select')
       await picker.waitFor()
@@ -4964,7 +5126,7 @@ export const shots = [
           profiles: s.profiles.map((p, i) => (i === 0 ? { ...p, avatar: { source: 'icon', icon: 'rocket', color: '#0ea5e9' } } : p))
         }))
       )
-      await page.evaluate(() => window.__shot.ui.getState().openModal({ kind: 'settings', page: 'profile' }))
+      await page.evaluate(() => window.__shot.settings.getState().openPageTab({ type: 'settings', page: 'profile' }))
       // The editor stays closed until the profile picture opens it.
       await page.click('.settings-profile-avatar-btn')
       await page.waitForTimeout(600)
@@ -5837,11 +5999,9 @@ export const shots = [
       await run('ssh-keygen', ['-q', '-t', 'rsa', '-b', '4096', '-C', 'old-laptop', '-N', '', '-f', join(dir, 'id_rsa')])
     },
     drive: async (page) => {
-      await page.evaluate(() => window.__shot.ui.getState().openModal({ kind: 'settings', page: 'security' }))
-      await page.waitForTimeout(1200)
-      await page.evaluate(() => {
-        document.querySelector('.ssh-list')?.scrollIntoView({ block: 'center' })
-      })
+      await page.evaluate(() => window.__shot.settings.getState().openPageTab({ type: 'settings', page: 'ssh' }))
+      await page.locator('.ssh-key-head').first().click()
+      await page.locator('.ssh-key-body').waitFor()
       await page.waitForTimeout(400)
     }
   },
@@ -6093,9 +6253,9 @@ export const shots = [
     out: 'number-field-range',
     repos: ['octopus-merge'],
     themes: ['light'],
-    clipTo: '.modal',
+    clipTo: '.settings-page',
     drive: async (page) => {
-      await page.evaluate(() => window.__shot.ui.getState().openModal({ kind: 'settings', page: 'graph' }))
+      await page.evaluate(() => window.__shot.settings.getState().openPageTab({ type: 'settings', page: 'graph' }))
       await page.waitForTimeout(400)
       const input = page
         .locator('.settings-field', { has: page.locator('.settings-field-label', { hasText: 'Initial commits loaded' }) })

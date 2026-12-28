@@ -4,7 +4,7 @@ category: Branches e cirurgia
 order: 46
 summary: Reescreva os arquivos ou a mensagem de um commit histórico no lugar — com a cascata em prévia antes.
 keywords: editar commit edit reescrever rewrite história history amend passado reword corrigir erro de digitação typo cascata cascade replay rebase no lugar cirurgia comparar com o original adicionar arquivo o que vai acontecer alterações não aplicadas
-source: cbe99f735d2400363c330943007a31aa71c89aaa
+source: 5ac2c4a6cdaa52b2c23df5343eb211148e63338c
 ---
 
 # Edite qualquer commit
@@ -124,7 +124,7 @@ uma caixa no começo da linha, como na árvore de arquivos de um pull request; a
 de uma pasta marca todas as mudanças de todos os arquivos dentro dela. O painel de detalhes some
 enquanto ele está aberto, porque só listaria os mesmos arquivos — como no
 **Editar este commit** — e volta como estava quando você fecha. **Configurações →
-Layout e terminal → Ocultar o painel lateral ao dividir ou editar um commit** desliga isso. Marque os hunks que merecem um commit próprio — um a um, ou o arquivo
+Layout → Ocultar o painel lateral ao dividir ou editar um commit** desliga isso. Marque os hunks que merecem um commit próprio — um a um, ou o arquivo
 inteiro pela caixa dele na lista — e escreva a mensagem desse commit com tipo,
 coautores e descrição como sempre, ou deixe a IA escrevê-la só a partir das
 mudanças marcadas. O commit novo fica logo antes do original, que mantém o resto

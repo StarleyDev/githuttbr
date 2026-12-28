@@ -200,14 +200,30 @@ describe('the renderer guard', () => {
   const deps = (pick: string | null): GuardDeps => ({
     askUnreachable: vi.fn(async () => pick),
     cancelledMessage: () => 'cancelled',
-    unreachableMessage: (label) => `${label} down`
+    unreachableMessage: (label) => `${label} down`,
+    limitMessage: () => 'over the limit'
   })
 
   it('reads the outcome tags', () => {
     expect(aiOutcome(new Error("Error invoking remote method 'ai:x': Error: [ai:cancelled] Cancelled."))).toEqual({ kind: 'cancelled' })
     expect(aiOutcome(new Error('[ai:switch:google] Switching'))).toEqual({ kind: 'switch', accountId: 'google' })
     expect(aiOutcome(new Error('[ai:unreachable] gone'))).toEqual({ kind: 'unreachable' })
+    expect(aiOutcome(new Error('[ai:limit] stop'))).toEqual({ kind: 'limit' })
     expect(aiOutcome(new Error('AI request failed (500): boom'))).toBeNull()
+  })
+
+  it('a call stopped at the spending limit says so, and offers no other account', async () => {
+    const d = deps('google')
+    await expect(
+      guardAI(
+        ai(),
+        async () => {
+          throw new Error('[ai:limit] stop')
+        },
+        d
+      )
+    ).rejects.toThrow('over the limit')
+    expect(d.askUnreachable).not.toHaveBeenCalled()
   })
 
   it('a switch re-runs the same call on the other account', async () => {

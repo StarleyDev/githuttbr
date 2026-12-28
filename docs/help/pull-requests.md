@@ -977,7 +977,7 @@ from the host itself load on their own: on github.com its attachments,
 `*.githubusercontent.com` (which includes its image proxy) and its assets; on
 any other host, its own address. Every other image shows *Image from
 example.net — click to load*, and the click loads that one image. **Settings →
-Security → Load images from other sites in comments** turns that off; see
+Privacy → Load images from other sites in comments** turns that off; see
 [Security](security.md#images-in-comments).
 
 **Preview shows what will be posted.** On this page and the issue page, the

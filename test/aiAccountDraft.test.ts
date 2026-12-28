@@ -90,6 +90,24 @@ describe('provider drafts', () => {
     expect(next.accounts?.[1]).toMatchObject({ id: 'openai-2', model: 'gpt-4.1' })
     expect(next.defaultAccountId).toBe('openai')
   })
+
+  it('drops the models tasks picked from the provider the account left', () => {
+    const ai = {
+      ...config([openai(), openai({ id: 'openai-2' })]),
+      assignments: {
+        commitMessage: { accountId: 'openai', model: 'gpt-4.1-mini' },
+        reviewPR: { accountId: 'openai-2', model: 'gpt-4.1' }
+      }
+    }
+    const draft = startEditDraft(ai.accounts![0])
+    draft.account = { ...draft.account, label: 'Renamed' }
+    expect(commitDraft(ai, draft).ai.assignments).toEqual(ai.assignments)
+    draft.account = { ...draft.account, provider: 'cli', cli: 'codex', subscription: true, model: '' }
+    expect(commitDraft(ai, draft).ai.assignments).toEqual({
+      commitMessage: { accountId: 'openai', model: '' },
+      reviewPR: { accountId: 'openai-2', model: 'gpt-4.1' }
+    })
+  })
 })
 
 describe('connection checks', () => {

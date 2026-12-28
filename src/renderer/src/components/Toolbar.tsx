@@ -78,6 +78,7 @@ import { BranchStatusPicker } from './BranchStatusPicker'
 import { RepoStatusPicker } from './RepoStatusPicker'
 import { openPrPreview } from '../lib/prPreviewPage'
 import { openToolPage } from '../lib/toolPages'
+import { openSettings } from '../lib/openSettings'
 
 /**
  * One slot on the action bar. Everything between the repo pill and the search
@@ -402,7 +403,7 @@ export function Toolbar({ repo }: { repo: RepoData }): React.JSX.Element {
         submenu: withTone<MenuItem>('guard', [
           { label: t('tools.vault'), icon: <KeyRound size={15} />, onClick: () => useSettingsStore.getState().openPageTab({ type: 'vault' }) },
           { label: t('cmd.credentials'), icon: <KeyRound size={15} />, onClick: () => openModal({ kind: 'credentials', repoPath: path }) },
-          { label: t('cmd.sshKeys'), icon: <KeyRound size={15} />, onClick: () => openModal({ kind: 'settings', page: 'security' }) },
+          { label: t('cmd.sshKeys'), icon: <KeyRound size={15} />, onClick: () => openSettings('ssh') },
           { label: t('cmd.secureExport'), icon: <Lock size={15} />, onClick: () => openModal({ kind: 'secure-share', repoPath: path, initialMode: 'export' }) },
           { label: t('cmd.secureImport'), icon: <Lock size={15} />, onClick: () => openModal({ kind: 'secure-share', repoPath: path, initialMode: 'import' }) }
         ])

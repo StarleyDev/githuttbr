@@ -9,13 +9,15 @@ export type AIOutcome =
   | { kind: 'cancelled' }
   | { kind: 'switch'; accountId: string }
   | { kind: 'unreachable' }
+  | { kind: 'limit' }
 
 export function aiOutcome(err: unknown): AIOutcome | null {
   const message = err instanceof Error ? err.message : String(err ?? '')
-  const m = /\[ai:(cancelled|unreachable|switch:([^\]\s]+))\]/.exec(message)
+  const m = /\[ai:(cancelled|unreachable|limit|switch:([^\]\s]+))\]/.exec(message)
   if (!m) return null
   if (m[1] === 'cancelled') return { kind: 'cancelled' }
   if (m[1] === 'unreachable') return { kind: 'unreachable' }
+  if (m[1] === 'limit') return { kind: 'limit' }
   return { kind: 'switch', accountId: m[2] }
 }
 
@@ -48,6 +50,8 @@ export interface GuardDeps {
   askUnreachable: (label: string, others: AIAccount[]) => Promise<string | null>
   cancelledMessage: () => string
   unreachableMessage: (label: string) => string
+  /** The month's spending limit is reached and the user asked for paid calls to stop there. */
+  limitMessage: () => string
   /** Whether the renderer holds the decrypted keys (Settings opened); see otherAccounts. */
   keysKnown?: () => boolean
 }
@@ -70,6 +74,7 @@ export async function guardAI<T>(
     if (!outcome) throw err
     if (outcome.kind === 'switch') return guardAI(configForAccount(cfg, outcome.accountId), call, deps)
     if (outcome.kind === 'cancelled') throw new AIRequestCancelled(deps.cancelledMessage())
+    if (outcome.kind === 'limit') throw new Error(deps.limitMessage())
     const label = accountNameOf(cfg)
     const others = otherAccounts(cfg, cfg.accountId, deps.keysKnown?.() ?? true)
     const pick = others.length ? await deps.askUnreachable(label, others) : null

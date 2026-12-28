@@ -45,6 +45,13 @@ export function isDraftDirty(draft: AccountDraft | null): boolean {
   return !draft.original || !sameAccount(draft.original, draft.account)
 }
 
+/** A task's model was picked from the account's old provider; the new one may not know it. */
+function resetAssignedModels(assignments: AIConfig['assignments'] | undefined, accountId: string): AIConfig['assignments'] {
+  return Object.fromEntries(
+    Object.entries(assignments ?? {}).map(([feature, a]) => [feature, a?.accountId === accountId ? { ...a, model: '' } : a])
+  )
+}
+
 /**
  * Writes a draft into the config. A new account gets its id from its final
  * provider — a draft started as OpenAI and switched to Ollama is `ollama`, not
@@ -56,7 +63,15 @@ export function commitDraft(ai: AIConfig, draft: AccountDraft): { ai: AIConfig; 
   if (draft.original) {
     const id = draft.original.id
     const account = { ...draft.account, id }
-    return { ai: { ...ai, accounts: accounts.map((a) => (a.id === id ? account : a)) }, accountId: id }
+    const moved = draft.original.provider !== account.provider || (draft.original.cli ?? '') !== (account.cli ?? '')
+    return {
+      ai: {
+        ...ai,
+        accounts: accounts.map((a) => (a.id === id ? account : a)),
+        ...(moved ? { assignments: resetAssignedModels(ai.assignments, id) } : {})
+      },
+      accountId: id
+    }
   }
   const id = nextAccountId(accounts, draft.account.provider)
   const account = { ...draft.account, id }

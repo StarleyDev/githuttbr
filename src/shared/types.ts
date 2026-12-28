@@ -2233,6 +2233,7 @@ export type AIProvider =
   | 'openai'
   | 'anthropic'
   | 'google'
+  | 'xai'
   | 'openrouter'
   | 'groq'
   | 'mistral'
@@ -2296,11 +2297,21 @@ export const AI_PROVIDERS: AIProviderPreset[] = [
     label: 'Google Gemini',
     // Google's OpenAI-compatible surface, so it shares the OpenAI client.
     endpoint: 'https://generativelanguage.googleapis.com/v1beta/openai',
-    defaultModel: 'gemini-2.5-flash',
+    defaultModel: 'gemini-3.5-flash-lite',
     needsKey: true,
     transport: 'openai',
     keyUrl: 'https://aistudio.google.com/apikey',
-    models: ['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-2.0-flash']
+    models: ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-4-hydrogen', 'gemini-4-neon', 'gemini-4-carbon']
+  },
+  {
+    id: 'xai',
+    label: 'Grok (xAI)',
+    endpoint: 'https://api.grok.com/v1',
+    defaultModel: 'grok-4.3',
+    needsKey: true,
+    transport: 'openai',
+    keyUrl: 'https://console.x.ai/team/default/api-keys',
+    models: ['grok-4.3', 'grok-4.5', 'grok-4.6', 'grok-4.7']
   },
   {
     id: 'openrouter',
@@ -2562,6 +2573,8 @@ export interface RepoChatSkipped {
 export type AIRequestEvent =
   | { type: 'slow'; id: number; label: string; accountId: string }
   | { type: 'done'; id: number }
+  /** The month's API spending just passed 80% of the limit, or reached it. Dollars. */
+  | { type: 'budget'; level: 'near' | 'reached'; spent: number; limit: number }
 
 /** The user's answer to "this is taking longer than expected". */
 export type AISlowChoice = { kind: 'wait' } | { kind: 'cancel' } | { kind: 'switch'; accountId: string }
@@ -3190,6 +3203,26 @@ export interface DayBucket {
   date: string // 'YYYY-MM-DD' (local time)
   events: Partial<Record<ActivityEvent, number>>
   ai: AIUsageStat
+  /** The same usage split by account and by feature. Absent on days recorded before the split existed. */
+  aiAccounts?: Record<string, AIAccountUsage>
+  aiFeatures?: Record<string, AIUsageStat>
+}
+
+/**
+ * Who pays for an account's calls: a key billed per token, a plan the CLI is
+ * signed in to, or nobody (a server on this machine).
+ */
+export type AIBilling = 'api' | 'plan' | 'local'
+
+/** One account's usage. Its name is kept with it, so a deleted account still reads as itself. */
+export interface AIAccountUsage extends AIUsageStat {
+  label: string
+  provider: AIProvider
+  billing: AIBilling
+  /** Calls to a model with no known price: their tokens count, their cost is missing. */
+  unpriced: number
+  /** Calls whose tool reported no tokens at all (Codex, Gemini and Devin CLIs). */
+  unmetered: number
 }
 
 /**
@@ -3205,6 +3238,8 @@ export interface Analytics {
   aiTotal: AIUsageStat
   aiByFeature: Record<string, AIUsageStat>
   aiByModel: Record<string, AIUsageStat>
+  /** What API accounts spent in one calendar month ('YYYY-MM'). Apart from `days`, so a short retention cannot shrink it. */
+  aiMonth?: { month: string; cost: number }
 }
 
 export function emptyAnalytics(): Analytics {
@@ -4651,6 +4686,9 @@ export type PageContent =
   | { type: 'time-machine'; repoPath: string; view?: 'reflog' }
   | { type: 'vault' }
   | { type: 'repositories' }
+  // The app's settings. `page` is the page shown (lib/settingsNav.ts), kept so leaving the tab or a
+  // restart comes back to it; a string, since a tab saved by another version may name one this lacks.
+  | { type: 'settings'; page?: string }
   | { type: 'licenses' }
   // Flutter DevTools, embedded. `url` is the address at the time the tab was
   // opened; while the session lives, the live one from the store wins, so a
@@ -4986,6 +5024,10 @@ export interface AppSettings {
   /** New worktrees get the source repo's gitignored files (.env, local
    *  overrides) copied across — generated dirs like node_modules are skipped. */
   worktreeCopyIgnored: boolean
+  /** Dollars a month API accounts may spend before the app warns. Absent or 0: no limit. */
+  aiMonthlyLimit?: number
+  /** At the limit, refuse calls billed per token until the next month. */
+  aiPauseAtLimit?: boolean
   /** Mask secret values (KEY=••••) in .env/key files in the diff & file viewer. */
   maskSecrets: boolean
   /** Images in pull request and issue comments from a site other than the host's

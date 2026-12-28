@@ -4,7 +4,7 @@ category: Deixe do seu jeito
 order: 101
 summary: Identidades e tokens separados para o trabalho e para todo o resto.
 keywords: perfil perfis profile profiles identidade git usuário user e-mail email tokens contas alternar trocar contas conectadas integrações status expirado renovar noreply
-source: ee18903c8766410c262e3878a77b189f67a0bd02
+source: dc40a20700cc50786824d0374a423216995b150b
 ---
 
 # Perfis
@@ -21,8 +21,8 @@ você tem duas contas no GitHub.
 ## Editar um perfil, usar um perfil
 
 Duas páginas das Configurações mudam com o perfil — **Perfil e identidade** e
-**Contas conectadas**, no topo do grupo **Você**, cujo título nomeia o perfil que
-elas editam. Todas as outras páginas valem em qualquer perfil e dizem isso no topo.
+**Contas conectadas**, as duas em **Perfil e contas**, cada uma com uma barra que nomeia
+o perfil editado. Todas as outras páginas valem em qualquer perfil e dizem isso no topo.
 
 **Perfil e identidade** abre com o cartão do perfil. A foto abre o
 [editor de avatar](avatars.md#a-imagem-do-seu-perfil); o nome é o seletor —
@@ -36,7 +36,7 @@ facilidade, então Contas conectadas também nomeia o perfil em cada cartão e n
 próprio botão: **Vincular ao perfil Work**, e a confirmação repete. Apagar um
 perfil fica no mesmo lugar, e pergunta antes.
 
-Abaixo do cartão vêm a identidade git e a assinatura de commits. Quando um
+Abaixo do cartão vem a identidade git; a [assinatura de commits](signing.md) tem a própria aba ao lado. Quando um
 repositório está aberto e faz commits como outra pessoa — o git config dele nomeia
 outro autor —, uma linha avisa, *my-repo faz commits como … não como este perfil*,
 com **Aplicar a identidade ao repositório atual**; quando os dois batem, não há nada

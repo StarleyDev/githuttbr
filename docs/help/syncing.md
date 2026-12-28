@@ -237,7 +237,7 @@ touches neither your branch nor your working tree. That is the one to reach for
 when you want to *see* what everyone else has done without moving your own work.
 
 There is also background **auto-fetch** on an interval you set (Settings →
-General). Hover the Fetch button and the age fades in underneath it — *4m ago* —
+Git & sync). Hover the Fetch button and the age fades in underneath it — *4m ago* —
 in amber once a fetch is more than fifteen minutes old. It never takes up room
 in the toolbar, because it answers a question you only ask while reaching for
 the button. It is read from `FETCH_HEAD`, so a `git fetch` run in a terminal

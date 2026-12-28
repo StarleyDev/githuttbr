@@ -20,8 +20,8 @@ have two GitHub accounts.
 ## Editing a profile, using a profile
 
 Two Settings pages change with the profile — **Profile & identity** and
-**Connected accounts**, at the top of the **You** group, whose heading names the
-profile they edit. Every other page applies in any profile and says so at the top.
+**Connected accounts**, both under **Profile & accounts**, each with a bar naming the
+profile it edits. Every other page applies in any profile and says so at the top.
 
 **Profile & identity** opens with the profile's card. Its picture opens the
 [avatar editor](avatars.md#your-profiles-picture); its name is the picker —
@@ -35,7 +35,7 @@ profile, so Connected accounts also names the profile on every card and on the
 button itself: **Link to the profile Work**, and the confirmation repeats it.
 Deleting a profile is in the same place, and asks first.
 
-Below the card come the git identity and commit signing. When a repository is
+Below the card comes the git identity; [commit signing](signing.md) has its own tab beside it. When a repository is
 open and commits as someone else — its git config names another author — a line
 says so, *my-repo commits as … not as this profile*, with **Apply identity to current
 repo**; when the two agree there is nothing to apply and the line is not

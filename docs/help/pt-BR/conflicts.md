@@ -4,7 +4,7 @@ category: Trabalhando com mudanças
 order: 32
 summary: Uma tela para o passo inteiro em conflito — todos os arquivos, o ancestral comum, uma resposta por conflito e a linha de chegada.
 keywords: vscode vs code editor externo por fora aviso desatualizado conflito conflict resolvedor resolver merge conflicts ours theirs base ancestral comum marcadores markers three-way apagado renomeado modify delete rename rerere reuse recorded resolution lembrar repetir concluir continuar abortar
-source: c6b50c351a40879a963e584243551a41bef7b941
+source: 4168361f155b179fd4047c9902af3c50f0db2a1a
 ---
 
 # Resolvendo conflitos
@@ -282,7 +282,7 @@ vez. O `rerere` — *reuse recorded resolution* — é a resposta do git: ele me
 como você resolveu um conflito e repete essa resposta na próxima vez que o
 conflito idêntico aparecer.
 
-**Configurações → Git e sincronização → Lembrar resoluções de conflito.** Isso escreve
+**Configurações → Git e sincronização → Merge → Lembrar resoluções de conflito.** Isso escreve
 `rerere.enabled` no seu git config global, então a linha de comando se comporta do
 mesmo jeito.
 

@@ -71,7 +71,7 @@ machine login**, when the same computer has saved other secrets in the keychain
 first unlock, not at launch. Noreply addresses need no token and show at once.
 
 When there is no encrypted store to wait for — nothing saved in the keychain at
-all, or the keychain declined (in the explainer or in **Settings → Security & confirmations**) —
+all, or the keychain declined (in the explainer or in **Settings → Tokens & Vault**) —
 the machine login and any token you typed this session are all there is, and
 they are used from the start. A keychain that is on but not available on this
 system (a Linux desktop without a Secret Service) is only discovered by the
@@ -150,7 +150,7 @@ at a glance.
 ### Motion
 
 The title-bar avatar breathes and blinks on its own. Turn it off at
-**Settings → Layout & terminal → Animate the profile avatar** — the expression
+**Settings → Layout → Animate the profile avatar** — the expression
 still follows the repository, it just stops moving. Motion is also skipped
 automatically when your system asks for reduced motion.
 

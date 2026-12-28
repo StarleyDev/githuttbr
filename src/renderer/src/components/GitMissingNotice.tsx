@@ -4,6 +4,7 @@ import { envApi, shellApi } from '../infrastructure/api'
 import { useUIStore } from '../stores/ui'
 import { useRepoStore } from '../stores/repo'
 import { useT, t as tNow, interp } from '../i18n'
+import { openSettings } from '../lib/openSettings'
 
 const DOWNLOAD_URL = 'https://git-scm.com/downloads'
 
@@ -78,7 +79,7 @@ export function GitMissingNotice(): React.JSX.Element | null {
       <button
         className="btn ghost small"
         type="button"
-        onClick={() => useUIStore.getState().openModal({ kind: 'settings', page: 'environment' })}
+        onClick={() => openSettings('environment')}
       >
         <Stethoscope size={12} /> {t('settings.environment')}
       </button>

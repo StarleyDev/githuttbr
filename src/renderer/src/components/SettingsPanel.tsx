@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { isIntegrationLinked } from '../lib/integrationLinked'
 import { createPortal } from 'react-dom'
 import {
@@ -68,7 +68,14 @@ import {
   Lock,
   EyeOff,
   History,
-  PanelTop, Eye } from 'lucide-react'
+  PanelTop,
+  Eye,
+  FileCode2,
+  GitPullRequest,
+  MessageSquare,
+  Wrench,
+  type LucideIcon
+} from 'lucide-react'
 import { AUTO_VIEWED_MAX_S, AUTO_VIEWED_MIN_S, getAutoViewedSeconds } from '../lib/prViewed'
 import { WINDOWS_TERMINAL_SHELLS } from '../lib/terminalShells'
 import { MISSION_REFRESH_MIN_S } from '../lib/missionControl'
@@ -136,17 +143,32 @@ import { effectiveProfileId } from '../lib/repoProfile'
 import { trimRepoPath } from '../../../shared/repoPathKey'
 import { useT, interp, loadLocale, type TranslationKey } from '../i18n'
 import { accountLabel, resolveAI } from '../../../shared/aiAccounts'
-import { AIAccountsEditor } from './AIAccounts'
+import { AIAccountsEditor, AIFeatureModels } from './AIAccounts'
 import { AIBehaviourSettings } from './AIBehaviourSettings'
 import { LanguagePicker } from './LanguagePicker'
 import { NumberField } from './NumberField'
 import { ReleaseTierSettings } from './ReleaseTierSettings'
 import { ScanRootsEditor } from './ScanRootsEditor'
 import { ShortcutEditor } from './CheatsheetModal'
-import { AUTHOR_NAME, AUTHOR_URL, PRODUCT_NAME } from '../../../shared/brand'
-import authorAvatar from '../assets/author-avatar.png'
+import { PRODUCT_NAME } from '../../../shared/brand'
 import { SETTINGS_PAGE_KEYS, type SettingsEntry, type SettingsPageId } from '../lib/settingsSearch'
-import { DEFAULT_SETTINGS_PAGE, SETTINGS_NAV_GROUPS, countAccountProblems, resolveSettingsPage } from '../lib/settingsNav'
+import {
+  DEFAULT_SETTINGS_PAGE,
+  SETTINGS_AREAS,
+  countAccountProblems,
+  countAreaMatches,
+  getSettingsArea,
+  resolveSettingsPage,
+  type SettingsArea,
+  type SettingsAreaId
+} from '../lib/settingsNav'
+import { useSettingsRepo } from '../lib/useSettingsRepo'
+import { USAGE_GROUP_KEYS, formatTokens, formatUsd, getLifetimeUsageByFeature } from '../lib/aiUsage'
+import { AppThemeSwatch, CodePreview, CodeThemeSwatch, TerminalThemeSwatch } from './ThemeSwatches'
+import { GraphMiniPreview } from './GraphMiniPreview'
+import { AppearancePreview, ThemeHoverContext, type ThemeHover } from './AppearancePreview'
+import { AIUsagePage } from './AIUsagePage'
+import { SshKeysPage } from './SshKeysPage'
 import { useAccountChecksStore } from '../stores/accountChecks'
 import { ProfileAvatar } from './ProfileAvatar'
 import { ProfileAccountsSummary } from './ProfileAccountsSummary'
@@ -161,40 +183,64 @@ import { IconPaletteEditor } from './IconPaletteEditor'
 import { getHiddenThemeCount, getThemesShown } from '../lib/themeGrid'
 import { GROUP_VISIBLE_MAX, GROUP_VISIBLE_MIN, getGroupVisibleLimit, type GroupTabStyle, getGroupTabStyle } from '../lib/groupTabs'
 
-type SettingsPage = SettingsPageId
-
 // Labels live in SETTINGS_PAGE_KEYS, shared with the search, so a page's name
-// in the sidebar and in the results can never differ; the order and the groups
-// live in SETTINGS_NAV_GROUPS (lib/settingsNav.ts).
-// `tone`: the page's colour under Settings → Themes → Icon colours; none stays grey.
-// `scope`: whether the page edits the profile chosen in the profile bar or the
-// whole app. Accounts ended up linked into the wrong profile when the two
-// looked like one kind of choice, so a profile page always shows the profile.
-const PAGES: Record<SettingsPage, { icon: React.ReactNode; tone?: IconTone; scope: 'profile' | 'app' }> = {
-  profile: { icon: <UserCircle2 size={13} />, tone: 'outgoing', scope: 'profile' },
-  integrations: { icon: <Plug size={13} />, tone: 'incoming', scope: 'profile' },
-  ai: { icon: <Bot size={13} />, tone: 'ref', scope: 'app' },
-  themes: { icon: <Palette size={13} />, tone: 'shelf', scope: 'app' },
-  graph: { icon: <Network size={13} />, tone: 'shelf', scope: 'app' },
-  layout: { icon: <PanelBottom size={13} />, tone: 'ref', scope: 'app' },
-  general: { icon: <Settings2 size={13} />, scope: 'app' },
-  git: { icon: <GitMerge size={13} />, tone: 'incoming', scope: 'app' },
-  security: { icon: <ShieldCheck size={13} />, tone: 'guard', scope: 'app' },
-  analyzers: { icon: <ScanSearch size={13} />, tone: 'outgoing', scope: 'app' },
-  workspaces: { icon: <LayoutGrid size={13} />, tone: 'ref', scope: 'app' },
-  shortcuts: { icon: <KeyboardIcon size={13} />, scope: 'app' },
-  environment: { icon: <Stethoscope size={13} />, tone: 'outgoing', scope: 'app' },
-  data: { icon: <HardDrive size={13} />, tone: 'incoming', scope: 'app' },
-  about: { icon: <Info size={13} />, scope: 'app' }
+// on its tab and in the results can never differ; the areas and their order
+// live in SETTINGS_AREAS (lib/settingsNav.ts).
+// `tone`: the area's colour under Appearance → Icon colours; none stays grey.
+const AREAS: Record<SettingsAreaId, { icon: ReactNode; tone?: IconTone; introKey: TranslationKey }> = {
+  profile: { icon: <UserCircle2 size={15} />, tone: 'outgoing', introKey: 'settings.areaProfileIntro' },
+  ai: { icon: <Bot size={15} />, tone: 'ref', introKey: 'settings.areaAiIntro' },
+  access: { icon: <ShieldCheck size={15} />, tone: 'guard', introKey: 'settings.areaAccessIntro' },
+  appearance: { icon: <Palette size={15} />, tone: 'shelf', introKey: 'settings.areaAppearanceIntro' },
+  git: { icon: <GitMerge size={15} />, tone: 'incoming', introKey: 'settings.gitIntro' },
+  system: { icon: <Settings2 size={15} />, introKey: 'settings.areaSystemIntro' }
 }
+
+/** Each page's icon on its tab. */
+const PAGE_ICONS: Record<SettingsPageId, LucideIcon> = {
+  profile: UserCircle2,
+  signing: BadgeCheck,
+  integrations: Plug,
+  ai: Bot,
+  usage: BarChart3,
+  'ai-models': Rows3,
+  'ai-writing': SquarePen,
+  'ai-chat': MessageSquare,
+  ssh: KeyRound,
+  secrets: Lock,
+  security: ShieldCheck,
+  privacy: EyeOff,
+  themes: Palette,
+  layout: LayoutGrid,
+  code: FileCode2,
+  graph: Network,
+  terminal: Terminal,
+  fonts: Type,
+  git: RefreshCw,
+  merge: GitMerge,
+  review: GitPullRequest,
+  tools: Wrench,
+  general: Settings2,
+  workspaces: AppWindow,
+  shortcuts: KeyboardIcon,
+  environment: Stethoscope,
+  analyzers: ScanSearch,
+  data: Database,
+  about: Info
+}
+
+// The pages that edit the profile chosen in the profile bar; every other one
+// is the whole app's. Accounts ended up linked into the wrong profile when the
+// two looked like one kind of choice, so these always show the profile.
+const PROFILE_PAGES: ReadonlySet<SettingsPageId> = new Set(['profile', 'integrations'])
 
 /**
  * Per-repo commit-signing controls (commit.gpgsign / gpg.format / user.signingkey).
  * Signing is a repository setting, not a profile one — it always targets the
- * currently active repo. Lives under the profile page next to the git identity.
+ * repository last looked at (`useSettingsRepo`), next to the git identity.
  */
 function SigningSection(): React.JSX.Element {
-  const repo = useSettingsStore((s) => s.activeRepo())
+  const repo = useSettingsRepo()
   // Each repository owns its draft and cleanup, even if selection changes
   // while a read or write is still in flight.
   return <SigningControls key={repo?.path ?? ''} repo={repo} />
@@ -365,7 +411,7 @@ function ProfilePage({
   useEffect(() => {
     if (avatarOpen) avatarRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
   }, [avatarOpen])
-  const repo = useSettingsStore((s) => s.activeRepo())
+  const repo = useSettingsRepo()
   const toast = useUIStore((s) => s.toast)
   const t = useT()
   const accounts = useProfileAccounts(profile)
@@ -453,8 +499,6 @@ function ProfilePage({
         </div>
       )}
 
-      <SigningSection />
-
       {avatarOpen && (
         <div ref={avatarRef}>
           <h4 className="settings-avatar-head">
@@ -540,13 +584,13 @@ const INTEGRATIONS = [
 export function IntegrationsPage({
   profile,
   edit,
-  onGoToSecurity,
+  onOpenSshKeys,
   initialTab
 }: {
   profile: Profile
   edit: (p: Partial<Profile>) => void
   /** Jump to the Security page, where SSH keys live. */
-  onGoToSecurity?: () => void
+  onOpenSshKeys?: () => void
   /** The host to open on — the Profile page's Connect / Renew names it. */
   initialTab?: RepoHost
 }): React.JSX.Element {
@@ -707,8 +751,8 @@ export function IntegrationsPage({
     <>
       <p className="settings-hint">
         {sshNotice[0]}
-        <button className="link-inline" type="button" onClick={onGoToSecurity}>
-          {t('settings.security')}
+        <button className="link-inline" type="button" onClick={onOpenSshKeys}>
+          {t('ssh.title')}
         </button>
         {sshNotice[1]}
       </p>
@@ -1004,9 +1048,14 @@ export type AIScope = 'general' | { profileId: string }
  * switching profiles there cannot jump the page.
  */
 function AISettingsPage({
+  part,
   scope,
-  onScope
+  onScope,
+  onOpenProviders
 }: {
+  part: AIPart
+  /** Where AI is switched on, from a page that has nothing to act on while it is off. */
+  onOpenProviders: () => void
   scope: AIScope
   onScope: (scope: AIScope) => void
 }): React.JSX.Element {
@@ -1092,12 +1141,12 @@ function AISettingsPage({
       )}
 
       {ownProfile ? (
-        <AIPage key={ownProfile.id} scope={`profile:${ownProfile.id}`} ai={ownProfile.ai} onChange={(next) => saveAIFor(ownProfile.id, next)} />
+        <AIPage key={ownProfile.id} part={part} onOpenProviders={onOpenProviders} scope={`profile:${ownProfile.id}`} ai={ownProfile.ai} onChange={(next) => saveAIFor(ownProfile.id, next)} />
       ) : (
-        <AIPage key="general" scope="general" ai={generalAI} onChange={saveGeneralAI} />
+        <AIPage key="general" part={part} onOpenProviders={onOpenProviders} scope="general" ai={generalAI} onChange={saveGeneralAI} />
       )}
 
-      {!ownProfile && (
+      {part === 'providers' && !ownProfile && (
         <>
           <h4>
             <UserCircle2 size={14} /> {t('settings.aiByProfile')}
@@ -1219,55 +1268,67 @@ function ProfileAISection({
   )
 }
 
+/** The part of an AI config one page edits. */
+type AIPart = 'providers' | 'models' | 'writing' | 'chat'
+
 /**
- * One AI config, whole: the engine (on/off, accounts, which model does what)
- * and the behaviour (how it writes, what the chat may do), in sections. The
- * general AI's or a profile's own — never a mix, since a profile reads all of
- * it from one place (`effectiveAI`). Onboarding shows it too.
+ * One part of one AI config — the general AI's or a profile's own, never a mix,
+ * since a profile reads all of it from one place (`effectiveAI`): a profile on
+ * the general AI writes like every other one on it.
  */
-export function AIPage({
+function AIPage({
+  part,
   ai,
   onChange,
   scope,
-  commitOnEdit
+  onOpenProviders
 }: {
+  part: AIPart
   ai: AIConfig
   onChange: (next: AIConfig) => void
   /** Which config this is, so an unsaved provider draft returns to it. */
-  scope?: string
-  /** Provider edits apply at once — for onboarding, itself saved only at the end. */
-  commitOnEdit?: boolean
+  scope: string
+  onOpenProviders: () => void
 }): React.JSX.Element {
   const t = useT()
+  const off = ai.enabled === false
 
   return (
     <>
-      <label className="settings-toggle-card">
-        <input
-          type="checkbox"
-          checked={ai.enabled !== false}
-          onChange={(e) => onChange({ ...ai, enabled: e.target.checked })}
-        />
-        <span className="settings-toggle-control" aria-hidden="true">
-          <span className="settings-toggle-thumb" />
-        </span>
-        <span className="settings-toggle-copy">
-          <strong>{t('settings.aiEnabled')}</strong>
-          <span className="settings-hint">{t('settings.aiEnabledHint')}</span>
-        </span>
-      </label>
+      {part === 'providers' ? (
+        <label className="settings-toggle-card">
+          <input type="checkbox" checked={!off} onChange={(e) => onChange({ ...ai, enabled: e.target.checked })} />
+          <span className="settings-toggle-control" aria-hidden="true">
+            <span className="settings-toggle-thumb" />
+          </span>
+          <span className="settings-toggle-copy">
+            <strong>{t('settings.aiEnabled')}</strong>
+            <span className="settings-hint">{t('settings.aiEnabledHint')}</span>
+          </span>
+        </label>
+      ) : (
+        off && (
+          <div className="settings-ai-active-own" role="status">
+            <span>{t('settings.aiOffHere')}</span>
+            <button className="btn small" onClick={onOpenProviders}>
+              {t('settings.aiOpenProviders')}
+            </button>
+          </div>
+        )
+      )}
 
-      <div style={ai.enabled === false ? { opacity: 0.4, pointerEvents: 'none' } : undefined}>
-      <AIAccountsEditor ai={ai} onChange={(next) => onChange(next)} scope={scope} commitOnEdit={commitOnEdit} />
-
-      {/* How it writes and what the chat may do: part of this same config, so a
-          profile on the general AI writes like every other one on it. */}
-      <AIBehaviourSettings ai={ai} onChange={onChange} scope={scope} />
-
+      {/* `inert`, not only faded: the keyboard must not reach what the pointer cannot. */}
+      <div inert={off} style={off ? { opacity: 0.4 } : undefined}>
+        {part === 'providers' && <AIAccountsEditor ai={ai} onChange={onChange} scope={scope} />}
+        {part === 'models' && <AIFeatureModels ai={ai} onChange={onChange} />}
+        {(part === 'writing' || part === 'chat') && (
+          <AIBehaviourSettings part={part} ai={ai} onChange={onChange} scope={scope} />
+        )}
       </div>
     </>
   )
 }
+
 // What each colour paints, under its name — the slots are roles, not places.
 const APP_COLOR_FIELDS: { key: keyof AppThemeColors; labelKey: TranslationKey; hintKey: TranslationKey }[] = [
   { key: 'bg0', labelKey: 'themeColor.bg0', hintKey: 'themeColor.bg0Hint' },
@@ -1304,100 +1365,7 @@ const CODE_COLOR_FIELDS: { key: keyof CodeThemeColors; labelKey: TranslationKey;
   { key: 'meta', labelKey: 'codeColor.meta', hintKey: 'codeColor.metaHint' }
 ]
 
-const PREVIEW_CODE = `function greet(name) {
-  // say hello to the user
-  const msg = \`Hello, \${name}!\`
-  return msg.length > 0 ? msg : null
-}`
-
 const uid = (): string => Math.random().toString(36).slice(2, 8)
-
-/** True when a hex colour is light enough to read on a dark background. */
-function isLightText(hex: string): boolean {
-  const h = hex.replace('#', '')
-  const full = h.length === 3 ? h.split('').map((x) => x + x).join('') : h
-  const r = parseInt(full.slice(0, 2), 16)
-  const g = parseInt(full.slice(2, 4), 16)
-  const b = parseInt(full.slice(4, 6), 16)
-  return (r * 0.299 + g * 0.587 + b * 0.114) > 140
-}
-
-function AppThemeSwatch({ colors }: { colors: AppThemeColors }): React.JSX.Element {
-  const c = colors
-  return (
-    <div className="theme-swatch" style={{ background: c.bg1 }}>
-      <div className="theme-swatch-row">
-        <div className="theme-swatch-cell" style={{ background: c.bg0 }} />
-        <div className="theme-swatch-cell" style={{ background: c.bg2 }} />
-        <div className="theme-swatch-cell" style={{ background: c.bg3 }} />
-      </div>
-      <div className="theme-swatch-dots">
-        <span className="theme-swatch-dot" style={{ background: c.accent }} />
-        <span className="theme-swatch-dot" style={{ background: c.green }} />
-        <span className="theme-swatch-dot" style={{ background: c.red }} />
-        <span className="theme-swatch-dot" style={{ background: c.yellow }} />
-        <span className="theme-swatch-dot" style={{ background: c.purple }} />
-      </div>
-    </div>
-  )
-}
-
-function CodeThemeSwatch({ colors }: { colors: CodeThemeColors }): React.JSX.Element {
-  const c = colors
-  // Preview on a neutral backdrop that matches the palette's brightness so
-  // light code themes stay legible.
-  const bg = isLightText(c.text) ? '#14161f' : '#f4f5fb'
-  return (
-    <div className="theme-swatch" style={{ background: bg, padding: '6px 8px', fontFamily: 'var(--mono)', fontSize: 9 }}>
-      {/* i18n-ignore code sample */}
-      <div style={{ color: c.keyword }}>const <span style={{ color: c.function }}>fn</span> = () =&gt; {'{'}</div>
-      {/* i18n-ignore code sample */}
-      <div style={{ color: c.comment }}>&nbsp;&nbsp;// note</div>
-      {/* i18n-ignore code sample */}
-      <div>&nbsp;&nbsp;<span style={{ color: c.keyword }}>return</span> <span style={{ color: c.string }}>"hi"</span></div>
-    </div>
-  )
-}
-
-function TerminalThemeSwatch({ colors }: { colors: TerminalThemeColors }): React.JSX.Element {
-  const c = colors
-  return (
-    <div className="theme-swatch" style={{ background: c.background, padding: '6px 8px', fontFamily: 'var(--mono)', fontSize: 9 }}>
-      {/* i18n-ignore terminal sample */}
-      <div style={{ color: c.green }}>➜ <span style={{ color: c.cyan }}>repo</span> <span style={{ color: c.foreground }}>git status</span></div>
-      {/* i18n-ignore terminal sample */}
-      <div style={{ color: c.red }}>M <span style={{ color: c.foreground }}>app.ts</span> <span style={{ color: c.blue }}>main*</span></div>
-    </div>
-  )
-}
-
-function CodePreview({ colors }: { colors: CodeThemeColors }): React.JSX.Element {
-  const t = useT()
-  const html = highlightCode(PREVIEW_CODE, 'javascript')
-  const c = colors
-  const style = {
-    '--code-text': c.text,
-    '--code-comment': c.comment,
-    '--code-keyword': c.keyword,
-    '--code-string': c.string,
-    '--code-number': c.number,
-    '--code-function': c.function,
-    '--code-title': c.title,
-    '--code-variable': c.variable,
-    '--code-type': c.type,
-    '--code-builtin': c.builtin,
-    '--code-attr': c.attr,
-    '--code-tag': c.tag,
-    '--code-operator': c.operator,
-    '--code-meta': c.meta
-  } as React.CSSProperties
-  return (
-    <div className="code-preview">
-      <div className="code-preview-head">{t('theme.livePreview')}</div>
-      <pre className="hljs" style={style} dangerouslySetInnerHTML={{ __html: html }} />
-    </div>
-  )
-}
 
 // ─── Graph style tab ─────────────────────────────────────────────────────────
 
@@ -1434,203 +1402,6 @@ function toSlots(colors: string[]): string[] {
   const out = colors.slice(0, PALETTE_SLOTS)
   while (out.length < PALETTE_SLOTS) out.push(GRAPH_PALETTES[0].colors[out.length % GRAPH_PALETTES[0].colors.length])
   return out
-}
-
-// A realistic little repo used to preview the graph style: a trunk with a
-// merge that brings a feature branch back in, plus three stashes saved at
-// different points. Rows increase downward (newest first); every edge runs
-// child → parent. Running it through the real `layoutGraph` means the preview
-// mirrors the actual renderer — including how each topology lays out stashes.
-const mk = (hash: string, parents: string[], subject: string, refs: string[] = []): GraphCommit => ({
-  hash,
-  parents,
-  author: '',
-  email: '',
-  date: 0,
-  refs,
-  subject
-})
-const PREVIEW_COMMITS: GraphCommit[] = [
-  mk('a', ['b'], 'Polish release notes', ['HEAD -> main']),
-  mk('s1', ['e'], 'WIP: experiment'),
-  mk('s2', ['f1'], 'On feature: tweaks'),
-  mk('b', ['c', 'f2'], "Merge branch 'feature'"),
-  mk('w1', ['c'], 'Try another approach', ['wip']),
-  mk('c', ['d'], 'Wire up settings'),
-  mk('f2', ['f1'], 'Feature polish', ['feature']),
-  mk('p1', ['d'], 'Spike: new layout', ['spike']),
-  mk('f1', ['d'], 'Start feature'),
-  mk('s3', ['d'], 'On master: quick save'),
-  mk('d', ['e'], 'Add graph module'),
-  mk('e', [], 'Initial commit')
-]
-const PREVIEW_SPURS = new Set(['s1', 's2', 's3'])
-// What the preview pretends the repository looks like, so the focus modes have
-// something to bite on: `feature` is merged, `wip` is starred and unmerged,
-// `spike` is unmerged and unstarred — enough to tell all four modes apart.
-const PREVIEW_FOCUS_INPUT: FocusInput = {
-  locals: [
-    { name: 'main', isCurrent: true, mergedIntoCurrent: true },
-    { name: 'feature', isCurrent: false, mergedIntoCurrent: true },
-    { name: 'wip', isCurrent: false, mergedIntoCurrent: false },
-    { name: 'spike', isCurrent: false, mergedIntoCurrent: false }
-  ],
-  remotes: [],
-  pinned: ['wip'],
-  remoteNames: new Set<string>()
-}
-
-// Sample identities for the live preview's avatar nodes, so it mirrors the
-// real graph (Gravatar when available, generated avatar otherwise).
-const PREVIEW_EMAILS = ['team@example.com', 'alex@example.com', 'sam@example.com', 'jordan@example.com']
-
-/** Dashed, diagonally-hatched box used for stash nodes in compact mode. */
-function StashHatchBox({ cx, cy, color, idSuffix }: { cx: number; cy: number; color: string; idSuffix: string }): React.JSX.Element {
-  const size = 13
-  const bx = cx - size / 2
-  const by = cy - size / 2
-  const clipId = `stash-hatch-${idSuffix}`
-  return (
-    <g>
-      <defs>
-        <clipPath id={clipId}>
-          <rect x={bx} y={by} width={size} height={size} rx={2.5} />
-        </clipPath>
-      </defs>
-      <rect x={bx} y={by} width={size} height={size} rx={2.5} fill="var(--bg-2)" />
-      <g clipPath={`url(#${clipId})`}>
-        {[-size, -size / 2, 0, size / 2, size].map((off, k) => (
-          <line
-            key={k}
-            x1={bx + off}
-            y1={by + size}
-            x2={bx + off + size}
-            y2={by}
-            stroke={color}
-            strokeWidth={1.5}
-            opacity={0.7}
-          />
-        ))}
-      </g>
-      <rect x={bx} y={by} width={size} height={size} rx={2.5} fill="none" stroke={color} strokeWidth={1.5} strokeDasharray="2.5 2" />
-    </g>
-  )
-}
-
-function GraphMiniPreview({
-  colors,
-  edgeStyle,
-  rowH,
-  lineW,
-  nodeStyle,
-  topology,
-  focus
-}: {
-  colors: string[]
-  edgeStyle: GraphEdgeStyle
-  rowH: number
-  lineW: number
-  nodeStyle: GraphNodeStyle
-  topology: GraphTopology
-  focus: GraphFocus
-}): React.JSX.Element {
-  const laneW = 22
-  const leftPad = 16
-  const compact = nodeStyle === 'compact'
-  const uid = useId().replace(/:/g, '')
-  const cf = colorForPalette(colors)
-  // Stashes ride along like in the real graph — kept regardless of the focus,
-  // but only while the commit they were saved on is still drawn. A stash whose
-  // parent the focus dropped would have nothing to hang its edge from.
-  const commits = useMemo(() => {
-    const keep = focusedHashes(PREVIEW_COMMITS, focus, PREVIEW_FOCUS_INPUT)
-    if (!keep) return PREVIEW_COMMITS
-    return PREVIEW_COMMITS.filter((c) =>
-      PREVIEW_SPURS.has(c.hash) ? keep.has(c.parents[0]) : keep.has(c.hash)
-    )
-  }, [focus])
-  const layout = useMemo(() => layoutGraph(commits, PREVIEW_SPURS, topology), [commits, topology])
-  const rowOf = useMemo(() => new Map(commits.map((c, i) => [c.hash, i])), [commits])
-  const x = (lane: number): number => leftPad + lane * laneW
-  const y = (row: number): number => row * rowH + rowH / 2
-  const height = commits.length * rowH
-  const width = leftPad + (layout.laneCount + 0.5) * laneW + 18
-  const avaSize = 17
-  // Deeper rails first so the trunk sits on top of the branches it spawns.
-  const edges = [...layout.edges].sort(
-    (a, b) => Math.max(b.fromLane, b.toLane) - Math.max(a.fromLane, a.toLane)
-  )
-  let avaIdx = 0
-  return (
-    <div className="graph-mini-wrap" style={{ position: 'relative', width, height }}>
-      <svg className="graph-mini-svg" width={width} height={height}>
-        {edges.map((e, i) => {
-          const isSpur = e.kind === 'spur'
-          const d = isSpur
-            ? spurPath(x(e.fromLane), y(e.fromRow), x(e.toLane), y(e.toRow), edgeStyle)
-            : edgePath(x(e.fromLane), y(e.fromRow), x(e.toLane), y(e.toRow), edgeStyle)
-          return (
-            <path
-              key={i}
-              d={d}
-              stroke={cf(e.color)}
-              strokeWidth={lineW}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeDasharray={isSpur ? '5 3' : undefined}
-              fill="none"
-              opacity={isSpur ? 0.85 : 0.95}
-            />
-          )
-        })}
-        {commits.map((c, i) => {
-          const n = layout.nodes.get(c.hash)
-          if (!n) return null
-          const cx = x(n.lane)
-          const cy = y(n.row)
-          const col = cf(n.color)
-          if (PREVIEW_SPURS.has(c.hash)) {
-            // Compact: a dashed, hatched box. Normal: a stacked-cards glyph.
-            if (compact) return <StashHatchBox key={i} cx={cx} cy={cy} color={col} idSuffix={`${uid}-${i}`} />
-            return (
-              <g key={i}>
-                <rect x={cx - 3.75} y={cy - 7.25} width={11} height={11} rx={3} fill="var(--bg-2)" stroke={col} strokeWidth={Math.max(1, lineW - 0.5)} opacity={0.55} />
-                <rect x={cx - 7.25} y={cy - 3.75} width={11} height={11} rx={3} fill="var(--bg-2)" stroke={col} strokeWidth={lineW} />
-                <circle cx={cx - 1.75} cy={cy + 1.75} r={1.4} fill={col} />
-              </g>
-            )
-          }
-          if (c.parents.length >= 2) {
-            return <circle key={i} cx={cx} cy={cy} r={4} fill={col} stroke="var(--bg-2)" strokeWidth={1.5} />
-          }
-          // Compact commits are dots a touch larger than merge dots. Normal
-          // commits are drawn as HTML avatar nodes overlaid below.
-          if (compact) {
-            return <circle key={i} cx={cx} cy={cy} r={5} fill={col} stroke="var(--bg-2)" strokeWidth={1.5} />
-          }
-          return null
-        })}
-      </svg>
-      {!compact &&
-        commits.filter((c) => !PREVIEW_SPURS.has(c.hash) && c.parents.length < 2).map((c, i) => {
-          const n = layout.nodes.get(c.hash)
-          if (!n) return null
-          const cx = x(n.lane)
-          const cy = y(n.row)
-          const col = cf(n.color)
-          const email = PREVIEW_EMAILS[avaIdx++ % PREVIEW_EMAILS.length]
-          return (
-            <div
-              key={i}
-              className="node-ava"
-              style={{ left: cx, top: cy, boxShadow: `0 0 0 2px ${col}` }}
-            >
-              <Avatar email={email} size={avaSize} />
-            </div>
-          )
-        })}
-    </div>
-  )
 }
 
 function PaletteSwatch({ colors }: { colors: string[] }): React.JSX.Element {
@@ -1718,7 +1489,6 @@ function GraphStyleSection(): React.JSX.Element {
 
   return (
     <>
-      <div className="graph-style-layout">
         <div className="graph-style-controls">
           <div className="theme-section-header">
             <h4><GitBranch size={14} /> {t('settings.graphPalette')}</h4>
@@ -1851,14 +1621,6 @@ function GraphStyleSection(): React.JSX.Element {
           </div>
         </div>
 
-        <div className="graph-style-preview">
-          <div className="code-preview-head">{t('settings.graphPreview')}</div>
-          <div className="graph-mini-stage">
-            <GraphMiniPreview colors={current.colors} edgeStyle={style.edgeStyle} rowH={rowH} lineW={lineW} nodeStyle={style.nodeStyle} topology={style.topology ?? 'full'} focus={style.focus ?? 'all'} />
-          </div>
-        </div>
-      </div>
-
       {showAIPrompt && (
         <ThemeDialog
           title={<><Sparkles size={15} /> {t('settings.generateWithAI')}</>}
@@ -1922,45 +1684,41 @@ function GraphStyleSection(): React.JSX.Element {
   )
 }
 
+/** Appearance → Theme: light or dark, and the app theme — picked, edited, or described to the AI. */
 function ThemesPage(): React.JSX.Element {
   const settings = useSettingsStore((s) => s.settings)
-  const activeAI = useSettingsStore((s) => s.activeAI())
   const update = useSettingsStore((s) => s.update)
-  const toast = useUIStore((s) => s.toast)
   const t = useT()
-
+  const activeAI = useSettingsStore((s) => s.activeAI())
+  const aiEnabled = activeAI.enabled
+  const toast = useUIStore((s) => s.toast)
+  const previewTheme = useContext(ThemeHoverContext)
   const mode = settings.themeMode
+  const otherMode = mode === 'dark' ? 'light' : 'dark'
   const appThemes = allAppThemes(settings.customAppThemes)
-  const codeThemes = allCodeThemes(settings.customCodeThemes)
+  const currentApp = findAppTheme(settings.appThemeId, settings.customAppThemes)
   // A long grid of themes shows its first few; "Show more" reveals the rest.
   // The theme in use always shows, even past the cut.
   const [allApp, setAllApp] = useState(false)
-  const [allCode, setAllCode] = useState(false)
   const shownAppThemes = allApp ? appThemes : getThemesShown(appThemes, settings.appThemeId)
-  const shownCodeThemes = allCode ? codeThemes : getThemesShown(codeThemes, settings.codeThemeId)
   const hiddenApp = getHiddenThemeCount(appThemes, settings.appThemeId)
-  const hiddenCode = getHiddenThemeCount(codeThemes, settings.codeThemeId)
-  const currentApp = findAppTheme(settings.appThemeId, settings.customAppThemes)
-  const currentCode = findCodeTheme(settings.codeThemeId, settings.customCodeThemes)
-  const aiEnabled = activeAI.enabled
 
-  // Custom editor drafts (seeded from the current selection in the active mode).
+  // Custom editor draft (seeded from the current selection in the active mode).
   const [appDraft, setAppDraft] = useState<AppThemeColors>(resolveAppColors(currentApp, mode))
   const [appName, setAppName] = useState(() => t('settings.themeDefaultName'))
   // AI-generated counterpart for the mode NOT currently being edited (null for manual edits).
   const [appOther, setAppOther] = useState<AppThemeColors | null>(null)
-  const [codeDraft, setCodeDraft] = useState<CodeThemeColors>(resolveCodeColors(currentCode, mode))
-  const [codeName, setCodeName] = useState(() => t('settings.codeThemeDefaultName'))
-  const [codeOther, setCodeOther] = useState<CodeThemeColors | null>(null)
   // The custom theme the editor is changing in place; null = saving adds a new
   // one (a fresh theme, or a copy of a built-in, which is never changed itself).
   const [appEditingId, setAppEditingId] = useState<string | null>(null)
-  const [codeEditingId, setCodeEditingId] = useState<string | null>(null)
-  const otherMode = mode === 'dark' ? 'light' : 'dark'
   // The built-in a theme being edited comes from — itself, or the one a custom
   // copy was made of — for "Restore the original".
   const [appBase, setAppBase] = useState<AppTheme | null>(null)
-  const [codeBase, setCodeBase] = useState<CodeTheme | null>(null)
+  const [showAppEditor, setShowAppEditor] = useState(false)
+  const [showAppAIPrompt, setShowAppAIPrompt] = useState(false)
+  const [appAIPrompt, setAppAIPrompt] = useState('')
+  const [generatingApp, setGeneratingApp] = useState(false)
+
   const editAppTheme = (th: AppTheme): void => {
     setAppBase(th.builtin ? th : (APP_THEMES.find((b) => b.id === th.basedOn) ?? null))
     setAppDraft(resolveAppColors(th, mode))
@@ -1969,23 +1727,6 @@ function ThemesPage(): React.JSX.Element {
     setAppEditingId(th.builtin ? null : th.id)
     setShowAppEditor(true)
   }
-  const editCodeTheme = (th: CodeTheme): void => {
-    setCodeBase(th.builtin ? th : (CODE_THEMES.find((b) => b.id === th.basedOn) ?? null))
-    setCodeDraft(resolveCodeColors(th, mode))
-    setCodeOther(resolveCodeColors(th, otherMode))
-    setCodeName(th.builtin ? interp(t('settings.themeCopyName'), { name: th.name }) : th.name)
-    setCodeEditingId(th.builtin ? null : th.id)
-    setShowCodeEditor(true)
-  }
-  const [showAppEditor, setShowAppEditor] = useState(false)
-  const [showCodeEditor, setShowCodeEditor] = useState(false)
-
-  const [showAppAIPrompt, setShowAppAIPrompt] = useState(false)
-  const [appAIPrompt, setAppAIPrompt] = useState('')
-  const [generatingApp, setGeneratingApp] = useState(false)
-  const [showCodeAIPrompt, setShowCodeAIPrompt] = useState(false)
-  const [codeAIPrompt, setCodeAIPrompt] = useState('')
-  const [generatingCode, setGeneratingCode] = useState(false)
 
   const generateAppThemeAI = async (): Promise<void> => {
     if (!appAIPrompt.trim()) return
@@ -2005,54 +1746,14 @@ function ThemesPage(): React.JSX.Element {
     }
   }
 
-  const generateCodeThemeAI = async (): Promise<void> => {
-    if (!codeAIPrompt.trim()) return
-    setGeneratingCode(true)
-    try {
-      const result = await aiApi.generateCodeTheme(codeAIPrompt.trim(), resolveAI(activeAI, 'theme'))
-      setCodeDraft(mode === 'dark' ? result.dark : result.light)
-      setCodeOther(mode === 'dark' ? result.light : result.dark)
-      setCodeName(result.name)
-      setShowCodeAIPrompt(false)
-      setCodeAIPrompt('')
-      setShowCodeEditor(true)
-    } catch (err) {
-      toast('error', err instanceof Error ? err.message : t('settings.aiThemeFailed'))
-    } finally {
-      setGeneratingCode(false)
-    }
-  }
-
   const setMode = (m: ThemeMode): void => update((s) => ({ ...s, themeMode: m }))
   const selectApp = (id: string): void => update((s) => ({ ...s, appThemeId: id }))
-  const selectCode = (id: string): void => update((s) => ({ ...s, codeThemeId: id }))
 
   const MODES: { id: ThemeMode; key: TranslationKey; icon: React.ReactNode }[] = [
     { id: 'light', key: 'settings.modeLight', icon: <Sun size={13} /> },
     { id: 'dark', key: 'settings.modeDark', icon: <Moon size={13} /> },
     { id: 'auto', key: 'settings.modeAuto', icon: <Monitor size={13} /> }
   ]
-  const ICON_COLOR_OPTIONS: { id: IconColorMode; key: TranslationKey }[] = [
-    { id: 'mono', key: 'settings.iconColorsMono' },
-    { id: 'soft', key: 'settings.iconColorsSoft' },
-    { id: 'full', key: 'settings.iconColorsFull' }
-  ]
-  const ICON_PALETTE_OPTIONS: { id: IconPalette; key: TranslationKey }[] = [
-    { id: 'theme', key: 'settings.iconPaletteTheme' },
-    { id: 'cool', key: 'settings.iconPaletteCool' },
-    { id: 'warm', key: 'settings.iconPaletteWarm' },
-    { id: 'forest', key: 'settings.iconPaletteForest' },
-    { id: 'sunset', key: 'settings.iconPaletteSunset' },
-    { id: 'ocean', key: 'settings.iconPaletteOcean' },
-    { id: 'berry', key: 'settings.iconPaletteBerry' },
-    { id: 'autumn', key: 'settings.iconPaletteAutumn' },
-    { id: 'custom', key: 'settings.iconPaletteCustom' }
-  ]
-  const ICON_PALETTE_ROLES = ['incoming', 'outgoing', 'ref', 'shelf', 'guard'] as const
-  const customColors = settings.iconPaletteCustom ?? DEFAULT_CUSTOM_ICON_PALETTE
-  const customPaletteVars = Object.fromEntries(
-    ICON_PALETTE_ROLES.map((r) => [`--tone-${r}`, customColors[r]])
-  ) as React.CSSProperties
 
   const saveAppTheme = (): void => {
     const theme: AppTheme = {
@@ -2074,38 +1775,11 @@ function ThemesPage(): React.JSX.Element {
     toast('success', `${t('settings.savedTheme')} “${theme.name}”`)
   }
 
-  const saveCodeTheme = (): void => {
-    const theme: CodeTheme = {
-      id: codeEditingId ?? `custom-code-${uid()}`,
-      ...(codeBase ? { basedOn: codeBase.id } : {}),
-      name: codeName || t('settings.customName'),
-      light: mode === 'dark' ? (codeOther ?? codeDraft) : codeDraft,
-      dark: mode === 'dark' ? codeDraft : (codeOther ?? codeDraft)
-    }
-    update((s) => ({
-      ...s,
-      customCodeThemes: codeEditingId
-        ? s.customCodeThemes.map((x) => (x.id === codeEditingId ? theme : x))
-        : [...s.customCodeThemes, theme],
-      codeThemeId: theme.id
-    }))
-    setCodeEditingId(null)
-    setShowCodeEditor(false)
-    toast('success', `${t('settings.savedCodeTheme')} “${theme.name}”`)
-  }
-
   const deleteAppTheme = (id: string): void =>
     update((s) => ({
       ...s,
       customAppThemes: s.customAppThemes.filter((t) => t.id !== id),
       appThemeId: s.appThemeId === id ? APP_THEMES[0].id : s.appThemeId
-    }))
-
-  const deleteCodeTheme = (id: string): void =>
-    update((s) => ({
-      ...s,
-      customCodeThemes: s.customCodeThemes.filter((t) => t.id !== id),
-      codeThemeId: s.codeThemeId === id ? CODE_THEMES[0].id : s.codeThemeId
     }))
 
   return (
@@ -2127,64 +1801,6 @@ function ThemesPage(): React.JSX.Element {
           </button>
         ))}
       </div>
-
-      <h4>
-        <Palette size={14} /> {t('settings.iconColors')}
-      </h4>
-      <p className="settings-hint">{t('settings.iconColorsHint')}</p>
-      <div className="theme-mode-switch" data-setting="settings.iconColors">
-        {ICON_COLOR_OPTIONS.map((o) => (
-          <button
-            key={o.id}
-            type="button"
-            className={`theme-mode-btn ${(settings.iconColors ?? 'soft') === o.id ? 'active' : ''}`}
-            aria-pressed={(settings.iconColors ?? 'soft') === o.id}
-            onClick={() => update((s) => ({ ...s, iconColors: o.id }))}
-          >
-            {/* The same three roles the toolbar shows, drawn in this option's style. */}
-            <span className="icon-color-preview" data-preview={o.id} aria-hidden="true">
-              <ArrowDownToLine size={13} data-tone="incoming" />
-              <ArrowUpFromLine size={13} data-tone="outgoing" />
-              <Archive size={13} data-tone="shelf" />
-            </span>
-            <span>{t(o.key)}</span>
-          </button>
-        ))}
-      </div>
-
-      <h4>{t('settings.iconPalette')}</h4>
-      <p className="settings-hint">{t('settings.iconPaletteHint')}</p>
-      <div className="icon-palette-grid" data-setting="settings.iconPalette">
-        {ICON_PALETTE_OPTIONS.map((o) => {
-          const active = (settings.iconPalette ?? 'theme') === o.id
-          return (
-            <button
-              key={o.id}
-              type="button"
-              className={`icon-palette-btn ${active ? 'active' : ''}`}
-              aria-pressed={active}
-              // The swatch carries its own palette, so its dots show that palette's colours.
-              data-icon-palette={o.id}
-              // The custom one has no rule to read from: its colours ride on the button.
-              style={o.id === 'custom' ? customPaletteVars : undefined}
-              onClick={() => update((s) => ({ ...s, iconPalette: o.id }))}
-            >
-              <span className="icon-palette-dots" aria-hidden="true">
-                {ICON_PALETTE_ROLES.map((role) => (
-                  <span key={role} className="icon-palette-dot" style={{ background: `var(--tone-${role})` }} />
-                ))}
-              </span>
-              <span>{t(o.key)}</span>
-            </button>
-          )
-        })}
-      </div>
-
-      {settings.iconPalette === 'custom' && <IconPaletteEditor />}
-
-      <FontSettings />
-
-      <ReleaseTierSettings />
 
       <div className="theme-section-header" style={{ marginTop: 22 }}>
         <h4><Palette size={14} /> {t('settings.appTheme')}</h4>
@@ -2216,6 +1832,10 @@ function ThemesPage(): React.JSX.Element {
             className={`theme-card ${th.id === settings.appThemeId ? 'selected' : ''}`}
             onClick={() => selectApp(th.id)}
             onKeyDown={(e) => e.key === 'Enter' && selectApp(th.id)}
+            onMouseEnter={() => previewTheme({ app: th })}
+            onMouseLeave={() => previewTheme(null)}
+            onFocus={() => previewTheme({ app: th })}
+            onBlur={() => previewTheme(null)}
           >
             <AppThemeSwatch colors={resolveAppColors(th, mode)} />
             <div className="theme-card-label">
@@ -2320,7 +1940,99 @@ function ThemesPage(): React.JSX.Element {
         </ThemeDialog>
       )}
 
-      <div className="theme-section-header" style={{ marginTop: 22 }}>
+      <ReleaseTierSettings />
+    </>
+  )
+}
+
+/** Appearance → Code: the colours and size of code, and what the file viewer adds around it. */
+function CodeAppearancePage(): React.JSX.Element {
+  const settings = useSettingsStore((s) => s.settings)
+  const update = useSettingsStore((s) => s.update)
+  const t = useT()
+  const activeAI = useSettingsStore((s) => s.activeAI())
+  const aiEnabled = activeAI.enabled
+  const toast = useUIStore((s) => s.toast)
+  const previewTheme = useContext(ThemeHoverContext)
+  const mode = settings.themeMode
+  const otherMode = mode === 'dark' ? 'light' : 'dark'
+  const codeThemes = allCodeThemes(settings.customCodeThemes)
+  const currentCode = findCodeTheme(settings.codeThemeId, settings.customCodeThemes)
+  const [allCode, setAllCode] = useState(false)
+  const shownCodeThemes = allCode ? codeThemes : getThemesShown(codeThemes, settings.codeThemeId)
+  const hiddenCode = getHiddenThemeCount(codeThemes, settings.codeThemeId)
+
+  // The same drafts as the app theme's editor: the mode being edited, the other
+  // one, the custom theme changed in place, and the built-in it came from.
+  const [codeDraft, setCodeDraft] = useState<CodeThemeColors>(resolveCodeColors(currentCode, mode))
+  const [codeName, setCodeName] = useState(() => t('settings.codeThemeDefaultName'))
+  const [codeOther, setCodeOther] = useState<CodeThemeColors | null>(null)
+  const [codeEditingId, setCodeEditingId] = useState<string | null>(null)
+  const [codeBase, setCodeBase] = useState<CodeTheme | null>(null)
+  const [showCodeEditor, setShowCodeEditor] = useState(false)
+  const [showCodeAIPrompt, setShowCodeAIPrompt] = useState(false)
+  const [codeAIPrompt, setCodeAIPrompt] = useState('')
+  const [generatingCode, setGeneratingCode] = useState(false)
+
+  const editCodeTheme = (th: CodeTheme): void => {
+    setCodeBase(th.builtin ? th : (CODE_THEMES.find((b) => b.id === th.basedOn) ?? null))
+    setCodeDraft(resolveCodeColors(th, mode))
+    setCodeOther(resolveCodeColors(th, otherMode))
+    setCodeName(th.builtin ? interp(t('settings.themeCopyName'), { name: th.name }) : th.name)
+    setCodeEditingId(th.builtin ? null : th.id)
+    setShowCodeEditor(true)
+  }
+
+  const generateCodeThemeAI = async (): Promise<void> => {
+    if (!codeAIPrompt.trim()) return
+    setGeneratingCode(true)
+    try {
+      const result = await aiApi.generateCodeTheme(codeAIPrompt.trim(), resolveAI(activeAI, 'theme'))
+      setCodeDraft(mode === 'dark' ? result.dark : result.light)
+      setCodeOther(mode === 'dark' ? result.light : result.dark)
+      setCodeName(result.name)
+      setShowCodeAIPrompt(false)
+      setCodeAIPrompt('')
+      setShowCodeEditor(true)
+    } catch (err) {
+      toast('error', err instanceof Error ? err.message : t('settings.aiThemeFailed'))
+    } finally {
+      setGeneratingCode(false)
+    }
+  }
+
+  const selectCode = (id: string): void => update((s) => ({ ...s, codeThemeId: id }))
+
+  const saveCodeTheme = (): void => {
+    const theme: CodeTheme = {
+      id: codeEditingId ?? `custom-code-${uid()}`,
+      ...(codeBase ? { basedOn: codeBase.id } : {}),
+      name: codeName || t('settings.customName'),
+      light: mode === 'dark' ? (codeOther ?? codeDraft) : codeDraft,
+      dark: mode === 'dark' ? codeDraft : (codeOther ?? codeDraft)
+    }
+    update((s) => ({
+      ...s,
+      customCodeThemes: codeEditingId
+        ? s.customCodeThemes.map((x) => (x.id === codeEditingId ? theme : x))
+        : [...s.customCodeThemes, theme],
+      codeThemeId: theme.id
+    }))
+    setCodeEditingId(null)
+    setShowCodeEditor(false)
+    toast('success', `${t('settings.savedCodeTheme')} “${theme.name}”`)
+  }
+
+  const deleteCodeTheme = (id: string): void =>
+    update((s) => ({
+      ...s,
+      customCodeThemes: s.customCodeThemes.filter((t) => t.id !== id),
+      codeThemeId: s.codeThemeId === id ? CODE_THEMES[0].id : s.codeThemeId
+    }))
+
+  return (
+    <>
+      <div className="theme-section-header">
         <h4><Palette size={14} /> {t('settings.codeTheme')}</h4>
         <div className="theme-section-actions">
           <button
@@ -2362,6 +2074,10 @@ function ThemesPage(): React.JSX.Element {
             className={`theme-card ${th.id === settings.codeThemeId ? 'selected' : ''}`}
             onClick={() => selectCode(th.id)}
             onKeyDown={(e) => e.key === 'Enter' && selectCode(th.id)}
+            onMouseEnter={() => previewTheme({ code: th })}
+            onMouseLeave={() => previewTheme(null)}
+            onFocus={() => previewTheme({ code: th })}
+            onBlur={() => previewTheme(null)}
           >
             <CodeThemeSwatch colors={resolveCodeColors(th, mode)} />
             <div className="theme-card-label">
@@ -2467,7 +2183,63 @@ function ThemesPage(): React.JSX.Element {
         </ThemeDialog>
       )}
 
-      <div className="theme-section-header" style={{ marginTop: 22 }}>
+      <h4 className="settings-section-title">
+        <MapIcon size={13} style={{ marginRight: 6, verticalAlign: '-2px' }} />
+        {t('settings.fileViewer')}
+      </h4>
+      <p className="settings-hint">{t('settings.fileViewerIntro')}</p>
+      <div className="settings-toggle-list">
+        <label className="settings-toggle-card">
+          <input
+            type="checkbox"
+            checked={settings.showChangeGutter}
+            onChange={(e) => update((s) => ({ ...s, showChangeGutter: e.target.checked }))}
+          />
+          <span className="settings-toggle-control" aria-hidden="true">
+            <span className="settings-toggle-thumb" />
+          </span>
+          <span className="settings-toggle-copy">
+            <strong>{t('settings.showChangeGutter')}</strong>
+            <span className="settings-hint">{t('settings.showChangeGutterHint')}</span>
+          </span>
+        </label>
+
+        <label className="settings-toggle-card">
+          <input
+            type="checkbox"
+            checked={settings.showMinimap}
+            onChange={(e) => update((s) => ({ ...s, showMinimap: e.target.checked }))}
+          />
+          <span className="settings-toggle-control" aria-hidden="true">
+            <span className="settings-toggle-thumb" />
+          </span>
+          <span className="settings-toggle-copy">
+            <strong>{t('settings.showMinimap')}</strong>
+            <span className="settings-hint">{t('settings.showMinimapHint')}</span>
+          </span>
+        </label>
+      </div>
+
+    </>
+  )
+}
+
+/** Appearance → Terminal: its colours and font, where it docks and which shell it runs. */
+function TerminalPage(): React.JSX.Element {
+  const settings = useSettingsStore((s) => s.settings)
+  const update = useSettingsStore((s) => s.update)
+  const t = useT()
+  const previewTheme = useContext(ThemeHoverContext)
+  const placement = settings.terminalPlacement
+  const placements: { id: 'bottom' | 'center' | 'right'; label: TranslationKey; hint: TranslationKey }[] = [
+    { id: 'bottom', label: 'settings.termPlaceBottom', hint: 'settings.termPlaceBottomHint' },
+    { id: 'center', label: 'settings.termPlaceCenter', hint: 'settings.termPlaceCenterHint' },
+    { id: 'right', label: 'settings.termPlaceRight', hint: 'settings.termPlaceRightHint' }
+  ]
+
+  return (
+    <>
+      <div className="theme-section-header">
         <h4><Terminal size={14} /> {t('settings.terminalTheme')}</h4>
         <div className="theme-section-actions">
           <div className="theme-font-size-inline" data-setting="settings.terminalFontSize">
@@ -2493,6 +2265,10 @@ function ThemesPage(): React.JSX.Element {
             tabIndex={0}
             className={`theme-card ${th.id === settings.terminalThemeId ? 'selected' : ''}`}
             onClick={() => update((s) => ({ ...s, terminalThemeId: th.id }))}
+            onMouseEnter={() => previewTheme({ terminal: th })}
+            onMouseLeave={() => previewTheme(null)}
+            onFocus={() => previewTheme({ terminal: th })}
+            onBlur={() => previewTheme(null)}
             onKeyDown={(e) =>
               (e.key === 'Enter' || e.key === ' ') &&
               update((s) => ({ ...s, terminalThemeId: th.id }))
@@ -2516,11 +2292,172 @@ function ThemesPage(): React.JSX.Element {
         />
       </label>
       {window.api.platform === 'win32' && <PoshThemeField />}
+      <label className="settings-field">
+        <span className="settings-field-label">{t('settings.terminalPlacement')}</span>
+        <span className="settings-hint">{t('settings.terminalPlacementHint')}</span>
+        <div className="layout-segmented three">
+          {placements.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              className={`layout-seg-btn ${placement === p.id ? 'active' : ''}`}
+              onClick={() => update((s) => ({ ...s, terminalPlacement: p.id }))}
+            >
+              <strong>{t(p.label)}</strong>
+              <span>{t(p.hint)}</span>
+            </button>
+          ))}
+        </div>
+      </label>
+
+      <label className="settings-toggle-card">
+        <input
+          type="checkbox"
+          checked={settings.openTerminalOnRepoOpen}
+          onChange={(e) => update((s) => ({ ...s, openTerminalOnRepoOpen: e.target.checked }))}
+        />
+        <span className="settings-toggle-control" aria-hidden="true">
+          <span className="settings-toggle-thumb" />
+        </span>
+        <span className="settings-toggle-copy">
+          <strong>{t('settings.openTerminalOnRepoOpen')}</strong>
+          <span className="settings-hint">{t('settings.openTerminalOnRepoOpenHint')}</span>
+        </span>
+      </label>
+
+      {window.api.platform === 'win32' && (
+        <label className="settings-field">
+          <span className="settings-field-label">{t('settings.terminalShell')}</span>
+          <span className="settings-hint">{t('settings.terminalShellHint')}</span>
+          <select
+            value={
+              TERMINAL_SHELL_OPTIONS.some((o) => o.id === settings.terminalShell)
+                ? settings.terminalShell
+                : 'custom'
+            }
+            onChange={(e) => {
+              // 'custom' clears to an empty path — resolveShell falls back to
+              // the system shell until a real path is typed below.
+              update((s) => ({
+                ...s,
+                terminalShell: e.target.value === 'custom' ? '' : e.target.value
+              }))
+            }}
+          >
+            {TERMINAL_SHELL_OPTIONS.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.label}
+              </option>
+            ))}
+            <option value="custom">{t('settings.terminalShellCustom')}</option>
+          </select>
+          {!TERMINAL_SHELL_OPTIONS.some((o) => o.id === settings.terminalShell) && (
+            <input
+              value={settings.terminalShell}
+              spellCheck={false}
+              placeholder={t('settings.terminalShellCustomPlaceholder')}
+              onChange={(e) => update((s) => ({ ...s, terminalShell: e.target.value }))}
+            />
+          )}
+        </label>
+      )}
+      {window.api.platform !== 'win32' && <PosixShellPicker />}
+
     </>
   )
 }
 
-/** Settings → Themes → Fonts: the interface font and the code font, each
+/** Appearance → Fonts & icons. */
+function FontsPage(): React.JSX.Element {
+  const settings = useSettingsStore((s) => s.settings)
+  const update = useSettingsStore((s) => s.update)
+  const t = useT()
+
+  const ICON_COLOR_OPTIONS: { id: IconColorMode; key: TranslationKey }[] = [
+    { id: 'mono', key: 'settings.iconColorsMono' },
+    { id: 'soft', key: 'settings.iconColorsSoft' },
+    { id: 'full', key: 'settings.iconColorsFull' }
+  ]
+  const ICON_PALETTE_OPTIONS: { id: IconPalette; key: TranslationKey }[] = [
+    { id: 'theme', key: 'settings.iconPaletteTheme' },
+    { id: 'cool', key: 'settings.iconPaletteCool' },
+    { id: 'warm', key: 'settings.iconPaletteWarm' },
+    { id: 'forest', key: 'settings.iconPaletteForest' },
+    { id: 'sunset', key: 'settings.iconPaletteSunset' },
+    { id: 'ocean', key: 'settings.iconPaletteOcean' },
+    { id: 'berry', key: 'settings.iconPaletteBerry' },
+    { id: 'autumn', key: 'settings.iconPaletteAutumn' },
+    { id: 'custom', key: 'settings.iconPaletteCustom' }
+  ]
+  const ICON_PALETTE_ROLES = ['incoming', 'outgoing', 'ref', 'shelf', 'guard'] as const
+  const customColors = settings.iconPaletteCustom ?? DEFAULT_CUSTOM_ICON_PALETTE
+  const customPaletteVars = Object.fromEntries(
+    ICON_PALETTE_ROLES.map((r) => [`--tone-${r}`, customColors[r]])
+  ) as React.CSSProperties
+
+  return (
+    <>
+      <FontSettings />
+
+      <h4>
+        <Palette size={14} /> {t('settings.iconColors')}
+      </h4>
+      <p className="settings-hint">{t('settings.iconColorsHint')}</p>
+      <div className="theme-mode-switch" data-setting="settings.iconColors">
+        {ICON_COLOR_OPTIONS.map((o) => (
+          <button
+            key={o.id}
+            type="button"
+            className={`theme-mode-btn ${(settings.iconColors ?? 'soft') === o.id ? 'active' : ''}`}
+            aria-pressed={(settings.iconColors ?? 'soft') === o.id}
+            onClick={() => update((s) => ({ ...s, iconColors: o.id }))}
+          >
+            {/* The same three roles the toolbar shows, drawn in this option's style. */}
+            <span className="icon-color-preview" data-preview={o.id} aria-hidden="true">
+              <ArrowDownToLine size={13} data-tone="incoming" />
+              <ArrowUpFromLine size={13} data-tone="outgoing" />
+              <Archive size={13} data-tone="shelf" />
+            </span>
+            <span>{t(o.key)}</span>
+          </button>
+        ))}
+      </div>
+
+      <h4>{t('settings.iconPalette')}</h4>
+      <p className="settings-hint">{t('settings.iconPaletteHint')}</p>
+      <div className="icon-palette-grid" data-setting="settings.iconPalette">
+        {ICON_PALETTE_OPTIONS.map((o) => {
+          const active = (settings.iconPalette ?? 'theme') === o.id
+          return (
+            <button
+              key={o.id}
+              type="button"
+              className={`icon-palette-btn ${active ? 'active' : ''}`}
+              aria-pressed={active}
+              // The swatch carries its own palette, so its dots show that palette's colours.
+              data-icon-palette={o.id}
+              // The custom one has no rule to read from: its colours ride on the button.
+              style={o.id === 'custom' ? customPaletteVars : undefined}
+              onClick={() => update((s) => ({ ...s, iconPalette: o.id }))}
+            >
+              <span className="icon-palette-dots" aria-hidden="true">
+                {ICON_PALETTE_ROLES.map((role) => (
+                  <span key={role} className="icon-palette-dot" style={{ background: `var(--tone-${role})` }} />
+                ))}
+              </span>
+              <span>{t(o.key)}</span>
+            </button>
+          )
+        })}
+      </div>
+
+      {settings.iconPalette === 'custom' && <IconPaletteEditor />}
+
+    </>
+  )
+}
+
+/** Appearance → Fonts & icons → Fonts: the interface font and the code font, each
  *  button drawn in its own font so the choice is made by looking. */
 function FontSettings(): React.JSX.Element {
   const t = useT()
@@ -2994,55 +2931,6 @@ function WorkspacesPage(): React.JSX.Element {
 
 /** Miniature schematic of the workspace that mirrors the real layout for the
  *  currently-selected placement / sidebar side / full-height options. */
-function LayoutPreview({
-  placement,
-  sbSide,
-  rpFull
-}: {
-  placement: 'bottom' | 'center' | 'right'
-  sbSide: 'left' | 'right'
-  rpFull: boolean
-}): React.JSX.Element {
-  const sidebar = <span className="lp lp-sidebar" />
-  const right = <span className="lp lp-right" />
-  const term = <span className="lp lp-term" />
-  const center = (
-    <span className="lp-center">
-      <span className="lp lp-graph" />
-      {placement === 'center' && term}
-    </span>
-  )
-
-  if (placement === 'bottom' && rpFull) {
-    return (
-      <div className={`layout-preview rpfull sidebar-${sbSide}`}>
-        <span className="lp-maincol">
-          <span className="lp-mainrow">
-            {sbSide === 'left' && sidebar}
-            {center}
-            {sbSide === 'right' && sidebar}
-          </span>
-          {term}
-        </span>
-        {right}
-      </div>
-    )
-  }
-
-  return (
-    <div className={`layout-preview placement-${placement} sidebar-${sbSide}`}>
-      <span className="lp-row">
-        {sbSide === 'left' && sidebar}
-        {center}
-        {right}
-        {placement === 'right' && term}
-        {sbSide === 'right' && sidebar}
-      </span>
-      {placement === 'bottom' && term}
-    </div>
-  )
-}
-
 // Windows shell presets for the integrated terminal. Labels stay in English —
 // they are executable names, not copy to translate. 'system' keeps the legacy
 // COMSPEC (cmd.exe) behavior.
@@ -3084,12 +2972,6 @@ function LayoutPage(): React.JSX.Element {
   const sbSide = settings.sidebarSide
   const rpFull = settings.rightPanelFullHeight
 
-  const placements: { id: 'bottom' | 'center' | 'right'; label: TranslationKey; hint: TranslationKey }[] = [
-    { id: 'bottom', label: 'settings.termPlaceBottom', hint: 'settings.termPlaceBottomHint' },
-    { id: 'center', label: 'settings.termPlaceCenter', hint: 'settings.termPlaceCenterHint' },
-    { id: 'right', label: 'settings.termPlaceRight', hint: 'settings.termPlaceRightHint' }
-  ]
-
   return (
     <div className="settings-general">
       <div className="settings-general-header">
@@ -3098,82 +2980,6 @@ function LayoutPage(): React.JSX.Element {
         </h4>
         <p className="settings-hint">{t('settings.layoutIntro')}</p>
       </div>
-
-      <div className="layout-preview-wrap">
-        <span className="settings-field-label">{t('settings.livePreview')}</span>
-        <LayoutPreview placement={placement} sbSide={sbSide} rpFull={rpFull} />
-      </div>
-
-      <label className="settings-field">
-        <span className="settings-field-label">{t('settings.terminalPlacement')}</span>
-        <span className="settings-hint">{t('settings.terminalPlacementHint')}</span>
-        <div className="layout-segmented three">
-          {placements.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              className={`layout-seg-btn ${placement === p.id ? 'active' : ''}`}
-              onClick={() => update((s) => ({ ...s, terminalPlacement: p.id }))}
-            >
-              <strong>{t(p.label)}</strong>
-              <span>{t(p.hint)}</span>
-            </button>
-          ))}
-        </div>
-      </label>
-
-      <label className="settings-toggle-card">
-        <input
-          type="checkbox"
-          checked={settings.openTerminalOnRepoOpen}
-          onChange={(e) => update((s) => ({ ...s, openTerminalOnRepoOpen: e.target.checked }))}
-        />
-        <span className="settings-toggle-control" aria-hidden="true">
-          <span className="settings-toggle-thumb" />
-        </span>
-        <span className="settings-toggle-copy">
-          <strong>{t('settings.openTerminalOnRepoOpen')}</strong>
-          <span className="settings-hint">{t('settings.openTerminalOnRepoOpenHint')}</span>
-        </span>
-      </label>
-
-      {window.api.platform === 'win32' && (
-        <label className="settings-field">
-          <span className="settings-field-label">{t('settings.terminalShell')}</span>
-          <span className="settings-hint">{t('settings.terminalShellHint')}</span>
-          <select
-            value={
-              TERMINAL_SHELL_OPTIONS.some((o) => o.id === settings.terminalShell)
-                ? settings.terminalShell
-                : 'custom'
-            }
-            onChange={(e) => {
-              // 'custom' clears to an empty path — resolveShell falls back to
-              // the system shell until a real path is typed below.
-              update((s) => ({
-                ...s,
-                terminalShell: e.target.value === 'custom' ? '' : e.target.value
-              }))
-            }}
-          >
-            {TERMINAL_SHELL_OPTIONS.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.label}
-              </option>
-            ))}
-            <option value="custom">{t('settings.terminalShellCustom')}</option>
-          </select>
-          {!TERMINAL_SHELL_OPTIONS.some((o) => o.id === settings.terminalShell) && (
-            <input
-              value={settings.terminalShell}
-              spellCheck={false}
-              placeholder={t('settings.terminalShellCustomPlaceholder')}
-              onChange={(e) => update((s) => ({ ...s, terminalShell: e.target.value }))}
-            />
-          )}
-        </label>
-      )}
-      {window.api.platform !== 'win32' && <PosixShellPicker />}
 
       <label className="settings-field">
         <span className="settings-field-label">{t('settings.tabsPosition')}</span>
@@ -3394,43 +3200,6 @@ function LayoutPage(): React.JSX.Element {
         </label>
       </div>
 
-      <h4 className="settings-section-title">
-        <MapIcon size={13} style={{ marginRight: 6, verticalAlign: '-2px' }} />
-        {t('settings.fileViewer')}
-      </h4>
-      <p className="settings-hint">{t('settings.fileViewerIntro')}</p>
-      <div className="settings-toggle-list">
-        <label className="settings-toggle-card">
-          <input
-            type="checkbox"
-            checked={settings.showChangeGutter}
-            onChange={(e) => update((s) => ({ ...s, showChangeGutter: e.target.checked }))}
-          />
-          <span className="settings-toggle-control" aria-hidden="true">
-            <span className="settings-toggle-thumb" />
-          </span>
-          <span className="settings-toggle-copy">
-            <strong>{t('settings.showChangeGutter')}</strong>
-            <span className="settings-hint">{t('settings.showChangeGutterHint')}</span>
-          </span>
-        </label>
-
-        <label className="settings-toggle-card">
-          <input
-            type="checkbox"
-            checked={settings.showMinimap}
-            onChange={(e) => update((s) => ({ ...s, showMinimap: e.target.checked }))}
-          />
-          <span className="settings-toggle-control" aria-hidden="true">
-            <span className="settings-toggle-thumb" />
-          </span>
-          <span className="settings-toggle-copy">
-            <strong>{t('settings.showMinimap')}</strong>
-            <span className="settings-hint">{t('settings.showMinimapHint')}</span>
-          </span>
-        </label>
-      </div>
-
       <div className="settings-field">
         <span className="settings-field-label">{t('settings.resetPanelSizes')}</span>
         <span className="settings-hint">{t('settings.resetPanelSizesHint')}</span>
@@ -3449,18 +3218,10 @@ function LayoutPage(): React.JSX.Element {
   )
 }
 
-function GeneralPage({ onOpenPage }: { onOpenPage: (page: SettingsPage) => void }): React.JSX.Element {
+function GeneralPage(): React.JSX.Element {
   const settings = useSettingsStore((s) => s.settings)
   const update = useSettingsStore((s) => s.update)
   const t = useT()
-  // The note's links: where each group of options that used to live here went.
-  const moved: { page: SettingsPage; key: TranslationKey }[] = [
-    { page: 'graph', key: 'settings.movedGraph' },
-    { page: 'git', key: 'settings.movedGit' },
-    { page: 'security', key: 'settings.movedSecurity' },
-    { page: 'analyzers', key: 'settings.movedAnalyzers' },
-    { page: 'layout', key: 'settings.movedLayout' }
-  ]
 
   return (
     <div className="settings-general">
@@ -3541,20 +3302,6 @@ function GeneralPage({ onOpenPage }: { onOpenPage: (page: SettingsPage) => void 
             <span className="settings-hint">{t('settings.autoOpenChangelogHint')}</span>
           </span>
         </label>
-      </div>
-
-      <div className="settings-moved-note" role="note">
-        <p className="settings-hint">{t('settings.generalMovedNote')}</p>
-        <ul>
-          {moved.map((m) => (
-            <li key={m.page}>
-              <button type="button" className="link-btn" onClick={() => onOpenPage(m.page)}>
-                {t(SETTINGS_PAGE_KEYS[m.page])}
-              </button>{' '}
-              <span className="settings-hint">{t(m.key)}</span>
-            </li>
-          ))}
-        </ul>
       </div>
     </div>
   )
@@ -3690,7 +3437,7 @@ function GraphPage(): React.JSX.Element {
   )
 }
 
-/** Behaviour → Git & sync: what GitHuttBr does with remotes, merges and the tools git hands off to. */
+/** Git & sync → Sync: how often GitHuttBr asks the remotes. */
 function GitSyncPage(): React.JSX.Element {
   const settings = useSettingsStore((s) => s.settings)
   const update = useSettingsStore((s) => s.update)
@@ -3698,13 +3445,6 @@ function GitSyncPage(): React.JSX.Element {
 
   return (
     <div className="settings-general">
-      <div className="settings-general-header">
-        <h4>
-          <GitMerge size={14} /> {t('settings.pageGit')}
-        </h4>
-        <p className="settings-hint">{t('settings.gitIntro')}</p>
-      </div>
-
       <h4 className="settings-section-title">
         <RefreshCw size={13} style={{ marginRight: 6, verticalAlign: '-2px' }} />
         {t('settings.gitSync')}
@@ -3732,7 +3472,18 @@ function GitSyncPage(): React.JSX.Element {
           <span className="settings-hint">{t('settings.missionRefreshHint')}</span>
         </label>
       </div>
+    </div>
+  )
+}
 
+/** Git & sync → Merging: merge commits, and resolutions git remembers. */
+function MergePage(): React.JSX.Element {
+  const settings = useSettingsStore((s) => s.settings)
+  const update = useSettingsStore((s) => s.update)
+  const t = useT()
+
+  return (
+    <div className="settings-general">
       <h4 className="settings-section-title">
         <GitMerge size={13} style={{ marginRight: 6, verticalAlign: '-2px' }} />
         {t('settings.gitMerging')}
@@ -3752,6 +3503,24 @@ function GitSyncPage(): React.JSX.Element {
         </span>
       </label>
 
+      <h4 className="settings-section-title">
+        <Repeat2 size={13} style={{ marginRight: 6, verticalAlign: '-2px' }} />
+        {t('rerere.title')}
+      </h4>
+      <p className="settings-hint">{t('rerere.intro')}</p>
+      <RerereCard />
+    </div>
+  )
+}
+
+/** Git & sync → Pull request review. */
+function PrReviewPage(): React.JSX.Element {
+  const settings = useSettingsStore((s) => s.settings)
+  const update = useSettingsStore((s) => s.update)
+  const t = useT()
+
+  return (
+    <div className="settings-general">
       <h4 className="settings-section-title">
         <Eye size={13} style={{ marginRight: 6, verticalAlign: '-2px' }} />
         {t('settings.prReview')}
@@ -3785,14 +3554,18 @@ function GitSyncPage(): React.JSX.Element {
           <span className="settings-hint">{t('settings.prAutoMarkSecondsHint')}</span>
         </label>
       </div>
+    </div>
+  )
+}
 
-      <h4 className="settings-section-title">
-        <Repeat2 size={13} style={{ marginRight: 6, verticalAlign: '-2px' }} />
-        {t('rerere.title')}
-      </h4>
-      <p className="settings-hint">{t('rerere.intro')}</p>
-      <RerereCard />
+/** Git & sync → Editor & diff: the programs GitHuttBr hands files to. */
+function GitToolsPage(): React.JSX.Element {
+  const settings = useSettingsStore((s) => s.settings)
+  const update = useSettingsStore((s) => s.update)
+  const t = useT()
 
+  return (
+    <div className="settings-general">
       <h4 className="settings-section-title">
         <GitCompareArrows size={13} style={{ marginRight: 6, verticalAlign: '-2px' }} />
         {t('difftool.title')}
@@ -3842,7 +3615,7 @@ function GitSyncPage(): React.JSX.Element {
   )
 }
 
-/** Behaviour → Code analyzers: when the project's own toolchain may run, and its launch.json. */
+/** System → Code analyzers: when the project's own toolchain may run, and its launch.json. */
 function AnalyzersPage(): React.JSX.Element {
   const settings = useSettingsStore((s) => s.settings)
   const update = useSettingsStore((s) => s.update)
@@ -3897,12 +3670,7 @@ function AnalyzersPage(): React.JSX.Element {
 function RerereCard(): React.JSX.Element {
   const t = useT()
   const toast = useUIStore((s) => s.toast)
-  const tabs = useSettingsStore((s) => s.settings.tabs)
-  const activeTabId = useSettingsStore((s) => s.settings.activeTabId)
-  const repoPath = useMemo(() => {
-    const tab = tabs.find((tb) => tb.id === activeTabId) ?? tabs.find((tb) => tb.kind !== 'page')
-    return tab ? tabActiveRepoPath(tab) : null
-  }, [tabs, activeTabId])
+  const repoPath = useSettingsRepo()?.path ?? null
   const [status, setStatus] = useState<RerereStatus | null>(null)
 
   const reload = useCallback(async (): Promise<void> => {
@@ -3985,12 +3753,7 @@ function RerereCard(): React.JSX.Element {
 function DiffToolCard(): React.JSX.Element {
   const t = useT()
   const toast = useUIStore((s) => s.toast)
-  const tabs = useSettingsStore((s) => s.settings.tabs)
-  const activeTabId = useSettingsStore((s) => s.settings.activeTabId)
-  const repoPath = useMemo(() => {
-    const tab = tabs.find((tb) => tb.id === activeTabId) ?? tabs.find((tb) => tb.kind !== 'page')
-    return tab ? tabActiveRepoPath(tab) : null
-  }, [tabs, activeTabId])
+  const repoPath = useSettingsRepo()?.path ?? null
   const [cfg, setCfg] = useState<DiffToolConfig | null>(null)
 
   useEffect(() => {
@@ -4137,7 +3900,7 @@ function EditorCard(): React.JSX.Element {
 
 type KeychainStatus = { consent: KeychainConsent; available: boolean | null; weakBackend: boolean }
 
-function KeychainCard({ onStatus }: { onStatus?: (status: KeychainStatus) => void } = {}): React.JSX.Element {
+function KeychainCard(): React.JSX.Element {
   const [status, setStatus] = useState<{
     consent: KeychainConsent
     available: boolean | null
@@ -4149,10 +3912,7 @@ function KeychainCard({ onStatus }: { onStatus?: (status: KeychainStatus) => voi
   const t = useT()
 
   const refresh = (): void => {
-    void keychainApi.status().then((st) => {
-      setStatus(st)
-      onStatus?.(st)
-    })
+    void keychainApi.status().then(setStatus)
     void settingsApi
       .secretsState()
       .then((s) => setUnreadable(s.unreadable))
@@ -4259,18 +4019,15 @@ function SecurityStatus({ tone, children }: { tone: 'ok' | 'warn' | 'off'; child
   )
 }
 
+/** Access & security → Confirmations: what is asked first — and, on top, what is protected right now. */
 function SecurityPage(): React.JSX.Element {
   const settings = useSettingsStore((s) => s.settings)
   const update = useSettingsStore((s) => s.update)
-  const openPageTab = useSettingsStore((s) => s.openPageTab)
-  const closeModal = useUIStore((s) => s.closeModal)
   const t = useT()
   const [keychain, setKeychain] = useState<KeychainStatus | null>(null)
-
-  const openVault = (): void => {
-    openPageTab({ type: 'vault' })
-    closeModal()
-  }
+  useEffect(() => {
+    void keychainApi.status().then(setKeychain)
+  }, [])
 
   const keychainState: { tone: 'ok' | 'warn' | 'off'; key: TranslationKey } =
     keychain?.consent === 'granted'
@@ -4283,13 +4040,6 @@ function SecurityPage(): React.JSX.Element {
 
   return (
     <div className="settings-general">
-      <div className="settings-general-header">
-        <h4>
-          <ShieldCheck size={14} /> {t('settings.pageSecurity')}
-        </h4>
-        <p className="settings-hint">{t('settings.securityIntro')}</p>
-      </div>
-
       {/* What is true right now, before any of the switches below. */}
       <div className="settings-status-strip" role="status">
         <SecurityStatus tone={settings.maskSecrets ? 'ok' : 'warn'}>
@@ -4343,7 +4093,40 @@ function SecurityPage(): React.JSX.Element {
         </span>
       </div>
       <span className="settings-hint" style={{ display: 'block', marginTop: 8 }}>{t('settings.protectedBranchesMoved')}</span>
+    </div>
+  )
+}
 
+/** Access & security → Vault & keychain: where the secrets are kept. */
+function SecretsPage(): React.JSX.Element {
+  const openPageTab = useSettingsStore((s) => s.openPageTab)
+  const t = useT()
+
+  return (
+    <div className="settings-general">
+      <h4>
+        <KeyRound size={14} /> {t('settings.vault')}
+      </h4>
+      <div>
+        <button className="btn ghost small" onClick={() => openPageTab({ type: 'vault' })}>
+          <KeyRound size={13} /> {t('settings.openVault')}
+        </button>
+        <span className="settings-hint" style={{ display: 'block', marginTop: 6 }}>{t('settings.openVaultHint')}</span>
+      </div>
+
+      <KeychainCard />
+    </div>
+  )
+}
+
+/** Access & security → Privacy: what is hidden, and what a comment may load. */
+function PrivacyPage(): React.JSX.Element {
+  const settings = useSettingsStore((s) => s.settings)
+  const update = useSettingsStore((s) => s.update)
+  const t = useT()
+
+  return (
+    <div className="settings-general">
       <h4 className="settings-section-title">
         <EyeOff size={13} style={{ marginRight: 6, verticalAlign: '-2px' }} />
         {t('settings.privacyTitle')}
@@ -4379,222 +4162,7 @@ function SecurityPage(): React.JSX.Element {
           </span>
         </label>
       </div>
-
-      <h4>
-        <KeyRound size={14} /> {t('settings.vault')}
-      </h4>
-      <div>
-        <button className="btn ghost small" onClick={openVault}>
-          <KeyRound size={13} /> {t('settings.openVault')}
-        </button>
-        <span className="settings-hint" style={{ display: 'block', marginTop: 6 }}>{t('settings.openVaultHint')}</span>
-      </div>
-
-      <KeychainCard onStatus={setKeychain} />
-
-      <SshKeysCard />
     </div>
-  )
-}
-
-/** Hosts the connection test can reach, and where their key settings live. */
-const SSH_HOSTS: { id: string; label: string; url: string }[] = [
-  { id: 'github', label: 'GitHub', url: 'https://github.com/settings/keys' },
-  { id: 'gitlab', label: 'GitLab', url: 'https://gitlab.com/-/user_settings/ssh_keys' },
-  { id: 'bitbucket', label: 'Bitbucket', url: 'https://bitbucket.org/account/settings/ssh-keys/' },
-  { id: 'azure', label: 'Azure DevOps', url: 'https://dev.azure.com' }
-]
-
-/**
- * SSH keys are machine state, not profile state — a `git@` remote authenticates
- * through the system ssh whichever profile is active — so this lives in
- * Security rather than under Integrations.
- */
-function SshKeysCard(): React.JSX.Element {
-  const t = useT()
-  const toast = useUIStore((s) => s.toast)
-  // Over Settings, not instead of it: a modal would close this screen.
-  const openDialog = useUIStore((s) => s.openDialog)
-  const profile = useSettingsStore((s) => s.activeProfile())
-  const [status, setStatus] = useState<SshStatus | null>(null)
-  const [busy, setBusy] = useState('')
-  const [host, setHost] = useState('github')
-  const [test, setTest] = useState<SshTest | null>(null)
-
-  const reload = useCallback(async (): Promise<void> => {
-    setStatus(await sshApi.status().catch(() => null))
-  }, [])
-  useEffect(() => {
-    void reload()
-  }, [reload])
-
-  const withBusy = async (id: string, fn: () => Promise<void>): Promise<void> => {
-    setBusy(id)
-    try {
-      await fn()
-    } finally {
-      setBusy('')
-    }
-  }
-
-  const generate = (): void => {
-    openDialog({
-      kind: 'input',
-      title: t('ssh.generateTitle'),
-      label: t('ssh.generateLabel'),
-      placeholder: 'id_ed25519',
-      initial: 'id_ed25519',
-      submitLabel: t('ssh.generate'),
-      onSubmit: (name) => {
-        void withBusy('generate', async () => {
-          try {
-            // The comment is what identifies the key on the host's list later,
-            // so it defaults to the profile's git identity.
-            await sshApi.generate(name, profile.gitEmail || profile.gitName || 'githuttbr', '')
-            toast('success', t('ssh.generated'))
-            await reload()
-          } catch (err) {
-            toast('error', err instanceof Error ? err.message : String(err))
-          }
-        })
-      }
-    })
-  }
-
-  const addToAgent = (key: SshKey): void => {
-    openDialog({
-      kind: 'input',
-      title: t('ssh.addToAgent'),
-      label: t('ssh.passphraseLabel'),
-      placeholder: t('ssh.passphrasePlaceholder'),
-      allowEmpty: true,
-      submitLabel: t('ssh.addToAgent'),
-      onSubmit: (passphrase) => {
-        void withBusy(key.file, async () => {
-          const error = await sshApi.addToAgent(key.path, passphrase)
-          if (error) toast('error', error)
-          else toast('success', t('ssh.added'))
-          await reload()
-        })
-      }
-    })
-  }
-
-  const upload = (key: SshKey): void => {
-    const token = profile.githubToken?.trim()
-    if (!token) return toast('error', t('ssh.needsGithubToken'))
-    openDialog({
-      kind: 'confirm',
-      title: t('confirm.uploadSshKey.title'),
-      message: interp(t('confirm.uploadSshKey.message'), { fingerprint: key.fingerprint }),
-      confirmLabel: t('confirm.uploadSshKey.ok'),
-      onConfirm: () => {
-        void withBusy(key.file, async () => {
-          try {
-            await hostingApi.uploadSshKey(token, key.comment || key.file, key.publicKey)
-            toast('success', t('ssh.uploaded'))
-          } catch (err) {
-            toast('error', err instanceof Error ? err.message : String(err))
-          }
-        })
-      }
-    })
-  }
-
-  const runTest = (): void =>
-    void withBusy('test', async () => {
-      setTest(await sshApi.test(host))
-    })
-
-  const keys = status?.keys ?? []
-
-  return (
-    <>
-      <h4>
-        <Terminal size={14} /> {t('ssh.title')}
-      </h4>
-      <p className="settings-hint">{t('ssh.intro')}</p>
-
-      {keys.length === 0 ? (
-        <p className="settings-hint">{t('ssh.none')}</p>
-      ) : (
-        <div className="ssh-list">
-          {keys.map((key) => (
-            <div key={key.file} className="ssh-key">
-              <div className="ssh-key-head">
-                <strong>{key.file}</strong>
-                <span className="ssh-key-meta">
-                  {key.type} {key.bits}
-                </span>
-                <span className={`ssh-badge ${key.inAgent ? 'ok' : 'warn'}`}>
-                  {key.inAgent ? t('ssh.inAgent') : t('ssh.notInAgent')}
-                </span>
-              </div>
-              <code className="ssh-key-fp">{key.fingerprint}</code>
-              {key.comment && <span className="settings-hint">{key.comment}</span>}
-              <div className="ssh-key-actions">
-                <button
-                  className="btn ghost small"
-                  onClick={() => {
-                    void navigator.clipboard.writeText(key.publicKey)
-                    toast('success', t('ssh.copied'))
-                  }}
-                >
-                  <Copy size={12} /> {t('ssh.copyPublic')}
-                </button>
-                {key.hasPrivate && !key.inAgent && (
-                  <button className="btn ghost small" disabled={!!busy} onClick={() => addToAgent(key)}>
-                    <Plus size={12} /> {t('ssh.addToAgent')}
-                  </button>
-                )}
-                <button className="btn ghost small" disabled={!!busy} onClick={() => upload(key)}>
-                  <Upload size={12} /> {t('ssh.uploadGithub')}
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      <div className="ssh-actions">
-        <button className="btn ghost small" disabled={busy === 'generate'} onClick={generate}>
-          <Plus size={13} /> {t('ssh.generate')}
-        </button>
-        <select value={host} onChange={(e) => setHost(e.target.value)}>
-          {SSH_HOSTS.map((h) => (
-            <option key={h.id} value={h.id}>
-              {h.label}
-            </option>
-          ))}
-        </select>
-        <button className="btn ghost small" disabled={busy === 'test'} onClick={runTest}>
-          {busy === 'test' ? <Loader2 size={13} className="spin" /> : <Plug size={13} />} {t('ssh.test')}
-        </button>
-        <button
-          className="link-btn"
-          onClick={() => void shellApi.openExternal(SSH_HOSTS.find((h) => h.id === host)?.url ?? '')}
-        >
-          <ExternalLink size={12} /> {t('ssh.hostKeySettings')}
-        </button>
-      </div>
-
-      {test && (
-        <div className={`ssh-test ${test.result}`}>
-          <strong>
-            {test.result === 'ok'
-              ? t('ssh.testOk')
-              : test.result === 'denied'
-                ? t('ssh.testDenied')
-                : test.result === 'unreachable'
-                  ? t('ssh.testUnreachable')
-                  : t('ssh.testUnknown')}
-          </strong>
-          {test.output && <pre>{test.output}</pre>}
-        </div>
-      )}
-
-      <p className="settings-hint">{t('ssh.privateNever')}</p>
-    </>
   )
 }
 
@@ -4673,19 +4241,6 @@ function DangerZoneSection(): React.JSX.Element {
   )
 }
 
-const USAGE_FEATURE_KEYS: Record<string, TranslationKey> = {
-  commitMessage: 'aiFeature.commitMessage',
-  explainCode: 'aiFeature.explainCode',
-  resolveConflict: 'aiFeature.resolveConflict',
-  generateConfig: 'aiFeature.generateConfig',
-  suggestArtifacts: 'aiFeature.suggestArtifacts',
-  smartStage: 'aiFeature.smartStage',
-  generateAppTheme: 'aiFeature.generateAppTheme',
-  generateCodeTheme: 'aiFeature.generateCodeTheme',
-  generateBranchName: 'aiFeature.generateBranchName',
-  reviewPR: 'aiFeature.reviewPR'
-}
-
 const EVENT_KEYS: Record<ActivityEvent, TranslationKey> = {
   commit: 'activityEvent.commit',
   amend: 'activityEvent.amend',
@@ -4714,17 +4269,6 @@ const RETENTION_OPTIONS: { labelKey: TranslationKey; value: number }[] = [
   { labelKey: 'retention.d90', value: 90 },
   { labelKey: 'retention.d30', value: 30 }
 ]
-
-function fmtTokens(n: number): string {
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(2)}M`
-  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}k`
-  return String(n)
-}
-
-function fmtCost(n: number): string {
-  if (n <= 0) return '—'
-  return n < 0.01 ? '<$0.01' : `$${n.toFixed(2)}`
-}
 
 function StatCard({ label, value }: { label: string; value: string }): React.JSX.Element {
   return (
@@ -4792,9 +4336,10 @@ export function AnalyticsSection({ aiEnabled }: { aiEnabled: boolean }): React.J
     .map((d) => ({ label: d.date, value: Object.values(d.events).reduce((s, n) => s + (n ?? 0), 0) }))
   const totalActions = events.reduce((s, e) => s + e.count, 0)
 
-  const aiFeatures = Object.entries(data.aiByFeature)
-    .map(([key, stat]) => ({ label: USAGE_FEATURE_KEYS[key] ? t(USAGE_FEATURE_KEYS[key]) : key, stat }))
-    .sort((a, b) => b.stat.totalTokens - a.stat.totalTokens)
+  const aiFeatures = getLifetimeUsageByFeature(data.aiByFeature).map(({ id, ...stat }) => ({
+    label: USAGE_GROUP_KEYS[id] ? t(USAGE_GROUP_KEYS[id]) : id,
+    stat
+  }))
   const aiHasData = data.aiTotal.requests > 0
   const knownCost = Object.values(data.aiByModel).some((s: AIUsageStat) => s.cost > 0)
 
@@ -4861,9 +4406,9 @@ export function AnalyticsSection({ aiEnabled }: { aiEnabled: boolean }): React.J
             <>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 10, marginTop: 12 }}>
                 <StatCard label={t('analytics.requests')} value={String(data.aiTotal.requests)} />
-                <StatCard label={t('analytics.totalTokens')} value={fmtTokens(data.aiTotal.totalTokens)} />
-                <StatCard label={t('analytics.promptCompletion')} value={`${fmtTokens(data.aiTotal.promptTokens)} / ${fmtTokens(data.aiTotal.completionTokens)}`} />
-                <StatCard label={t('analytics.estCost')} value={fmtCost(data.aiTotal.cost)} />
+                <StatCard label={t('analytics.totalTokens')} value={formatTokens(data.aiTotal.totalTokens)} />
+                <StatCard label={t('analytics.promptCompletion')} value={`${formatTokens(data.aiTotal.promptTokens)} / ${formatTokens(data.aiTotal.completionTokens)}`} />
+                <StatCard label={t('analytics.estCost')} value={data.aiTotal.cost > 0 ? formatUsd(data.aiTotal.cost) : '—'} />
               </div>
               <table style={{ width: '100%', marginTop: 16, borderCollapse: 'collapse', fontSize: 12 }}>
                 <thead>
@@ -4879,8 +4424,8 @@ export function AnalyticsSection({ aiEnabled }: { aiEnabled: boolean }): React.J
                     <tr key={f.label} style={{ borderTop: '1px solid var(--border-soft)' }}>
                       <td style={{ padding: '5px 6px', color: 'var(--text-1)' }}>{f.label}</td>
                       <td style={{ padding: '5px 6px', textAlign: 'right' }}>{f.stat.requests}</td>
-                      <td style={{ padding: '5px 6px', textAlign: 'right' }}>{fmtTokens(f.stat.totalTokens)}</td>
-                      <td style={{ padding: '5px 6px', textAlign: 'right' }}>{fmtCost(f.stat.cost)}</td>
+                      <td style={{ padding: '5px 6px', textAlign: 'right' }}>{formatTokens(f.stat.totalTokens)}</td>
+                      <td style={{ padding: '5px 6px', textAlign: 'right' }}>{f.stat.cost > 0 ? formatUsd(f.stat.cost) : '—'}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -5033,8 +4578,9 @@ export function OperationLogSection(): React.JSX.Element {
   }, [])
 
   const open = (): void => {
-    useSettingsStore.getState().openPageTab({ type: 'logs' })
+    // Shown inside the repository settings dialog, which would cover the page.
     useUIStore.getState().closeModal()
+    useSettingsStore.getState().openPageTab({ type: 'logs' })
   }
 
   return (
@@ -5081,7 +4627,7 @@ function DataPage(): React.JSX.Element {
 
 const LAST_PAGE_KEY = 'githuttbr.settings.lastPage'
 
-function readLastPage(): SettingsPage {
+function readLastPage(): SettingsPageId {
   return resolveSettingsPage(localStorage.getItem(LAST_PAGE_KEY)) ?? DEFAULT_SETTINGS_PAGE
 }
 
@@ -5242,27 +4788,29 @@ function ProfileBar({
 }
 
 /**
- * `initialPage` is any id a caller has — a current page, an alias, or Themes
- * with `initialThemeTab: 'graph'` from before Graph had a page of its own.
+ * Settings: a page tab with six areas on the left and each area's pages as tabs
+ * on top. The page shown lives in the tab itself (`page`), so a deep link, the
+ * menu and a restart all go through one place.
  */
-export function SettingsPanel({
-  initialPage,
-  initialThemeTab
-}: { initialPage?: string; initialThemeTab?: 'theme' | 'graph' } = {}): React.JSX.Element {
+export function SettingsPage({ tabId, page: route }: { tabId: string; page?: string }): React.JSX.Element {
   const { settings, addProfile, deleteProfile } = useSettingsStore()
-  // Over Settings, not instead of it: a modal would close this screen.
+  const navigatePageTab = useSettingsStore((s) => s.navigatePageTab)
   const openDialog = useUIStore((s) => s.openDialog)
-  const closeModal = useUIStore((s) => s.closeModal)
   const [selectedId, setSelectedId] = useState(settings.activeProfileId)
-  const [page, setPage] = useState<SettingsPage>(
-    () => resolveSettingsPage(initialPage, initialThemeTab) ?? readLastPage()
-  )
+  const [startPage] = useState(readLastPage)
+  // A route from another version may name a page this one lacks.
+  const page = resolveSettingsPage(route) ?? startPage
+  const area = getSettingsArea(page)
+  /** The tab each area was left on, so coming back to an area does not start over. */
+  const lastInArea = useRef<Partial<Record<SettingsAreaId, SettingsPageId>>>({})
+  const setPage = (next: SettingsPageId): void => navigatePageTab(tabId, { type: 'settings', page: next })
   // The host Connected accounts opens on; the nonce remounts the page so a
   // second Connect from the Profile page lands on its host too.
   const [accountsTab, setAccountsTab] = useState<RepoHost | undefined>(undefined)
   const [accountsNonce, setAccountsNonce] = useState(0)
-  // Whose AI the AI page edits; the Profile page's "Set up" lands it on the right one.
+  // Whose AI the AI pages edit; the Profile page's "Set up" lands it on the right one.
   const [aiScope, setAiScope] = useState<AIScope>('general')
+  const [themeHover, setThemeHover] = useState<ThemeHover | null>(null)
   const search = useSettingsSearch()
   const { pending: revealing, requestReveal, clearReveal } = useSettingReveal()
   const formRef = useRef<HTMLDivElement>(null)
@@ -5279,7 +4827,17 @@ export function SettingsPanel({
 
   useEffect(() => {
     localStorage.setItem(LAST_PAGE_KEY, page)
+    lastInArea.current[getSettingsArea(page).id] = page
+    // Each page starts at its top, and a theme rested on belongs to the page it was on.
+    formRef.current?.scrollTo({ top: 0 })
+    setThemeHover(null)
   }, [page])
+
+  // Sent to a page from outside (the palette, a menu): search results would cover it.
+  // The visit counts too, since that page may be the one already shown.
+  const { setQuery } = search
+  const visits = useUIStore((s) => s.settingsVisits)
+  useEffect(() => setQuery(''), [route, visits, setQuery])
 
   const [avatarOpen, setAvatarOpen] = useState(false)
   const pickSetting = (entry: SettingsEntry): void => {
@@ -5305,10 +4863,10 @@ export function SettingsPanel({
   }, [revealing, search.active, page, clearReveal])
   useEffect(() => () => stopRevealRef.current?.(), [])
 
-  // Tokens are left encrypted at start-up, so this dialog is where they get
+  // Tokens are left encrypted at start-up, so this page is where they get
   // decrypted — but only when access was already granted and explained. If it
   // wasn't, the fields stay empty and Security offers to turn it on, rather
-  // than replacing this dialog with the consent one the moment it opens.
+  // than covering this page with the consent dialog the moment it opens.
   // Once per session: reloading replaces every settings object, which every
   // screen watching them (Mission Control's scan among them) takes as new.
   useEffect(() => unlockSecretsIfAllowed(), [])
@@ -5348,36 +4906,36 @@ export function SettingsPanel({
     setPage('integrations')
   }
 
-  const navItem = (id: SettingsPage): React.JSX.Element => {
-    const p = PAGES[id]
-    // While searching, a page shows how many matches it holds, and one with
+  /** Opens a page from the menu or the tabs; Connected accounts then shows its own first host again. */
+  const openPage = (id: SettingsPageId): void => {
+    search.setQuery('')
+    if (id === 'integrations') openAccounts()
+    else setPage(id)
+  }
+
+  const areaItem = (a: SettingsArea): React.JSX.Element => {
+    // While searching, an area shows how many matches it holds, and one with
     // none steps back — clicking it still opens it.
-    const hits = search.active ? (search.counts[id] ?? 0) : null
+    const hits = search.active ? countAreaMatches(a, search.counts) : null
     // Known from the checks Settings already made; nothing is asked for this.
-    const warn = id === 'integrations' && hits === null ? accountProblems : 0
+    const warn = a.id === 'profile' && hits === null ? accountProblems : 0
+    const current = !search.active && a.id === area.id
     return (
       <button
-        key={id}
-        className={`profile-item ${!search.active && page === id ? 'selected' : ''} ${hits === 0 ? 'dim' : ''}`}
-        data-tone={p.tone}
-        onClick={() => {
-          search.setQuery('')
-          if (id === 'integrations') openAccounts()
-          else setPage(id)
-        }}
+        key={a.id}
+        type="button"
+        className={`profile-item ${current ? 'selected' : ''} ${hits === 0 ? 'dim' : ''}`}
+        aria-current={current ? 'page' : undefined}
+        data-tone={AREAS[a.id].tone}
+        onClick={() => openPage(lastInArea.current[a.id] ?? a.pages[0])}
       >
-        {p.icon}
-        <span>{t(SETTINGS_PAGE_KEYS[id])}</span>
+        {AREAS[a.id].icon}
+        <span>{t(a.labelKey)}</span>
         {hits !== null && hits > 0 && <span className="settings-search-count">{hits}</span>}
-        {warn > 0 && (
-          <span className="settings-nav-warn" title={interp(t('settings.accountsNeedAttention'), { n: warn })}>
-            <AlertTriangle size={10} /> {warn}
-          </span>
-        )}
+        {warn > 0 && <AccountsWarning count={warn} />}
       </button>
     )
   }
-  const pageScope = PAGES[page].scope
 
   const confirmDeleteProfile = (id: string, name: string): void =>
     openDialog({
@@ -5392,51 +4950,31 @@ export function SettingsPanel({
       }
     })
 
+  const openAIProviders = (): void => setPage('ai')
+  const aiPage = (part: AIPart): React.JSX.Element => (
+    <AISettingsPage part={part} scope={aiScope} onScope={setAiScope} onOpenProviders={openAIProviders} />
+  )
+  const showsAIScope = page === 'ai' || page === 'ai-models' || page === 'ai-writing' || page === 'ai-chat'
+
   return (
-    <div className="settings">
+    <div className="settings settings-page">
       <div className="settings-head">
         <h3>{t('settings.title')}</h3>
         <SettingsSearchField search={search} onPickFirst={() => pickSetting(search.matches[0])} />
       </div>
       <div className="settings-body">
         <aside className="settings-profiles">
-          <div className="settings-side-scroll">
-            {/* Four groups by what a page is about. The "You" heading names the
-                profile its first pages edit. */}
-            {SETTINGS_NAV_GROUPS.map((g, i) => (
-              <div key={g.id} className="settings-nav-group" role="group" aria-label={t(g.labelKey)}>
-                <div className={`settings-side-header ${i > 0 ? 'pages' : ''}`}>
-                  <span>{t(g.labelKey)}</span>
-                  {g.id === 'you' && (
-                    <span className="settings-side-chip" title={profile.name}>
-                      {profile.name}
-                    </span>
-                  )}
-                </div>
-                {g.pages.map(navItem)}
-              </div>
-            ))}
-          </div>
+          <nav className="settings-side-scroll" aria-label={t('settings.title')}>
+            {SETTINGS_AREAS.map(areaItem)}
+          </nav>
 
           <div className="settings-footer">
-            <button
-              className="settings-madeby"
-              type="button"
-              title={AUTHOR_URL}
-              onClick={() => void window.api.openExternal(AUTHOR_URL)}
-            >
-              <img src={authorAvatar} alt={AUTHOR_NAME} draggable={false} />
-              <span>{t('settings.madeBy')}</span>
-            </button>
             {version && pendingUpdate && updateInfo ? (
               <button
                 className="settings-version-btn settings-update-btn"
                 type="button"
                 title={t('update.available.title')}
-                onClick={() => {
-                  revealUpdate()
-                  closeModal()
-                }}
+                onClick={revealUpdate}
               >
                 <Download size={12} />
                 <span className="settings-version">v{version}</span>
@@ -5450,10 +4988,7 @@ export function SettingsPanel({
                   className="settings-version-btn"
                   type="button"
                   title={t('settings.viewChangelog')}
-                  onClick={() => {
-                    useSettingsStore.getState().openPageTab({ type: 'changelog' })
-                    closeModal()
-                  }}
+                  onClick={() => useSettingsStore.getState().openPageTab({ type: 'changelog' })}
                 >
                   <Sparkles size={12} />
                   <span className="settings-version">v{version}</span>
@@ -5464,65 +4999,120 @@ export function SettingsPanel({
           </div>
         </aside>
 
-        <div className="settings-form" ref={formRef}>
-          {search.active && <SettingsSearchResults search={search} onPick={pickSetting} />}
-          {/* Hidden, not unmounted, while searching: a theme being edited or an AI
-              account half filled in survives a look at the results. */}
-          <div className="settings-page-host" hidden={search.active}>
-            {pageScope === 'profile' ? (
-              <ProfileBar
-                profile={profile}
-                edit={page === 'profile' ? edit : undefined}
-                onSelectProfile={setSelectedId}
-                onNewProfile={askNewProfile}
-                onDeleteProfile={() => confirmDeleteProfile(profile.id, profile.name)}
-                onEditAvatar={() => setAvatarOpen(true)}
-              />
-            ) : page === 'ai' ? null : (
-              <p className="settings-scope-note">
-                <Globe size={13} /> {t('settings.appScopeNote')}
-              </p>
+        <div className="settings-main">
+          {!search.active && (
+            <header className="settings-area-head">
+              <h4>{t(area.labelKey)}</h4>
+              <p className="settings-hint">{t(AREAS[area.id].introKey)}</p>
+              <nav className="settings-tabs" aria-label={t(area.labelKey)}>
+                {area.pages.map((id) => {
+                  const Icon = PAGE_ICONS[id]
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      className={`settings-tab ${page === id ? 'active' : ''}`}
+                      aria-current={page === id ? 'page' : undefined}
+                      onClick={() => openPage(id)}
+                    >
+                      <Icon size={13} aria-hidden="true" />
+                      {t(SETTINGS_PAGE_KEYS[id])}
+                      {id === 'integrations' && accountProblems > 0 && <AccountsWarning count={accountProblems} />}
+                    </button>
+                  )
+                })}
+              </nav>
+            </header>
+          )}
+          <div className={`settings-content ${area.id === 'appearance' && !search.active ? 'with-preview' : ''}`}>
+            <div className="settings-form" ref={formRef}>
+              {search.active && <SettingsSearchResults search={search} onPick={pickSetting} />}
+              {/* Hidden, not unmounted, while searching: a theme being edited or an AI
+                  account half filled in survives a look at the results. */}
+              <div className="settings-page-host" hidden={search.active}>
+                {PROFILE_PAGES.has(page) ? (
+                  <ProfileBar
+                    profile={profile}
+                    edit={page === 'profile' ? edit : undefined}
+                    onSelectProfile={setSelectedId}
+                    onNewProfile={askNewProfile}
+                    onDeleteProfile={() => confirmDeleteProfile(profile.id, profile.name)}
+                    onEditAvatar={() => setAvatarOpen(true)}
+                  />
+                ) : showsAIScope || page === 'signing' ? null : (
+                  <p className="settings-scope-note">
+                    <Globe size={13} /> {t('settings.appScopeNote')}
+                  </p>
+                )}
+                {page === 'profile' && (
+                  <ProfilePage
+                    profile={profile}
+                    edit={edit}
+                    onConfigureAI={(scope) => {
+                      setAiScope(scope)
+                      openAIProviders()
+                    }}
+                    onOpenAccounts={openAccounts}
+                    avatarOpen={avatarOpen}
+                    onCloseAvatar={() => setAvatarOpen(false)}
+                  />
+                )}
+                {page === 'signing' && <SigningSection />}
+                {page === 'integrations' && (
+                  <IntegrationsPage
+                    key={accountsNonce}
+                    profile={profile}
+                    edit={edit}
+                    initialTab={accountsTab}
+                    onOpenSshKeys={() => setPage('ssh')}
+                  />
+                )}
+                {page === 'ai' && aiPage('providers')}
+                {page === 'usage' && <AIUsagePage />}
+                {page === 'ai-models' && aiPage('models')}
+                {page === 'ai-writing' && aiPage('writing')}
+                {page === 'ai-chat' && aiPage('chat')}
+                {page === 'ssh' && <SshKeysPage />}
+                {page === 'secrets' && <SecretsPage />}
+                {page === 'security' && <SecurityPage />}
+                {page === 'privacy' && <PrivacyPage />}
+                <ThemeHoverContext.Provider value={setThemeHover}>
+                  {page === 'themes' && <ThemesPage />}
+                  {page === 'layout' && <LayoutPage />}
+                  {page === 'code' && <CodeAppearancePage />}
+                  {page === 'graph' && <GraphPage />}
+                  {page === 'terminal' && <TerminalPage />}
+                  {page === 'fonts' && <FontsPage />}
+                </ThemeHoverContext.Provider>
+                {page === 'git' && <GitSyncPage />}
+                {page === 'merge' && <MergePage />}
+                {page === 'review' && <PrReviewPage />}
+                {page === 'tools' && <GitToolsPage />}
+                {page === 'general' && <GeneralPage />}
+                {page === 'workspaces' && <WorkspacesPage />}
+                {page === 'shortcuts' && <ShortcutsPage />}
+                {page === 'environment' && <EnvironmentPage />}
+                {page === 'analyzers' && <AnalyzersPage />}
+                {page === 'data' && <DataPage />}
+                {page === 'about' && <AboutSettingsPage />}
+              </div>
+            </div>
+            {area.id === 'appearance' && !search.active && (
+              <AppearancePreview hover={themeHover} tallGraph={page === 'graph'} />
             )}
-            {page === 'profile' && (
-              <ProfilePage
-                profile={profile}
-                edit={edit}
-                onConfigureAI={(scope) => {
-                  setAiScope(scope)
-                  setPage('ai')
-                }}
-                onOpenAccounts={openAccounts}
-                avatarOpen={avatarOpen}
-                onCloseAvatar={() => setAvatarOpen(false)}
-              />
-            )}
-            {page === 'integrations' && (
-              <IntegrationsPage
-                key={accountsNonce}
-                profile={profile}
-                edit={edit}
-                initialTab={accountsTab}
-                onGoToSecurity={() => setPage('security')}
-              />
-            )}
-            {page === 'ai' && (
-              <AISettingsPage scope={aiScope} onScope={setAiScope} />
-            )}
-            {page === 'themes' && <ThemesPage />}
-            {page === 'graph' && <GraphPage />}
-            {page === 'layout' && <LayoutPage />}
-            {page === 'general' && <GeneralPage onOpenPage={setPage} />}
-            {page === 'git' && <GitSyncPage />}
-            {page === 'security' && <SecurityPage />}
-            {page === 'analyzers' && <AnalyzersPage />}
-            {page === 'workspaces' && <WorkspacesPage />}
-            {page === 'shortcuts' && <ShortcutsPage />}
-            {page === 'data' && <DataPage />}
-            {page === 'environment' && <EnvironmentPage />}
-            {page === 'about' && <AboutSettingsPage />}
           </div>
         </div>
       </div>
     </div>
+  )
+}
+
+/** How many of the profile's connected accounts were refused, beside whatever leads to them. */
+function AccountsWarning({ count }: { count: number }): React.JSX.Element {
+  const t = useT()
+  return (
+    <span className="settings-nav-warn" title={interp(t('settings.accountsNeedAttention'), { n: count })}>
+      <AlertTriangle size={10} /> {count}
+    </span>
   )
 }

@@ -10,7 +10,7 @@ keywords: commit message composer generate with ai account model cancel undo gen
 
 ## Message styles
 
-Pick one in **Settings → AI → Commit messages**, or straight from the composer;
+Pick one in **Settings → AI → Writing**, or straight from the composer;
 the composer adapts to it. The style belongs to the AI the profile uses — the
 general one, or the profile's own.
 

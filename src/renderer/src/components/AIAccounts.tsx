@@ -41,6 +41,9 @@ import {
   removeAccount,
   resolveAI
 } from '../../../shared/aiAccounts'
+import { getAccountPlan } from '../lib/planLimits'
+import { usePlanLimitsStore } from '../stores/planLimits'
+import { PlanLimitBars } from './PlanLimits'
 import { aiApi } from '../infrastructure/api'
 import { SubscriptionSetup } from './SubscriptionSetup'
 import { useModelCatalogs } from './useModelCatalogs'
@@ -284,8 +287,22 @@ function AccountSummary({ account, catalog }: { account: AIAccount; catalog: Mod
 /** Providers reached at an address the user runs: the address is a field. */
 const SERVER_PROVIDERS: AIProvider[] = ['ollama', 'custom']
 
+/** The vendor behind an account that takes either a subscription or an API key. */
+function getPayableBy(account: AIAccount): { provider: AIProvider; cli: AICliBinary } | null {
+  const cli = account.cli ?? 'claude'
+  if (account.provider === 'anthropic' || (account.provider === 'cli' && cli === 'claude')) {
+    return { provider: 'anthropic', cli: 'claude' }
+  }
+  if (account.provider === 'openai' || (account.provider === 'cli' && cli === 'codex')) {
+    return { provider: 'openai', cli: 'codex' }
+  }
+  return null
+}
+
 function AccountCard({
   account,
+  original,
+  readsPlan,
   isNew,
   dirty,
   changed,
@@ -308,6 +325,10 @@ function AccountCard({
   onCollapse
 }: {
   account: AIAccount
+  /** What is saved, while a draft of it is being edited. */
+  original: AIAccount | undefined
+  /** False with AI off: reading a plan runs its CLI. */
+  readsPlan: boolean
   /** A draft not yet added: Cancel instead of Delete. */
   isNew: boolean
   /** Changes waiting for Save. False in the commit-on-edit mode. */
@@ -351,6 +372,35 @@ function AccountCard({
   const showKey = !isCli && (account.provider !== 'ollama' || !!(account.apiKey ?? '').trim())
   const fieldClass = (field: keyof AIAccount, failed = false): string | undefined =>
     [changed.has(field) ? 'changed' : '', failed && failure ? 'failed' : ''].filter(Boolean).join(' ') || undefined
+
+  /** Claude and OpenAI can be paid for either way; the other providers have one. */
+  const payable = getPayableBy(account)
+  const plan = getAccountPlan(account)
+  const signedIn = usePlanLimitsStore((s) => (plan ? s.readings[plan.key]?.status === 'ok' && !s.failing[plan.key] : false))
+  const setPayWith = (subscription: boolean): void => {
+    if (!payable || subscription === isCli) return
+    // Back to how it is saved: its command, model and endpoint come back too.
+    if (original && (original.provider === 'cli') === subscription && getPayableBy(original)?.cli === payable.cli) {
+      onEdit({
+        ...original,
+        // Its field is hidden there, so a key typed meanwhile would be an unseen change.
+        apiKey: subscription ? original.apiKey : account.apiKey,
+        label: account.label === preset.label ? original.label : account.label
+      })
+      return
+    }
+    const next = aiProviderPreset(subscription ? 'cli' : payable.provider)
+    onEdit({
+      ...account,
+      provider: next.id,
+      endpoint: next.endpoint,
+      model: subscription ? '' : next.defaultModel,
+      label: account.label === preset.label ? next.label : account.label,
+      cli: subscription ? payable.cli : undefined,
+      cliPath: undefined,
+      subscription: subscription || undefined
+    })
+  }
 
   const setProvider = (id: AIProvider): void => {
     const next = aiProviderPreset(id)
@@ -424,6 +474,32 @@ function AccountCard({
               />
             </label>
           </div>
+
+          {payable && (
+            <div className="ai-pay-with">
+              <span className="settings-field-label">{t('planLimits.payWith')}</span>
+              <div className="theme-mode-switch" role="group" aria-label={t('planLimits.payWith')}>
+                {[true, false].map((subscription) => (
+                  <button
+                    key={String(subscription)}
+                    type="button"
+                    className={`theme-mode-btn ${isCli === subscription ? 'active' : ''}`}
+                    aria-pressed={isCli === subscription}
+                    onClick={() => setPayWith(subscription)}
+                  >
+                    {t(subscription ? 'aiUsage.billingPlan' : 'settings.apiKey')}
+                  </button>
+                ))}
+              </div>
+              {signedIn && <span className="ai-signed-in">{t('planLimits.signedIn')}</span>}
+            </div>
+          )}
+          {/* Only a saved account: reading the limits runs its CLI. */}
+          {plan && readsPlan && !dirty && !isNew && (
+            <div className="plan-limits-card">
+              <PlanLimitBars plan={plan} />
+            </div>
+          )}
 
           {isCli && (
             <>
@@ -728,7 +804,11 @@ export function AIAccountsEditor({
       if (plan === 'needs-key') return checkNeedsKey(account)
       if (plan === 'subscription') {
         const binary = account.cli === 'codex' ? 'codex' : 'claude'
-        return checkFromSubscription(account, await aiApi.testSubscription(binary, account.cliPath ?? ''))
+        const result = await aiApi.testSubscription(binary, account.cliPath ?? '')
+        const limits = getAccountPlan(account)
+        // Signing in may be what was missing for the limits too.
+        if (result === 'connected' && limits) void usePlanLimitsStore.getState().refreshPlanLimits(limits, 0)
+        return checkFromSubscription(account, result)
       }
       if (plan === 'detect') {
         // A typed path cannot be proven without running the CLI, which costs
@@ -833,7 +913,7 @@ export function AIAccountsEditor({
     }
     if (!saved) return
     if (commitOnEdit) {
-      onChange({ ...ai, accounts: accounts.map((a) => (a.id === saved.id ? next : a)) })
+      onChange(commitDraft(ai, { original: saved, account: next }).ai)
       return
     }
     const d = { original: editDraft?.original ?? saved, account: next }
@@ -1052,6 +1132,8 @@ export function AIAccountsEditor({
         <AccountCard
           key={newDraft ? NEW_DRAFT : shown.id}
           account={shown}
+          original={activeDraft?.original ?? undefined}
+          readsPlan={ai.enabled !== false}
           isNew={!!newDraft}
           dirty={dirty}
           changed={changedFields(activeDraft)}
@@ -1086,7 +1168,18 @@ export function AIAccountsEditor({
           onCollapse={newDraft || dirty ? undefined : () => collapse(true)}
         />
       )}
+    </>
+  )
+}
 
+/** AI → Model per task: which account and model serve each feature. */
+export function AIFeatureModels({ ai, onChange }: { ai: AIConfig; onChange: (next: AIConfig) => void }): React.JSX.Element {
+  const t = useT()
+  const accounts = ai.accounts ?? []
+  const { catalogs, settled } = useModelCatalogs(ai)
+
+  return (
+    <>
       <h4>{t('settings.featureModels')}</h4>
       <span className="settings-hint">{t('settings.featureModelsHint')}</span>
       <div className="ai-assignments">

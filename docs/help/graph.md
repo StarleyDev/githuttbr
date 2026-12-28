@@ -83,7 +83,7 @@ outlined in red with "From 50 to 5,000" beneath it](../screenshots/number-field-
   pictures** (see [author avatars](avatars.md) for what each one asks the
   network). **Auto-load more on scroll** sits with the history counts above it.
   **Group refs by prefix** folds the sidebar's branch and tag lists, not the
-  graph, so it is on Settings → Layout & terminal.
+  graph, so it is on Settings → Code.
 
 All of the graph's settings live on that one page; until 4.60 they were split
 between General and a Graph tab on Themes.

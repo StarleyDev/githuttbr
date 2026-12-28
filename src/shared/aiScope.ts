@@ -123,6 +123,20 @@ export function effectiveAI(settings: Pick<AppSettings, 'ai'>, profile: Pick<Pro
   return settings.ai
 }
 
+/**
+ * Whose AI a call made now uses, for the usage ledger. A profile's own AI starts
+ * as a copy of the general one, account ids included, so an id alone would file
+ * two different keys under one row.
+ */
+export function getUsageScope(
+  settings: { activeProfileId?: unknown; profiles?: unknown } | null
+): { id: string; name?: string } {
+  const profiles = Array.isArray(settings?.profiles) ? (settings.profiles as Partial<Profile>[]) : []
+  const profile = profiles.find((p) => p?.id === settings?.activeProfileId) ?? profiles[0]
+  if (!profile?.id || profile.ownAI !== true) return { id: 'general' }
+  return { id: `profile:${profile.id}`, name: profile.name }
+}
+
 /** Key-order-independent JSON, so two equal configs always serialise alike. */
 function canonical(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`

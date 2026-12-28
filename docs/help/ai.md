@@ -3,7 +3,7 @@ title: AI features
 category: AI
 order: 80
 summary: Optional, provider-agnostic, and grounded in your actual code.
-keywords: ai draft unsaved changes test and save status ready no key not checked not responding openai anthropic gemini google ollama local llm accounts api key subscription cli claude codex devin commit message explain review wiki grounded model picker slow timeout taking longer keep waiting cancel not responding ollama closed switch account fallback writing preferences commit style extra rules for commits custom instructions preview co-author hover explain own ai general ai bar in use popover profile follows
+keywords: ai draft unsaved changes test and save status ready no key not checked not responding openai anthropic gemini google ollama local llm accounts api key subscription cli claude codex devin commit message explain review wiki grounded model picker slow timeout taking longer keep waiting cancel not responding ollama closed switch account fallback writing preferences commit style extra rules for commits custom instructions preview co-author hover explain own ai general ai bar in use popover profile follows plan limits 5 hours week weekly pace ring title bar pay with
 ---
 
 # AI features
@@ -91,8 +91,8 @@ An **account** is one way of reaching a model: a provider, where to reach it,
 and how it authenticates. You can configure several and they coexist — a work
 key, a personal key, a local model, a CLI you are already signed into.
 
-Presets cover **OpenAI, Anthropic, Google Gemini, OpenRouter, Groq, Mistral**
-and **Ollama** (entirely local), plus any OpenAI-compatible endpoint.
+Presets cover **OpenAI, Anthropic, Google Gemini, Grok (xAI), OpenRouter, Groq,
+Mistral** and **Ollama** (entirely local), plus any OpenAI-compatible endpoint.
 
 **A key never travels unencrypted off this machine.** An account with a key
 reaches its endpoint over `https://`, or over plain `http://` only on this
@@ -393,6 +393,74 @@ the next request goes to the account you chose for that task again.
 This covers every AI feature — commit messages, chat, review, explain,
 conflicts, themes, the wiki — because they all go through the same call.
 
+## Usage and limits
+
+### What is left of your plan
+
+With an account that uses Claude Code or Codex, the title bar shows a small ring:
+the outer line is the 5-hour window, the inner one the week. Click it for the
+numbers. The same bars are in **Settings → AI → Usage & limits** and on the
+account itself. The ring shows the account in use, or the first one with a plan
+when that one has none.
+
+![Plan limits, opened from the title bar](../screenshots/plan-limits.webp)
+
+| You see | It means |
+|---|---|
+| **13%** | The share of the plan already used, by any app and not only this one |
+| The mark on the bar | How much of the window has gone by |
+| **Under pace** / **Over pace** | You are before or past that mark. Past it, the plan runs out before it resets if you keep going like this |
+| **in 3 h 37 min** | When that window starts over |
+
+The numbers come from the CLI you signed in to. GitHuttBr asks it when the app
+starts, when you come back to the window (at most every 10 minutes) and when you
+open one of these views. **Try again**, a
+passed connection test and a window that resets on screen ask too. No model is called, so asking does not use the plan, and
+the app never reads the CLI's credentials. An account with an API key has no plan:
+it follows the monthly limit below.
+
+On a Claude or OpenAI account, **Pay with** switches between the subscription and
+an API key. Saving the switch clears the models chosen for that account under
+**Model per task**, since the other side may not know them.
+
+![A Claude account paying with the subscription](../screenshots/ai-pay-with.webp)
+
+### What the app consumed
+
+**Settings → AI → Usage & limits** answers how much the AI features consumed, for
+today, the last 7 days or the last 30: requests, tokens and estimated cost **by
+account**, and tokens **by task**.
+
+![AI usage: the month against its limit, then accounts and tasks](../screenshots/settings-ai-usage.webp)
+
+| Billing | What the cost column says |
+|---|---|
+| **Per use** — an API key | An estimate from the provider's public list price |
+| **Subscription** — a signed-in CLI | *In the plan*: those calls are already paid for |
+| **Local** — a model on this machine | *Free* |
+
+A **monthly limit** in dollars covers the accounts billed per use. You are told
+once at 80% and once at 100%. With **Pause at the limit** on, new requests to
+those accounts stop until next month or until you raise it; subscriptions and
+local models keep working. Without it, the limit only warns.
+
+What it cannot tell you:
+
+- **A plan its CLI does not report.** An out-of-date or signed-out CLI, or one
+  other than Claude Code and Codex, has no plan limits to show.
+- **What you spent elsewhere.** Only this app's calls on this computer count, so
+  the provider's own spending cap is still the one that binds.
+- **The price of a model it does not know.** It says *No known price* rather
+  than guessing, and those calls do not count toward the limit.
+- **A request already on its way.** The limit is checked before each request, so
+  the last one, or several running at once, can pass it. A request you cancel is
+  not counted, though the provider may still charge for it.
+- **Who really bills a custom address.** Any address on this machine counts as
+  *Local*, even a gateway there that forwards to a paid provider, and any other
+  address counts as *Per use*.
+- **Days before this page existed.** Older usage was not kept per account; the
+  lifetime totals are still in the repository's history view.
+
 ## Limits
 
 - **Only local servers are watched for being closed.** A cloud provider that
@@ -406,8 +474,8 @@ conflicts, themes, the wiki — because they all go through the same call.
   happen.
 - Filtering a provider's list to chat-capable models is done by name, so an
   unusually named chat model can be filtered out. Type it in instead.
-- A CLI account cannot report token usage unless the CLI does, so the usage and
-  cost figures under Settings will under-count those calls.
+- A CLI account cannot report token usage unless the CLI does, so its tokens can
+  read *Not reported* on Usage & limits.
 - CLI replies are slower than a direct API call: the binary starts a whole
   session per request.
 - Keys are stored per account in your OS keychain. Deleting an account deletes

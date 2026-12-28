@@ -32,7 +32,7 @@ counts compare like a table:
 | **Last commit** | Its subject and author: what the repository was last doing, without opening it |
 | **Local** | Conflicts · ↓ to pull · ↑ to push · staged · modified · untracked · stashes. Hover any of them for what it counts |
 | **Hosting** | The open pull requests, with the ones waiting for **your** review in amber, and HEAD's CI. Click the count to open that repository's **Pull requests** page, or **CI** to open its runs |
-| **Release** | The newest tag HEAD reaches, and how many commits came after it — **up to date** when none. The count is colored by how far behind a release is: grey up to 5 commits, yellow up to 20, red beyond, in four ranges you can change — custom colors included — in [**Settings → Themes → Release note colors**](themes.md#release-note-colors) |
+| **Release** | The newest tag HEAD reaches, and how many commits came after it — **up to date** when none. The count is colored by how far behind a release is: grey up to 5 commits, yellow up to 20, red beyond, in four ranges you can change — custom colors included — in [**Settings → Theme → Release note colors**](themes.md#release-note-colors) |
 | **Activity** | A 14-day commit sparkline, and how many commits that is |
 | **Time** | How long since the last commit, and since the last **fetch** |
 
@@ -69,7 +69,7 @@ waiting to be pushed and which files are dirty.
 - **Fetch N stale** shows up when some tracking branches have not fetched for a
   day or more, and fetches only those — the ones whose "to pull" may be wrong.
 - It refreshes itself every 30 seconds while it is open — change it in
-  **Settings → Git & sync → Mission Control refresh**, 30 seconds at least. Nothing
+  **Settings → Git & sync → Sync → Mission Control refresh**, 30 seconds at least. Nothing
   runs while the page is closed.
 
 | Key | Action |

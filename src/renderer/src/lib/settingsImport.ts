@@ -172,6 +172,8 @@ const PART_OF_KEY: Record<keyof AppSettings, ImportPart> = {
   worktreeShortLabels: 'prefs',
   worktreeCopyIgnored: 'prefs',
   maskSecrets: 'prefs',
+  aiMonthlyLimit: 'prefs',
+  aiPauseAtLimit: 'prefs',
   commentImagesFromOtherSites: 'prefs',
   showChangeGutter: 'prefs',
   showMinimap: 'prefs',
