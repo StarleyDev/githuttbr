@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest'
+import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest'
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -234,12 +234,13 @@ describe('reading a pull request’s files from this clone', () => {
     it('a caller joining a fetch in flight is told it is fetching, and when it ends', async () => {
       const first: boolean[] = []
       const second: boolean[] = []
-      let letGo: () => void = () => undefined
+      let letGo: (() => void) | undefined
       const slowRemote = (): Promise<string> => new Promise((r) => (letGo = () => r('origin')))
       const a = ensureCommitsFrom(clone, slowRemote, [target, head], 'once', (f) => first.push(f))
-      await new Promise((r) => setTimeout(r, 20))
+      // Until the fetch has begun, letting it go does nothing: on a busy machine a fixed wait is too short.
+      await vi.waitFor(() => expect(letGo).toBeDefined(), { timeout: 10_000, interval: 5 })
       const b = ensureCommitsFrom(clone, slowRemote, [target, head], 'once', (f) => second.push(f))
-      letGo()
+      letGo?.()
       expect(await Promise.all([a, b])).toEqual([true, true])
       expect(first).toEqual([true, false])
       expect(second).toEqual([true, false])
