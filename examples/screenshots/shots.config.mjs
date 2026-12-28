@@ -866,7 +866,7 @@ export const shots = [
       }, repo)
       await page.waitForSelector('.cpc-card', { timeout: 5000 }).catch(() => {})
       await page.waitForTimeout(600)
-      await page.locator('.cpc-actions .cpc-btn').nth(2).click().catch(() => {})
+      await page.locator('.cpc-actions .cpc-btn[aria-expanded]').click().catch(() => {})
       await page.waitForTimeout(400)
     }
   },

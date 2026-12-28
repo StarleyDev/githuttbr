@@ -370,19 +370,6 @@ function AIChooser({
         )}
 
         <div className="ai-start-actions">
-          <button type="submit" className="btn primary" disabled={busy || (way === 'key' && !apiKey.trim())}>
-            {busy ? <Loader2 size={14} className="spin" /> : <Check size={14} />}
-            {t(busy ? 'aiStart.testing' : 'aiStart.testAndUse')}
-          </button>
-          {busy && signIn.current ? (
-            <button type="button" className="btn-text" onClick={cancelSignIn}>
-              {t('common.cancel')}
-            </button>
-          ) : (
-            <button type="button" className="btn-text" disabled={busy} onClick={onCancel}>
-              {t('common.cancel')}
-            </button>
-          )}
           <span className="settings-hint">
             {t(
               way === 'plan'
@@ -394,6 +381,19 @@ function AIChooser({
                 : 'aiStart.testList'
             )}
           </span>
+          {busy && signIn.current ? (
+            <button type="button" className="btn-text" onClick={cancelSignIn}>
+              {t('common.cancel')}
+            </button>
+          ) : (
+            <button type="button" className="btn-text" disabled={busy} onClick={onCancel}>
+              {t('common.cancel')}
+            </button>
+          )}
+          <button type="submit" className="btn primary" disabled={busy || (way === 'key' && !apiKey.trim())}>
+            {busy ? <Loader2 size={14} className="spin" /> : <Check size={14} />}
+            {t(busy ? 'aiStart.testing' : 'aiStart.testAndUse')}
+          </button>
         </div>
       </form>
     </>

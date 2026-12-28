@@ -167,13 +167,8 @@ export function RadarInspector({
             </div>
           </div>
           <div className="crp-actions">
-            <button
-              className="btn primary small"
-              disabled={!row.active}
-              onClick={openResolver}
-              title={t(row.active ? 'radar.resolverTitle' : 'radar.resolverOnlyActive')}
-            >
-              <Layers size={13} /> {t('radar.openResolver')}
+            <button className="btn small" onClick={copy}>
+              {copied ? <Check size={13} /> : <Copy size={13} />} {t(copied ? 'radar.copiedShort' : 'radar.copySummary')}
             </button>
             <button
               className={`btn small ${row.reviewed ? 'crp-reviewed' : ''}`}
@@ -183,8 +178,13 @@ export function RadarInspector({
             >
               <CheckCheck size={13} /> {t(row.reviewed ? 'radar.reviewed' : 'radar.markReviewed')}
             </button>
-            <button className="btn small" onClick={copy}>
-              {copied ? <Check size={13} /> : <Copy size={13} />} {t(copied ? 'radar.copiedShort' : 'radar.copySummary')}
+            <button
+              className="btn primary small"
+              disabled={!row.active}
+              onClick={openResolver}
+              title={t(row.active ? 'radar.resolverTitle' : 'radar.resolverOnlyActive')}
+            >
+              <Layers size={13} /> {t('radar.openResolver')}
             </button>
           </div>
         </div>

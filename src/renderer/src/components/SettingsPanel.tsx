@@ -2908,7 +2908,7 @@ function DataManagementSection(): React.JSX.Element {
       title={t('settings.importExport')}
       description={t('settings.importExportHint')}
     >
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
+      <div className="settings-actions">
         <button className="btn small" onClick={() => void doImport()} disabled={importing}>
           {importing ? <Loader2 size={13} className="spin" /> : <Upload size={13} />}
           {t('settings.importSettings')}
@@ -4500,7 +4500,7 @@ export function AnalyticsSection({ aiEnabled }: { aiEnabled: boolean }): React.J
         </SettingsCard>
       )}
 
-      <div>
+      <div className="settings-actions">
         <button className="btn ghost small" onClick={() => void clear()}>
           <Trash2 size={13} />
           {t('settings.clearAnalytics')}

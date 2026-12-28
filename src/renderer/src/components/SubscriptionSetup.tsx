@@ -91,14 +91,14 @@ export function SubscriptionSetup({ onConnect }: {
       </label>
       <span className="settings-hint">{t('settings.planTestHint')}</span>
       <div className="ai-accounts-bar">
-        <button type="button" disabled={busy} className="btn primary small" onClick={() => void connect(true)}>
-          {interp(t('modal.connect'), { service: plan.label })}
-        </button>
         {busy && <button type="button" className="btn ghost small" onClick={cancel}>
           {t('common.cancel')}
         </button>}
         <button type="button" disabled={busy} className="btn ghost small" onClick={() => void connect(false)}>
           {busy && <Loader2 size={13} className="spin" />} {t('ssh.test')}
+        </button>
+        <button type="button" disabled={busy} className="btn primary small" onClick={() => void connect(true)}>
+          {interp(t('modal.connect'), { service: plan.label })}
         </button>
         {status === 'connected' && (
           <button type="button" className="btn primary small" onClick={() => onConnect(binary, plan.label, path.trim())}>

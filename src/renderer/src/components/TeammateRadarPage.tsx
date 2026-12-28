@@ -984,9 +984,6 @@ export function TeammateRadarPage({ page }: { page: RadarPage }): React.JSX.Elem
                           )}
                         </div>
                         <div className="teamradar-pr-actions">
-                          <button className="cis-btn primary" onClick={() => void shellApi.openExternal(selPr.url)}>
-                            <ExternalLink size={13} aria-hidden="true" /> {t('teamRadar.prOpen')}
-                          </button>
                           <button
                             className="cis-btn"
                             onClick={() =>
@@ -994,6 +991,9 @@ export function TeammateRadarPage({ page }: { page: RadarPage }): React.JSX.Elem
                             }
                           >
                             {interp(t('teamRadar.prUseTarget'), { target: selPr.targetBranch })}
+                          </button>
+                          <button className="cis-btn primary" onClick={() => void shellApi.openExternal(selPr.url)}>
+                            <ExternalLink size={13} aria-hidden="true" /> {t('teamRadar.prOpen')}
                           </button>
                         </div>
                       </div>

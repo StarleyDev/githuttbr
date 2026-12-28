@@ -168,6 +168,9 @@ function RunningReview({ review }: { review: AIReview }): React.JSX.Element {
       </div>
       <PartList review={review} />
       <div className="air-actions">
+        <button type="button" className="btn ghost danger" onClick={() => void aiReviewApi.cancelReview(review.id)}>
+          <X size={14} /> {t('common.cancel')}
+        </button>
         {pr && (
           <button
             type="button"
@@ -177,9 +180,6 @@ function RunningReview({ review }: { review: AIReview }): React.JSX.Element {
             {t('aiReviews.openPr')}
           </button>
         )}
-        <button type="button" className="btn ghost danger" onClick={() => void aiReviewApi.cancelReview(review.id)}>
-          <X size={14} /> {t('common.cancel')}
-        </button>
       </div>
     </>
   )
@@ -218,11 +218,11 @@ function StoppedReview({ review }: { review: AIReview }): React.JSX.Element {
       </div>
       <PartList review={review} />
       <div className="air-actions">
-        <button type="button" className="btn primary" onClick={() => void continueAIReview(review)}>
-          <Play size={14} /> {interp(t('aiReviews.continueFrom'), { n: getNextPart(review) })}
-        </button>
         <button type="button" className="btn ghost danger" onClick={() => askToDeleteReview(review, t)}>
           <Trash2 size={14} /> {t('aiReviews.delete')}
+        </button>
+        <button type="button" className="btn primary" onClick={() => void continueAIReview(review)}>
+          <Play size={14} /> {interp(t('aiReviews.continueFrom'), { n: getNextPart(review) })}
         </button>
       </div>
     </>
@@ -296,26 +296,26 @@ function DoneReview({ review }: { review: AIReview }): React.JSX.Element {
       )}
       {!pr && <p className="air-note">{t('aiReviews.noPrHint')}</p>}
       <div className="air-actions">
-        {pr && (
-          <button type="button" className="btn primary" onClick={() => openReview(repoPath, review.id, { publish: true })}>
-            <MessageSquare size={14} />{' '}
-            {toPublish ? interp(t('aiReviews.publishCount'), { n: toPublish }) : t('aiReviews.publish')}
-          </button>
-        )}
-        <button type="button" className="btn ghost" onClick={copyMarkdown}>
-          <Copy size={14} /> {t('aiReviews.copyMarkdown')}
-        </button>
-        <button type="button" className="btn ghost" onClick={() => void saveFile()}>
-          <FileDown size={14} /> {t('aiReviews.saveFile')}
+        <button type="button" className="btn ghost danger" onClick={() => askToDeleteReview(review, t)}>
+          <Trash2 size={14} /> {t('aiReviews.delete')}
         </button>
         {isAiOn && (
           <button type="button" className="btn ghost" disabled={isStarting} aria-busy={isStarting} onClick={() => void reviewAgain()}>
             {isStarting ? <Loader2 size={14} className="spin" /> : <RefreshCw size={14} />} {t('aiReviews.reviewAgain')}
           </button>
         )}
-        <button type="button" className="btn ghost danger" onClick={() => askToDeleteReview(review, t)}>
-          <Trash2 size={14} /> {t('aiReviews.delete')}
+        <button type="button" className="btn ghost" onClick={() => void saveFile()}>
+          <FileDown size={14} /> {t('aiReviews.saveFile')}
         </button>
+        <button type="button" className="btn ghost" onClick={copyMarkdown}>
+          <Copy size={14} /> {t('aiReviews.copyMarkdown')}
+        </button>
+        {pr && (
+          <button type="button" className="btn primary" onClick={() => openReview(repoPath, review.id, { publish: true })}>
+            <MessageSquare size={14} />{' '}
+            {toPublish ? interp(t('aiReviews.publishCount'), { n: toPublish }) : t('aiReviews.publish')}
+          </button>
+        )}
       </div>
     </>
   )

@@ -204,13 +204,6 @@ export function ConflictPathCard({
           </div>
         )}
         <div className="cpc-actions">
-          <button
-            className="cpc-btn ours"
-            disabled={busy}
-            onClick={() => void resolve(interp(t('conflictWs.actKept'), { file: path }), [path], [], keeper)}
-          >
-            {keeper === 'ours' ? t('conflictWs.keepWithYours') : t('conflictWs.keepWithTheirs')}
-          </button>
           <button className="cpc-btn danger" disabled={busy} onClick={confirmDelete}>
             {t('conflictWs.deleteFile')}
           </button>
@@ -223,6 +216,13 @@ export function ConflictPathCard({
                   : t('conflictWs.seeTheirChanges')}
             </button>
           )}
+          <button
+            className="cpc-btn ours"
+            disabled={busy}
+            onClick={() => void resolve(interp(t('conflictWs.actKept'), { file: path }), [path], [], keeper)}
+          >
+            {keeper === 'ours' ? t('conflictWs.keepWithYours') : t('conflictWs.keepWithTheirs')}
+          </button>
         </div>
         {showDiff && diff && (
           <pre className="cpc-diff">

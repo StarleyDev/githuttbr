@@ -22,11 +22,11 @@ function ActiveRound({ review }: { review: AIReview }): React.JSX.Element {
       <ReviewProgress review={review} />
       <p className="air-note">{t('aiReviews.leavePrHint')}</p>
       <div className="air-actions">
-        <button type="button" className="btn ghost" onClick={() => openReview(review.target.repoPath, review.id)}>
-          <Sparkles size={14} /> {t('aiReviews.followReview')}
-        </button>
         <button type="button" className="btn ghost danger" onClick={() => void aiReviewApi.cancelReview(review.id)}>
           <X size={14} /> {t('common.cancel')}
+        </button>
+        <button type="button" className="btn ghost" onClick={() => openReview(review.target.repoPath, review.id)}>
+          <Sparkles size={14} /> {t('aiReviews.followReview')}
         </button>
       </div>
     </section>

@@ -121,11 +121,11 @@ export function ConflictDoneCard({
         )}
         {rerere && rerere.enabled && !rerere.was && <p className="settings-hint">{t('conflictWs.rerereLate')}</p>}
         <div className="cpc-actions">
-          <button className="btn primary" disabled={busy || (hasMessage && original.trim() !== '' && !message?.trim())} onClick={() => void finish()}>
-            {t(FINISH_KEYS[kind])}
-          </button>
           <button className="btn ghost" onClick={onReview}>
             {t('conflictWs.reviewAgain')}
+          </button>
+          <button className="btn primary" disabled={busy || (hasMessage && original.trim() !== '' && !message?.trim())} onClick={() => void finish()}>
+            {t(FINISH_KEYS[kind])}
           </button>
         </div>
       </section>

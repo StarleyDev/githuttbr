@@ -6008,7 +6008,7 @@ body.col-resizing .node-ava {
   pointer-events: none;
 }
 .layout-reset-btn {
-  align-self: flex-start;
+  align-self: flex-end;
   margin-top: 8px;
   display: inline-flex;
   align-items: center;
@@ -8169,7 +8169,7 @@ body.col-resizing .node-ava {
   border: 1px solid var(--border);
   border-radius: 8px;
 }
-.connected-account > .btn { align-self: flex-start; }
+.connected-account > .btn { align-self: flex-end; }
 .connected-account-row {
   display: flex;
   align-items: center;
@@ -11301,7 +11301,7 @@ body.col-resizing .node-ava {
 .settings-card-aside { flex: none; display: flex; align-items: center; gap: 6px; }
 .settings-card-body { display: flex; flex-direction: column; min-width: 0; }
 .settings-card-body > * { margin-block: 0 11px; }
-.settings-card-body > .btn { align-self: flex-start; }
+.settings-card-body > .btn { align-self: flex-end; }
 .settings-card-body > :is(.settings-field, .settings-toggle-card, .settings-toggle-list, .settings-grid) { margin-block: 0; }
 .settings-card .settings-toggle-list,
 .settings-card .settings-grid { gap: 0; }
@@ -20043,6 +20043,7 @@ html:has(.repo-switcher) .titlebar {
 }
 .ai-start-failure > svg { flex: none; color: var(--warn); }
 .ai-start-failure > span { flex: 1; min-width: 200px; overflow-wrap: anywhere; }
+.ai-start-actions .settings-hint { flex: 1 1 200px; margin: 0; }
 .ai-start-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-3); margin-top: var(--sp-4); }
 .ai-start-helps { display: flex; flex-direction: column; gap: var(--sp-3); }
 
@@ -23748,6 +23749,7 @@ button.pck-chip:hover { color: var(--text-0); }
   border-radius: 8px;
 }
 .rc-list { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+:is(.rc-list, .rc-empty) > .btn { align-self: flex-end; }
 .rc-row { display: flex; align-items: center; gap: 6px; width: 100%; }
 .rc-input {
   flex: 1;
@@ -25241,7 +25243,7 @@ button.pck-chip:hover { color: var(--text-0); }
 .cis-meta-item { display: inline-flex; align-items: center; gap: 6px; }
 .cis-meta-item > svg { color: var(--text-2); }
 .cis-meta-item:not(.mono) { color: var(--text-1); }
-.cis-dh-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cis-dh-actions { margin-inline-start: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .cis-progress { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 12px; color: var(--ci-running); font-variant-numeric: tabular-nums; }
 .cis-progress-bar { width: 140px; height: 5px; border-radius: 999px; background: var(--bg-4); overflow: hidden; }
 .cis-progress-bar > span { display: block; height: 100%; background: var(--ci-running); transition: width 0.3s ease; }
@@ -25707,7 +25709,7 @@ button.pck-chip:hover { color: var(--text-0); }
 }
 .rollback-releases-btn {
   margin: 8px 12px;
-  align-self: flex-start;
+  align-self: flex-end;
 }
 .rollback-blocked {
   margin: 8px 0 0;
@@ -26705,7 +26707,7 @@ button.pck-chip:hover { color: var(--text-0); }
 .icon-palette-editor > .settings-hint { margin: 0; }
 
 /* Theme grids: "Show more" under the first few themes. */
-.theme-grid-more { align-self: flex-start; margin-top: 2px; }
+.theme-grid-more { align-self: flex-end; margin-top: 2px; }
 
 /* Colour pickers: one rounded swatch, not Chromium's swatch inside a padded
    frame. The frame's padding goes and the swatch itself takes the border and
@@ -27624,7 +27626,7 @@ button.teamradar-person-head:hover { background: var(--bg-3); }
 /* The composer's warning for a changed LFS file somebody else has locked. */
 .lfs-lock-warning { display: flex; gap: 8px; margin: 6px 10px; padding: 9px 11px; border-radius: 8px; font-size: 12px; line-height: 1.45; color: var(--text-1); background: color-mix(in srgb, var(--yellow) 12%, transparent); border: 1px solid color-mix(in srgb, var(--yellow) 40%, transparent); }
 .lfs-lock-warning > svg { color: var(--yellow); flex-shrink: 0; margin-top: 2px; }
-.lfs-lock-warning-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.lfs-lock-warning-text { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .lfs-lock-warning-text strong { color: var(--yellow); word-break: break-all; }
 .lfs-lock-warning-actions { display: flex; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
 .lfs-toolbar-flat { padding: 0; border: none; }
@@ -27992,3 +27994,13 @@ button.teamradar-person-head:hover { background: var(--bg-3); }
 .repo-stats-author + .repo-stats-author { border-top: 1px solid var(--card-line); }
 .repo-stats-author > svg { flex: none; }
 .repo-stats-author > :last-child { margin-inline-start: auto; color: var(--text-2); }
+
+/* Buttons that act sit at the right end of their row, the main one last. Tabs,
+   choices, filters and centred empty states keep their own place. */
+:is(
+  .settings-actions, .air-actions, .ai-accounts-bar, .ai-start-actions, .ssh-toolbar, .ssh-key-actions, .maint-actions,
+  .issue-actions, .crp-actions, .cpc-actions, .bisect-verdict, .commit-do-row, .todos-detail-actions, .prp-side-actions,
+  .prp-image-actions, .teamradar-pr-actions, .cis-dh-actions, .lfs-card-actions, .lfs-lock-warning-actions,
+  .scan-roots-actions
+) { justify-content: flex-end; }
+.settings-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-2); }

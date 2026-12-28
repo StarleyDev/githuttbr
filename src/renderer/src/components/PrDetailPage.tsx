@@ -1856,11 +1856,11 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
                   <p className="prp-side-hint">{t(comment.trim() ? 'prReview.hintWithComment' : 'prReview.hint')}</p>
                   {pendingNote}
                   <div className="prp-side-actions">
-                    <button className="btn ghost prd-approve" onClick={() => askToReview('APPROVE')} disabled={busy}>
-                      <Check size={14} /> {t('prDetail.approve')}
-                    </button>
                     <button className="btn ghost prd-reject" onClick={() => askToReview('REQUEST_CHANGES')} disabled={busy}>
                       <X size={14} /> {t('prDetail.requestChanges')}
+                    </button>
+                    <button className="btn ghost prd-approve" onClick={() => askToReview('APPROVE')} disabled={busy}>
+                      <Check size={14} /> {t('prDetail.approve')}
                     </button>
                     {pending.length > 0 && (
                       <button className="btn ghost" onClick={submitComment} disabled={busy}>

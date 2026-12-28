@@ -165,6 +165,9 @@ export function LfsStorageTab({ repoPath, onChanged }: { repoPath: string; onCha
         </label>
         <p className="lfs-muted">{t('lfs.prefsWhere')}</p>
         <span className="lfs-card-actions">
+          <button type="button" className="btn ghost small" disabled={busy} onClick={() => void run(() => gitApi.lfsPull(repoPath), t('lfs.pulled'))}>
+            <Download size={13} /> {t('lfs.pullObjects')}
+          </button>
           <button
             type="button"
             className="btn primary small"
@@ -172,9 +175,6 @@ export function LfsStorageTab({ repoPath, onChanged }: { repoPath: string; onCha
             onClick={() => void run(() => gitApi.lfsSetFetchSettings(repoPath, { fetchExclude: exclude, skipSmudge }), t('lfs.prefsSaved'))}
           >
             {t('lfs.prefsSave')}
-          </button>
-          <button type="button" className="btn ghost small" disabled={busy} onClick={() => void run(() => gitApi.lfsPull(repoPath), t('lfs.pulled'))}>
-            <Download size={13} /> {t('lfs.pullObjects')}
           </button>
         </span>
       </section>

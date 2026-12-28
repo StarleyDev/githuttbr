@@ -465,14 +465,14 @@ export function TodosPage({ page }: { page: Extract<PageContent, { type: 'todos'
       </div>
 
       <div className="todos-detail-actions">
+        <button className="btn ghost small danger" onClick={() => remove(selected)}>
+          <Trash2 size={13} /> {t('todos.delete')}
+        </button>
         <button
           className="btn small"
           onClick={() => store.getState().toggleTodo(repoPath, selected.id)}
         >
           <CheckSquare size={13} /> {selected.done ? t('todos.markOpen') : t('todos.markDone')}
-        </button>
-        <button className="btn ghost small danger" onClick={() => remove(selected)}>
-          <Trash2 size={13} /> {t('todos.delete')}
         </button>
       </div>
     </div>

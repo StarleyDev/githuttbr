@@ -193,9 +193,6 @@ export function LfsPatternsTab({
               {suggestions.map(row)}
             </div>
             <span className="lfs-card-actions">
-              <button type="button" className="btn primary small" disabled={busy || !chosen.length} onClick={trackChosen}>
-                <Plus size={13} /> {interp(t('lfs.suggestTrack'), { n: chosen.length })}
-              </button>
               <button
                 type="button"
                 className="btn ghost small"
@@ -203,6 +200,9 @@ export function LfsPatternsTab({
                 onClick={() => void migrateChosen()}
               >
                 {previewing ? <Loader2 size={13} className="spin" /> : <History size={13} />} {t('lfs.migrateOpen')}
+              </button>
+              <button type="button" className="btn primary small" disabled={busy || !chosen.length} onClick={trackChosen}>
+                <Plus size={13} /> {interp(t('lfs.suggestTrack'), { n: chosen.length })}
               </button>
             </span>
             <p className="lfs-muted">{t('lfs.migrateHint')}</p>

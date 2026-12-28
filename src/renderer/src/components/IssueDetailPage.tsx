@@ -256,11 +256,11 @@ export function IssueDetailPage({ page }: { page: IssuePage }): React.JSX.Elemen
               }}
             />
             <div className="issue-actions">
-              <button className="btn ghost small" onClick={postComment} disabled={busy || !comment.trim()}>
-                <MessageSquare size={13} /> {t('issue.comment')}
-              </button>
               <button className="btn ghost small" onClick={toggleState} disabled={busy}>
                 {detail.state === 'open' ? t('issue.closeIssue') : t('issue.reopenIssue')}
+              </button>
+              <button className="btn ghost small" onClick={postComment} disabled={busy || !comment.trim()}>
+                <MessageSquare size={13} /> {t('issue.comment')}
               </button>
             </div>
           </>

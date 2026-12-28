@@ -1079,9 +1079,6 @@ export function AIAccountsEditor({
         </div>
 
         <div className="ai-accounts-bar">
-          <button type="button" className="btn small ai-btn-accent" disabled={!!newDraft} onClick={addAccount}>
-            <Plus size={13} /> {t('settings.addAccount')}
-          </button>
           <button
             type="button"
             className="btn small ai-btn-quiet"
@@ -1090,6 +1087,9 @@ export function AIAccountsEditor({
             onClick={() => (setup ? setSetup(false) : leaveDraft(() => setSetup(true)))}
           >
             {t('settings.usePlan')}
+          </button>
+          <button type="button" className="btn small ai-btn-accent" disabled={!!newDraft} onClick={addAccount}>
+            <Plus size={13} /> {t('settings.addAccount')}
           </button>
         </div>
 

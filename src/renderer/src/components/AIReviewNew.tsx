@@ -154,12 +154,12 @@ export function AIReviewNew({ repoPath, draft }: { repoPath: string; draft?: Rev
           : t('aiReviews.aiOff')}
       </p>
       <div className="air-actions">
+        <button type="button" className="btn ghost" onClick={() => openSettings('ai-review')}>
+          <Settings size={14} /> {t('aiReviews.editModels')}
+        </button>
         <button type="button" className="btn primary" disabled={!start || isStarting || !isAiOn} aria-busy={isStarting} onClick={() => void startReview()}>
           {isStarting ? <Loader2 size={14} className="spin" /> : <Sparkles size={14} />}{' '}
           {t(isStarting ? 'aiReviews.readingChanges' : 'aiReviews.start')}
-        </button>
-        <button type="button" className="btn ghost" onClick={() => openSettings('ai-review')}>
-          <Settings size={14} /> {t('aiReviews.editModels')}
         </button>
       </div>
     </div>
