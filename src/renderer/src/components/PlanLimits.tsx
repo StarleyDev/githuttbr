@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { BarChart3, Loader2, Sparkles } from 'lucide-react'
-import { SESSION_WINDOW_MINS, WEEK_WINDOW_MINS, getElapsedPercent, type PlanLimit } from '../../../shared/aiPlanLimits'
+import { getElapsedPercent, type PlanLimit } from '../../../shared/aiPlanLimits'
 import type { SubscriptionCli } from '../../../shared/types'
-import { describeReset, describeWindow, getPlanAccounts, getPlanTone, type PlanAccount, type PlanText } from '../lib/planLimits'
+import { describeReset, describeWindow, getPlanAccounts, getPlanColor, getPlanRings, type PlanAccount, type PlanText } from '../lib/planLimits'
 import { openSettings } from '../lib/openSettings'
 import { PLAN_LIMITS_STALE_MS, usePlanLimitsStore } from '../stores/planLimits'
 import { useSettingsStore } from '../stores/settings'
@@ -78,7 +78,7 @@ export function PlanLimitBars({
         const elapsed = getElapsedPercent(limit, now)
         const title = limit.scope ? interp(t('planLimits.scoped'), { window: name, scope: limit.scope }) : name
         return (
-          <li key={i} className={`plan-limit ${getPlanTone(limit, now)}`}>
+          <li key={i} className="plan-limit">
             <div className="plan-limit-head">
               <strong>{title}</strong>
               <span className="plan-limit-percent">{Math.round(limit.percent)}%</span>
@@ -104,7 +104,7 @@ export function PlanLimitBars({
               aria-valuenow={Math.round(limit.percent)}
               title={t('planLimits.paceHint')}
             >
-              <span className="plan-limit-fill" style={{ width: `${limit.percent}%` }} />
+              <span className="plan-limit-fill" style={{ width: `${limit.percent}%`, background: getPlanColor(limit, now) }} />
               {elapsed !== null && <span className="plan-limit-mark" style={{ insetInlineStart: `${elapsed}%` }} />}
             </div>
           </li>
@@ -114,27 +114,27 @@ export function PlanLimitBars({
   )
 }
 
-const RINGS: { windowMins: number; r: number }[] = [
-  { windowMins: SESSION_WINDOW_MINS, r: 10.5 },
-  { windowMins: WEEK_WINDOW_MINS, r: 7.8 }
-]
-
-/** The two windows of the whole plan as rings: 5 hours outside, the week inside. */
+/** A plan as rings, each in the colour of how much of it is used. */
 function PlanRing({ limits }: { limits: readonly PlanLimit[] }): React.JSX.Element {
   const now = Date.now()
   return (
     <svg className="plan-ring" width={24} height={24} viewBox="0 0 24 24" aria-hidden="true">
-      {RINGS.map(({ windowMins, r }) => {
-        const limit = limits.find((l) => l.windowMins === windowMins && !l.scope)
-        return (
-          <g key={windowMins} className={limit ? getPlanTone(limit, now) : ''} transform="rotate(-90 12 12)">
-            <circle cx={12} cy={12} r={r} className="plan-ring-track" />
-            {limit && limit.percent > 0 && (
-              <circle cx={12} cy={12} r={r} pathLength={100} strokeDasharray={`${limit.percent} 100`} className="plan-ring-fill" />
-            )}
-          </g>
-        )
-      })}
+      {getPlanRings(limits, now).map(({ limit, r }) => (
+        <g key={r} transform="rotate(-90 12 12)">
+          <circle cx={12} cy={12} r={r} className="plan-ring-track" />
+          {limit && limit.percent > 0 && (
+            <circle
+              cx={12}
+              cy={12}
+              r={r}
+              pathLength={100}
+              strokeDasharray={`${limit.percent} 100`}
+              className="plan-ring-fill"
+              style={{ stroke: getPlanColor(limit, now) }}
+            />
+          )}
+        </g>
+      ))}
     </svg>
   )
 }
@@ -231,7 +231,7 @@ export function PlanLimitsButton(): React.JSX.Element | null {
         onClick={togglePanel}
       >
         <PlanRing limits={firstLimits} />
-        <PlanMark binary={answered[0].binary} size={10} />
+        <PlanMark binary={answered[0].binary} size={getPlanRings(firstLimits, Date.now()).length > 2 ? 7 : 10} />
       </button>
       {position &&
         createPortal(

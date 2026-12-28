@@ -1,7 +1,8 @@
 import type { AIAccount, AIConfig, SubscriptionCli } from '../../../shared/types'
-import { SESSION_WINDOW_MINS, WEEK_WINDOW_MINS, getElapsedPercent, type PlanLimit } from '../../../shared/aiPlanLimits'
+import { SESSION_WINDOW_MINS, WEEK_WINDOW_MINS, type PlanLimit } from '../../../shared/aiPlanLimits'
 import { accountFor, accountLabel } from '../../../shared/aiAccounts'
 import type { TranslationKey } from '../i18n'
+import { getUsageColor } from './usageColor'
 
 /** Words for a plan's limits. Pure: `{ key, vars }`, and the component renders them. */
 
@@ -58,13 +59,34 @@ export function describeReset(resetsAt: number | null, now: number): PlanText | 
   return { key: 'planLimits.inDays', vars: { d: Math.floor(hours / 24), h: hours % 24 } }
 }
 
-export type PlanTone = 'ok' | 'fast' | 'critical'
-
-/** The bar's colour: the vendor's warning first, then whether it is being used faster than time passes. */
-export function getPlanTone(limit: PlanLimit, now: number): PlanTone {
+/** How close a limit is to its end, 0-100: the share used, and at least as much as the vendor's own warning says. */
+function getPlanUrgency(limit: PlanLimit, now: number): number {
   // The window started over since: its old share warns of nothing.
-  if (limit.resetsAt !== null && limit.resetsAt <= now) return 'ok'
-  if (limit.severity === 'critical') return 'critical'
-  const elapsed = getElapsedPercent(limit, now)
-  return limit.severity === 'warning' || (elapsed !== null && limit.percent > elapsed) ? 'fast' : 'ok'
+  if (limit.resetsAt !== null && limit.resetsAt <= now) return 0
+  const floor = limit.severity === 'critical' ? 100 : limit.severity === 'warning' ? 80 : 0
+  return Math.max(limit.percent, floor)
+}
+
+/** The colour of a limit. The pace has words of its own beside the bar. */
+export function getPlanColor(limit: PlanLimit, now: number): string {
+  return getUsageColor(getPlanUrgency(limit, now))
+}
+
+export interface PlanRingLine {
+  limit: PlanLimit | undefined
+  r: number
+}
+
+/**
+ * The title bar's rings, outside in: the 5 hours, the week and, on a plan that
+ * has them, the model limit closest to its end — the one that stops you first.
+ */
+export function getPlanRings(limits: readonly PlanLimit[], now: number): PlanRingLine[] {
+  const find = (windowMins: number): PlanLimit | undefined => limits.find((l) => l.windowMins === windowMins && !l.scope)
+  const scoped = limits.filter((l) => l.scope).sort((a, b) => getPlanUrgency(b, now) - getPlanUrgency(a, now))
+  return [
+    { limit: find(SESSION_WINDOW_MINS), r: 10.8 },
+    { limit: find(WEEK_WINDOW_MINS), r: 8.2 },
+    ...(scoped.length > 0 ? [{ limit: scoped[0], r: 5.6 }] : [])
+  ]
 }

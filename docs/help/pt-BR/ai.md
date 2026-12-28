@@ -4,7 +4,7 @@ category: IA
 order: 80
 summary: Opcionais, agnósticos de provedor, e ancorados no seu código de verdade.
 keywords: limites do plano 5 horas semana ritmo anel pagar com ia ai openai anthropic ollama llm local mensagem de commit explicar revisão wiki ancorado grounded contas conta chave api assinatura cli claude codex gemini modelos lento timeout demorando continuar aguardando cancelar não está respondendo ollama fechado trocar de conta outra conta
-source: 7dfdf2bdd2597c5be543204b76c047f0b3c0729c
+source: 6906a0a35f7570a8ab9880fd501fadf25893c264
 ---
 
 # Recursos de IA
@@ -422,7 +422,8 @@ explicar, conflitos, temas, a wiki — porque todos passam pela mesma chamada.
 ### Quanto resta do seu plano
 
 Com uma conta que usa o Claude Code ou o Codex, a barra de título mostra um anel
-pequeno: a linha de fora é a janela de 5 horas, a de dentro é a semana. Clique nele
+pequeno: a linha de fora é a janela de 5 horas, a seguinte é a semana. Um plano que
+também limita um modelo ganha uma terceira, do limite de modelo mais perto do fim. Clique nele
 para ver os números. As mesmas barras aparecem em **Configurações → IA → Consumo e
 limites** e na própria conta. O anel mostra a
 conta em uso, ou a primeira com plano quando ela não tem um.
@@ -432,6 +433,7 @@ conta em uso, ou a primeira com plano quando ela não tem um.
 | Você vê | Significa |
 |---|---|
 | **13%** | A parte do plano já usada, por qualquer app e não só por este |
+| A cor de um anel ou de uma barra | Quanto já foi usado: verde, azul a partir de 30%, depois amarelo a partir de 55%, passando a laranja e vermelho perto de 100%. Um aviso do próprio Claude pode trazer o laranja ou o vermelho antes |
 | A marca na barra | Quanto da janela já passou |
 | **Abaixo do ritmo** / **Acima do ritmo** | Você está antes ou depois dessa marca. Depois dela, o plano acaba antes de renovar se continuar assim |
 | **em 3 h 37 min** | Quando essa janela recomeça |

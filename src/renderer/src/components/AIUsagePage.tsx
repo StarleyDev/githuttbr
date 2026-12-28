@@ -3,6 +3,7 @@ import { BarChart3, Coins, CreditCard, Users } from 'lucide-react'
 import { analyticsApi } from '../infrastructure/api'
 import { useSettingsStore } from '../stores/settings'
 import { NumberField } from './NumberField'
+import { getUsageColor } from '../lib/usageColor'
 import { PlanLimitBars } from './PlanLimits'
 import { getPlanAccounts } from '../lib/planLimits'
 import {
@@ -112,7 +113,7 @@ export function AIUsagePage(): React.JSX.Element {
         <p className="settings-hint">{t('aiUsage.intro')}</p>
       </div>
 
-      <div className={`ai-usage-month ${level}`}>
+      <div className="ai-usage-month">
         <div className="ai-usage-month-head">
           <span className="settings-hint">{t('aiUsage.monthSpend')}</span>
           <strong className="ai-usage-month-value">
@@ -131,7 +132,7 @@ export function AIUsagePage(): React.JSX.Element {
             aria-valuenow={Math.min(spent, limit)}
             aria-valuetext={interp(t('aiUsage.spentOfLimit'), { spent: formatUsd(spent), limit: formatUsd(limit) })}
           >
-            <span style={{ width: `${Math.min(100, (spent / limit) * 100)}%` }} />
+            <span style={{ width: `${Math.min(100, (spent / limit) * 100)}%`, background: getUsageColor((spent / limit) * 100) }} />
           </div>
         )}
         {limit > 0 && missesCalls && <p className="ai-usage-warning">{t('aiUsage.limitMissesCalls')}</p>}

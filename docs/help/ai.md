@@ -425,7 +425,8 @@ conflicts, themes, the wiki — because they all go through the same call.
 ### What is left of your plan
 
 With an account that uses Claude Code or Codex, the title bar shows a small ring:
-the outer line is the 5-hour window, the inner one the week. Click it for the
+the outer line is the 5-hour window, the next one the week. A plan that also limits a
+model gets a third, for the model limit closest to its end. Click it for the
 numbers. The same bars are in **Settings → AI → Usage & limits** and on the
 account itself. The ring shows the account in use, or the first one with a plan
 when that one has none.
@@ -435,6 +436,7 @@ when that one has none.
 | You see | It means |
 |---|---|
 | **13%** | The share of the plan already used, by any app and not only this one |
+| The colour of a ring or a bar | How much is used: green, blue from 30%, then yellow from 55%, turning orange and red as it nears 100%. A warning from Claude itself can bring orange or red sooner |
 | The mark on the bar | How much of the window has gone by |
 | **Under pace** / **Over pace** | You are before or past that mark. Past it, the plan runs out before it resets if you keep going like this |
 | **in 3 h 37 min** | When that window starts over |

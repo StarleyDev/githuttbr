@@ -3,7 +3,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import { getElapsedPercent, parseClaudeLimits, parseCodexLimits, type PlanLimit } from '../src/shared/aiPlanLimits'
-import { describeReset, describeWindow, getPlanAccounts, getPlanTone } from '../src/renderer/src/lib/planLimits'
+import { describeReset, describeWindow, getPlanAccounts, getPlanColor, getPlanRings } from '../src/renderer/src/lib/planLimits'
+import { getUsageColor } from '../src/renderer/src/lib/usageColor'
 import type { AIAccount, AIConfig } from '../src/shared/types'
 
 vi.mock('electron', () => ({ app: { isPackaged: true }, ipcMain: { handle: () => undefined } }))
@@ -62,10 +63,6 @@ describe('reading a plan from what its CLI prints', () => {
 describe('the pace', () => {
   it('compares the share used with the share of the window gone by', () => {
     expect(getElapsedPercent(limit(), NOW)).toBe(80)
-    expect(getPlanTone(limit(), NOW)).toBe('ok')
-    expect(getPlanTone(limit({ percent: 81 }), NOW)).toBe('fast')
-    expect(getPlanTone(limit({ severity: 'critical' }), NOW)).toBe('critical')
-    expect(getPlanTone(limit({ severity: 'critical', resetsAt: NOW }), NOW)).toBe('ok')
   })
 
   it('has none without a window, a reset, or once the reset has passed', () => {
@@ -83,6 +80,39 @@ describe('the pace', () => {
     expect(describeReset(NOW + 52 * HOUR, NOW)).toEqual({ key: 'planLimits.inDays', vars: { d: 2, h: 4 } })
     expect(describeReset(NOW, NOW)?.key).toBe('planLimits.resetDone')
     expect(describeReset(null, NOW)).toBeNull()
+  })
+})
+
+describe('the colour of a limit', () => {
+  it('goes green, blue, yellow, orange and red as the share used grows', () => {
+    const stops = [0, 40, 55, 80, 100].map(getUsageColor)
+    expect(stops).toEqual(['#16a34a', '#3b82f6', '#e0a800', '#ea6a0c', '#dc2626'])
+    expect(getUsageColor(140)).toBe(getUsageColor(100))
+  })
+
+  it('reddens with every step from yellow on', () => {
+    const greens = [55, 65, 75, 85, 95, 100].map((p) => parseInt(getUsageColor(p).slice(3, 5), 16))
+    expect([...greens].sort((a, b) => b - a)).toEqual(greens)
+    expect(new Set(greens).size).toBe(greens.length)
+  })
+
+  it('heeds the vendor when it warns earlier, and nothing once the window started over', () => {
+    expect(getPlanColor(limit(), NOW)).toBe(getUsageColor(13))
+    expect(getPlanColor(limit({ severity: 'warning' }), NOW)).toBe(getUsageColor(80))
+    expect(getPlanColor(limit({ percent: 93, severity: 'warning' }), NOW)).toBe(getUsageColor(93))
+    expect(getPlanColor(limit({ severity: 'critical' }), NOW)).toBe(getUsageColor(100))
+    expect(getPlanColor(limit({ severity: 'critical', resetsAt: NOW }), NOW)).toBe(getUsageColor(0))
+  })
+
+  it('gives the fullest model limit a ring of its own, and none to a plan without one', () => {
+    const week = limit({ windowMins: 10080 })
+    const fable = limit({ windowMins: 10080, scope: 'Fable', percent: 97 })
+    expect(getPlanRings([limit(), week], NOW).map((r) => r.limit)).toEqual([limit(), week])
+    expect(getPlanRings([limit(), week, limit({ scope: 'Opus' }), fable], NOW)[2].limit).toBe(fable)
+    // A warned limit comes before a fuller one, and one that started over comes last.
+    const warned = limit({ scope: 'Opus', percent: 60, severity: 'critical' })
+    expect(getPlanRings([fable, warned], NOW)[2].limit).toBe(warned)
+    expect(getPlanRings([{ ...fable, resetsAt: NOW }, limit({ scope: 'Opus' })], NOW)[2].limit?.scope).toBe('Opus')
   })
 })
 
