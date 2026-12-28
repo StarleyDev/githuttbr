@@ -87,6 +87,7 @@ import {
 } from '../lib/settingsImport'
 import { trimRepoPath, trimRepoProfileKeys } from '../../../shared/repoPathKey'
 import { applyCoAuthorOffDefault } from '../lib/aiBehaviour'
+import { applyCompactDensityDefault } from '../lib/uiDensity'
 import { isToolPage, hasToolTarget } from '../lib/toolPageTypes'
 
 const uid = (): string => Math.random().toString(36).slice(2, 10)
@@ -518,7 +519,8 @@ interface SettingsState {
   repathRepo(oldPath: string, newPath: string): void
   reorderReposInGroup(tabId: string, fromPath: string, toPath: string | null): void
   setGroupActiveRepo(tabId: string, path: string | null): void
-  closeTab(tabId: string): void
+  /** Close a tab. ⌘⇧T brings it back, unless `reopenable` is false. */
+  closeTab(tabId: string, opts?: { reopenable?: boolean }): void
   /** Close every tab holding repositories. Page tabs are left alone — the
    *  Repositories page is one, and closing the surface the button sits on
    *  would be a surprise. */
@@ -680,7 +682,9 @@ function normalizeSettings(settings: AppSettings): { settings: AppSettings; noti
   }
   // The co-author trailer is off by default now; turn off the stored old default once.
   settings = applyCoAuthorOffDefault(settings)
-  settings.uiDensity = settings.uiDensity === 'compact' ? 'compact' : sd.uiDensity
+  // Compact is the default; undo the comfortable one 4.102.0 stored, once.
+  settings = applyCompactDensityDefault(settings)
+  settings.uiDensity = settings.uiDensity === 'comfortable' ? 'comfortable' : sd.uiDensity
   settings.sidebarSide = settings.sidebarSide ?? sd.sidebarSide
   settings.rightPanelFullHeight = settings.rightPanelFullHeight ?? sd.rightPanelFullHeight
   // One binding per folder, keyed without a trailing slash (shared/repoPathKey.ts).
@@ -1470,11 +1474,11 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       tabs: s.tabs.map((t) => (t.id === tabId && t.kind !== 'page' ? { ...t, activeRepoPath: path } : t))
     })),
 
-  closeTab: (tabId) =>
+  closeTab: (tabId, opts) =>
     get().update((s) => {
       const idx = s.tabs.findIndex((t) => t.id === tabId)
       const closed = s.tabs[idx]
-      if (closed) closedTabStack.push({ tab: closed, idx }) // for ⌘⇧T
+      if (closed && opts?.reopenable !== false) closedTabStack.push({ tab: closed, idx }) // for ⌘⇧T
       if (closedTabStack.length > 10) closedTabStack.shift()
       const tabs = s.tabs.filter((t) => t.id !== tabId)
       const activeTabId =

@@ -195,6 +195,7 @@ const PART_OF_KEY: Record<keyof AppSettings, ImportPart> = {
   tabsPosition: 'prefs',
   hideDetailsWhileEditing: 'prefs',
   uiDensity: 'prefs',
+  compactDensityApplied: 'prefs',
   sidebarSide: 'prefs',
   rightPanelFullHeight: 'prefs',
   lastSeenVersion: 'prefs',

@@ -1,5 +1,6 @@
 import { createContext, useMemo, useSyncExternalStore } from 'react'
-import { useT } from '../i18n'
+import { Archive, ArrowDownToLine, ArrowUpFromLine, GitBranchPlus } from 'lucide-react'
+import { useT, type TranslationKey } from '../i18n'
 import { useSettingsStore } from '../stores/settings'
 import { CodeSample } from './ThemeSwatches'
 import { GraphMiniPreview, getPreviewCommits } from './GraphMiniPreview'
@@ -13,7 +14,7 @@ import {
   resolveAppColors,
   resolveCodeColors
 } from '../theme/themes'
-import { defaultGraphStyle, type AppTheme, type CodeTheme, type TerminalTheme } from '../../../shared/types'
+import { defaultGraphStyle, type AppTheme, type CodeTheme, type TerminalTheme, type UiDensity } from '../../../shared/types'
 
 /** A theme the pointer or the keyboard focus rests on: shown in the preview, not applied. */
 export interface ThemeHover {
@@ -34,6 +35,22 @@ function subscribeToSystemMode(onChange: () => void): () => void {
 }
 
 const PREVIEW_BRANCHES = ['main', 'feature', 'wip', 'spike']
+
+/** The toolbar's everyday buttons, in the order each spacing draws them. */
+const PREVIEW_TOOLS: Record<UiDensity, { icon: typeof Archive; labelKey: TranslationKey }[]> = {
+  compact: [
+    { icon: ArrowDownToLine, labelKey: 'toolbar.pull' },
+    { icon: ArrowUpFromLine, labelKey: 'toolbar.push' },
+    { icon: GitBranchPlus, labelKey: 'toolbar.branch' },
+    { icon: Archive, labelKey: 'toolbar.stash' }
+  ],
+  comfortable: [
+    { icon: ArrowUpFromLine, labelKey: 'toolbar.push' },
+    { icon: ArrowDownToLine, labelKey: 'toolbar.pull' },
+    { icon: GitBranchPlus, labelKey: 'toolbar.newBranch' },
+    { icon: Archive, labelKey: 'toolbar.stash' }
+  ]
+}
 
 /**
  * The workspace in miniature, beside the Appearance pages. Its colours are the
@@ -71,6 +88,10 @@ export function AppearancePreview({
 
   const sidebar = (
     <div className="ap-sidebar">
+      <strong>
+        {t('sidebar.local')}
+        {settings.uiDensity === 'comfortable' && <small>{t('sidebar.hintLocal')}</small>}
+      </strong>
       {PREVIEW_BRANCHES.map((name, i) => (
         <span key={name} className={i === 0 ? 'current' : ''}>
           {name}
@@ -132,13 +153,21 @@ export function AppearancePreview({
         <span className="ap-theme-name">{(hover?.terminal ?? hover?.code ?? hover?.app ?? app).name}</span>
       </div>
       {/* A picture of the app: nothing in it can be pressed, and the page's own controls say it all. */}
-      <div className="ap-window" style={vars} aria-hidden="true">
+      <div className={`ap-window ${settings.uiDensity}`} style={vars} aria-hidden="true">
         <div className="ap-titlebar">
           {/* i18n-ignore sample repository name */}
           <span className="ap-tab active">app</span>
           {/* i18n-ignore sample repository name */}
           <span className="ap-tab">docs</span>
           <span className="ap-accent" />
+        </div>
+        <div className="ap-toolbar">
+          {PREVIEW_TOOLS[settings.uiDensity].map(({ icon: Icon, labelKey }) => (
+            <span key={labelKey}>
+              <Icon size={11} />
+              {t(labelKey)}
+            </span>
+          ))}
         </div>
         <div className="ap-row">
           <div className="ap-column">

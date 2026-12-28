@@ -1,5 +1,20 @@
 
 
+## Unreleased
+
+### Bug Fixes
+
+* **appearance:** make Compact the default spacing, and show the choice in the live preview
+  - 4.102.0 opened every install in Comfortable. Compact is the default again, and this version moves everyone to it once; Comfortable stays in Settings → Layout.
+  - The live preview in Settings draws the toolbar and the sidebar in the spacing you pick, so the difference shows before you leave the page.
+  - The title bar's buttons sit side by side, which leaves more room for the tabs.
+* **ai:** color the plan limits by how much is used
+  - The rings in the title bar and the bars go from green to blue, yellow, orange and red as a limit runs out, for Claude and Codex alike. The monthly spending limit follows the same colours.
+  - A plan with a limit for one model gets a third ring, for the model limit closest to its end.
+* **notifications:** let the bell close the notifications it opened
+  - One click on the bell shows the notifications; the next closes them and goes back to what you were looking at.
+
+
 ## [4.102.0](https://github.com/StarleyDev/githuttbr/compare/v4.101.0...v4.102.0) (2026-12-28)
 
 ### Features

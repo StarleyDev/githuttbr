@@ -75,9 +75,9 @@ branch on it.
 
 Create, check out, rename and delete — local and remote. Branch rows show:
 
-- **how many commits are left to push and to pull** against their upstream, in
-  words — or as **↑ahead / ↓behind** with the *Compact* [spacing](themes.md#layout),
-- ***local only*** when no server has the branch,
+- **how many commits are left to push and to pull** against their upstream, as
+  **↑ahead / ↓behind** — or in words with the *Comfortable* [spacing](themes.md#layout),
+- ***local only***, with that same spacing, when no server has the branch,
 - **per-remote presence badges** (which remotes have this branch),
 - a **risk dot** after a [conflict radar](conflict-radar.md) scan,
 - a **⟳ marker** when the remote [rewrote history](range-diff.md).

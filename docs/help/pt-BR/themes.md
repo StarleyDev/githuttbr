@@ -4,7 +4,7 @@ category: Deixe do seu jeito
 order: 100
 summary: Temas nativos, claros e escuros, mais os personalizados e os gerados por IA.
 keywords: fonte do sistema fontes instaladas tema temas theme themes escuro dark claro light aparência cores tamanho da fonte grafo graph paleta buscar pesquisar configurações encontrar search settings ícone ícones cores dos ícones icon colors capivara capybara tom monocromático fontes fonte font família jetbrains mono fira code cascadia inter roboto geist saira anaheim kode mono ligaduras
-source: dda9b845cb3c29da7644e18d0f2406e2f2de2cf7
+source: 8926edbd6c07c0dbd3b26c9750e24f47b038415d
 ---
 
 # Temas e aparência
@@ -210,11 +210,10 @@ Como as Configurações se organizam, e como buscar nelas: [Configurações](set
 ## Layout
 
 O **Espaçamento** decide quanto espaço ocupam a barra de ferramentas, a barra lateral,
-as notificações e um pull request. *Confortável*, o padrão, tem texto maior, linhas
-mais altas e uma frase dizendo para que serve cada seção da barra lateral.
-*Compacta* volta às linhas densas, com a barra de ferramentas na ordem de
-antes. Mude em
-**Configurações → Layout**.
+as notificações e um pull request. *Compacta*, o padrão, tem linhas densas, para
+mostrar mais de uma vez. *Confortável* tem texto maior, linhas mais altas e uma frase
+dizendo para que serve cada seção da barra lateral. Mude em **Configurações →
+Layout**: a prévia ao vivo ao lado mostra a diferença.
 
 Em *Confortável*, a barra de ferramentas começa pelo que você faz todo dia, e
 **Enviar** diz o que está esperando, na última busca — *Enviar 2 commits*, *Publicar

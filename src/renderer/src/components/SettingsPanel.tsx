@@ -3048,7 +3048,7 @@ function LayoutPage(): React.JSX.Element {
         <span className="settings-field-label">{t('settings.uiDensity')}</span>
         <span className="settings-hint">{t('settings.uiDensityHint')}</span>
         <div className="layout-segmented two">
-          {(['comfortable', 'compact'] as const).map((density) => (
+          {(['compact', 'comfortable'] as const).map((density) => (
             <button
               key={density}
               type="button"

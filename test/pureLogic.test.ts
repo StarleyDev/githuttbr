@@ -139,6 +139,7 @@ import {
   type ResyncInput
 } from '../src/renderer/src/lib/terminalScroll'
 import { panelDisplayName, groupDisplayName } from '../src/renderer/src/lib/terminalTitles'
+import { applyCompactDensityDefault } from '../src/renderer/src/lib/uiDensity'
 import { applyTerminalCenterDefault, claimTerminalAutoOpen } from '../src/renderer/src/lib/terminalAutoOpen'
 import { taskChain, sharedTaskLabels, memberFullyCovered } from '../src/renderer/src/lib/launchTasks'
 import {
@@ -8832,6 +8833,22 @@ describe('claimTerminalAutoOpen', () => {
     const claimed = new Set<string>()
     expect(claimTerminalAutoOpen(claimed, { repoPath: null, enabled: true, ready: true })).toBe(false)
     expect(claimed.size).toBe(0)
+  })
+})
+
+describe('applyCompactDensityDefault', () => {
+  it('moves the comfortable default 4.102.0 stored to compact, once', () => {
+    expect(applyCompactDensityDefault({ uiDensity: 'comfortable' as const })).toEqual({
+      uiDensity: 'compact',
+      compactDensityApplied: true
+    })
+  })
+  it('keeps comfortable when it was chosen after the switch ran', () => {
+    const s = { uiDensity: 'comfortable' as const, compactDensityApplied: true }
+    expect(applyCompactDensityDefault(s)).toBe(s)
+  })
+  it('opens a fresh install in compact', () => {
+    expect(defaultSettings('linux').uiDensity).toBe('compact')
   })
 })
 

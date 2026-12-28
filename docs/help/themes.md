@@ -204,9 +204,10 @@ How Settings itself is laid out, and how to search it: [Settings](settings.md).
 ## Layout
 
 **Spacing** decides how much room the toolbar, the sidebar, the notifications and a
-pull request take. *Comfortable*, the default, has larger text, taller rows and one
-line saying what each sidebar section is for. *Compact* goes back to dense rows,
-with the toolbar as it was. Change it in **Settings → Layout**.
+pull request take. *Compact*, the default, has dense rows, to show more at once.
+*Comfortable* has larger text, taller rows and one line saying what each sidebar
+section is for. Change it in **Settings → Layout**: the live preview beside it shows
+the difference.
 
 In *Comfortable* the toolbar leads with what you do every day, and **Push** says
 what is waiting, as of the last fetch — *Push 2 commits*, *Publish branch*, *All

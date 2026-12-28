@@ -5125,6 +5125,9 @@ export interface AppSettings {
   /** How much room the whole interface gives its rows and text. The commit graph's
    *  own row height (graphStyle.density) is a separate choice on top of it. */
   uiDensity: UiDensity
+  /** Set once the 4.102.0 default (comfortable) was moved to compact, so a
+   *  later choice of comfortable is kept. */
+  compactDensityApplied?: boolean
   /** Which side the branches/files sidebar docks on. */
   sidebarSide: 'left' | 'right'
   /** Let the right details panel span the full window height instead of
@@ -5693,7 +5696,7 @@ export function defaultSettings(): AppSettings {
     terminalShell: 'powershell',
     terminalPoshTheme: '',
     tabSizing: 'fit',
-    uiDensity: 'comfortable',
+    uiDensity: 'compact',
     sidebarSide: 'left',
     rightPanelFullHeight: false
   }

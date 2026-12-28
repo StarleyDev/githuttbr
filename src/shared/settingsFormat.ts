@@ -157,6 +157,7 @@ const KNOWN_SETTINGS: { [K in keyof Required<AppSettings>]: true } = {
   groupTabStyle: true,
   groupVisibleRepos: true,
   uiDensity: true,
+  compactDensityApplied: true,
   sidebarSide: true,
   rightPanelFullHeight: true,
   lastClonePath: true,
@@ -337,6 +338,7 @@ export const SESSION_KEYS: readonly string[] = [
   'settingsFormat',
   'terminalCenterApplied',
   'coAuthorOffApplied',
+  'compactDensityApplied',
   'aiAccountsNoticeSeen'
 ]
 

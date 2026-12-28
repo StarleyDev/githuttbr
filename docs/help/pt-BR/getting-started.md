@@ -56,7 +56,7 @@ Dois caminhos, e eles levam aos mesmos lugares:
 
 ![O menu Ferramentas: as ferramentas frequentes primeiro, o resto agrupado](../../screenshots/tools-menu.webp)
 
-Quando a janela fica estreita, a barra de ações para de disputar espaço: os botões que não cabem mais recolhem-se em um menu **Mais** no final, na ordem da barra e com seus submenus. Alargue a janela e eles voltam. No espaçamento Confortável, Refazer, Pop e as configurações do repositório ficam sempre em **Mais**; o Compacto os mantém na barra.
+Quando a janela fica estreita, a barra de ações para de disputar espaço: os botões que não cabem mais recolhem-se em um menu **Mais** no final, na ordem da barra e com seus submenus. Alargue a janela e eles voltam. Com o espaçamento Confortável, Refazer, Pop e as configurações do repositório ficam sempre em **Mais**; a opção Compacta os mantém na barra.
 
 Tudo o que se alcança por um se alcança pelo outro, então não existe nada que só
 usuários avançados consigam encontrar.

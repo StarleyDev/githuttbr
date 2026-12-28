@@ -268,7 +268,7 @@ group to see them; each links to its page in the handbook.
 | [Repository rules](docs/help/repo-config.md) | Protected branches, scopes and a doctor, travelling with the clone |
 | [Repositories](docs/help/repositories.md) and [their settings](docs/help/repo-settings.md) | Everything you have opened or scanned, searchable |
 | [Settings](docs/help/settings.md) | A page with search and a live preview, after a [first run](docs/help/first-run.md) that finds the AI you already have |
-| [Spacing](docs/help/themes.md#layout) | Roomy, with every sidebar section explained, or compact |
+| [Spacing](docs/help/themes.md#layout) | Compact, or roomier with every sidebar section explained |
 | [Themes](docs/help/themes.md) and [avatars](docs/help/avatars.md) | Light, dark or AI-generated, with a capybara that reacts to conflicts |
 | [Languages](docs/help/languages.md), [accessibility](docs/help/accessibility.md), [shortcuts](docs/help/keyboard.md) | English and Brazilian Portuguese, screen readers, keys you can rebind |
 
