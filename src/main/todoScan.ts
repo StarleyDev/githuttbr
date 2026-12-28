@@ -1,3 +1,4 @@
+import { readGrepRows } from './grepRows'
 import { execFile } from 'child_process'
 import { ipcMain } from 'electron'
 import type { CodeTodo, TodoScanResult } from '../shared/types'
@@ -129,19 +130,12 @@ export function grepPattern(): string {
   return `(//|/\\*|\\*|#|<!--|--|;|%|"""|''')[ \t*!-]*(${TAGS_ALT})`
 }
 
-/** `path:line:text`, non-greedy so a path holding a colon still parses. */
-const GREP_LINE = /^(.+?):(\d+):(.*)$/
-
 export function parseGrepOutput(stdout: string): CodeTodo[] {
   const out: CodeTodo[] = []
-  for (const raw of stdout.split('\n')) {
-    if (!raw) continue
-    const m = GREP_LINE.exec(raw)
-    if (!m) continue
-    const file = m[1].split('\\').join('/')
+  for (const { file, line, text } of readGrepRows(stdout)) {
     // A dependency tree's TODOs are somebody else's, tracked or not.
     if (file.split('/').includes('node_modules')) continue
-    const todo = parseTodoLine(file, Number(m[2]), m[3])
+    const todo = parseTodoLine(file, line, text)
     if (todo) out.push(todo)
   }
   return out
@@ -164,6 +158,7 @@ export async function scanTodos(repoPath: string): Promise<TodoScanResult> {
       'git',
       [
         'grep',
+        '-z',
         '-n',
         '-I',
         '-E',

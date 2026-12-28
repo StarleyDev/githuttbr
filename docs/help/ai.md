@@ -396,9 +396,16 @@ tracked-file list rather than from anything the model writes. When it proposes
 a change, GitHuttBr validates exact file actions, computes their diffs locally,
 then runs any following Git actions under the configured approval policy.
 
-**Masked secret files are never sent.** Neither are files the secret-masking
-rules cover — including a file you pin to chat by hand, which is refused with a
-reason rather than read.
+**A file that looks like it holds secrets is named, never read.** In a commit
+message, a pull request description, an explained change or commits put together
+by the AI, a `.env` and [the like](security.md) appear by name with their content
+left out. The chat refuses one you pin by hand and says why. The rule goes by the
+file's name: a password written in an ordinary file is not noticed. And what you
+hand over yourself is sent as it is: code you select to explain or edit, and a
+conflict you ask the AI to resolve.
+
+The chat and the [wiki](repo-wiki.md) also leave out what an ignore rule covers,
+even when git still tracks it.
 
 ## When a model is slow, or stops answering
 

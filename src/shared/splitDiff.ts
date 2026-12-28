@@ -1,4 +1,5 @@
 import type { ReviewFileInput } from './aiReview'
+import { isSecretFile } from './secretFiles'
 
 /** git quotes a path holding a quote, a control character or a non-ASCII byte, C-style. */
 function unquotePath(raw: string): string {
@@ -30,11 +31,14 @@ function unquotePath(raw: string): string {
 
 const stripSide = (path: string): string => path.replace(/^[ab]\//, '')
 
+/** Where one file's part of a diff ends and the next begins. Not `^`: that also matches after a lone \r inside a line. */
+const SECTION_START = /(?<![^\n])(?=diff --git )/
+
 /** A `git diff` cut into its files, each with the hunks alone. A file with none (binary, a mode change) has no patch. */
 export function splitDiff(diff: string): ReviewFileInput[] {
   const files: ReviewFileInput[] = []
   // `diff --git` at the start of a line is always a header: a hunk's lines start with a space, + or -.
-  for (const section of diff.split(/^(?=diff --git )/m)) {
+  for (const section of diff.split(SECTION_START)) {
     if (!section.startsWith('diff --git ')) continue
     const at = section.search(/^@@ /m)
     const head = (at < 0 ? section : section.slice(0, at)).split('\n')
@@ -59,4 +63,22 @@ export function splitDiff(diff: string): ReviewFileInput[] {
     })
   }
   return files
+}
+
+/** Did this file, under its new name or its old one, look like it holds credentials? */
+export function isSecretChange(file: ReviewFileInput): boolean {
+  return isSecretFile(file.path) || (!!file.oldPath && isSecretFile(file.oldPath))
+}
+
+/** A diff as a model may see it: a file that may hold secrets is named, never shown. */
+export function hideSecretFiles(diff: string): string {
+  return diff
+    .split(SECTION_START)
+    .map((section) => {
+      const [file] = splitDiff(section)
+      return file && isSecretChange(file)
+        ? `${section.slice(0, section.indexOf('\n') + 1 || undefined)}(content left out: this file may hold secrets)\n`
+        : section
+    })
+    .join('')
 }

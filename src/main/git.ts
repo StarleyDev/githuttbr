@@ -226,6 +226,7 @@ import {
   type PrImageContent
 } from '../shared/prImage'
 import { prRefCandidates } from '../shared/prRefs'
+import { readGrepRows } from './grepRows'
 import { splitUnifiedDiff, unquoteGitPath } from './forgejo'
 import { decodeFileBytes, decodeTextBytes } from '../shared/prFileText'
 import { DiffChunkSplitter } from './diffStream'
@@ -8620,7 +8621,7 @@ export const gitService = {
       const sha = line.slice(0, space)
       const size = sizes.get(sha)
       if (size === undefined) continue // a tree, not a blob
-      const path = line.slice(space + 1).trim()
+      const path = line.slice(space + 1)
       if (!path) continue
       const entry = byPath.get(path) ?? { bytes: 0, blobs: new Set<string>() }
       // The same blob under the same path is one copy, not several.
@@ -9126,27 +9127,24 @@ export const gitService = {
    * privacy boundary. `--no-index` makes check-ignore consider tracked paths.
    */
   async ignoredTrackedFiles(repoPath: string, paths: string[]): Promise<string[]> {
-    const ignored: string[] = []
-    for (let i = 0; i < paths.length; i += 200) {
-      const chunk = paths.slice(i, i + 200)
-      if (!chunk.length) continue
-      // `check-ignore` exits 1 when nothing matched — success, not failure.
-      // Any other non-zero code has to propagate: swallowing it would report
-      // "nothing is ignored" and hand ignored files to the caller.
-      const stdout = await pexecFile(
-        'git',
-        ['-C', repoPath, 'check-ignore', '--no-index', '--', ...chunk],
-        { env: noPromptEnv(), maxBuffer: 16 * 1024 * 1024 }
-      )
-        .then((res) => res.stdout)
-        .catch((err: { code?: number | string; stdout?: string; message?: string }) => {
-          if (err.code === 1) return err.stdout ?? ''
-          throw new Error(`Could not determine ignored files: ${err.message}`)
-        })
-      // Unquoted, or an ignored file with an accent in its name would not match and would reach the AI.
-      ignored.push(...stdout.split('\n').filter(Boolean).map(unquoteGitPath))
-    }
-    return ignored
+    if (!paths.length) return []
+    // Names in and out separated by NUL: git leaves them as they are, accents included.
+    const asked = pexecFile('git', ['-C', repoPath, 'check-ignore', '--no-index', '-z', '--stdin'], {
+      env: noPromptEnv(),
+      maxBuffer: 64 * 1024 * 1024
+    })
+    asked.child.stdin?.on('error', () => undefined)
+    asked.child.stdin?.end(paths.join('\0') + '\0')
+    // `check-ignore` exits 1 when nothing matched — success, not failure.
+    // Any other non-zero code has to propagate: swallowing it would report
+    // "nothing is ignored" and hand ignored files to the caller.
+    const stdout = await asked
+      .then((res) => res.stdout)
+      .catch((err: { code?: number | string; stdout?: string; message?: string }) => {
+        if (err.code === 1) return err.stdout ?? ''
+        throw new Error(`Could not determine ignored files: ${err.message}`)
+      })
+    return stdout.split('\0').filter(Boolean)
   },
 
   /** Apply a validated repository-chat file batch under the Git IPC write lock. */
@@ -10492,7 +10490,7 @@ export const gitService = {
   /**
    * Same line-level search, but against the tree of a commit/stash (`rev`)
    * instead of the working tree — `git grep <pattern> <rev> -- <paths>`.
-   * Output rows are `rev:path:line:text`, so the rev prefix is stripped off.
+   * Output names are `rev:path`, so the rev prefix is stripped off.
    */
   async searchCommitMatches(
     repoPath: string,
@@ -10510,7 +10508,7 @@ export const gitService = {
     if (!query.trim()) return []
     const max = opts?.max ?? 2000
     const maxPerFile = opts?.maxPerFile ?? 100
-    const args = ['grep', '-n', '-I', '--no-color', '--full-name']
+    const args = ['grep', '-z', '-n', '-I', '--no-color', '--full-name']
     if (!opts?.caseSensitive) args.push('-i')
     if (opts?.wholeWord) args.push('-w')
     args.push(opts?.regex ? '-E' : '-F')
@@ -10524,16 +10522,13 @@ export const gitService = {
     const hits: CodeSearchHit[] = []
     const perFile = new Map<string, number>()
     const prefix = `${rev}:`
-    for (const line of raw.split('\n')) {
-      if (!line || hits.length >= max) break
-      const body = line.startsWith(prefix) ? line.slice(prefix.length) : line
-      const m = /^(.*?):(\d+):(.*)$/.exec(body)
-      if (!m) continue
-      const file = m[1]
+    for (const row of readGrepRows(raw)) {
+      if (hits.length >= max) break
+      const file = row.file.startsWith(prefix) ? row.file.slice(prefix.length) : row.file
       const seen = perFile.get(file) ?? 0
       if (seen >= maxPerFile) continue
       perFile.set(file, seen + 1)
-      hits.push({ file, line: Number(m[2]), text: m[3].slice(0, 400) })
+      hits.push({ file, line: row.line, text: row.text.slice(0, 400) })
     }
     return hits
   },
@@ -10550,7 +10545,7 @@ export const gitService = {
   ): Promise<CodeSearchHit[]> {
     if (!query.trim()) return []
     const max = opts?.max ?? 500
-    const args = ['grep', '-n', '-I', '--no-color', '--untracked', '--full-name']
+    const args = ['grep', '-z', '-n', '-I', '--no-color', '--untracked', '--full-name']
     if (!opts?.caseSensitive) args.push('-i')
     if (opts?.wholeWord) args.push('-w')
     args.push(opts?.regex ? '-E' : '-F')
@@ -10562,11 +10557,8 @@ export const gitService = {
       return [] // no matches (exit 1) or invalid pattern
     }
     const hits: CodeSearchHit[] = []
-    for (const line of raw.split('\n')) {
-      if (!line) continue
-      const m = /^(.*?):(\d+):(.*)$/.exec(line)
-      if (!m) continue
-      hits.push({ file: m[1], line: Number(m[2]), text: m[3].slice(0, 400) })
+    for (const row of readGrepRows(raw)) {
+      hits.push({ ...row, text: row.text.slice(0, 400) })
       if (hits.length >= max) break
     }
     return hits

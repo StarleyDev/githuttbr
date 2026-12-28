@@ -146,11 +146,14 @@ async function headSha(repoPath: string): Promise<string> {
   return head?.hash ?? ''
 }
 
-/** Every readable, non-secret file the repo tracks. */
+/** Every readable, non-secret file the repo tracks and does not ignore. */
 async function candidateFiles(repoPath: string): Promise<string[]> {
   const tracked = await gitService.listTrackedFiles(repoPath).catch(() => [] as string[])
   // A wiki is a summary of the code, never of the credentials sitting next to it.
-  return tracked.filter((path) => !isSecretFile(path))
+  const readable = tracked.filter((path) => !isSecretFile(path))
+  // Nor of what an ignore rule covers, even when git still tracks it.
+  const ignored = new Set(await gitService.ignoredTrackedFiles(repoPath, readable))
+  return readable.filter((path) => !ignored.has(path))
 }
 
 async function planWiki(

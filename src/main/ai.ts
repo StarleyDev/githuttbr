@@ -14,6 +14,8 @@ import {
   type ModelReply
 } from './aiTransport'
 import { accountLabel } from '../shared/aiAccounts'
+import { isSecretFile } from '../shared/secretFiles'
+import { hideSecretFiles } from '../shared/splitDiff'
 import { getUsageScope } from '../shared/aiScope'
 import { aiProviderPreset } from '../shared/types'
 import { listAccountModels } from './aiModels'
@@ -191,7 +193,7 @@ async function generateCommitMessage(diff: string, cfg: AIConfig, ctx: AICommitC
   const omitDesc = cfg.generateDescription === false
   const messages: ChatMessage[] = [
     { role: 'system', content: buildSystemPrompt(cfg, ctx) },
-    { role: 'user', content: `Branch: ${ctx.branch}\n\nStaged diff:\n\n${clip(diff)}` }
+    { role: 'user', content: `Branch: ${ctx.branch}\n\nStaged diff:\n\n${clip(hideSecretFiles(diff))}` }
   ]
   try {
     const parsed = await chatCompleteJson<AICommitMessage>(cfg, messages, 'commitMessage', {
@@ -479,7 +481,7 @@ files or areas that matter most, and anything a reviewer should look at closely 
 behaviour changes, missing tests). Only claim what the diff shows. Be concise. Use markdown,
 but no code fences unless quoting a short identifier.
 Tone: ${tone}`
-  const user = `Title: ${req.title}\n\nCommits:\n${req.subjects.map((s) => `- ${s}`).join('\n') || '- (none)'}\n\nDiff:\n${clip(req.diff, 48000)}`
+  const user = `Title: ${req.title}\n\nCommits:\n${req.subjects.map((s) => `- ${s}`).join('\n') || '- (none)'}\n\nDiff:\n${clip(hideSecretFiles(req.diff), 48000)}`
   return (await chatComplete(cfg, [
     { role: 'system', content: system },
     { role: 'user', content: user }
@@ -790,6 +792,7 @@ Reply ONLY with JSON: {"commits": [{"message": "...", "units": ["0:0", "new:path
   let budget = 60000
   const body = units
     .map((u) => {
+      if (isSecretFile(u.path)) return `### unit ${u.id} — ${u.path} (content omitted)`
       const text = u.text.length > 2400 ? u.text.slice(0, 2400) + '\n…' : u.text
       budget -= text.length
       return budget > 0 ? `### unit ${u.id} — ${u.path}\n${text}` : `### unit ${u.id} — ${u.path} (content omitted)`
@@ -1064,7 +1067,7 @@ Given a branch's commit subjects and its diff, return a JSON object:
 - "title": a single-line PR title (imperative, no trailing period, ≤ 70 chars).
 - "body": GitHub-flavored Markdown — a short summary paragraph, then a "## Changes" bullet list of the notable changes, and a "## Notes" section only if useful.
 Reply ONLY with valid JSON: {"title": "...", "body": "..."}. No markdown fences.`
-  const user = `Commit subjects:\n${clip(commits, 4000)}\n\nDiff:\n${clip(diff, 20000)}`
+  const user = `Commit subjects:\n${clip(commits, 4000)}\n\nDiff:\n${clip(hideSecretFiles(diff), 20000)}`
   try {
     const parsed = await chatCompleteJson<PRDescriptionResult>(
       cfg,

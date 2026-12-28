@@ -1,9 +1,13 @@
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { gitService } from '../src/main/git'
+import { collectAttachmentEvidence } from '../src/main/repoChat'
+import { scanTodos } from '../src/main/todoScan'
+import { hideSecretFiles, splitDiff } from '../src/shared/splitDiff'
+import { parsePatchFiles } from '../src/renderer/src/lib/splitPatch'
 import { countDaysPastRetention, getDaysInRetention } from '../src/shared/analyticsDays'
 
 // Git writes a name with an accent in code ("relat\303\263rio.md") unless told not to.
@@ -52,6 +56,82 @@ describe('files with an accent in the name', () => {
     const [sub] = await gitService.submodules(repo)
     expect(sub.path).toBe('módulo')
     expect(sub).toMatchObject({ recordedSha: sha })
+  })
+})
+
+describe('what the chat reads of a commit', () => {
+  const read = async (ref: string): Promise<{ paths: string[]; text: string }> => {
+    const hash = git('rev-parse', ref).trim()
+    const { evidence } = await collectAttachmentEvidence(
+      repo, [{ kind: 'commit', hash }], new Set(), { staged: [], unstaged: [], conflicted: [] } as never, []
+    )
+    return { paths: evidence.map((e) => e.path), text: evidence.map((e) => e.text).join('\n') }
+  }
+
+  it('leaves out ignored and secret files, added, deleted or renamed', async () => {
+    mkdirSync(join(repo, 'ção'))
+    writeFileSync(join(repo, 'ção', '.env'), 'TOKEN=hush\n')
+    writeFileSync(join(repo, 'a.txt'), 'plain\n')
+    writeFileSync(join(repo, 'anotações.log'), 'hush\n')
+    writeFileSync(join(repo, 'olá.txt'), '++ not a header\n')
+    git('add', '-f', 'ção/.env', 'a.txt', 'anotações.log', 'olá.txt')
+    git('commit', '-qm', 'add them')
+    let seen = await read('HEAD')
+    expect(seen.paths.sort()).toEqual(['a.txt', 'olá.txt'])
+    expect(seen.text).not.toContain('hush')
+
+    git('mv', 'ção/.env', 'settings.txt')
+    writeFileSync(join(repo, 'settings.txt'), 'TOKEN=hush\nMORE=1\n')
+    git('add', 'settings.txt')
+    git('commit', '-qm', 'rename it')
+    seen = await read('HEAD')
+    expect(seen.text).not.toContain('hush')
+
+    git('rm', '-q', '-f', 'anotações.log', 'a.txt')
+    git('commit', '-qm', 'delete them')
+    seen = await read('HEAD')
+    expect(seen.paths).toEqual(['a.txt'])
+    expect(seen.text).not.toContain('hush')
+  })
+
+  it('refuses a pinned file that is ignored, whatever the list it was given', async () => {
+    const skipped: { reason: string }[] = []
+    const { evidence } = await collectAttachmentEvidence(
+      repo, [{ kind: 'file', path: SECRET }], new Set(), { staged: [], unstaged: [], conflicted: [] } as never, skipped as never
+    )
+    expect(evidence).toEqual([])
+    expect(skipped).toHaveLength(1)
+  })
+})
+
+describe('searches and diffs', () => {
+  it('finds text in a file with an accent, also with Windows line ends', async () => {
+    writeFileSync(join(repo, 'código.ts'), '// TODO: rever\r\nconst agulha = 1\r\n')
+    git('add', 'código.ts')
+    git('commit', '-qm', 'code')
+    const hit = { file: 'código.ts', line: 2, text: 'const agulha = 1' }
+    expect(await gitService.grepWorkingTree(repo, 'agulha')).toEqual([hit])
+    expect(await gitService.searchCommitMatches(repo, 'HEAD', 'agulha')).toEqual([hit])
+    expect((await scanTodos(repo)).todos.map((t) => t.file)).toEqual(['código.ts'])
+    expect(parsePatchFiles(git('show', '--format=', 'HEAD'))[0].path).toBe('código.ts')
+  })
+
+  it('keeps a name that begins with a space in the list to purge', async () => {
+    writeFileSync(join(repo, ' lead.txt'), 'x')
+    git('add', '.')
+    git('commit', '-qm', 'space')
+    expect((await gitService.historyPaths(repo)).find((e) => e.path === ' lead.txt')?.deleted).toBe(false)
+  })
+
+  it('names a secret file in a prompt without its content', () => {
+    const env = 'diff --git "a/\\303\\247/.env" "b/\\303\\247/.env"\n--- "a/\\303\\247/.env"\n+++ "b/\\303\\247/.env"\n@@ -1 +1 @@\n-A=old\n+A=hush\rdiff --git a/x b/x\n'
+    const open = 'diff --git a/a.ts b/a.ts\n--- a/a.ts\n+++ b/a.ts\n@@ -1 +1 @@\n-1\n+2\n'
+    const shown = hideSecretFiles(env + open)
+    expect(shown).not.toMatch(/hush|A=/)
+    expect(shown).toContain('may hold secrets')
+    expect(shown.endsWith(open)).toBe(true)
+    expect(splitDiff(env + open).map((f) => f.path)).toEqual(['ç/.env', 'a.ts'])
+    expect(hideSecretFiles('')).toBe('')
   })
 })
 

@@ -4,7 +4,7 @@ category: IA
 order: 80
 summary: Opcionais, agnósticos de provedor, e ancorados no seu código de verdade.
 keywords: limites do plano 5 horas semana ritmo anel pagar com ia ai openai anthropic ollama llm local mensagem de commit explicar revisão wiki ancorado grounded contas conta chave api assinatura cli claude codex gemini modelos lento timeout demorando continuar aguardando cancelar não está respondendo ollama fechado trocar de conta outra conta
-source: 134e2ad18ce4b6a8af73414c48285c233a1c8722
+source: cdf6653af3ef122e4409c8aeca088fee706d6af7
 ---
 
 # Recursos de IA
@@ -392,9 +392,16 @@ Quando ele propõe uma mudança, o GitHuttBr valida as ações exatas de arquivo
 calcula os diffs localmente, e depois roda as ações Git seguintes sob a política
 de aprovação configurada.
 
-**Arquivos secretos mascarados nunca são enviados.** Nem arquivos cobertos pelas
-regras de mascaramento de segredos — inclusive um arquivo que você fixa no chat à
-mão, que é recusado com um motivo em vez de lido.
+**Um arquivo que parece guardar segredos é citado, nunca lido.** Numa mensagem de
+commit, na descrição de um pull request, numa mudança explicada ou em commits
+montados pela IA, um `.env` e [parecidos](security.md) aparecem pelo nome, sem o
+conteúdo. O chat recusa um que você fixe à mão e diz por quê. A regra olha o nome
+do arquivo: uma senha escrita num arquivo comum não é percebida. E o que você
+mesmo entrega vai como está: o código que você seleciona para explicar ou editar,
+e um conflito que você pede para a IA resolver.
+
+O chat e a [wiki](repo-wiki.md) também deixam de fora o que uma regra de ignore
+cobre, mesmo que o git ainda acompanhe o arquivo.
 
 ## Quando um modelo está lento, ou para de responder
 

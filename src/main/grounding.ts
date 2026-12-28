@@ -9,6 +9,8 @@
 
 import { isSafeRepoPath } from './aiSchemas'
 import { jsonrepair } from 'jsonrepair'
+import type { ReviewFileInput } from '../shared/aiReview'
+import { splitDiff } from '../shared/splitDiff'
 
 /** One citable hunk of a unified diff. */
 export interface DiffEvidence {
@@ -27,7 +29,6 @@ export interface DiffEvidenceSet {
   omitted: number
 }
 
-const FILE_RE = /^diff --git a\/(.+?) b\/(.+)$/
 const HUNK_RE = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/
 
 function clipHunk(text: string, max: number): string {
@@ -36,10 +37,11 @@ function clipHunk(text: string, max: number): string {
 
 /**
  * Splits a unified diff into per-hunk evidence items, oldest-first, stopping
- * once `maxBytes` of hunk text has been collected.
+ * once `maxBytes` of hunk text has been collected. Takes a diff, or the files
+ * already cut from one when some must be left out.
  */
 export function buildDiffEvidence(
-  diff: string,
+  diff: string | readonly ReviewFileInput[],
   opts: { maxBytes?: number; maxHunks?: number; maxHunkBytes?: number } = {}
 ): DiffEvidenceSet {
   const maxBytes = opts.maxBytes ?? 24000
@@ -73,25 +75,13 @@ export function buildDiffEvidence(
     items.push({ id: `E${items.length + 1}`, path, startLine, endLine: Math.max(startLine, endLine), text })
   }
 
-  for (const line of diff.split('\n')) {
-    const file = FILE_RE.exec(line)
-    if (file) {
+  const files = typeof diff === 'string' ? splitDiff(diff) : diff
+  for (const line of files.flatMap((file) => [file, ...(file.patch?.split('\n') ?? [])])) {
+    if (typeof line !== 'string') {
       flush()
-      path = file[2]
+      path = line.path
       continue
     }
-    if (line.startsWith('+++ ')) {
-      // A deleted file has `+++ /dev/null`; keep the a-side path in that case.
-      const to = line.slice(4).trim()
-      if (to !== '/dev/null') path = to.replace(/^b\//, '')
-      continue
-    }
-    if (line.startsWith('--- ')) {
-      const from = line.slice(4).trim()
-      if (!path && from !== '/dev/null') path = from.replace(/^a\//, '')
-      continue
-    }
-
     const hunk = HUNK_RE.exec(line)
     if (hunk) {
       flush()

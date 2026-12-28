@@ -16,6 +16,7 @@ import type {
   RepoStatus
 } from '../shared/types'
 import { isSecretFile } from '../shared/secretFiles'
+import { splitDiff } from '../shared/splitDiff'
 import { PRODUCT_NAME } from '../shared/brand'
 import { askActionsSchema, isSafeRepoPath, repoChatActionsSchema } from './aiSchemas'
 import { chatComplete, chatCompleteJson, InvalidAIResponse } from './ai'
@@ -1017,8 +1018,13 @@ export async function collectAttachmentEvidence(
   const skip = (item: RepoChatAttachment, reason: RepoChatSkipped['reason']): void => {
     skipped.push({ label: attachmentLabel(item), reason })
   }
-  // Repo files keep every rule the model-selected ones keep.
-  const eligible = (path: string): boolean => filterRepoChatPaths([path], ignored).length > 0
+  // Repo files keep every rule the model-selected ones keep. `ignored` only
+  // covers the files listed to the model, so each of these is asked about too;
+  // when git cannot say, none of them is read.
+  const findEligible = async (paths: string[]): Promise<Set<string>> => {
+    const own = await gitService.ignoredTrackedFiles(repoPath, paths).catch(() => paths)
+    return new Set(filterRepoChatPaths(paths, new Set([...ignored, ...own])))
+  }
 
   for (const item of attachments) {
     if (item.kind === 'commit') {
@@ -1030,9 +1036,14 @@ export async function collectAttachmentEvidence(
       const message = [meta.subject, meta.body].filter(Boolean).join('\n').slice(0, 2_000)
       notes.push(`Pinned commit ${meta.hash.slice(0, 10)} by ${meta.author} on ${meta.date}:\n${message}`)
       const diff = await gitService.commitDiff(repoPath, item.hash).catch(() => '')
-      const hunks = buildDiffEvidence(diff, { maxBytes: 12_000, maxHunks: 12, maxHunkBytes: 3_000 })
+      const files = splitDiff(diff).filter((file) => file.patch)
+      // A renamed file's diff shows what it held under its old name.
+      const readable = await findEligible([...new Set(files.flatMap((f) => (f.oldPath ? [f.path, f.oldPath] : [f.path])))])
+      const hunks = buildDiffEvidence(
+        files.filter((f) => readable.has(f.path) && (!f.oldPath || readable.has(f.oldPath))),
+        { maxBytes: 12_000, maxHunks: 12, maxHunkBytes: 3_000 }
+      )
       for (const hunk of hunks.items) {
-        if (!eligible(hunk.path)) continue
         evidence.push({
           path: hunk.path,
           startLine: hunk.startLine,
@@ -1049,7 +1060,7 @@ export async function collectAttachmentEvidence(
         skip(item, 'secret')
         continue
       }
-      if (!eligible(item.path)) {
+      if (!(await findEligible([item.path])).has(item.path)) {
         skip(item, 'unreadable')
         continue
       }

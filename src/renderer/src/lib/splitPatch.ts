@@ -1,3 +1,5 @@
+import { unquoteGitPath } from './diffFiles'
+
 /**
  * A commit's diff, cut into files and hunks a person can pick from, and the
  * patch of just the picked ones — what "Split commit" sends to git. Binary
@@ -24,8 +26,8 @@ export function parsePatchFiles(diff: string): PatchFile[] {
   let hunk: PatchHunk | null = null
   for (const line of diff.split('\n')) {
     if (line.startsWith('diff --git ')) {
-      const m = / b\/(.*)$/.exec(line)
-      file = { path: m ? m[1] : line, head: [line], hunks: [], binary: false }
+      const m = / (b\/.*|"b\/.*")$/.exec(line)
+      file = { path: m ? unquoteGitPath(m[1]).slice(2) : line, head: [line], hunks: [], binary: false }
       files.push(file)
       hunk = null
       continue
@@ -43,8 +45,9 @@ export function parsePatchFiles(diff: string): PatchFile[] {
     } else {
       if (line.startsWith('Binary files ') || line === 'GIT binary patch') file.binary = true
       if (line.startsWith('+++ ')) {
-        const m = /^\+\+\+ b\/(.*)$/.exec(line)
-        if (m) file.path = m[1]
+        // A name with a space is followed by a tab here.
+        const name = unquoteGitPath(line.slice(4).replace(/\t$/, ''))
+        if (name.startsWith('b/')) file.path = name.slice(2)
       }
       file.head.push(line)
     }

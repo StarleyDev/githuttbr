@@ -71,14 +71,14 @@ describe('parseTodoLine', () => {
 describe('parseGrepOutput', () => {
   it('parses git grep lines and skips dependency trees', () => {
     const out = parseGrepOutput(
-      ['src/a.ts:12:// TODO(cgm): ship', 'node_modules/x/b.js:1:// TODO: theirs', 'src/b.ts:4:const x = 1'].join('\n')
+      ['src/a.ts\0' + '12\0// TODO(cgm): ship', 'node_modules/x/b.js\0' + '1\0// TODO: theirs', 'src/b.ts\0' + '4\0const x = 1'].join('\n')
     )
     expect(out).toHaveLength(1)
     expect(out[0]).toMatchObject({ file: 'src/a.ts', line: 12, owner: 'cgm' })
   })
 
   it('survives a path that holds a colon', () => {
-    const out = parseGrepOutput('src/we:ird.ts:7:// FIXME: odd name')
+    const out = parseGrepOutput('src/we:ird.ts\0' + '7\0// FIXME: odd name')
     expect(out[0]).toMatchObject({ file: 'src/we:ird.ts', line: 7, tag: 'FIXME' })
   })
 })
