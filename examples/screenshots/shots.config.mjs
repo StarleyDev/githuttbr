@@ -6750,7 +6750,8 @@ export const clips = [
       durationMs: 5200,
       drive: async (page) => {
         const from = await page.evaluate(() => {
-          const row = document.querySelectorAll('.graph-row[draggable="true"]')[0]
+          // Not the first row: that commit is where `feature` already is, and dropping it there offers nothing.
+          const row = document.querySelectorAll('.graph-row[draggable="true"]')[2]
           if (!row) return null
           const r = row.getBoundingClientRect()
           return { x: r.left + r.width * 0.6, y: r.top + r.height / 2 }
