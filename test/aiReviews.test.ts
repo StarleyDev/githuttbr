@@ -11,6 +11,7 @@ import {
   fillReviewFormat,
   formatFinding,
   formatGeneralComment,
+  formatReviewDocument,
   getReviewSettings,
   getReviewTemplateFor,
   getReviewVerdict,
@@ -172,6 +173,69 @@ describe('how a review is written', () => {
 
   it('reads the verdict off the findings', () => {
     expect([[finding()], [finding({ severity: 'important' })], [finding({ severity: 'minor' })], []].map(getReviewVerdict)).toEqual(['fix', 'adjust', 'ready', 'ready'])
+  })
+
+  it('writes the document in sections: general comment, overview, a block each, the minor ones together, a table', () => {
+    const r = review({
+      round: 2,
+      findings: [
+        finding({ id: '1.3', severity: 'minor', title: 'Typo', problem: 'Say it right.', suggestion: '' }),
+        finding(),
+        finding({ id: '1.2', severity: 'important', title: 'No | test', path: 'app/(a) b.ts' })
+      ],
+      positives: ['Clear names.'],
+      previous: [{ title: 'Old one', severity: 'blocking', path: 'src/a.ts', status: 'fixed' }]
+    })
+    const doc = formatReviewDocument(r)
+    expect([...doc.matchAll(/^#+ .*$/gm)].map((m) => m[0])).toEqual([
+      '# Review — feat/search → main — round 2',
+      '## PR general comment',
+      '## Changes overview',
+      '## 1. 🔴 Reads everything — [`src/a.ts:3`](/src/a.ts#L3)',
+      '## 2. 🟠 No | test — [`app/(a) b.ts:3`](/app/%28a%29%20b.ts#L3)',
+      '## 3. 🟡 Minor',
+      '## Summary'
+    ])
+    expect(doc).toContain('- 🔴 **Blocking:**\n  1. Reads everything')
+    expect(doc).toContain('- 🟠 **Important:** see #2')
+    expect(doc).toContain('- 🟡 **Minor:** see the final list (#3)')
+    expect(doc).toContain('| 1 | 🔴 Old one | ✅ Fixed |')
+    expect(doc).toContain('**Failure scenario:** A user with 10k rows.')
+    expect(doc).toContain('| 2 | 🟠 Important | [`app/(a) b.ts:3`](/app/%28a%29%20b.ts#L3) | No \\| test |')
+    expect(doc).toContain('it ran no build, tests or type check')
+  })
+
+  it('has no general comment to paste without a pull request, and says which commits the base has', () => {
+    const target = { repoPath: '/r', title: 'feat/search', source: 'feat/search', target: 'main' }
+    const doc = formatReviewDocument(review({ target, commits: { own: 2, inBase: ['fix: a'], inBaseCount: 3 } }))
+    expect(doc).not.toContain('PR general comment')
+    expect(doc).toContain('## Changes overview\n\nAdds search.')
+    expect(doc).toContain('commits: 2 (already in the base under another hash: fix: a; +2)')
+    expect(doc).not.toContain('## Summary')
+  })
+
+  it('keeps a code block from swallowing what comes after it', () => {
+    const code = '```ts\n// note\nconst a = 1'
+    const doc = formatReviewDocument(
+      review({ findings: [finding({ suggestion: code }), finding({ id: '1.2', severity: 'minor', suggestion: `${code}\n\`\`\`` })] })
+    )
+    expect(doc).toContain('**Suggestion:** \n\n```ts\n// note\nconst a = 1\n```\n\n---')
+    expect(doc).toContain('  ```ts\n  // note\n  const a = 1\n  ```\n\n---')
+    // Whole already: nothing is added.
+    for (const text of ['```x``` is fine', '```\n~~~\n```', '````\n```\n````', '~~~\n```\n~~~'])
+      expect(formatReviewDocument(review({ findings: [finding({ suggestion: text })] }))).toContain(`${text}\n\n---`)
+  })
+
+  it('gives a removed line no link, and keeps a finding format of the user\'s own', () => {
+    const own = { ...BUILTIN_REVIEW_TEMPLATES[0], findingFormat: 'Mine: {problem}' }
+    const doc = formatReviewDocument(review({ template: own, findings: [finding({ side: 'old' })] }))
+    expect(doc).toContain('Reads everything — `src/a.ts:3`')
+    expect(doc).toContain('Mine: No limit.')
+  })
+
+  it('still writes a review kept before the document had sections', () => {
+    const labels = { ...getReviewLabels('en'), document: undefined }
+    expect(formatReviewDocument(review({ labels, findings: [finding()] }))).toMatch(/^# #7 Search: feat\/search → main \(R1\)/)
   })
 
   it('names the file after the day, the branch and the round', () => {

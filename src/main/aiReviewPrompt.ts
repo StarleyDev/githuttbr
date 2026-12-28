@@ -13,9 +13,9 @@ const FOCUS_TEXT: Record<ReviewFocus, string> = {
 /** Steps the model takes. The others (`allParts`, `repoRules`, `previous`) are the app's work. */
 const STEP_TEXT: Partial<Record<ReviewStep, string>> = {
   usage:
-    'For every changed function, type or method, follow who calls it and what it calls: whether the callers still work, and whether what it calls returns or throws what the new code expects.',
+    'For every changed function, type or method, not only the ones that look suspicious: what it calls, and whether that returns or throws what the new code expects; and who calls it, and whether those callers still work.',
   dataOrigin:
-    'For every value the change reads (a stored key, a field, a setting), follow it to where it is written: whether type and meaning match, and whether it can be missing or out of date.'
+    'For every value the change reads (a stored key, a field, a setting), find every place that writes or removes it, even outside the change: whether type and meaning match, and whether it can be missing or out of date.'
 }
 
 export interface PreviousPoint {
@@ -37,6 +37,8 @@ export interface PartPromptInput {
   previous: PreviousPoint[]
   /** Where the changed names are used, found by the app. Empty when a CLI can look itself. */
   usages: string
+  /** Subjects of the branch's commits the base already has under another hash. */
+  commitsInBase?: readonly string[]
   /** The repository's own CLAUDE.md / AGENTS.md. Empty when the review leaves them out. */
   repoRules: string
   /** The model is an agent CLI running in the repository's folder. */
@@ -63,6 +65,7 @@ How to report:
 - Report only what the change shows or causes. If you are not sure it is a problem, leave it out. An empty list is a good answer.
 - Cite the hunk in "evidenceId" and the exact line label in "line". Never invent either, and never write a line number elsewhere in the text.
 - "severity": "blocking" for what must be fixed before merging (a bug users will meet, a security hole, lost data, a broken team rule that says it blocks); "important" for a real problem that can be fixed right after; "minor" for small things.
+- Each finding is read alone, as a comment on its line: name the other places it involves instead of pointing at another finding.
 - "title": one short sentence naming the problem. "problem": what is wrong and why. "scenario": the concrete input or steps that make it fail, or an empty string. "suggestion": how to fix it, with a short code block when it helps, or an empty string.
 - "positives": ${template.steps.includes('positives') ? 'at most 2 things done well in this part, or an empty list' : 'always an empty list'}.
 - "summary": 1 to 3 sentences on what this part changes.
@@ -84,6 +87,10 @@ export function buildPartUserPrompt(input: PartPromptInput): string {
     `Change: ${target.title}\nBranches: ${target.source} into ${target.target}\nPart ${index + 1} of ${total}`,
     `Changed hunks:\n\n${renderPart(part)}`
   ]
+  if (input.commitsInBase?.length)
+    sections.push(
+      `The base already has these commits under another hash. Leave out a problem only when it plainly comes from one of them; when you cannot tell, report it:\n${input.commitsInBase.map((c) => `- ${c}`).join('\n')}`
+    )
   if (usages) sections.push(`Where the changed names are used in the rest of the repository (context, not part of the change):\n\n${usages}`)
   if (previous.length)
     sections.push(

@@ -26,7 +26,7 @@ import {
   type PartPromptInput
 } from './aiReviewPrompt'
 import { isReviewId, MAX_REVIEWS, readReviews, removeReview, writeReview, type ReviewWork, type StoredReview } from './aiReviewStore'
-import { findUsages, readRepoRules } from './aiReviewUsage'
+import { findUsages, readRepoRules, readReviewCommits } from './aiReviewUsage'
 import { canCliReadRepo } from './aiCli'
 import { transportOf } from './aiTransport'
 import { parseLooseJson } from './grounding'
@@ -170,8 +170,8 @@ async function reviewPart(id: string, index: number, job: Job): Promise<void> {
   const { steps } = review.template
   const { repoPath, pr } = review.target
   const [usages, repoRules] = await Promise.all([
-    !canReadRepo && steps.includes('usage') ? findUsages(repoPath, part, pr?.headSha, signal) : '',
-    steps.includes('repoRules') ? readRepoRules(repoPath, signal) : ''
+    !canReadRepo && (steps.includes('usage') || steps.includes('dataOrigin')) ? findUsages(repoPath, part, pr?.headSha, signal) : '',
+    steps.includes('repoRules') ? readRepoRules(repoPath, signal, part.chunks.map((c) => c.path)) : ''
   ])
   const points = work.previous.filter((p) => p.part === index)
   const reply = await askPart(
@@ -184,6 +184,7 @@ async function reviewPart(id: string, index: number, job: Job): Promise<void> {
       total: work.parts.length,
       previous: points,
       usages,
+      commitsInBase: review.commits?.inBase,
       repoRules,
       canReadRepo
     },
@@ -332,6 +333,9 @@ async function deleteOldReviews(): Promise<void> {
 export async function startReview(request: ReviewRequest, cfg: AIConfig): Promise<AIReview> {
   await loadReviews()
   const { target } = request
+  // Before the look for a review of the same thing: no wait may come between that and the new record.
+  const commits =
+    target.pr || target.uncommitted ? undefined : await readReviewCommits(target.repoPath, target.target, target.source)
   const same = [...reviews.values()].map((s) => s.review).filter((r) => isSameReviewTarget(r.target, target))
   // Two clicks are one review.
   const active = same.find(isReviewActive)
@@ -354,6 +358,7 @@ export async function startReview(request: ReviewRequest, cfg: AIConfig): Promis
     accountLabel: request.accountLabel,
     status: 'queued',
     files: plan.files,
+    ...(commits ? { commits } : {}),
     parts: plan.parts.map((p) => ({ label: p.label, files: p.files, status: 'pending' })),
     skipped: plan.skipped,
     ...(request.listTruncated ? { listTruncated: true } : {}),

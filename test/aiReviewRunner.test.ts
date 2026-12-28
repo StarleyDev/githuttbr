@@ -1,9 +1,9 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const dirs = vi.hoisted(() => ({ userData: '' }))
@@ -16,6 +16,8 @@ vi.mock('electron', () => ({
 vi.stubGlobal('window', { api: {} })
 
 import { cancelReview, continueReview, deleteReview, listReviews, startReview } from '../src/main/aiReviews'
+import type { ReviewPartInput } from '../src/main/aiReviewParts'
+import { getChangedNames, readRepoRules, readReviewCommits } from '../src/main/aiReviewUsage'
 import { BUILTIN_REVIEW_TEMPLATES, type AIReview, type ReviewRequest } from '../src/shared/aiReview'
 import { newAccount, resolveAI } from '../src/shared/aiAccounts'
 import { defaultAIConfig, type AIConfig } from '../src/shared/types'
@@ -185,6 +187,50 @@ describe('the review engine', () => {
     await new Promise((x) => setTimeout(x, 50))
     expect(await get(r.id)).toBeUndefined()
     expect(existsSync(join(dirs.userData, 'ai-reviews', `${r.id}.json`))).toBe(false)
+  })
+
+  it('reads the rules of the folders it touches, and tells cherry-picked commits apart', async () => {
+    const git = (...args: string[]): string =>
+      execFileSync('git', ['-C', repo, '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...args]).toString()
+    const write = (path: string, text: string): void => {
+      mkdirSync(dirname(join(repo, path)), { recursive: true })
+      writeFileSync(join(repo, path), text)
+    }
+    git('checkout', '-q', '-b', 'base')
+    write('CLAUDE.md', 'Root rule.')
+    write('src/CLAUDE.md', 'Folder rule.')
+    write('lib/CLAUDE.md', 'Another folder.')
+    symlinkSync('CLAUDE.md', join(repo, 'src/AGENTS.md'))
+    git('add', '-A')
+    git('commit', '-qm', 'base')
+    git('checkout', '-q', '-b', 'topic')
+    write('src/a.ts', "store.setItem('cart.total', 1)")
+    git('add', '-A')
+    git('commit', '-qm', 'picked')
+    write('src/b.ts', 'b')
+    git('add', '-A')
+    git('commit', '-qm', 'own')
+    git('checkout', '-q', 'base')
+    write('other.ts', 'moves the base')
+    git('add', '-A')
+    git('commit', '-qm', 'moved')
+    git('cherry-pick', 'topic~1')
+    git('checkout', '-q', 'topic')
+
+    expect(await readReviewCommits(repo, 'base', 'topic')).toEqual({ own: 1, inBase: ['picked'], inBaseCount: 1 })
+    expect(await readReviewCommits(repo, 'base', '--output=x')).toBeUndefined()
+    const rules = await readRepoRules(repo, new AbortController().signal, ['src/a.ts'])
+    expect(rules).toContain('Root rule.')
+    expect(rules).toContain('src/CLAUDE.md:\nFolder rule.')
+    expect(rules).not.toContain('Another folder.')
+    expect(rules).not.toContain('AGENTS.md')
+    const lines = [{ kind: 'add', text: "store.setItem('cart.total', 1)" }]
+    expect(getChangedNames({ chunks: [{ path: 'src/a.ts', lines }] } as unknown as ReviewPartInput)).toContain('cart.total')
+    const many = Array.from({ length: 15 }, (_, i) => ({ kind: 'add', text: `const value${i} = 1` }))
+    many.push({ kind: 'add', text: "storage.get<User>('current_user')" })
+    const names = getChangedNames({ chunks: [{ path: 'src/a.ts', lines: many }] } as unknown as ReviewPartInput)
+    expect(names).toHaveLength(12)
+    expect(names).toContain('current_user')
   })
 
   it('refuses a change with nothing to read', async () => {

@@ -44,6 +44,29 @@ export function getReviewLabels(lang: Language): ReviewLabels {
     positivesHeading: say('aiReviews.positivesHeading'),
     skippedHeading: say('aiReviews.skippedHeading'),
     generalFormat: say('aiReviews.generalFormat'),
-    findingFormat: say('aiReviews.findingFormat')
+    findingFormat: say('aiReviews.findingFormat'),
+    document: {
+      title: say('aiReviews.docTitle'),
+      round: say('aiReviews.docRound'),
+      generalHeading: say('aiReviews.docGeneral'),
+      overviewHeading: say('aiReviews.docOverview'),
+      scope: say('aiReviews.docScope'),
+      scopeText: say('aiReviews.docScopeText'),
+      commits: say('aiReviews.docCommits'),
+      commitsInBase: say('aiReviews.docCommitsInBase'),
+      verdict: say('aiReviews.docVerdict'),
+      checks: say('aiReviews.docChecks'),
+      checksText: say('aiReviews.docChecksText'),
+      seeBlocks: say('aiReviews.docSeeBlocks'),
+      seeLast: say('aiReviews.docSeeLast'),
+      status: say('aiReviews.docStatus'),
+      finding: say('aiReviews.docFinding'),
+      severity: say('aiReviews.docSeverity'),
+      file: say('aiReviews.docFile'),
+      problem: say('aiReviews.docProblem'),
+      scenario: say('aiReviews.docScenario'),
+      suggestion: say('aiReviews.docSuggestion'),
+      summaryHeading: say('aiReviews.docSummary')
+    }
   }
 }

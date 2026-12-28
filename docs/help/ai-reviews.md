@@ -61,6 +61,23 @@ before merging*, otherwise *Ready to merge*.
 Reviewing the same pull request again makes a new **round**, which checks each
 point of the last one and says whether it was fixed or is still open.
 
+### The whole review as one document
+
+**Copy as Markdown**, **Save as a file** and the `.reviews` folder give the same
+document, made to be read or pasted without the app:
+
+| Part | What it holds |
+|---|---|
+| **PR general comment** | Ready to paste. Only when there is a pull request |
+| **Changes overview** | How much was read, the verdict, the blocking points by name, what was done well, and a table with how each point of the last round stands |
+| **One block per finding** | The problem, when it fails and a suggestion, enough to be read alone. The link opens the file at the line in an editor that has the repository as its folder |
+| **Minor** | The small points together, in one list |
+| **Summary** | Every finding in a table |
+
+It always says that no build or test was run. For a local branch it counts the
+commits and names those the base already has under another hash, such as a
+cherry-pick. The AI is told about them, so it can leave their problems aside.
+
 The verdict is **only a notice**. It shows beside the merge checklist, and
 neither allows nor stops the merge.
 
@@ -89,11 +106,14 @@ review as Markdown or save it as a file.
 
 ## How the AI reviews
 
+The repository's rules are its `CLAUDE.md` and `AGENTS.md`: the ones at the root and
+those in the folders of the changed files, as they are on the branch you have open.
+
 **Settings → AI → Review** holds the **review models**. Three come ready:
 
 | Model | For |
 |---|---|
-| **Full** (the default) | Reads everything, follows who uses what changed and where values come from, reads the repository's rules, and compares with the round before |
+| **Full** (the default) | Reads everything; for each function that changed, follows what it calls and who calls it; for each value it reads, every place that writes or removes it; checks the repository's rules; and compares with the round before |
 | **Quick** | The first parts of the change, only for bugs. Costs less |
 | **Security only** | Exposed passwords, permissions and unchecked input |
 
@@ -105,12 +125,14 @@ original** undoes your changes to a ready-made one. In each model you set:
   file** makes a new model with the file's text as its rules.
 - **How the AI should answer**: the text of the general comment and of each
   finding. The app fills in what is between braces, such as `{verdict}`, and
-  leaves out a line whose parts are empty.
+  leaves out a line whose parts are empty. The general comment is used only for a pull
+  request; the overview of the document always keeps its own form.
 - **Where to use it**: every repository, or only some.
 
 For every model, you choose the **language** of the review and whether each one is
-also saved in the repository's `.reviews` folder. That folder is kept out of git
-through `.git/info/exclude`, on this computer only.
+also saved in the repository's `.reviews` folder, one file per round. Saving is on
+from the start; untick it to keep reviews only in the app. The folder is kept out of
+git through `.git/info/exclude`, on this computer only.
 
 ## Limits
 
@@ -124,7 +146,8 @@ through `.git/info/exclude`, on this computer only.
   can read files in your folder, which may be on another branch. It cannot run
   commands, and the app tells it to refuse files that may hold secrets, but no
   such block is perfect. The other CLIs and API keys never see the folder: they
-  get a search of where the changed names are used.
+  get a search of where the changed functions and stored keys are
+  used, 12 names per part at most.
 - **It costs one request per part**, plus one for the summary. A monthly limit
   with *Pause at the limit* also stops reviews.
 - **Tagging** uses each host's own way of writing a mention. Whether the person

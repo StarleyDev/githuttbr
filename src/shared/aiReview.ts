@@ -76,7 +76,7 @@ export const DEFAULT_REVIEW_SETTINGS: AIReviewSettings = {
   defaultTemplateId: 'full',
   repoTemplates: {},
   language: 'app',
-  saveToRepo: false
+  saveToRepo: true
 }
 
 export function getReviewSettings(saved: Partial<AIReviewSettings> | undefined): AIReviewSettings {
@@ -195,6 +195,47 @@ export interface ReviewLabels {
   skippedHeading: string
   generalFormat: string
   findingFormat: string
+  /** Absent on a review made before the document had sections. */
+  document?: ReviewDocumentLabels
+}
+
+/** The headings and fixed sentences of the whole document. */
+export interface ReviewDocumentLabels {
+  title: string
+  /** With `{n}`. */
+  round: string
+  generalHeading: string
+  overviewHeading: string
+  scope: string
+  /** With `{files}` and `{parts}`. */
+  scopeText: string
+  /** With `{n}`. */
+  commits: string
+  /** With `{list}`. */
+  commitsInBase: string
+  verdict: string
+  checks: string
+  checksText: string
+  /** With `{list}`: the numbers of the blocks. */
+  seeBlocks: string
+  /** With `{n}`: the number of the last block. */
+  seeLast: string
+  status: string
+  finding: string
+  severity: string
+  file: string
+  problem: string
+  scenario: string
+  suggestion: string
+  summaryHeading: string
+}
+
+/** A local branch's commits, told apart from those the base already has under another hash (a cherry-pick). */
+export interface ReviewCommits {
+  own: number
+  /** Their subjects, the first ones. */
+  inBase: string[]
+  inBaseCount: number
 }
 
 export interface AIReview {
@@ -214,6 +255,8 @@ export interface AIReview {
   /** The provider's own words, when it failed. Secrets masked. */
   error?: string
   files: number
+  /** Only for a local branch. */
+  commits?: ReviewCommits
   parts: ReviewPart[]
   skipped: ReviewSkippedFile[]
   /** The host listed only some of the pull request's files. */
@@ -290,6 +333,20 @@ export function sortFindings(findings: readonly ReviewFinding[]): ReviewFinding[
   return [...findings].sort((a, b) => rank(a) - rank(b) || a.path.localeCompare(b.path) || a.line - b.line)
 }
 
+/** A model's text, with a code block it left open closed: an open one swallows all that comes after it. */
+function closeCodeBlock(text: string): string {
+  let open = ''
+  for (const line of text.split('\n')) {
+    const [, fence, rest] = /^\s*(`{3,}|~{3,})(.*)$/.exec(line) ?? []
+    if (!fence) continue
+    if (!open) {
+      // Backticks with another backtick after them are inline code, not a block.
+      if (fence[0] === '~' || !rest.includes('`')) open = fence
+    } else if (fence[0] === open[0] && fence.length >= open.length && !rest.trim()) open = ''
+  }
+  return open ? `${text.trimEnd()}\n${open}` : text
+}
+
 /**
  * Fills a format's `{tokens}`. A line whose tokens all came out empty is left
  * out, so an absent failure scenario does not leave its heading behind. The
@@ -299,7 +356,14 @@ export function fillReviewFormat(format: string, values: Record<string, string>)
   const lines = format.split('\n').flatMap((line) => {
     const known = [...line.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).filter((k) => Object.hasOwn(values, k))
     if (known.length && known.every((k) => !values[k].trim())) return []
-    return [line.replace(/\{(\w+)\}/g, (all, k: string) => (Object.hasOwn(values, k) ? values[k] : all))]
+    return [
+      line.replace(/\{(\w+)\}/g, (all, k: string, at: number) => {
+        if (!Object.hasOwn(values, k)) return all
+        const value = closeCodeBlock(values[k])
+        // A code block only opens at the start of a line.
+        return at > 0 && /^\s*(?:`{3}|~{3})/.test(value) ? `\n\n${value.trimStart()}` : value
+      })
+    ]
   })
   return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim()
 }
@@ -368,9 +432,107 @@ export function formatGeneralComment(
   })
 }
 
-/** The whole review as one Markdown document: what Copy, the saved file and "one comment" use. */
+/** A link the editor opens at the line: `/` is the root of the open folder. */
+function getLocationLink(f: ReviewFinding): string {
+  // A removed line's number counts in a file that is not there any more.
+  if (f.side === 'old') return `\`${location(f)}\``
+  // `encodeURIComponent` leaves parentheses, and one would end the Markdown link early.
+  const path = f.path.split('/').map(encodeURIComponent).join('/').replace(/[()]/g, (c) => (c === '(' ? '%28' : '%29'))
+  return `[\`${location(f)}\`](/${path}#L${f.line})`
+}
+
+const toOneLine = (text: string): string => text.replace(/\s*\n\s*/g, ' ').trim()
+const toCell = (text: string): string => toOneLine(text).replace(/\|/g, '\\|')
+const fill = (text: string, values: Record<string, string | number>): string =>
+  text.replace(/\{(\w+)\}/g, (all, k: string) => (Object.hasOwn(values, k) ? String(values[k]) : all))
+
+function toTable(header: string[], rows: string[][]): string {
+  const line = (cells: string[]): string => `| ${cells.join(' | ')} |`
+  return [line(header), line(header.map(() => '---')), ...rows.map(line)].join('\n')
+}
+
+/**
+ * The whole review as one Markdown document: what Copy and the saved file use.
+ * The general comment comes first, ready to paste; then the overview, one block
+ * per finding that makes sense on its own, the minor ones together, and a table.
+ */
 export function formatReviewDocument(review: AIReview): string {
-  const { target } = review
+  const { target, labels } = review
   const name = target.pr ? `#${target.pr.number} ${target.title}` : target.title
-  return `# ${name}: ${target.source} → ${target.target} (R${review.round})\n\n${formatGeneralComment(review, review.findings, { detail: 'full' })}\n`
+  const doc = labels.document
+  if (!doc)
+    return `# ${name}: ${target.source} → ${target.target} (R${review.round})\n\n${formatGeneralComment(review, review.findings, { detail: 'full' })}\n`
+
+  const sorted = sortFindings(review.findings)
+  const blocks = sorted.filter((f) => f.severity !== 'minor')
+  const minor = sorted.filter((f) => f.severity === 'minor')
+  const lastNumber = blocks.length + 1
+  const getNumber = (f: ReviewFinding): number => (f.severity === 'minor' ? lastNumber : blocks.indexOf(f) + 1)
+  const blocking = blocks.filter((f) => f.severity === 'blocking')
+  const important = blocks.filter((f) => f.severity === 'important')
+  const { commits } = review
+  const more = commits ? commits.inBaseCount - commits.inBase.length : 0
+
+  const overview = [
+    `- **${doc.scope}:** ${target.pr || target.uncommitted ? `${toOneLine(name)} · ` : ''}${fill(doc.scopeText, { files: review.files, parts: review.parts.length })}${
+      commits
+        ? ` · ${fill(doc.commits, { n: commits.own })}${
+            commits.inBase.length ? ` (${fill(doc.commitsInBase, { list: `${commits.inBase.map(toOneLine).join('; ')}${more > 0 ? `; +${more}` : ''}` })})` : ''
+          }`
+        : ''
+    }`,
+    `- **${doc.verdict}:** ${getVerdictLabel(review)}`,
+    `- **${doc.checks}:** ${doc.checksText}`,
+    blocking.length && `- ${SEVERITY_MARK.blocking} **${labels.blocking}:**\n${blocking.map((f) => `  ${getNumber(f)}. ${toOneLine(f.title)}`).join('\n')}`,
+    important.length &&
+      `- ${SEVERITY_MARK.important} **${labels.important}:** ${fill(doc.seeBlocks, { list: important.map((f) => `#${getNumber(f)}`).join(', ') })}`,
+    minor.length && `- ${SEVERITY_MARK.minor} **${labels.minor}:** ${fill(doc.seeLast, { n: lastNumber })}`,
+    review.positives.length && `- ✅ **${labels.positivesHeading}:**\n${review.positives.map((p) => `  - ${toOneLine(p)}`).join('\n')}`,
+    review.skipped.length && `- **${labels.skippedHeading}:** ${review.skipped.map((s) => `\`${s.path}\``).join(', ')}`
+  ].filter(Boolean)
+
+  const hasOwnFormat = !!review.template.findingFormat.trim()
+  const sections = [
+    `# ${doc.title} — ${target.source} → ${target.target}${review.round > 1 ? ` — ${fill(doc.round, { n: review.round })}` : ''}`,
+    // Without a pull request there is nowhere to paste it: its summary opens the overview.
+    target.pr && `## ${doc.generalHeading}\n\n${formatGeneralComment(review, sorted, { detail: 'list' })}`,
+    [
+      `## ${doc.overviewHeading}`,
+      !target.pr && review.summary,
+      overview.join('\n'),
+      review.previous.length &&
+        `**${labels.previousHeading}**\n\n${toTable(
+          ['#', doc.finding, doc.status],
+          review.previous.map((p, i) => [`${i + 1}`, `${SEVERITY_MARK[p.severity]} ${toCell(p.title)}`, `${PREVIOUS_MARK[p.status]} ${labels[p.status]}`])
+        )}`
+    ]
+      .filter(Boolean)
+      .join('\n\n'),
+    ...blocks.map((f) => {
+      const body = hasOwnFormat
+        ? formatFinding(review, f)
+        : fillReviewFormat(`**${doc.problem}:** {problem}\n\n**${doc.scenario}:** {scenario}\n\n**${doc.suggestion}:** {suggestion}`, {
+            problem: f.problem,
+            scenario: f.scenario,
+            suggestion: f.suggestion
+          })
+      return `---\n\n## ${getNumber(f)}. ${SEVERITY_MARK[f.severity]} ${toOneLine(f.title)} — ${getLocationLink(f)}\n\n${body}`
+    }),
+    minor.length &&
+      `---\n\n## ${lastNumber}. ${SEVERITY_MARK.minor} ${labels.minor}\n\n${minor
+        .map((f) => {
+          const texts = [f.problem, f.suggestion].filter((x) => x.trim())
+          const head = `- ${getLocationLink(f)} — **${toOneLine(f.title)}**:`
+          if (!texts.some((x) => /^\s*(?:`{3}|~{3})/m.test(x))) return `${head} ${texts.map(toOneLine).join(' ')}`
+          // With a code block the lines stay, under the item.
+          return [head, ...texts.map((x) => closeCodeBlock(x).trim().replace(/^(?=.)/gm, '  '))].join('\n\n')
+        })
+        .join('\n')}`,
+    sorted.length &&
+      `---\n\n## ${doc.summaryHeading}\n\n${toTable(
+        ['#', doc.severity, doc.file, doc.finding],
+        sorted.map((f) => [`${getNumber(f)}`, `${SEVERITY_MARK[f.severity]} ${labels[f.severity]}`, getLocationLink(f).replace(/\|/g, '\\|'), toCell(f.title)])
+      )}`
+  ]
+  return `${sections.filter(Boolean).join('\n\n')}\n`
 }

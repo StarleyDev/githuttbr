@@ -467,7 +467,7 @@ function aiReviewFakes(repoPath) {
     blocking: 'Blocking', important: 'Important', minor: 'Minor', fixed: 'Fixed', open: 'Still open', unknown: 'Not checked',
     previousHeading: 'From the previous round', positivesHeading: 'Done well', skippedHeading: 'Not reviewed',
     generalFormat: '{author} **{verdict}**\n\n{summary}\n\n{findings}\n\n{previous}\n\n{positives}\n\n{skipped}',
-    findingFormat: '{mark} **{severity}: {title}**\n\n`{location}`\n\n{problem}\n\n**When it fails:** {scenario}\n\n**Suggestion:** {suggestion}'
+    findingFormat: '{mark} **{severity}: {title}**\n\n`{location}`\n\n**Problem:** {problem}\n\n**Failure scenario:** {scenario}\n\n**Suggestion:** {suggestion}'
   }
   const template = { id: 'full', name: '', steps: [], focus: [], rules: '', generalFormat: '', findingFormat: '' }
   const pr = (number, author) => ({ number, remoteUrl: PR_TIMELINE_REMOTE, author, url: '' })

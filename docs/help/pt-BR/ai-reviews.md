@@ -4,7 +4,7 @@ category: IA
 order: 83
 summary: Peça para a IA revisar um pull request, uma branch ou alterações não commitadas, guarde cada revisão e publique só o que você concorda.
 keywords: ia revisão code review pull request branch alterações não commitadas histórico segundo plano rodadas publicar comentários marcar autor menção pedir mudanças modelo regras importar markdown .reviews veredito bloqueante apontamentos sino
-source: f70efc7fc43b6a37e8a2efc6ef9672e5b23aa3c3
+source: e39b58cc6483b874c72bc03f1f4290d6c97db901
 ---
 
 # Revisões com IA
@@ -62,6 +62,23 @@ sem eles é *Pode entrar*.
 Revisar de novo o mesmo pull request cria outra **rodada**, que confere cada ponto da
 anterior e diz se foi corrigido ou continua em aberto.
 
+### A revisão inteira num documento
+
+**Copiar em Markdown**, **Salvar como arquivo** e a pasta `.reviews` dão o mesmo
+documento, feito para ler ou colar sem o app:
+
+| Parte | O que traz |
+|---|---|
+| **Comentário geral do PR** | Pronto para colar. Só quando há um pull request |
+| **Visão geral das alterações** | Quanto foi lido, o veredito, os bloqueantes pelo nome, os pontos positivos e uma tabela com a situação de cada ponto da rodada anterior |
+| **Um bloco por apontamento** | O problema, quando falha e uma sugestão, o bastante para ser lido sozinho. O link abre o arquivo na linha num editor que esteja com a pasta do repositório aberta |
+| **Menor** | Os pontos pequenos juntos, numa lista |
+| **Resumo** | Todos os apontamentos numa tabela |
+
+Ele sempre diz que nenhum build ou teste rodou. Numa branch local, conta os commits e
+cita os que a base já tem com outro hash, como num cherry-pick. A IA fica sabendo
+deles e pode deixar os problemas deles de lado.
+
 O veredito é **só um aviso**. Ele aparece junto do checklist de merge e não libera nem
 impede o merge.
 
@@ -90,11 +107,14 @@ em Markdown ou salve como arquivo.
 
 ## Como a IA revisa
 
+As regras do repositório são os `CLAUDE.md` e `AGENTS.md` dele: os da raiz e os das
+pastas dos arquivos alterados, como estão na branch que você tem aberta.
+
 **Configurações → IA → Revisão** guarda os **modelos de revisão**. Três já vêm prontos:
 
 | Modelo | Para quê |
 |---|---|
-| **Completa** (o padrão) | Lê tudo, segue quem usa o que mudou e de onde vêm os dados, lê as regras do repositório e compara com a rodada anterior |
+| **Completa** (o padrão) | Lê tudo; em cada função alterada, segue o que ela chama e quem a chama; em cada dado que ela lê, todos os lugares que o gravam ou apagam; confere as regras do repositório; e compara com a rodada anterior |
 | **Rápida** | As primeiras partes da mudança, só atrás de erros. Gasta menos |
 | **Só segurança** | Senhas expostas, permissões e entradas sem checagem |
 
@@ -106,12 +126,14 @@ original** desfaz o que você mudou num modelo pronto. Em cada modelo você defi
   arquivo .md** cria um modelo novo com o texto do arquivo como regras.
 - **Como a IA deve devolver**: o texto do comentário geral e o de cada apontamento. O
   app preenche o que está entre chaves, como `{verdict}`, e tira a linha em que as
-  partes ficaram vazias.
+  partes ficaram vazias. O comentário geral só é usado em pull request; a visão geral do
+  documento mantém sempre a própria forma.
 - **Onde usar**: em todos os repositórios ou só em alguns.
 
 Para todos os modelos, você escolhe o **idioma** da revisão e se cada uma também é
-salva na pasta `.reviews` do repositório. Essa pasta fica fora do git pelo
-`.git/info/exclude`, só neste computador.
+salva na pasta `.reviews` do repositório, um arquivo por rodada. Já vem ligado; desmarque
+para guardar as revisões só no app. A pasta fica fora do git pelo `.git/info/exclude`,
+só neste computador.
 
 ## Limites
 
@@ -123,8 +145,8 @@ salva na pasta `.reviews` do repositório. Essa pasta fica fora do git pelo
 - **O quanto ela vê fora da mudança** depende da conta. O Claude Code consegue ler
   arquivos da sua pasta, que pode estar em outra branch. Ele não roda comandos, e o app
   manda recusar os arquivos que podem ter senhas, mas nenhum bloqueio desses é perfeito.
-  As outras CLIs e as chaves de API não veem a pasta: recebem uma busca de onde os nomes
-  alterados são usados.
+  As outras CLIs e as chaves de API não veem a pasta: recebem uma busca de onde as
+  funções e as chaves guardadas que mudaram são usadas, no máximo 12 nomes por parte.
 - **Custa um pedido por parte**, mais um para o resumo. O limite mensal com *Pausar no
   limite* também para as revisões.
 - **A marcação** usa o jeito de cada host escrever uma menção. Se a pessoa recebe o
