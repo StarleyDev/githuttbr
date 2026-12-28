@@ -127,7 +127,7 @@ export function PrSelectBar({
       )}
       <span className="prl-select-gap" />
       {/* It leaves the selection and stops nothing, so it is not offered as a way to stop. */}
-      <button className="prl-btn" onClick={onCancel} disabled={!!running}>
+      <button className="prl-btn" onClick={onCancel} disabled={!!running} title={running ? t('prBulk.goesOn') : undefined}>
         {t('common.cancel')}
       </button>
       <button

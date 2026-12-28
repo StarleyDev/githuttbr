@@ -102,6 +102,16 @@ describe('several pull requests at once', () => {
     expect(getPrBulkStep({ keys: [], done: 0, failed: [] }, pick(1))).toBeNull()
   })
 
+  it('keeps the mark of a refused one for a moment when nothing changed', async () => {
+    prSetState.mockRejectedValue(new Error('no permission'))
+    const change = changePullRequests([pick(1)], 'closed')
+    await vi.waitFor(() => expect(toast).toHaveBeenCalled())
+    expect(getPrBulkStep(usePrBulkStore.getState().running, pick(1))).toBe('failed')
+    await vi.advanceTimersByTimeAsync(1500)
+    await change
+    expect(usePrBulkStore.getState().running).toBeNull()
+  })
+
   it('runs a second change after the one under way, never dropping it', async () => {
     let finish = (): void => {}
     prSetDraft.mockImplementation(() => new Promise<void>((done) => (finish = done)))

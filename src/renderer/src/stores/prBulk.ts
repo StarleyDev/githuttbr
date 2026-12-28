@@ -34,6 +34,9 @@ const UNDO: Record<PrBulkChange, Write> = { closed: 'open', draft: 'ready' }
 /** A host can list the old state right after a write (Azure DevOps works in the background). */
 const SECOND_READ_DELAY = 3000
 
+/** With nothing to read again, the marks of the refused ones would go before anyone sees them. */
+const REFUSED_SHOWN_FOR = 1500
+
 /** The change under way. It goes on when its list is left. */
 export const usePrBulkStore = create<{ running: Running | null }>(() => ({
   running: null
@@ -94,7 +97,7 @@ async function runChange(targets: readonly PrBulkTarget[], write: Write, { onCha
       await readAgain()
     }
   } finally {
-    usePrBulkStore.setState({ running: null })
+    if (changed.length) usePrBulkStore.setState({ running: null })
   }
   const { toast } = useUIStore.getState()
   if (changed.length) {
@@ -111,5 +114,9 @@ async function runChange(targets: readonly PrBulkTarget[], write: Write, { onCha
   if (failed.length) {
     const reasons = failed.map(({ target, error }) => ({ name: getPrBulkName(target, targets), error: readableError(error, t, interp) }))
     toast('error', interp(t(failed.length === 1 ? 'prBulk.failedOne' : 'prBulk.failed'), { n: failed.length, total, reasons: formatPrFailures(reasons) }))
+  }
+  if (!changed.length) {
+    await new Promise((done) => setTimeout(done, REFUSED_SHOWN_FOR))
+    usePrBulkStore.setState({ running: null })
   }
 }

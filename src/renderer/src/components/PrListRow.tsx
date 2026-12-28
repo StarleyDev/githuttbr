@@ -187,11 +187,17 @@ export function PrListRow({
 
 /** Where this one stands in the change under way: being changed, changed, or refused. */
 function StepMark({ step }: { step: Exclude<PrBulkStep, 'waiting'> }): React.JSX.Element {
+  const t = useT()
   if (step === 'changing') return <Loader2 size={14} className="spin prl-step" aria-hidden="true" />
-  return step === 'changed' ? (
-    <Check size={14} strokeWidth={3} className="prl-step prl-tone-green" aria-hidden="true" />
-  ) : (
-    <X size={14} strokeWidth={3} className="prl-step prl-tone-red" aria-hidden="true" />
+  return (
+    <>
+      {step === 'changed' ? (
+        <Check size={14} strokeWidth={3} className="prl-step prl-tone-green" aria-hidden="true" />
+      ) : (
+        <X size={14} strokeWidth={3} className="prl-step prl-tone-red" aria-hidden="true" />
+      )}
+      <span className="prl-sr">{t(step === 'changed' ? 'prBulk.stepChanged' : 'prBulk.stepFailed')}</span>
+    </>
   )
 }
 
