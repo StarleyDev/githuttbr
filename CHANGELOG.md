@@ -1,33 +1,33 @@
 
 
-## Unreleased
+## [4.103.0](https://github.com/StarleyDev/githuttbr/compare/v4.102.1...v4.103.0) (2026-12-28)
 
 ### Features
 
-* **ai:** keep AI reviews and publish them to the pull request
+* **ai:** keep AI reviews and publish them to the pull request ([a395bd5](https://github.com/StarleyDev/githuttbr/commit/a395bd5ff785307fbf414f5420a94b0a7dfb4073))
   - Have the AI review a pull request, a branch or your uncommitted changes in the background. Close the tab or go to another repository: the review goes on, and the bell says when it is ready.
   - The last 200 reviews are kept on this computer, in the pull request's AI reviews tab, in the sidebar and on a page of its own. A new round says which points were fixed.
   - Publish what you agree with: one comment per line, a single comment, or kept in your own pending review. Nothing is sent before you say so.
   - Settings → AI → Review holds the review models: Full, Quick and Security only, or your own, with your team's rules.
-* **ai:** write reviews as a sectioned document and follow every change further
+* **ai:** write reviews as a sectioned document and follow every change further ([db2fc35](https://github.com/StarleyDev/githuttbr/commit/db2fc356dfeacd2432316e0adcd43a2bc63b6ac8))
   - The full review checks what each changed function calls, who calls it and who writes the values it reads, and reads the rules of the changed folders.
   - Copied, saved or in .reviews, a review is one document, with a block per finding to paste on its line.
-* **ai:** write reviews in the language the project asks for
+* **ai:** write reviews in the language the project asks for ([e66a2b0](https://github.com/StarleyDev/githuttbr/commit/e66a2b0ef7be1b62ae43e5a8990968430c928df5))
   - The language comes from the project's Claude settings or CLAUDE.md, and New review shows where it was found. Pick another and it is kept for that repository.
-* **pr:** close several pull requests or move them to draft
+* **pr:** close several pull requests or move them to draft ([9496330](https://github.com/StarleyDev/githuttbr/commit/94963309cf0cdac578291c5921fe19b3c14cb4c2))
   - Select, on the pull request list and in Mission control, now closes the picked ones or moves them to draft. It asks first, names each one, and can be undone where the host allows it.
   - Esc on a confirmation no longer reaches the page under it.
-* **pr:** copy any comment as Markdown
+* **pr:** copy any comment as Markdown ([69c60f1](https://github.com/StarleyDev/githuttbr/commit/69c60f16ed7871a1e2e2b6a1e99a3d8920411379))
   - An icon on every comment copies its source, with the lists, links and code blocks.
-* **settings:** show every section as a card with its options as rows
+* **settings:** show every section as a card with its options as rows ([529b874](https://github.com/StarleyDev/githuttbr/commit/529b874c5842361a5993d8513a322a1d5f4b9bff))
   - The side menu says what each area holds, with the search on top. An option's text stays on the left and its control on the right.
-* **ui:** take the Settings cards to the other screens
+* **ui:** keep the action buttons at the right, the main one last ([a178dd9](https://github.com/StarleyDev/githuttbr/commit/a178dd959da1ed035647f4374c2bdfbf75a57678))
+* **ui:** take the Settings cards to the other screens ([ed37f88](https://github.com/StarleyDev/githuttbr/commit/ed37f887bedd7cecfbdc1ce40bbdc22b28fa4d58))
   - Repository settings, notifications, the first-run wizard and the dialogs with several options have the same look.
-* **ui:** keep the action buttons at the right, the main one last
 
 ### Bug Fixes
 
-* **pr:** keep the focus where it is after a line comment is sent
+* **pr:** keep the focus where it is after a line comment is sent ([fbe2b85](https://github.com/StarleyDev/githuttbr/commit/fbe2b857473d5d61af6b3b3f90430e8e6e1736cf))
 
 ## [4.102.1](https://github.com/StarleyDev/githuttbr/compare/v4.102.0...v4.102.1) (2026-12-28)
 
