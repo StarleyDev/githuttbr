@@ -1009,6 +1009,12 @@ export interface RepoSummary {
   current: string
 }
 
+/** A review request looked at: when (ms), and the head commits it had — the list's and its page's may differ by a push. */
+export interface ReviewSeen {
+  at: number
+  heads?: string[]
+}
+
 export interface PullRequest {
   id: number
   title: string
@@ -4939,6 +4945,11 @@ export interface AppSettings {
    * visit" counts from. Capped to the most recent pull requests.
    */
   prVisits?: Record<string, number>
+  /**
+   * The review requests already looked at, by account and pull request
+   * (lib/reviewSeen.ts) — read ones on the notifications page and in the bell.
+   */
+  reviewsSeen?: Record<string, ReviewSeen>
   /** Named groups of uncommitted files, per repository (lib/changelists.ts). */
   repoChangelists?: Record<string, { id: string; name: string; files: string[] }[]>
   /** The merge-with-options switches last used in each repository, offered again next time. */

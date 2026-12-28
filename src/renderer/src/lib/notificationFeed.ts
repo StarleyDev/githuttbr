@@ -1,5 +1,6 @@
 import type { GitHubNotification, HostingProvider, InboxReading, Profile, PullRequest, RepoHost } from '../../../shared/types'
 import type { MyPrEvent } from './myPrWatch'
+import { isReviewSeen, type ReviewMarks } from './reviewSeen'
 import { resolveRemoteProvider, serverRegistryOf } from '../../../shared/remoteProvider'
 
 /** The integrations in the order the Connected accounts page lists them. */
@@ -26,6 +27,11 @@ export interface PrReadFailure {
 /** The host of a remote, asked nothing: what a read that failed cannot tell. */
 export function getRemoteHost(remoteUrl: string, profiles: readonly Profile[]): RepoHost | null {
   return resolveRemoteProvider(remoteUrl, serverRegistryOf(profiles))?.provider ?? null
+}
+
+/** Whether the host has an inbox of its own, which keeps what was read. */
+export function hasInbox(host: RepoHost): boolean {
+  return INBOX_HOSTS.has(host)
 }
 
 /** Rows that waited on you keep waiting when the host answered without saying who you are. */
@@ -90,9 +96,22 @@ export function getFeedFailures(
 
 /** One row of the unified page: an inbox notification, a PR waiting for your review, or news about one of yours. */
 export type FeedItem =
-  | { kind: 'inbox'; host: RepoHost; at: number; n: GitHubNotification }
-  | { kind: 'review'; host: RepoHost; at: number; repoPath: string; remoteUrl: string; pr: PullRequest }
-  | { kind: 'event'; host: RepoHost; at: number; e: MyPrEvent }
+  | { kind: 'inbox'; host: RepoHost; at: number; unread: boolean; n: GitHubNotification }
+  | { kind: 'review'; host: RepoHost; at: number; unread: boolean; repoPath: string; remoteUrl: string; pr: PullRequest }
+  | { kind: 'event'; host: RepoHost; at: number; unread: boolean; e: MyPrEvent }
+
+/** A row's identity across reads. */
+export function getFeedItemKey(item: FeedItem): string {
+  if (item.kind === 'inbox') return item.n.id
+  return item.kind === 'event' ? item.e.key : `r:${item.remoteUrl}:${item.pr.id}`
+}
+
+/** The pull request a row from a host without an inbox is about. */
+export function getFeedItemPr(item: Exclude<FeedItem, { kind: 'inbox' }>): { repoPath: string; remoteUrl: string; number: number } {
+  return item.kind === 'event'
+    ? { repoPath: item.e.repoPath, remoteUrl: item.e.remoteUrl, number: item.e.number }
+    : { repoPath: item.repoPath, remoteUrl: item.remoteUrl, number: item.pr.id }
+}
 
 export interface FeedRepo {
   path: string
@@ -120,9 +139,9 @@ export function getWorkspaceFeedRepos(
   return Object.entries(byPath).map(([path, w]) => ({ path, remoteUrl: w.remoteUrl, provider: w.provider, prs: w.prs }))
 }
 
-/** Review requests and your PRs' news from the hosts without an inbox — what the bell adds to the inbox's unread count. */
-export function countPendingReviews(repos: readonly FeedRepo[], events: readonly MyPrEvent[] = []): number {
-  return buildNotificationFeed([], repos, events).length
+/** Unseen review requests and your PRs' news from the hosts without an inbox — what the bell adds to the inbox's unread count. */
+export function countPendingReviews(repos: readonly FeedRepo[], events: readonly MyPrEvent[] = [], marks?: ReviewMarks): number {
+  return buildNotificationFeed([], repos, events, marks).filter((i) => i.unread).length
 }
 
 /**
@@ -134,10 +153,11 @@ export function countPendingReviews(repos: readonly FeedRepo[], events: readonly
 export function buildNotificationFeed(
   inbox: readonly GitHubNotification[],
   repos: readonly FeedRepo[],
-  events: readonly MyPrEvent[] = []
+  events: readonly MyPrEvent[] = [],
+  marks?: ReviewMarks
 ): FeedItem[] {
-  const items: FeedItem[] = inbox.map((n) => ({ kind: 'inbox', host: n.host, at: n.updatedAt, n }))
-  for (const e of events) items.push({ kind: 'event', host: e.host, at: e.at, e })
+  const items: FeedItem[] = inbox.map((n) => ({ kind: 'inbox', host: n.host, at: n.updatedAt, unread: n.unread, n }))
+  for (const e of events) items.push({ kind: 'event', host: e.host, at: e.at, unread: !e.seen, e })
   const seen = new Set<string>()
   for (const r of repos) {
     if (!r.provider || !r.remoteUrl || INBOX_HOSTS.has(r.provider)) continue
@@ -147,7 +167,8 @@ export function buildNotificationFeed(
       if (seen.has(key)) continue
       seen.add(key)
       const at = pr.updatedAt ? Math.floor((Date.parse(pr.updatedAt) || 0) / 1000) : 0
-      items.push({ kind: 'review', host: r.provider, at, repoPath: r.path, remoteUrl: r.remoteUrl, pr })
+      const unread = !marks || !isReviewSeen(pr, r.path, r.remoteUrl, marks)
+      items.push({ kind: 'review', host: r.provider, at, unread, repoPath: r.path, remoteUrl: r.remoteUrl, pr })
     }
   }
   return items.sort((a, b) => b.at - a.at)
@@ -181,8 +202,7 @@ export function getFeedBadges(
 ): { host: RepoHost; count: number; unread: number }[] {
   return FEED_HOSTS.map((host) => {
     const mine = items.filter((i) => i.host === host)
-    // A review request is pending until answered, news until dismissed: both count as unread.
-    const unread = mine.filter((i) => i.kind !== 'inbox' || i.n.unread).length
+    const unread = mine.filter((i) => i.unread).length
     return { host, count: mine.length, unread }
   }).filter((b) => b.count > 0 || connected(b.host))
 }

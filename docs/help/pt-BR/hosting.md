@@ -4,7 +4,7 @@ category: Sincronização e vários repositórios
 order: 56
 summary: Crie PRs em qualquer lugar; revise e faça merge deles no GitHub e no GitLab.
 keywords: ignorar regras bypass rules contornar proteção de branch merge sem esperar os requisitos sobrepor políticas de branch bypass policy force merge forçar merge merge de admin fechar pull request reabrir abandonar recusar rascunho pronto para revisão marcar como pronto mover para rascunho trocar branch de destino trocar target mudar base retarget destino errado pull request PR merge request revisores responsáveis labels pedir revisão GitHub GitLab Bitbucket Azure DevOps revisão review aprovar merge issues GitHub Enterprise Server GHES self-hosted on-premises self-managed servidores GitLab várias instâncias do GitLab Data Center Stash HTTP access token
-source: 684187471a0f0357091d1b2e9b2bea7d34a59439
+source: 0853b258b5c410ad746c2963505acb73c7c2ab11
 ---
 
 # Hosting e pull requests
@@ -1020,9 +1020,16 @@ por ela, e **Tudo** traz o resto de volta.
 | Forgejo | A caixa de entrada do servidor do perfil ativo, marcada como lida naquele servidor |
 | GitLab, Azure DevOps, Bitbucket | Pull requests aguardando a sua revisão, e novidades dos que você abriu — aprovado, mudanças pedidas, mesclado, fechado — nos repositórios das suas abas |
 
-As linhas das caixas de entrada mantêm os filtros de não lidas/todas e o marcar
-como lida. O sino da barra de título fica sempre visível, e o selo dele soma as não lidas da caixa de entrada com os
-pedidos de revisão pendentes dos outros hosts. As caixas de entrada do GitHub e do
+Abrir uma linha a marca como lida, e **Marcar todas como lidas** e o **✓** de uma linha
+da caixa de entrada ou de um pedido de revisão também (nas novidades dos seus pull
+requests, o **✓** remove a linha); os filtros **Não lidas** e **Todas** valem para todos os hosts. O GitHub e o
+Forgejo guardam essa marca. O GitLab, o Azure DevOps e o Bitbucket não têm onde
+guardá-la, então o app guarda, neste computador (as novidades, até o app fechar): abrir o pull request por qualquer
+lugar do app também conta. Um pedido de revisão já visto volta a ficar não lido
+quando chegam commits novos, ou quando pedem de novo depois da sua resposta. Visto
+não é respondido: ele continua em **Todas**, e com o 👁 na barra lateral, até você
+revisar. O sino da barra de título fica sempre visível, e o selo dele soma as não lidas da caixa de entrada com os
+pedidos de revisão e as novidades ainda não vistos dos outros hosts. As caixas de entrada do GitHub e do
 Forgejo são lidas quando o app abre, a cada cinco minutos (ou no intervalo do fetch
 automático, quando ele é maior) e quando você volta para a janela, no máximo uma
 vez a cada 30 segundos. Notificações de desktop opcionais
@@ -1050,8 +1057,8 @@ Os limites: GitLab, Azure DevOps e Bitbucket não expõem uma caixa de entrada q
 app leia, então as linhas deles vêm das listas de pull requests. Os repositórios
 nas abas são lidos mesmo que você não os tenha aberto — os não abertos a cada
 cinco minutos no máximo, uma requisição cada —, mas um repositório fora das abas
-não é acompanhado. Um pedido de revisão fica até ser respondido (não há o que
-marcar como lido). As novidades só são percebidas com o app aberto, a partir da
+não é acompanhado. No bitbucket.org, cuja lista não informa os commits, qualquer
+atividade posterior deixa um pedido já visto como não lido de novo. As novidades só são percebidas com o app aberto, a partir da
 segunda leitura: a primeira leitura de cada repositório só registra como as
 coisas estão, então abrir o app não repete aprovações antigas, e o que aconteceu
 com ele fechado aparece como o estado que ficou (um PR mesclado simplesmente sai

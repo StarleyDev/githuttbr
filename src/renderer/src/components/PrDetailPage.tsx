@@ -66,6 +66,7 @@ import { forgetFinished } from '../stores/prList'
 import { useUIStore, type ToastOpts } from '../stores/ui'
 import { sendPendingSettingsSave, useSettingsStore } from '../stores/settings'
 import { repoActions, useRepoStore } from '../stores/repo'
+import { markPrNotificationsSeen } from '../stores/prSeen'
 import { remoteForPrUrl } from '../lib/prBranchGo'
 import { getPrTargetChoice, getPrTargetOptions } from '../lib/prTarget'
 import { canEditPrMeta, getUndoChange } from '../lib/prMetaEdit'
@@ -1127,6 +1128,12 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
   useEffect(() => {
     if (pr) visited.current = true
   }, [pr])
+  // Opened from anywhere, not only its notification: the bell stops counting it.
+  // Said again when a reload brings a push, now read here too.
+  const hasLoaded = !!pr
+  useEffect(() => {
+    if (hasLoaded) markPrNotificationsSeen({ repoPath, remoteUrl, number, headSha: filesRevision?.headSha })
+  }, [hasLoaded, repoPath, remoteUrl, number, filesRevision?.headSha])
   // The conversation's timeline places the pushes, so the commits are read with it too.
   const commits = usePrCommits(repoPath, remoteUrl, tokens, number, section === 'commits' || section === 'conversation', reloads)
   // A truncated list is not the whole count: the detail's own number, when it says more.

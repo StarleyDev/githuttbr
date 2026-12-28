@@ -27,6 +27,7 @@ import { tabLabel } from '../lib/tabLabel'
 import { countPendingReviews, getFeedRepos, getWorkspaceFeedRepos } from '../lib/notificationFeed'
 import { useWorkspacePrsStore } from '../stores/workspacePrs'
 import { usePrEventsStore } from '../stores/prEvents'
+import { getReviewMarks } from '../lib/reviewSeen'
 import { DEFAULT_GROUP_COLOR } from '../lib/repositoryMenu'
 import { pagesForRepo } from '../lib/tabPages'
 import { repoCloseStatus, tabCloseStatus, type TabStatus } from '../lib/tabClose'
@@ -156,8 +157,8 @@ export function TitleBar(): React.JSX.Element {
   const prEvents = usePrEventsStore((s) => s.events)
   const workspacePrs = useWorkspacePrsStore((s) => s.byPath)
   const pendingReviews = useMemo(
-    () => countPendingReviews([...getFeedRepos(repos), ...getWorkspaceFeedRepos(workspacePrs)], prEvents),
-    [repos, workspacePrs, prEvents]
+    () => countPendingReviews([...getFeedRepos(repos), ...getWorkspaceFeedRepos(workspacePrs)], prEvents, getReviewMarks(settings)),
+    [repos, workspacePrs, prEvents, settings]
   )
   const notifCount = inboxUnread + pendingReviews
   const isMac = window.api.platform === 'darwin'

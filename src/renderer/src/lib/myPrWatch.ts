@@ -27,6 +27,8 @@ export interface MyPrEvent {
   who?: string
   /** Unix seconds. */
   at: number
+  /** Looked at: no longer counted, still listed under All. */
+  seen?: boolean
 }
 
 /** Your open pull request as last seen: enough to tell what changed, and to name it once it is gone. */

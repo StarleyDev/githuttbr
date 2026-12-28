@@ -1004,8 +1004,15 @@ filters the list to it, **Everything** brings the rest back.
 | Forgejo | The active profile's server inbox, marked read on that server |
 | GitLab, Azure DevOps, Bitbucket | Pull requests waiting for your review, and news about the ones you opened — approved, changes requested, merged, closed — across the repositories in your tabs |
 
-The inbox rows keep the unread/all filters and mark-as-read. The bell in the
-title bar is always there, and its badge counts the inbox's unread plus the pending review requests from the
+Opening a row marks it as read, and so do **Mark all read** and the **✓** of an inbox
+row or a review request (on news about your own pull requests, **✓** removes it); the
+**Unread** and **All** filters hold for every host. GitHub and Forgejo keep the mark
+themselves. GitLab, Azure DevOps and Bitbucket have nowhere to keep it, so the app
+does, on this computer (for news, until the app closes): opening the pull request from anywhere in the app counts
+too. A review request you have seen becomes unread again when new commits arrive, or
+when you are asked again after answering. Seen is not answered: it stays under
+**All**, and keeps its 👁 in the sidebar, until you review it. The bell in the
+title bar is always there, and its badge counts the inbox's unread plus the unseen review requests and news from the
 other hosts. The GitHub and Forgejo inboxes are read when the app opens, every
 five minutes (or at the automatic fetch interval, when that is longer) and when
 you come back to the window, at most once every 30 seconds. Optional desktop notifications fire when a review is requested or
@@ -1031,8 +1038,9 @@ open in the browser.
 The limits: GitLab, Azure DevOps and Bitbucket expose no inbox this app reads,
 so their rows come from the pull request lists. Repositories in a tab are read
 whether or not you have opened them — the unopened ones every five minutes at
-most, one request each — but a repository in no tab is not watched. A review
-request stays until it is answered (there is nothing to mark read). News is
+most, one request each — but a repository in no tab is not watched. On
+bitbucket.org, whose list does not name the commits, any later activity makes a seen
+review request unread again. News is
 noticed only while the app runs, from the second read on: the first read of
 each repository just remembers where things stand, so opening the app does
 not replay old approvals, and what happened while it was closed shows as the

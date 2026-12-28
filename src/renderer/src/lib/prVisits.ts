@@ -1,5 +1,7 @@
-import { remoteWebUrl } from './autolink'
 import { useSettingsStore } from '../stores/settings'
+import { getVisitFrom } from './prVisitKey'
+
+export { getPrVisitKey, getVisitFrom } from './prVisitKey'
 
 /**
  * "New since your last visit" for pull requests: when each PR page was last
@@ -24,16 +26,6 @@ import { useSettingsStore } from '../stores/settings'
 
 /** How many pull requests remember their last visit. */
 export const PR_VISITS_KEPT = 300
-
-export function getPrVisitKey(remoteUrl: string, number: number): string {
-  return `${(remoteWebUrl(remoteUrl) ?? remoteUrl).toLowerCase()}#${number}`
-}
-
-/** The last visit of `key` in a visits map; null when there is none or it is unreadable. */
-export function getVisitFrom(visits: Record<string, number> | undefined, key: string): number | null {
-  const at = visits?.[key]
-  return typeof at === 'number' && Number.isFinite(at) && at > 0 ? at : null
-}
 
 /** The map with `key` visited at `at`, the oldest entries dropped past `kept`. */
 export function withVisit(

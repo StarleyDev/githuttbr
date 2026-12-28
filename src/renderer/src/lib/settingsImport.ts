@@ -109,6 +109,7 @@ const PART_OF_KEY: Record<keyof AppSettings, ImportPart> = {
   versionRollback: 'machine',
   // What this install has read, not a preference to carry to another computer.
   prVisits: 'machine',
+  reviewsSeen: 'machine',
   // Programs on this computer: an executable path from another OS launches nothing.
   terminalShell: 'machine',
   terminalPoshTheme: 'machine',

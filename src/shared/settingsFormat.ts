@@ -99,6 +99,7 @@ const KNOWN_SETTINGS: { [K in keyof Required<AppSettings>]: true } = {
   repoTodos: true,
   repoBookmarks: true,
   prVisits: true,
+  reviewsSeen: true,
   mergeOptionsByRepo: true,
   repoChangelists: true,
   analyzerMode: true,

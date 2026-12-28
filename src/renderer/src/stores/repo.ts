@@ -62,6 +62,7 @@ import { commitHookFailureHint } from '../lib/commitLint'
 import { isLockErrorMessage, lockRepairPlan } from '../lib/gitLocks'
 import { isAuthFailureMessage, removalConfirmPlan, remoteToBlameForAuthFailure } from '../lib/remoteUrlCredentials'
 import { enterpriseBasesOf, forkUpstream, isBitbucketCloudRemote, prsFromFork } from '../lib/hosting'
+import { withoutAnsweredReviews } from '../lib/reviewSeen'
 import { awaitingSeenKey, newlyAwaitingReview, notifiesReviewRequests } from '../lib/reviewNotify'
 import { findRewrittenCommit, getFirstParentRun } from '../lib/commitFollow'
 import { getCommitUndoPlan } from '../lib/commitUndo'
@@ -830,6 +831,9 @@ export function announceReviewRequests(
   // not change a bound repository's account, so its PRs are not re-announced.
   if (effectiveProfileId(settings.settings, path, remoteUrl) !== profileId) return
   const key = awaitingSeenKey(profileId, path)
+  const marks = settings.settings.reviewsSeen
+  if (withoutAnsweredReviews(marks, profileId, remoteUrl, prs) !== marks)
+    settings.update((s) => ({ ...s, reviewsSeen: withoutAnsweredReviews(s.reviewsSeen, profileId, remoteUrl, prs) }))
   const { fresh, seen } = newlyAwaitingReview(awaitingSeen.get(key), prs)
   awaitingSeen.set(key, seen)
   if (!fresh.length || !notifiesReviewRequests(provider) || !settings.settings.desktopNotifications) return

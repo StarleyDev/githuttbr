@@ -18,6 +18,10 @@
   - A host that fails is named above the list, with the repositories and the reason, and the rows it had stay.
   - One Azure DevOps organization refusing the token no longer hides the review requests of another, and a refusal is asked again after a minute.
   - The bell and the page share the same rows, so the count survives leaving the page, and a slow answer never replaces a newer one or another profile's.
+* **notifications:** remember what was seen on GitLab, Azure DevOps and Bitbucket
+  - Opening a review request, or news about your pull request, marks it as read, wherever in the app it was opened from; it leaves the bell's count and moves to All.
+  - A review request stays under All until you answer it, its mark survives a restart, and new commits or being asked again make it unread again.
+  - Mark all read and the Unread filter now cover these hosts too.
 
 ## [4.101.0](https://github.com/StarleyDev/githuttbr/compare/v4.100.0...v4.101.0) (2026-12-21)
 

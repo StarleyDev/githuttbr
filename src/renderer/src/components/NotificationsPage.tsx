@@ -19,6 +19,7 @@ import { useSettingsStore } from '../stores/settings'
 import { useUIStore } from '../stores/ui'
 import { useRepoStore } from '../stores/repo'
 import { usePrEventsStore } from '../stores/prEvents'
+import { markPrNotificationsSeen } from '../stores/prSeen'
 import { openNotification } from '../stores/notificationPr'
 import { isPrNotification } from '../lib/notificationPr'
 import type { GitHubNotification, RepoHost } from '../../../shared/types'
@@ -28,11 +29,15 @@ import {
   buildNotificationFeed,
   getFeedBadges,
   getFeedFailures,
+  getFeedItemKey,
+  getFeedItemPr,
   getFeedRepos,
   getWorkspaceFeedRepos,
   profileHasHost,
   type FeedItem
 } from '../lib/notificationFeed'
+import { getReviewMarks } from '../lib/reviewSeen'
+import { getPrVisitKey } from '../lib/prVisitKey'
 import { readableError } from '../lib/gitErrorHint'
 import { useInboxStore } from '../stores/inbox'
 import { useWorkspacePrsStore } from '../stores/workspacePrs'
@@ -234,11 +239,15 @@ export function NotificationsPage(): React.JSX.Element {
     void useWorkspacePrsStore.getState().refreshWorkspacePrs()
   }, [])
   const prEvents = usePrEventsStore((s) => s.events)
-  const items = useMemo(
-    () => (ownsInbox ? inbox.items.filter((n) => showAll || n.unread || justRead.has(n.id)) : []),
-    [ownsInbox, inbox.items, showAll, justRead]
+  const settings = useSettingsStore((s) => s.settings)
+  const everything = useMemo(
+    () => buildNotificationFeed(ownsInbox ? inbox.items : [], feedRepos, prEvents, getReviewMarks(settings)),
+    [ownsInbox, inbox.items, feedRepos, prEvents, settings]
   )
-  const feed = useMemo(() => buildNotificationFeed(items, feedRepos, prEvents), [items, feedRepos, prEvents])
+  const feed = useMemo(
+    () => everything.filter((i) => showAll || i.unread || justRead.has(getFeedItemKey(i))),
+    [everything, showAll, justRead]
+  )
   const badges = useMemo(() => getFeedBadges(feed, (h) => profileHasHost(profile, h)), [feed, profile])
   const profiles = useSettingsStore((s) => s.settings.profiles)
   const workspaceFailures = useWorkspacePrsStore((s) => s.failures)
@@ -261,6 +270,7 @@ export function NotificationsPage(): React.JSX.Element {
 
   const openItem = (item: FeedItem): void => {
     if (item.kind === 'inbox') return open(item.n)
+    markSeen(item)
     if (item.kind === 'event') {
       const { e } = item
       return openPageTab({ type: 'pr', repoPath: e.repoPath, remoteUrl: e.remoteUrl, number: e.number, title: e.title })
@@ -269,18 +279,36 @@ export function NotificationsPage(): React.JSX.Element {
     openPageTab({ type: 'pr', repoPath, remoteUrl, number: pr.id, title: pr.title })
   }
 
+  /** The hosts without an inbox: the mark is kept here, for this pull request's rows. */
+  const markSeen = (item: Exclude<FeedItem, { kind: 'inbox' }>): void => {
+    const pr = getFeedItemPr(item)
+    const key = getPrVisitKey(pr.remoteUrl, pr.number)
+    const rows = everything.filter((i) => {
+      if (i.kind === 'inbox' || !i.unread) return false
+      const other = getFeedItemPr(i)
+      return getPrVisitKey(other.remoteUrl, other.number) === key
+    })
+    setJustRead((cur) => new Set([...cur, ...rows.map(getFeedItemKey)]))
+    markPrNotificationsSeen(pr)
+  }
+  const openItemInBrowser = (item: Exclude<FeedItem, { kind: 'inbox' }>): void => {
+    void shellApi.openExternal(item.kind === 'event' ? item.e.url : item.pr.url)
+    markSeen(item)
+  }
+
   const markRead = async (n: GitHubNotification): Promise<void> => {
     setJustRead((cur) => new Set(cur).add(n.id))
     await useInboxStore.getState().markInboxRead(n.id)
   }
 
   const markAllRead = async (): Promise<void> => {
-    setJustRead(new Set(items.map((n) => n.id)))
-    await useInboxStore.getState().markInboxRead(null)
+    setJustRead(new Set(feed.map(getFeedItemKey)))
+    markPrNotificationsSeen()
+    if (everything.some((i) => i.kind === 'inbox' && i.unread)) await useInboxStore.getState().markInboxRead(null)
     toast('success', t('notif.markedAll'))
   }
 
-  const unreadCount = useMemo(() => items.filter((i) => i.unread).length, [items])
+  const unreadCount = useMemo(() => everything.filter((i) => i.unread).length, [everything])
   const emptyText = (): string => {
     if (loading) return t('notif.loading')
     if (hostFilter) return interp(t('notif.noneHost'), { host: HOST_PRODUCT_NAME[hostFilter] })
@@ -385,7 +413,7 @@ export function NotificationsPage(): React.JSX.Element {
                 const { e } = item
                 const repoName = e.repoPath.split(/[\\/]/).pop() ?? e.repoPath
                 return (
-                  <div key={e.key} className="notif-row unread" style={border}>
+                  <div key={e.key} className={`notif-row ${item.unread ? 'unread' : ''}`} style={border}>
                     <span className="notif-dot" />
                     <span className="notif-type" title={HOST_PRODUCT_NAME[item.host]}>
                       <Logo size={15} />
@@ -408,7 +436,12 @@ export function NotificationsPage(): React.JSX.Element {
                     >
                       <Check size={14} />
                     </button>
-                    <PrLinkActions number={e.number} url={e.url} onOpen={() => openItem(item)} />
+                    <PrLinkActions
+                      number={e.number}
+                      url={e.url}
+                      onOpen={() => openItem(item)}
+                      onOpenInBrowser={() => openItemInBrowser(item)}
+                    />
                   </div>
                 )
               }
@@ -416,7 +449,7 @@ export function NotificationsPage(): React.JSX.Element {
                 const { pr } = item
                 const repoName = item.repoPath.split(/[\\/]/).pop() ?? item.repoPath
                 return (
-                  <div key={`r:${item.remoteUrl}:${pr.id}`} className="notif-row unread" style={border}>
+                  <div key={getFeedItemKey(item)} className={`notif-row ${item.unread ? 'unread' : ''}`} style={border}>
                     <span className="notif-dot" />
                     <span className="notif-type" title={HOST_PRODUCT_NAME[item.host]}>
                       <Logo size={15} />
@@ -431,7 +464,17 @@ export function NotificationsPage(): React.JSX.Element {
                         {item.at > 0 && <>{' · '}{timeLabel(item.at)}</>}
                       </span>
                     </button>
-                    <PrLinkActions number={pr.id} url={pr.url} onOpen={() => openItem(item)} />
+                    {item.unread && (
+                      <button className="notif-action" title={t('notif.markRead')} onClick={() => markSeen(item)}>
+                        <Check size={14} />
+                      </button>
+                    )}
+                    <PrLinkActions
+                      number={pr.id}
+                      url={pr.url}
+                      onOpen={() => openItem(item)}
+                      onOpenInBrowser={() => openItemInBrowser(item)}
+                    />
                   </div>
                 )
               }
