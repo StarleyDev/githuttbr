@@ -46,6 +46,7 @@ import {
 } from '../lib/repositoryMenuItems'
 import { useT, interp } from '../i18n'
 import { openSettings } from '../lib/openSettings'
+import { getVisibleNotificationsTabId, toggleNotifications } from '../lib/notificationsTab'
 import { PlanLimitsButton } from './PlanLimits'
 
 export { requestCloseTab }
@@ -1591,7 +1592,8 @@ export function TitleBar(): React.JSX.Element {
       <button
           className="titlebar-action notif-bell"
           title={t('titlebar.notifications')}
-          onClick={() => useSettingsStore.getState().openPageTab({ type: 'notifications' })}
+          aria-pressed={getVisibleNotificationsTabId() !== null}
+          onClick={toggleNotifications}
         >
           <Bell size={16} />
           {notifCount > 0 && <span className="notif-badge">{notifCount > 99 ? '99+' : notifCount}</span>}

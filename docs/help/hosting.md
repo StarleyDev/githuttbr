@@ -1018,7 +1018,8 @@ too. A review request you have seen becomes unread again when new commits arrive
 when you are asked again after answering. Seen is not answered: it stays under
 **All**, and keeps its 👁 in the sidebar, until you review it. The bell in the
 title bar is always there, and its badge counts the inbox's unread plus the unseen review requests and news from the
-other hosts. The GitHub and Forgejo inboxes are read when the app opens, every
+other hosts. One click on it shows the notifications; another closes them and goes
+back to what you were looking at. The GitHub and Forgejo inboxes are read when the app opens, every
 five minutes (or at the automatic fetch interval, when that is longer) and when
 you come back to the window, at most once every 30 seconds. Optional desktop notifications fire when a review is requested or
 CI finishes.

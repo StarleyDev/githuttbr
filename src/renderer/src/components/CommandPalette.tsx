@@ -75,6 +75,7 @@ import { baseName } from '../lib/bookmarks'
 import { openPrPreview } from '../lib/prPreviewPage'
 import { openToolPage } from '../lib/toolPages'
 import { openSettings } from '../lib/openSettings'
+import { openNotifications } from '../lib/notificationsTab'
 
 // Display label for a group id (groups stay English internally for sorting).
 const GROUP_KEYS: Record<string, TranslationKey> = {
@@ -352,7 +353,7 @@ export function CommandPalette(): React.JSX.Element {
       { id: 'lfs', title: t('cmd.lfs'), group: 'Actions', keywords: 'large file storage', icon: <Boxes size={15} />, run: act(() => ui.openModal({ kind: 'lfs', repoPath: path })) },
       { id: 'sparse', title: t('cmd.sparse'), group: 'Actions', keywords: 'cone partial', icon: <FolderTree size={15} />, run: act(() => ui.openModal({ kind: 'sparse', repoPath: path })) },
       { id: 'theme', title: t('cmd.theme'), group: 'Actions', keywords: 'appearance dark light mode', icon: <SunMoon size={15} />, run: act(() => useSettingsStore.getState().update((s) => ({ ...s, themeMode: s.themeMode === 'dark' ? 'light' : 'dark' }))) },
-      { id: 'notifications', title: t('cmd.notifications'), group: 'Actions', keywords: 'inbox review mention github bell', icon: <Bell size={15} />, run: act(() => useSettingsStore.getState().openPageTab({ type: 'notifications' })) },
+      { id: 'notifications', title: t('cmd.notifications'), group: 'Actions', keywords: 'inbox review mention github bell', icon: <Bell size={15} />, run: act(() => openNotifications()) },
       { id: 'changelog', title: t('cmd.changelog'), group: 'Actions', keywords: 'release notes version', icon: <FileText size={15} />, run: act(() => useSettingsStore.getState().openPageTab({ type: 'changelog' })) },
       { id: 'licenses', title: t('cmd.licenses'), group: 'Actions', keywords: 'open source third party attribution notices mit apache', icon: <Scale size={15} />, run: act(() => useSettingsStore.getState().openPageTab({ type: 'licenses' })) },
       { id: 'settings', title: t('cmd.settings'), group: 'Actions', keywords: 'preferences config', icon: <Settings size={15} />, run: act(() => openSettings()) },

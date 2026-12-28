@@ -159,6 +159,30 @@ describe('e2e smoke', () => {
     expect(r.errors()).toEqual([])
   })
 
+  it('opens and closes the notifications from the bell, back to what was on screen', async () => {
+    const r = await start()
+    const bell = r.page.locator('.notif-bell')
+    const isOpen = (key: 'missionOpen' | 'launcherOpen'): Promise<boolean> =>
+      r.page.evaluate((k) => window.__shot!.ui.getState()[k], key)
+
+    await bell.click()
+    await expect.poll(() => bell.getAttribute('aria-pressed')).toBe('true')
+    await bell.click()
+    await r.page.locator('.graph-row').first().waitFor()
+    expect(await bell.getAttribute('aria-pressed')).toBe('false')
+
+    // Mission control and the Open repository screen have no tab: App closes them on any tab change.
+    for (const [key, open] of [['missionOpen', 'setMissionOpen'], ['launcherOpen', 'setLauncherOpen']] as const) {
+      await r.page.evaluate((fn) => window.__shot!.ui.getState()[fn](true), open)
+      await bell.click()
+      await expect.poll(() => isOpen(key)).toBe(false)
+      await bell.click()
+      await r.page.waitForTimeout(300)
+      expect(await isOpen(key), key).toBe(true)
+    }
+    expect(r.errors()).toEqual([])
+  })
+
   it('renders seeded tasks in the clone tray', async () => {
     const r = await start()
     await r.page.evaluate(() => {
