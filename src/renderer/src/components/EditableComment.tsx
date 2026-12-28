@@ -5,14 +5,16 @@ import { useT } from '../i18n'
 import { useUIStore } from '../stores/ui'
 import { getCommentKey, isEditChanged, type CommentEditDraft } from '../lib/commentEdit'
 import type { MarkdownReference } from '../lib/markdownEdit'
+import { CommentCopyButton } from './CommentCopyButton'
 import { MarkdownEditor } from './MarkdownEditor'
 
 /**
- * One comment's header and text, with Edit and Delete when it is yours. Edit
- * opens the text in place in the shared editor: ⌘/Ctrl+Enter saves, Escape
- * cancels (asking first when something changed). The edit lives in `drafts`,
- * kept by the page, so it survives a tab switch and counts as unsent text.
- * The page owns what a save or a delete does — and the delete's confirm.
+ * One comment's header and text, with Copy on every comment, and Edit and
+ * Delete when it is yours. Edit opens the text in place in the shared editor:
+ * ⌘/Ctrl+Enter saves, Escape cancels (asking first when something changed).
+ * The edit lives in `drafts`, kept by the page, so it survives a tab switch and
+ * counts as unsent text. The page owns what a save or a delete does — and the
+ * delete's confirm.
  */
 export function EditableComment({
   handle,
@@ -34,7 +36,7 @@ export function EditableComment({
   handle: PrCommentHandle | undefined
   body: string
   edited?: boolean
-  /** The viewer wrote it and the host gave a handle: the actions show. */
+  /** The viewer wrote it and the host gave a handle: Edit and Delete show. */
   mine: boolean
   /** The header's own content: avatar, author, date. */
   head: React.ReactNode
@@ -90,30 +92,35 @@ export function EditableComment({
       <div className={headClassName}>
         {head}
         {edited && <em className="comment-edited">{t('prComment.edited')}</em>}
-        {mine && handle && !editing && (
+        {!editing && (body.trim() || (mine && handle)) && (
           <span className="comment-actions">
-            <button
-              type="button"
-              className="icon-btn"
-              data-tone="edit"
-              title={t('prComment.edit')}
-              aria-label={t('prComment.edit')}
-              onClick={startEdit}
-              disabled={busy}
-            >
-              <Pencil size={12} />
-            </button>
-            <button
-              type="button"
-              className="icon-btn danger"
-              data-tone="delete"
-              title={t('prComment.delete')}
-              aria-label={t('prComment.delete')}
-              onClick={() => onDelete(handle)}
-              disabled={busy}
-            >
-              <Trash2 size={12} />
-            </button>
+            <CommentCopyButton body={body} />
+            {mine && handle && (
+              <>
+                <button
+                  type="button"
+                  className="icon-btn"
+                  data-tone="edit"
+                  title={t('prComment.edit')}
+                  aria-label={t('prComment.edit')}
+                  onClick={startEdit}
+                  disabled={busy}
+                >
+                  <Pencil size={12} />
+                </button>
+                <button
+                  type="button"
+                  className="icon-btn danger"
+                  data-tone="delete"
+                  title={t('prComment.delete')}
+                  aria-label={t('prComment.delete')}
+                  onClick={() => onDelete(handle)}
+                  disabled={busy}
+                >
+                  <Trash2 size={12} />
+                </button>
+              </>
+            )}
           </span>
         )}
       </div>

@@ -139,6 +139,7 @@ import { getAnchorLine } from '../../../shared/prLineAnchor'
 import { getEffectiveMergeMethod, getOfferedMergeMethods } from '../../../shared/prMergeMethods'
 import { MarkdownEditor, useRepoReferenceGetter } from './MarkdownEditor'
 import { collectMentionNames, type MarkdownReference } from '../lib/markdownEdit'
+import { CommentCopyButton } from './CommentCopyButton'
 import { EditableComment } from './EditableComment'
 import { RemoteMarkdown, RemotePreviewProvider } from './RemoteMarkdown'
 import { CommentAttachProvider, type CommentAttachScope } from './CommentAttachments'
@@ -2476,6 +2477,9 @@ function PendingLineComment({
       <div className="prp-pending-head">
         <span className="prp-pending-badge">{t('prPage.pendingLabel')}</span>
         <span className="prp-pending-where">{getAnchorPlace(comment.anchor, t)}</span>
+        <span className="comment-actions">
+          <CommentCopyButton body={comment.body} />
+        </span>
         <button type="button" className="btn ghost tiny" onClick={onEdit} disabled={busy}>
           <Pencil size={11} /> {t('prPage.pendingEdit')}
         </button>

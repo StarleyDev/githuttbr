@@ -3,8 +3,8 @@ title: Página de pull requests
 category: Sincronização e vários repositórios
 order: 57
 summary: Todos os pull requests de um repositório numa página — por estado, filtrados por autor, revisor, destino e CI — ‹ › para percorrer a lista filtrada de dentro de um PR, os commits dele, as atualizações (cada push, o que mudou, o que é novo desde a sua última visita), e comentários numa linha do diff. A conversa como uma linha do tempo, com o que é novo desde a sua última visita.
-keywords: copiar link copiar endereço compartilhar link título referência cartão item de trabalho AB# número de issue dica pull requests lista página merge requests pr mr filtro autor revisor meus aguardando minha revisão revisão pedida ci falhando branch de destino rascunhos mesclados fechados busca triagem anterior próximo alt seta navegação checkout ir para branch de origem destino copiar nome da branch buscar fetch comentário de linha comentário inline comentário de revisão comentar na linha aba arquivos revisão de código aba commits lista de commits commits do pr histórico abrir commit copiar sha buscar branch do pr commits de pr de fork refs/pull head atualizações iterações pushes force push rebase histórico reescrito versões de diff o que mudou desde a última visita selo nova marcar como visto comparar atualização editor markdown barra formatação visualizar menção árvore de arquivos pastas visão em árvore visão de caminhos arquivos vistos marcar pasta como vista editar excluir apagar editado erro digitação renderizado comentários imagens pixel rastreamento imagem bloqueada clique carregar tarefas tabela bloco conversa linha do tempo threads abertas thread resolvida aprovou pediu alterações enviou commits papel revisor novo desde a última visita comparar dois commits selos de tipo ci por commit ver diff próximo não visto filtro não vistos com comentários progresso mudou review pendente revisão pendente enviar review adicionar à review concluir review comentário de várias linhas intervalo de linhas shift clique conflito conflitos arquivos em conflito conflita com a branch de destino resolver conflito não pode mesclar
-source: 29c3cce894380b2d008e9f981e687600ec8c9d2b
+keywords: copiar comentário copiar markdown texto original do comentário copiar link copiar endereço compartilhar link título referência cartão item de trabalho AB# número de issue dica pull requests lista página merge requests pr mr filtro autor revisor meus aguardando minha revisão revisão pedida ci falhando branch de destino rascunhos mesclados fechados busca triagem anterior próximo alt seta navegação checkout ir para branch de origem destino copiar nome da branch buscar fetch comentário de linha comentário inline comentário de revisão comentar na linha aba arquivos revisão de código aba commits lista de commits commits do pr histórico abrir commit copiar sha buscar branch do pr commits de pr de fork refs/pull head atualizações iterações pushes force push rebase histórico reescrito versões de diff o que mudou desde a última visita selo nova marcar como visto comparar atualização editor markdown barra formatação visualizar menção árvore de arquivos pastas visão em árvore visão de caminhos arquivos vistos marcar pasta como vista editar excluir apagar editado erro digitação renderizado comentários imagens pixel rastreamento imagem bloqueada clique carregar tarefas tabela bloco conversa linha do tempo threads abertas thread resolvida aprovou pediu alterações enviou commits papel revisor novo desde a última visita comparar dois commits selos de tipo ci por commit ver diff próximo não visto filtro não vistos com comentários progresso mudou review pendente revisão pendente enviar review adicionar à review concluir review comentário de várias linhas intervalo de linhas shift clique conflito conflitos arquivos em conflito conflita com a branch de destino resolver conflito não pode mesclar
+source: db7a30877f1cab37161e570d25026a922911ae59
 ---
 
 # Página de pull requests
@@ -786,7 +786,7 @@ quais comentários se refere. Uma review deveria chegar inteira.
 
 Ao lado de **Comentar**, a caixa da linha tem **Adicionar à review**. O
 comentário fica esperando embaixo da linha, marcado como **Pendente**, com
-**Editar** (volta para a caixa — **Cancelar** ali o devolve como estava) e um
+um ícone de copiar, **Editar** (volta para a caixa — **Cancelar** ali o devolve como estava) e um
 botão para tirar — nada está no host ainda.
 Adicione quantos precisar, em quaisquer arquivos. Enquanto houver algum:
 
@@ -1086,11 +1086,32 @@ O que não faz:
 - **Mensagens de commit** na aba Commits continuam em texto simples: o git não
   renderiza Markdown, e os hosts também não.
 
+## Copiar um comentário
+
+Levar um comentário para outro lugar — uma issue, um chat, um prompt —
+selecionando o texto copia o que está desenhado: listas, links e blocos de
+código perdem o Markdown. O ícone de **copiar** no cabeçalho do comentário (as
+duas folhas) põe o comentário inteiro na área de transferência como o autor
+escreveu, e vira um check por um instante. Só uma cópia que falha mostra
+mensagem.
+
+Ele está na descrição do pull request, nos comentários da conversa, nos resumos
+das revisões, nos comentários e respostas de threads de revisão (nas abas
+Conversa e Arquivos) e nos seus comentários de linha **Pendentes**; na página de
+issue, nos comentários dela. Vale para o comentário de qualquer pessoa, não só
+para os seus. Um texto vazio não tem o ícone, nem um comentário enquanto você o
+edita.
+
+- **Ele copia o que o host guarda**, então algumas coisas só fazem sentido lá:
+  uma menção pode ser um id em vez de um nome (Azure DevOps, bitbucket.org), e
+  uma imagem ou um link relativo pode não abrir a partir de outro lugar.
+- **Um comentário por vez.** Não há cópia de uma thread inteira.
+
 ## Editar e excluir seus comentários
 
 Um erro de digitação num comentário já enviado, ou uma observação que deixou de
 valer, antes exigia ir ao navegador. Agora os seus comentários têm **Editar** (o
-lápis) e **Excluir** (a lixeira) no fim do cabeçalho: comentários da conversa,
+lápis) e **Excluir** (a lixeira) depois do ícone de copiar no cabeçalho: comentários da conversa,
 comentários e respostas de threads de revisão, nas abas Conversa e Arquivos. A
 página de issue também tem, para os comentários dela no GitHub e no Forgejo.
 

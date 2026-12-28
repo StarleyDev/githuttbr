@@ -1,6 +1,7 @@
 import { Fragment, useMemo, useState, type ReactNode } from 'react'
 import { Check, ChevronRight, MessageSquare, X } from 'lucide-react'
 import type { PrComment, PrCommit, PrDetail, PrReview, PrReviewThread } from '../../../shared/types'
+import { CommentCopyButton } from './CommentCopyButton'
 import { HostUserAvatar as Avatar } from './HostUserAvatar'
 import { useT, interp, type TranslationKey } from '../i18n'
 import { timeAgo } from '../lib/timeAgo'
@@ -139,6 +140,11 @@ export function PrConversationTimeline({
                 {interpNodes(t('prTimeline.opened'), { author: name(pr.author) })}
                 {pr.createdAt && <span className="prt-sep">·</span>}
                 <TimeAgoLabel iso={pr.createdAt} />
+                {pr.body.trim() && (
+                  <span className="comment-actions">
+                    <CommentCopyButton body={pr.body} />
+                  </span>
+                )}
               </div>
               <div className={`prp-card-body ${pr.body.trim() ? '' : 'prp-muted'}`}>
                 {pr.body.trim() ? renderMarkdown(pr.body, pr.bodyHtml) : t('prPage.noDescription')}
@@ -277,6 +283,11 @@ export function PrConversationTimeline({
               <span className="prt-verb">{interpNodes(t(key), { author: <strong>{r.author}</strong> })}</span>
               <span className="prt-sep">·</span>
               <TimeAgoLabel iso={r.submittedAt} />
+              {r.body?.trim() && (
+                <span className="comment-actions">
+                  <CommentCopyButton body={r.body} />
+                </span>
+              )}
             </div>
             {r.body?.trim() && <div className="prt-review-body">{renderMarkdown(r.body)}</div>}
           </div>

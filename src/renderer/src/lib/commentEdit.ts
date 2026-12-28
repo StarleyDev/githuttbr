@@ -147,3 +147,13 @@ export function withCommentBody(pr: PrDetail, handle: PrCommentHandle, body: str
 export function isCommentGone(message: string): boolean {
   return /Comment change \[gone\]:/.test(message)
 }
+
+/** Put a comment's text on the clipboard exactly as written; false when the clipboard refuses it. */
+export async function copyCommentSource(body: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(body)
+    return true
+  } catch {
+    return false
+  }
+}

@@ -5098,6 +5098,7 @@ export const ptBR: Dict = {
   'prPage.lineCommentHint': '⌘/Ctrl+Enter para enviar · Esc para cancelar',
   'prComment.edit': 'Editar comentário',
   'prComment.delete': 'Excluir comentário',
+  'prComment.copied': 'Copiado em Markdown',
   'prComment.editLabel': 'Editar seu comentário',
   'prComment.save': 'Salvar',
   'prComment.editHint': '⌘/Ctrl+Enter para salvar · Esc para cancelar',

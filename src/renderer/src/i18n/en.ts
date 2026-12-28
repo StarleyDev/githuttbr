@@ -5089,6 +5089,7 @@ export const en = {
   'prPage.lineCommentHint': '⌘/Ctrl+Enter to post · Esc to cancel',
   'prComment.edit': 'Edit comment',
   'prComment.delete': 'Delete comment',
+  'prComment.copied': 'Copied as Markdown',
   'prComment.editLabel': 'Edit your comment',
   'prComment.save': 'Save',
   'prComment.editHint': '⌘/Ctrl+Enter to save · Esc to cancel',

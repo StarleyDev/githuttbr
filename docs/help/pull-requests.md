@@ -3,7 +3,7 @@ title: Pull requests page
 category: Sync & many repos
 order: 57
 summary: Every pull request of a repository on one page — by state, filtered by author, reviewer, target and CI — ‹ › to walk the filtered list from inside a PR, its commits, its updates (each push, what it changed, what is new since your last visit), and comments on a line of its diff. The conversation as one timeline, with what is new since your last visit.
-keywords: reference title hover card work item AB# issue number tooltip pull requests list page merge requests pr mr filter author reviewer mine awaiting my review review requested ci failing target branch drafts merged closed search triage copy link copy url share link copy list select multiple checkbox copy several pull requests previous next alt arrow navigation checkout branch go to source target branch copy branch name fetch line comment inline comment review comment diff comment comment on line files tab code review commits tab commit list pr commits commit history open commit copy sha fetch pr branch fork pr commits refs/pull head updates iterations pushes force push rebase history rewritten diff versions what changed since last visit new badge mark as seen compare update markdown editor toolbar preview mention file tree folder tree view path view viewed files mark folder viewed edit delete remove edited typo rendered comments images tracking pixel blocked image click load task table block conversation timeline open threads resolved thread approved requested changes pushed commits reviewer role new since last visit compare two commits commit type chips conventional commits ci per commit view diff next unviewed filter unviewed with comments review progress changed since viewed pending review batch review submit review add to review finish review multi-line comment line range shift click conflict conflicts conflicting files merge conflict target branch resolve cannot merge
+keywords: copy comment copy markdown comment source reference title hover card work item AB# issue number tooltip pull requests list page merge requests pr mr filter author reviewer mine awaiting my review review requested ci failing target branch drafts merged closed search triage copy link copy url share link copy list select multiple checkbox copy several pull requests previous next alt arrow navigation checkout branch go to source target branch copy branch name fetch line comment inline comment review comment diff comment comment on line files tab code review commits tab commit list pr commits commit history open commit copy sha fetch pr branch fork pr commits refs/pull head updates iterations pushes force push rebase history rewritten diff versions what changed since last visit new badge mark as seen compare update markdown editor toolbar preview mention file tree folder tree view path view viewed files mark folder viewed edit delete remove edited typo rendered comments images tracking pixel blocked image click load task table block conversation timeline open threads resolved thread approved requested changes pushed commits reviewer role new since last visit compare two commits commit type chips conventional commits ci per commit view diff next unviewed filter unviewed with comments review progress changed since viewed pending review batch review submit review add to review finish review multi-line comment line range shift click conflict conflicts conflicting files merge conflict target branch resolve cannot merge
 ---
 
 # Pull requests page
@@ -754,7 +754,7 @@ per line, and an approval or *Request changes* that arrives separately, with
 nothing to say which comments it is about. A review is meant to land as one.
 
 Next to **Comment**, the line box has **Add to review**. The comment then waits
-under its line, marked **Pending**, with **Edit** (back into the box — **Cancel**
+under its line, marked **Pending**, with a copy icon, **Edit** (back into the box — **Cancel**
 there puts it back as it was) and a remove button — nothing is on the host yet. Add as many as you need, across any
 files. While any wait:
 
@@ -1038,11 +1038,30 @@ What it does not do:
 - **Commit messages** in the Commits tab stay plain text: git does not render
   Markdown, and neither do the hosts.
 
+## Copying a comment
+
+Taking a comment somewhere else — an issue, a chat, a prompt — by selecting it
+copies the drawn text: lists, links and code blocks lose their Markdown. The
+**copy** icon in a comment's header (the two sheets) puts the whole comment on
+the clipboard as its author wrote it, and turns into a check for a moment. Only
+a copy that fails shows a message.
+
+It is on the pull request's description, conversation comments, review
+summaries, review-thread comments and replies (in the Conversation and Files
+tabs), and your own **Pending** line comments; on the issue page, on its
+comments. Anyone's comment has it, not only yours. An empty text has no icon,
+and neither does a comment while you edit it.
+
+- **It copies what the host stores**, so a few things only mean something
+  there: a mention may be an id instead of a name (Azure DevOps, bitbucket.org),
+  and a relative image or link may not open from another place.
+- **One comment at a time.** There is no copy of a whole thread.
+
 ## Editing and deleting your comments
 
 A typo in a comment already sent, or a remark that no longer applies, used to
 mean a trip to the browser. Your own comments now carry **Edit** (the pencil)
-and **Delete** (the bin) at the end of their header: conversation comments,
+and **Delete** (the bin) after the copy icon in their header: conversation comments,
 review-thread comments and replies, in both the Conversation and Files tabs.
 The issue page has them too, for its comments on GitHub and Forgejo.
 
