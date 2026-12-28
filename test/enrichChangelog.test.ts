@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error — a plain .mjs script, no type declarations
-import { bodyItems, enrichChangelog } from '../scripts/enrich-changelog.mjs'
+import { bodyItems, enrichChangelog, foldUnreleased } from '../scripts/enrich-changelog.mjs'
 
 const SHA_A = 'a'.repeat(40)
 const SHA_B = 'b'.repeat(40)
@@ -77,5 +77,41 @@ describe('enrich-changelog', () => {
       { all: true }
     )
     expect(out).toBe(changelog)
+  })
+})
+
+describe('foldUnreleased', () => {
+  const [release, older] = [changelog.slice(0, changelog.indexOf('## [2.0.0]')), changelog.slice(changelog.indexOf('## [2.0.0]'))]
+  const unreleased = (...entries: string[]): string => ['## Unreleased', '', '### Features', '', ...entries, '', ''].join('\n')
+
+  it('gives the items to the entry with the same title and drops the section', () => {
+    const { text, unmatched } = foldUnreleased(release + unreleased('* **pr:** a new tab', '  - Written by hand.') + older)
+    expect(unmatched).toEqual([])
+    expect(text).not.toContain('Unreleased')
+    expect(text).toContain(`${SHA_A}))\n  - Written by hand.\n`)
+    expect(text.endsWith(older)).toBe(true)
+    // The commit's own body does not come on top of it.
+    expect(enrichChangelog(text, (sha: string) => bodies[sha] ?? '')).toBe(text)
+  })
+
+  it('matches through the pull request number a squash merge adds', () => {
+    const section = unreleased('* **pr:** a new tab', '  - One.')
+    for (const suffix of [' (#12)', ' ([#12](https://example.test/issues/12))']) {
+      const squashed = release.replace('a new tab', `a new tab${suffix}`)
+      expect(foldUnreleased(squashed + section + older).unmatched).toEqual([])
+    }
+  })
+
+  it('keeps an entry no commit has, and names it', () => {
+    const { text, unmatched } = foldUnreleased(
+      release + unreleased('* **pr:** a new tab', '  - One.', '* **ui:** renamed since', '  - Two.') + older
+    )
+    expect(unmatched).toEqual(['**ui:** renamed since'])
+    expect(text).toContain('## Unreleased\n\n### Features\n\n* **ui:** renamed since\n  - Two.\n\n## [2.0.0]')
+  })
+
+  it('changes nothing before a release, or without the section', () => {
+    expect(foldUnreleased(unreleased('* **pr:** a new tab') + changelog).text).toBe(unreleased('* **pr:** a new tab') + changelog)
+    expect(foldUnreleased(changelog).text).toBe(changelog)
   })
 })

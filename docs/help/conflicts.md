@@ -78,6 +78,8 @@ Wrap starts off, Link scrolling starts on, and both remember their state.
 
 ## The result
 
+![A conflict settled with Use theirs, the file marked as resolved and the next one opened](../screenshots/clip-conflict-resolve.webp)
+
 The result is the file as it will be written. Each conflict sits in place as a
 card with four answers on it:
 

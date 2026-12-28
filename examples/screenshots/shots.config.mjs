@@ -6394,6 +6394,77 @@ export const shots = [
 /** @type {Shot[]} */
 export const clips = [
   {
+    // Staging by line, start to finish: every changed line but the debug one is
+    // picked, staged and committed; the debug line stays behind, unstaged.
+    out: 'clip-line-staging',
+    repos: ['line-staging'],
+    themes: ['dark'],
+    // Reset first, so a second recording does not start from the first one's commit.
+    prepare: resetLineStaging,
+    gif: {
+      durationMs: 11000,
+      width: 1200,
+      drive: async (page, repoPaths) => {
+        const repo = repoPaths['line-staging']
+        await showPointer(page)
+        await page.evaluate((p) => {
+          const s = window.__shot
+          s.repo.getState().select(p, { type: 'wip' })
+          s.ui.getState().setFileView({
+            repoPath: p,
+            file: 'config.js',
+            source: { type: 'wip', staged: false, untracked: false },
+            mode: 'diff'
+          })
+        }, repo)
+        await page.locator('.diff-hunk-actions').first().waitFor()
+        await page.waitForTimeout(900)
+        const lines = [
+          page.locator('.diff-line.del', { hasText: 'localhost' }),
+          page.locator('.diff-line.add', { hasText: 'api.example.com' }),
+          page.locator('.diff-line.add', { hasText: 'tls' })
+        ]
+        for (const line of lines) {
+          await glideAndClick(page, line)
+          await page.waitForTimeout(350)
+        }
+        await glideAndClick(page, page.locator('.diff-select-bar .btn.primary'))
+        await page.waitForTimeout(1300)
+        await glideAndClick(page, page.locator('input[placeholder="Commit summary"]').first())
+        await page.keyboard.type('Point the client at production', { delay: 35 })
+        await page.waitForTimeout(500)
+        await glideAndClick(page, page.getByRole('button', { name: /^Commit 1 file/ }))
+        await page.waitForTimeout(2200)
+      }
+    }
+  },
+  {
+    // A conflict settled block by block, down to the file marked as resolved.
+    out: 'clip-conflict-resolve',
+    repos: ['merge-conflict'],
+    themes: ['dark'],
+    prepare: startPlaygroundMerge,
+    gif: {
+      durationMs: 7500,
+      width: 1200,
+      drive: async (page, repoPaths) => {
+        const repo = repoPaths['merge-conflict']
+        await showPointer(page)
+        await page.evaluate((repoPath) => {
+          const s = window.__shot
+          s.repo.getState().select(repoPath, { type: 'wip' })
+          s.ui.getState().setConflictView({ repoPath, file: 'app.js' })
+        }, repo)
+        await page.locator('.crb-card').first().waitFor()
+        await page.waitForTimeout(1100)
+        await glideAndClick(page, page.locator('.crb-card').getByRole('button', { name: 'Use theirs' }))
+        await page.waitForTimeout(1300)
+        await glideAndClick(page, page.getByRole('button', { name: /^Mark app\.js/ }))
+        await page.waitForTimeout(2400)
+      }
+    }
+  },
+  {
     // Writing a commit note, start to finish: the affordance, the typing, and
     // the note landing beside the commit. A still of this only ever catches one
     // of the three, which is why the first attempt showed an empty panel.
@@ -6688,4 +6759,62 @@ async function fakePullRequestHost(app) {
     ipcMain.handle('hosting:prChecks', () => [])
     ipcMain.handle('hosting:prFiles', () => ({ files: [], revision: null }))
   })
+}
+
+/** A pointer drawn in the page: a clip's frames are page screenshots, which leave the real one out. */
+async function showPointer(page) {
+  await page.evaluate(() => {
+    const dot = document.createElement('div')
+    dot.style.cssText =
+      'position:fixed;left:0;top:0;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;z-index:2147483647;' +
+      'pointer-events:none;background:rgba(255,255,255,.35);border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.5);' +
+      'transition:scale .12s'
+    document.body.append(dot)
+    const follow = (e) => {
+      dot.style.translate = `${e.clientX}px ${e.clientY}px`
+    }
+    addEventListener('mousemove', follow, true)
+    addEventListener('mousedown', () => (dot.style.scale = '.6'), true)
+    addEventListener('mouseup', () => (dot.style.scale = '1'), true)
+  })
+}
+
+/** Moves to an element in visible steps, then clicks it. */
+async function glideAndClick(page, locator) {
+  const box = await locator.boundingBox()
+  if (!box) throw new Error('glideAndClick: the element is not on screen')
+  await page.mouse.move(box.x + Math.min(box.width / 2, 160), box.y + box.height / 2, { steps: 14 })
+  await page.waitForTimeout(180)
+  await page.mouse.down()
+  await page.waitForTimeout(90)
+  await page.mouse.up()
+}
+
+/** The line-staging scenario as generated: its first commits, and the three edits unstaged. */
+async function resetLineStaging({ repoPaths, run }) {
+  const repo = repoPaths['line-staging']
+  const edited = [
+    'const config = {',
+    "  host: 'api.example.com',",
+    '  port: 3000,',
+    '  retries: 3,',
+    '  timeout: 1000,',
+    '  debug: true,',
+    '  tls: true,',
+    '}',
+    'module.exports = config',
+    ''
+  ].join('\n')
+  // The scenario's own commit, by its subject: a recording adds one on top.
+  // On a branch of its own: main is protected, and the commit would stop to ask.
+  await run('git', ['-C', repo, 'checkout', '-q', '-f', '-B', 'feat/client-config', ':/^init: config'])
+  await writeFile(join(repo, 'config.js'), edited)
+}
+
+/** Leaves merge-conflict in the middle of merging `feature`, however the last shot left it. */
+async function startPlaygroundMerge({ repoPaths, run }) {
+  const repo = repoPaths['merge-conflict']
+  await run('git', ['-C', repo, 'merge', '--abort'], { allowFail: true })
+  await run('git', ['-C', repo, 'checkout', '-f', 'main'], { allowFail: true })
+  await run('git', ['-C', repo, 'merge', 'feature'], { allowFail: true })
 }

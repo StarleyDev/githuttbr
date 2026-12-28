@@ -396,7 +396,8 @@ async function captureGifOnce(shot) {
     // palette both dithers the gradients and costs ~8x the bytes. Every target
     // renders it — GitHub markdown, the site, and the in-app Chromium.
     const out = join(OUT_DIR, `${shot.out}.webp`)
-    const vf = `fps=${fps},scale=900:-1:flags=lanczos`
+    // 900 px reads fine for a gesture; a clip whose point is in the text asks for more.
+    const vf = `fps=${fps},scale=${shot.gif.width ?? 900}:-1:flags=lanczos`
     await sh('ffmpeg', [
       '-y', '-framerate', String(inputFps), '-i', join(framesDir, 'f%04d.png'),
       '-vf', vf, '-c:v', 'libwebp_anim', '-lossless', '0', '-q:v', '70',

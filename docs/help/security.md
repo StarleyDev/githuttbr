@@ -8,8 +8,10 @@ keywords: security secrets images in comments tracking pixel ip address third-pa
 
 # Security & secrets
 
-GitHuttBr has **no backend**. The only network calls are to your Git host and, if
-you turn it on, your AI provider.
+GitHuttBr has **no backend**. The network calls are to your Git host and, if
+you turn it on, your AI provider, plus two of its own: GitHub, to look for a new
+version of the app, and Gravatar or GitHub for [author pictures](avatars.md),
+which you can turn off.
 
 ![Security settings](../screenshots/settings-security.webp)
 

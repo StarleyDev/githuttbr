@@ -4,7 +4,7 @@ category: Trabalhando com mudanças
 order: 32
 summary: Uma tela para o passo inteiro em conflito — todos os arquivos, o ancestral comum, uma resposta por conflito e a linha de chegada.
 keywords: vscode vs code editor externo por fora aviso desatualizado conflito conflict resolvedor resolver merge conflicts ours theirs base ancestral comum marcadores markers three-way apagado renomeado modify delete rename rerere reuse recorded resolution lembrar repetir concluir continuar abortar
-source: 4168361f155b179fd4047c9902af3c50f0db2a1a
+source: 3c1cee608a7f9849329406cc8c064c17567c1509
 ---
 
 # Resolvendo conflitos
@@ -83,6 +83,8 @@ Quebrar começa desligado, Vincular rolagem começa ligado, e os dois lembram o
 próprio estado.
 
 ## O resultado
+
+![Um conflito resolvido com Usar o deles, o arquivo marcado como resolvido e o próximo aberto](../../screenshots/clip-conflict-resolve.webp)
 
 O resultado é o arquivo como ele vai ser gravado. Cada conflito fica no lugar
 como um cartão com quatro respostas:

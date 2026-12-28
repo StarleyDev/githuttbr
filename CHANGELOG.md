@@ -1,5 +1,24 @@
 
 
+## Unreleased
+
+### Features
+
+* **settings:** turn Settings into a page with areas, live preview and AI usage
+  - Settings opens as a centred page tab with six areas, each with its pages as tabs with icons, and Appearance shows a live preview beside the options.
+  - SSH keys and hosts have a page of their own: which keys exist, which one the agent holds, and a test per host.
+  - AI gains Grok, usage and cost by account and by task, and a monthly limit that can pause paid calls.
+  - A Claude or Codex subscription shows what is left of its plan, in Settings and as a ring in the title bar, read from the CLI you are signed in to. "Pay with" switches an account between the subscription and an API key.
+  - A disabled switch no longer paints its hidden checkbox over the card.
+
+### Bug Fixes
+
+* **notifications:** wait for every host, and say which one could not be read
+  - Refresh turns until every host answers, instead of stopping with the inboxes while Azure DevOps was still on its way; a press during another read is no longer dropped.
+  - A host that fails is named above the list, with the repositories and the reason, and the rows it had stay.
+  - One Azure DevOps organization refusing the token no longer hides the review requests of another, and a refusal is asked again after a minute.
+  - The bell and the page share the same rows, so the count survives leaving the page, and a slow answer never replaces a newer one or another profile's.
+
 ## [4.101.0](https://github.com/StarleyDev/githuttbr/compare/v4.100.0...v4.101.0) (2026-12-21)
 
 ### Features

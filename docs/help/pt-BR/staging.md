@@ -35,6 +35,8 @@ rastreados.
 O staging por linha é o que torna prático deixar um `console.log` de depuração
 fora do commit sem precisar apagá-lo antes.
 
+![Três linhas são preparadas e commitadas; a linha de debug fica para trás](../../screenshots/clip-line-staging.webp)
+
 ## Ações de hunk e de linha
 
 Preparar só uma parte é metade do trabalho. A mesma precisão é necessária para

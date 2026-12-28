@@ -14,6 +14,10 @@
  *   node scripts/enrich-changelog.mjs          # the newest version only
  *   node scripts/enrich-changelog.mjs --all    # every version (backfill)
  *
+ * A hand-written `## Unreleased` section lists what is coming before the version
+ * exists. At release, each of its entries gives its items to the generated entry
+ * with the same title and leaves; one that matches none stays, with a warning.
+ *
  * Idempotent: an entry that already has a sub-list is left alone. Trailers
  * (Co-Authored-By and the like) and prose paragraphs are never copied. A `#`
  * followed by a digit gets a word joiner after it, because GitHub would link
@@ -77,6 +81,45 @@ export function enrichChangelog(text, getBody, { all = false } = {}) {
   return out.join('\n')
 }
 
+/** An entry's title, without the commit link or the `(#12)` a squash merge adds to the subject. */
+const TITLE = /^\* (.*?)(?: \(\[?#\d+[^)]*\)?\)?)?(?: \(\[[0-9a-f]{7,40}\]\(.*)?$/
+
+/**
+ * Moves the `## Unreleased` entries into the newest version's. Returns the new
+ * text and the titles that matched nothing, which stay where they were. Without
+ * a version above the section there is no release to move them to.
+ */
+export function foldUnreleased(text) {
+  const lines = text.split('\n')
+  const headings = lines.flatMap((line, i) => (line.startsWith('## ') ? [i] : []))
+  const at = headings.findIndex((i) => /^## Unreleased\s*$/.test(lines[i]))
+  if (at !== 1) return { text, unmatched: [] }
+  const start = headings[1]
+  const end = headings[2] ?? lines.length
+
+  const entries = []
+  let heading = ''
+  for (const line of lines.slice(start + 1, end)) {
+    if (line.startsWith('### ')) heading = line
+    else if (line.startsWith('* ')) entries.push({ heading, title: TITLE.exec(line)[1], lines: [line] })
+    else if (line.startsWith('  ') && entries.length) entries.at(-1).lines.push(line)
+  }
+
+  const release = lines.slice(0, start).flatMap((line) => {
+    const found = line.startsWith('* ') ? entries.find((e) => !e.used && e.title === TITLE.exec(line)[1]) : undefined
+    if (!found) return [line]
+    found.used = true
+    return [line, ...found.lines.slice(1)]
+  })
+  const left = entries.filter((e) => !e.used)
+  const kept = left.length ? ['## Unreleased', ''] : []
+  for (const h of new Set(left.map((e) => e.heading))) {
+    if (h) kept.push(h, '')
+    kept.push(...left.filter((e) => e.heading === h).flatMap((e) => e.lines), '')
+  }
+  return { text: [...release, ...kept, ...lines.slice(end)].join('\n'), unmatched: left.map((e) => e.title) }
+}
+
 function gitBody(sha) {
   return execFileSync('git', ['log', '-1', '--format=%b', sha], { encoding: 'utf8' })
 }
@@ -85,6 +128,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const file = 'CHANGELOG.md'
   const all = process.argv.includes('--all')
   const before = readFileSync(file, 'utf8')
-  const after = enrichChangelog(before, gitBody, { all })
+  const { text, unmatched } = foldUnreleased(before)
+  for (const title of unmatched) console.warn(`CHANGELOG.md: still under Unreleased, no commit has this title: ${title}`)
+  const after = enrichChangelog(text, gitBody, { all })
   if (after !== before) writeFileSync(file, after)
 }

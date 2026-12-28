@@ -34,6 +34,8 @@ disagrees with a commit's, because a commit has no untracked files.
 Line staging is what makes it practical to keep a debug `console.log` out of a
 commit without deleting it first.
 
+![Three lines are staged and committed; the debug line stays behind](../screenshots/clip-line-staging.webp)
+
 ## Hunk and line actions
 
 Partial staging is only half of the job. The same precision is needed to throw

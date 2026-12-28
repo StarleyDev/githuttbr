@@ -4,13 +4,15 @@ category: Segurança
 order: 70
 summary: Mascaramento, proteções, o chaveiro do sistema — e o que o GitHuttBr se recusa a fazer.
 keywords: segurança security imagens nos comentários pixel de rastreamento endereço ip imagens de terceiros clique para carregar segredos secrets mascaramento masking chaveiro keychain safeStorage tokens branch protegida arquivo grande proteção guard privacidade importar exportar configurações ilegível backup partes traduzir caminhos remapear outro computador máquina nova mesclar perfis substituir perfis escolher o que exportar backup completo outro computador para o time manifesto senha appimage textconv arquivo de configurações danificado credential helper apparmor sandbox
-source: 152cf7e4b07347e19f0e19a4487f5f475aafe3ff
+source: 55ed40fe460516454e6863741c5f9a4babf68cc5
 ---
 
 # Segurança e segredos
 
-O GitHuttBr **não tem backend**. As únicas chamadas de rede são para o seu host Git e,
-se você ligar, para o seu provedor de IA.
+O GitHuttBr **não tem backend**. As chamadas de rede são para o seu host Git e,
+se você ligar, para o seu provedor de IA, além de duas próprias: o GitHub, para
+procurar uma versão nova do app, e o Gravatar ou o GitHub para as
+[fotos dos autores](avatars.md), que você pode desligar.
 
 ![Configurações de segurança](../../screenshots/settings-security.webp)
 

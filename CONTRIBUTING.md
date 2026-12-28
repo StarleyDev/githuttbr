@@ -241,6 +241,11 @@ npm run release:major   # 0.9.0 → 1.0.0
 
 This bumps the version, updates `CHANGELOG.md`, commits, tags, and pushes. The GitHub Actions workflow then builds and publishes the release automatically.
 
+Notes written before the release go under `## Unreleased` at the top of
+`CHANGELOG.md`, each entry titled exactly as its commit
+(`* **scope:** subject`). The release moves them into the new version; one whose
+title matches no commit stays there, with a warning.
+
 ### What the workflows do with a tag
 
 | Step | Workflow / job | What it does |
