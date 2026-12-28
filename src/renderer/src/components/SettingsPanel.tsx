@@ -95,6 +95,7 @@ import { NoreplyEmailButtons, ProfileAvatarSettings, useProfileAccounts } from '
 import { useUpdatesStore, hasPendingUpdate } from '../stores/updates'
 import { gitApi, aiApi, settingsApi, analyticsApi, logApi, shellApi, hostingApi, keychainApi, editorApi, sshApi, diffToolApi, localCiApi } from '../infrastructure/api'
 import type { AnalyzerMode } from '../../../shared/types'
+import { countDaysPastRetention } from '../../../shared/analyticsDays'
 import type { LocalCiStatus } from '../../../shared/localCi'
 import type { DetectedEditor, EditorSetting } from '../../../shared/editors'
 import type { SshKey, SshStatus, SshTest } from '../../../shared/sshKeys'
@@ -4382,13 +4383,34 @@ export function AnalyticsSection({ aiEnabled }: { aiEnabled: boolean }): React.J
     void analyticsApi.get().then(setData)
   }, [])
 
-  const clear = async (): Promise<void> => {
-    setData(await analyticsApi.clear())
-    toast('success', t('settings.analyticsCleared'))
-  }
+  const askToClearAnalytics = (): void =>
+    useUIStore.getState().openDialog({
+      kind: 'confirm',
+      title: t('analytics.clearTitle'),
+      message: t('analytics.clearMessage'),
+      danger: true,
+      confirmLabel: t('settings.clearAnalytics'),
+      onConfirm: () => {
+        void analyticsApi.clear().then((cleared) => {
+          setData(cleared)
+          toast('success', t('settings.analyticsCleared'))
+        })
+      }
+    })
 
-  const setRetention = async (days: number): Promise<void> => {
-    setData(await analyticsApi.setRetention(days))
+  /** A shorter period erases the older days at once: ask when there are any. */
+  const changeRetention = (days: number): void => {
+    const save = (): void => void analyticsApi.setRetention(days).then(setData)
+    const lost = countDaysPastRetention(data.days, days, Date.now())
+    if (!lost) return save()
+    useUIStore.getState().openDialog({
+      kind: 'confirm',
+      title: t('analytics.shortenTitle'),
+      message: interp(t(lost === 1 ? 'analytics.shortenMessageOne' : 'analytics.shortenMessage'), { n: lost }),
+      danger: true,
+      confirmLabel: t('analytics.shortenConfirm'),
+      onConfirm: save
+    })
   }
 
   // Aggregate event counts across every recorded day.
@@ -4428,7 +4450,7 @@ export function AnalyticsSection({ aiEnabled }: { aiEnabled: boolean }): React.J
       >
         <label className="settings-field">
           <span className="settings-field-label">{t('analytics.retention')}</span>
-          <select value={data.retentionDays} onChange={(e) => void setRetention(Number(e.target.value))}>
+          <select value={data.retentionDays} onChange={(e) => changeRetention(Number(e.target.value))}>
             {RETENTION_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>
                 {t(o.labelKey)}
@@ -4501,7 +4523,7 @@ export function AnalyticsSection({ aiEnabled }: { aiEnabled: boolean }): React.J
       )}
 
       <div className="settings-actions">
-        <button className="btn ghost small" onClick={() => void clear()}>
+        <button className="btn ghost small" onClick={askToClearAnalytics}>
           <Trash2 size={13} />
           {t('settings.clearAnalytics')}
         </button>

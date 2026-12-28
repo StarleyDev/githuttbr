@@ -38,6 +38,10 @@ The operation log is the honest one: when something behaves oddly, it shows the
 exact command and the exact error, so a bug report can carry facts rather than
 adjectives.
 
+**Clear log** and **Clear analytics** ask first, and so does a shorter history
+period when it would erase days already recorded: none of them can be undone. The
+log is one for every repository, so clearing it clears them all.
+
 ## General
 
 Each setting is a row: what it does on the left, the control on the right, or

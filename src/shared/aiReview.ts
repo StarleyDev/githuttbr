@@ -350,7 +350,7 @@ export function sortFindings(findings: readonly ReviewFinding[]): ReviewFinding[
 /** A model's text, with a code block it left open closed: an open one swallows all that comes after it. */
 function closeCodeBlock(text: string): string {
   let open = ''
-  for (const line of text.split('\n')) {
+  for (const line of text.split(/\r?\n/)) {
     const [, fence, rest] = /^\s*(`{3,}|~{3,})(.*)$/.exec(line) ?? []
     if (!fence) continue
     if (!open) {

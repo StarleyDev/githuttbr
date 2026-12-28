@@ -4,7 +4,7 @@ category: Ferramentas de workspace
 order: 94
 summary: Nome de exibição, perfil, branches protegidas e imagem da aba de um repositório, mais as regras, o cofre e a atividade dele.
 keywords: configurações do repo repo settings branches protegidas protected branches analytics log de operações operation log histórico informações engrenagem imagem da aba tab image ícone logo nome de exibição alias perfil remover da lista esquecer métricas configuração do projeto
-source: cb516c6d9e803e069fb7435bd51012cdb6d992eb
+source: 5bd1289045b7de36871646d3cf0ae48cb4bc3bd9
 ---
 
 # Configurações por repositório
@@ -38,6 +38,10 @@ As páginas ficam numa navegação lateral, em três grupos:
 O log de operações é o honesto: quando algo se comporta de forma estranha, ele
 mostra o comando exato e o erro exato, para que um relato de bug possa carregar
 fatos em vez de adjetivos.
+
+**Limpar o log** e **Limpar estatísticas** perguntam antes, assim como guardar um
+histórico menor quando isso apagaria dias já registrados: nada disso pode ser
+desfeito. O log é um só para todos os repositórios, então limpar apaga o de todos.
 
 ## Geral
 

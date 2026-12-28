@@ -64,11 +64,21 @@ export function LogsPage(): React.JSX.Element {
     void refresh()
   }, [])
 
-  const clear = async (): Promise<void> => {
-    setEntries(await logApi.clear())
-    setRepoFilter('all')
-    toast('success', t('logs.cleared'))
-  }
+  const askToClearLog = (): void =>
+    useUIStore.getState().openDialog({
+      kind: 'confirm',
+      title: t('logs.clearTitle'),
+      message: t('logs.clearMessage'),
+      danger: true,
+      confirmLabel: t('logs.clear'),
+      onConfirm: () => {
+        void logApi.clear().then((cleared) => {
+          setEntries(cleared)
+          setRepoFilter('all')
+          toast('success', t('logs.cleared'))
+        })
+      }
+    })
 
   // Distinct repos seen in the log, for the filter dropdown.
   const repos = useMemo(
@@ -126,7 +136,7 @@ export function LogsPage(): React.JSX.Element {
             </button>
             <button
               className="btn ghost small"
-              onClick={() => void clear()}
+              onClick={askToClearLog}
               disabled={entries.length === 0}
               style={{ marginLeft: 'auto' }}
             >
