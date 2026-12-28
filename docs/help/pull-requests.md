@@ -179,6 +179,8 @@ bitbucket.org a closed pull request cannot be reopened: the question says how ma
 are there, and Undo leaves them out. Approving is not here on purpose: that is done on each pull
 request, after reading it.
 
+![Three pull requests being closed: two went, the third is under way, and the bar shows how far it is](../screenshots/pr-select-progress.webp)
+
 In a [fork checkout](hosting.md#your-pull-requests-on-the-parent-of-a-fork), your pull requests on the parent are listed
 too, marked *on owner/repo*.
 
