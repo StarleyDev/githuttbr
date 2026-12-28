@@ -4,7 +4,7 @@ category: Sincronização e vários repositórios
 order: 56
 summary: Crie PRs em qualquer lugar; revise e faça merge deles no GitHub e no GitLab.
 keywords: ignorar regras bypass rules contornar proteção de branch merge sem esperar os requisitos sobrepor políticas de branch bypass policy force merge forçar merge merge de admin fechar pull request reabrir abandonar recusar rascunho pronto para revisão marcar como pronto mover para rascunho trocar branch de destino trocar target mudar base retarget destino errado pull request PR merge request revisores responsáveis labels pedir revisão GitHub GitLab Bitbucket Azure DevOps revisão review aprovar merge issues GitHub Enterprise Server GHES self-hosted on-premises self-managed servidores GitLab várias instâncias do GitLab Data Center Stash HTTP access token
-source: d90747a06e456b6b26ef943bf43ce9aeac2eabd9
+source: 684187471a0f0357091d1b2e9b2bea7d34a59439
 ---
 
 # Hosting e pull requests
@@ -1057,8 +1057,24 @@ coisas estão, então abrir o app não repete aprovações antigas, e o que acon
 com ele fechado aparece como o estado que ficou (um PR mesclado simplesmente sai
 da lista). O Forgejo não diz *por que* você
 foi notificado, então as linhas dele não têm motivo, e nunca disparam notificação
-de desktop — isso é decidido pelo motivo. **Atualizar** consulta de novo as caixas
-de entrada e os hosts dos repositórios abertos.
+de desktop — isso é decidido pelo motivo.
+
+**Atualizar** consulta de novo todos os hosts: as caixas de entrada, os
+repositórios abertos e os das suas abas que ainda não foram abertos. O botão gira
+até o último responder; depois de 30 segundos ele é liberado, e as respostas
+atrasadas ainda aparecem. Quando um host falha, a página mantém as linhas que
+tinha e diz qual foi e por quê:
+
+![Um host que não respondeu, indicado acima das notificações](../../screenshots/notifications-host-failed.webp)
+
+- **Não foi possível ler** — a rede, o token ou o próprio host, com os
+  repositórios em que isso aconteceu. As linhas deles são as da última leitura que
+  deu certo.
+- **Não informou quem é você** — a lista chegou, mas não deu para ligar o token à
+  sua conta, então novos pedidos de revisão não podem ser reconhecidos. No Azure
+  DevOps isso é consultado por organização. Um host que recusou é consultado de
+  novo depois de um minuto, então um acesso recém-liberado aparece no próximo
+  Atualizar.
 
 ## Tokens
 

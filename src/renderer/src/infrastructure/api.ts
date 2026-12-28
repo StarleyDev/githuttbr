@@ -173,7 +173,7 @@ import type {
   TreeStatusKind,
   CodeSearchHit,
   HistorySearchHit,
-  GitHubNotification,
+  InboxReading,
   StackInfo,
   RepoInsights,
   CosmosCommit,
@@ -1365,6 +1365,8 @@ export const hostingApi = {
       prs: PullRequest[]
       /** Who this repository's calls sign in as on the host; null when unknown. */
       me?: string | null
+      /** There was a token, and the host did not say whose: nothing is marked as waiting on you. */
+      meUnread?: boolean
     }>,
   /** Merged and closed PRs, newest activity first, bounded (see FinishedPullRequests). */
   listFinishedPRs: (repoPath: string, remoteUrl: string, tokens: HostTokens) =>
@@ -1576,7 +1578,7 @@ export const hostingApi = {
   prSetTarget: (repoPath: string, remoteUrl: string, tokens: PrTokens, number: number, target: string) =>
     window.api.hosting.prSetTarget(repoPath, remoteUrl, tokens, number, target) as Promise<void>,
   listNotifications: (token: string, all?: boolean) =>
-    window.api.hosting.listNotifications(token, all) as Promise<GitHubNotification[]>,
+    window.api.hosting.listNotifications(token, all) as Promise<InboxReading>,
   markNotificationRead: (token: string, id: string) =>
     window.api.hosting.markNotificationRead(token, id) as Promise<void>,
   markAllNotificationsRead: (token: string) =>

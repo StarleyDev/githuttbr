@@ -232,6 +232,7 @@ import type {
   CreatePrOpts,
   CreatePrResult,
   GitHubNotification,
+  InboxReading,
   HostingAccess,
   HostingProvider,
   PullRequest,
@@ -1027,6 +1028,8 @@ export function markAwaitingYou(prs: PullRequest[], login: string | null, ids: (
 /** Who a token signs in as, per host — remembered for a while, keyed by a hash of the token (never the token). */
 const loginCache = new Map<string, { login: string | null; id: string | null; uniqueName: string | null; at: number }>()
 const LOGIN_TTL_MS = 10 * 60_000
+/** A refusal is kept only long enough to cover one round of reads: access can be granted to the same token. */
+const LOGIN_REFUSED_TTL_MS = 60_000
 
 /**
  * Who a token signs in as: the login the host names authors by and, where that
@@ -1038,14 +1041,17 @@ async function myAccount(
   token: string,
   auth: ApiAuth
 ): Promise<{ login: string | null; id: string | null; uniqueName: string | null } | null> {
-  const key = `${parsed.provider}|${parsed.base ?? ''}|${createHash('sha256').update(token).digest('hex').slice(0, 16)}`
+  // Azure DevOps answers per organization: one refusing the token says nothing
+  // of the others the same token opens.
+  const scope = parsed.provider === 'azure' ? parsed.owner.toLowerCase() : (parsed.base ?? '')
+  const key = `${parsed.provider}|${scope}|${createHash('sha256').update(token).digest('hex').slice(0, 16)}`
   const hit = loginCache.get(key)
-  if (hit && Date.now() - hit.at < LOGIN_TTL_MS) return { login: hit.login, id: hit.id, uniqueName: hit.uniqueName }
+  const ttl = hit?.login || hit?.id ? LOGIN_TTL_MS : LOGIN_REFUSED_TTL_MS
+  if (hit && Date.now() - hit.at < ttl) return { login: hit.login, id: hit.id, uniqueName: hit.uniqueName }
   let login: string | null = null
   let id: string | null = null
   let uniqueName: string | null = null
-  // Only the host's own "no" is worth remembering: a token without user scope
-  // stays that way. A network error or a 5xx is asked again next time.
+  // Only the host's own "no" is worth remembering, and briefly. A network error or a 5xx is asked again next time.
   let refused = false
   try {
     if (parsed.provider === 'github') login = (await ghJson<{ login: string }>(`${ghEndpointsOf(parsed).apiBase}/user`, token)).login
@@ -1099,11 +1105,13 @@ export function forgetLogins(): void {
  * who "you" are on that host — the account this repository's calls run as, so
  * the PR list's "Me" is the bound profile's, not whichever profile is active.
  * Null when the token cannot say (no user scope) or there is no token.
+ * `meUnread` tells the two apart: there was a token and the host did not name
+ * its account, so no row could be marked as waiting on you.
  */
 async function listPullRequests(
   remoteUrl: string,
   tokens: HostTokens
-): Promise<{ provider: HostingProvider; prs: PullRequest[]; me: string | null }> {
+): Promise<{ provider: HostingProvider; prs: PullRequest[]; me: string | null; meUnread?: boolean }> {
   const result = await listPullRequestsOf(remoteUrl, tokens)
   const parsed = parseRemoteUrl(remoteUrl)
   if (!parsed) return { ...result, me: null }
@@ -1111,7 +1119,8 @@ async function listPullRequests(
   if (!auth) return { ...result, me: null }
   const account = await myAccount(parsed, auth.token, auth)
   const me = account?.login ?? null
-  return { ...result, prs: markAwaitingYou(result.prs, me, [account?.id ?? null, account?.uniqueName ?? null]), me }
+  const prs = markAwaitingYou(result.prs, me, [account?.id ?? null, account?.uniqueName ?? null])
+  return { ...result, prs, me, ...(me || account?.id ? {} : { meUnread: true }) }
 }
 
 async function listPullRequestsOf(
@@ -5610,15 +5619,22 @@ async function forgejoInbox(): Promise<{ base: string; token: string } | null> {
   return auth ? { base: auth.base, token: auth.token } : null
 }
 
-/** GitHub's inbox and the active profile's Forgejo server's, newest first. */
-async function listNotifications(token: string, all = false): Promise<GitHubNotification[]> {
+/**
+ * GitHub's inbox and the active profile's Forgejo server's, newest first. One
+ * host failing does not empty the other's list: it is named in `failed`.
+ */
+async function listNotifications(token: string, all = false): Promise<InboxReading> {
+  const failed: InboxReading['failed'] = []
+  const readInbox = (host: 'github' | 'forgejo', read: Promise<GitHubNotification[]>): Promise<GitHubNotification[]> =>
+    read.catch((err: unknown) => {
+      failed.push({ host, reason: err instanceof Error ? err.message : String(err) })
+      return []
+    })
   const [gh, fj] = await Promise.all([
-    listGithubNotifications(token, all),
-    forgejoInbox().then((f) => (f ? listForgejoNotifications(f.base, f.token, all) : []))
-      // One host failing must not empty the other's list.
-      .catch(() => [] as GitHubNotification[])
+    readInbox('github', listGithubNotifications(token, all)),
+    readInbox('forgejo', forgejoInbox().then((f) => (f ? listForgejoNotifications(f.base, f.token, all) : [])))
   ])
-  return fj.length ? [...gh, ...fj].sort((a, b) => b.updatedAt - a.updatedAt) : gh
+  return { items: fj.length ? [...gh, ...fj].sort((a, b) => b.updatedAt - a.updatedAt) : gh, failed }
 }
 
 /**

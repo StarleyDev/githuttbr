@@ -547,8 +547,6 @@ interface UIState {
    *  A detour like Mission Control: it takes the main area without a tab of its
    *  own, and choosing a tab leaves it. A group's "+" shows the group's page. */
   launcherOpen: boolean
-  /** Unread GitHub notification count for the toolbar bell badge. */
-  githubUnread: number
   /** Terminal-pane visibility, per repo path. App opens it the first time a
    *  repo becomes active in a session (`openTerminalOnRepoOpen`); after that,
    *  switching tabs restores whatever the user left. In-memory only — resets to
@@ -635,7 +633,6 @@ interface UIState {
   setRepoSwitcher(open: boolean): void
   touchRepoMru(path: string): void
   setRepositoriesQuery(query: string | null): void
-  setGithubUnread(n: number): void
   toast(kind: Toast['kind'], message: string, opts?: ToastOpts): void
   dismissToast(id: number): void
   /** Stop a toast's countdown — the pointer is on it, or it was opened to read. */
@@ -710,7 +707,6 @@ export const useUIStore = create<UIState>((set, get) => ({
   repositoriesQuery: null,
   missionOpen: false,
   launcherOpen: false,
-  githubUnread: 0,
   terminalOpenByRepo: {},
   problemsOpenByRepo: {},
   sidebarCollapsed: (() => {
@@ -776,7 +772,6 @@ export const useUIStore = create<UIState>((set, get) => ({
     const next = touchMru(get().repoMru, path)
     if (next !== get().repoMru) set({ repoMru: next })
   },
-  setGithubUnread: (githubUnread) => set({ githubUnread }),
 
   toast: (kind, message, opts) => {
     const id = ++toastId

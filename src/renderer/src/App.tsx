@@ -9,6 +9,7 @@ import { takeAccountsNotice, useSettingsStore } from './stores/settings'
 import { refreshMutedChanges, useRepoStore, repoActions, type RepoData } from './stores/repo'
 import { openNotification } from './stores/notificationPr'
 import { useUIStore } from './stores/ui'
+import { useInboxStore } from './stores/inbox'
 import { DEFAULT_CUSTOM_ICON_PALETTE, tabActiveRepoPath, tabRepos, type GroupTab, type PageTab, type PageContent, type SettingsErrorKind } from '../../shared/types'
 import { useT, t as tr, interp } from './i18n'
 import { applyDirection } from './i18n/direction'
@@ -33,7 +34,6 @@ import { ToolPageView } from './components/ToolPageView'
 import { ConflictWorkspace } from './components/ConflictWorkspace'
 import { CommitDetails } from './components/CommitDetails'
 import { getStalePrRepos } from './lib/prAutoRefresh'
-import { startInboxRead, trackInboxMark } from './lib/inboxMarks'
 import { createGapGuard, INBOX_RETURN_GAP_MS, subscribeWindowReturn } from './lib/windowReturn'
 import { useWorkspacePrsStore } from './stores/workspacePrs'
 import { StashDetails } from './components/StashDetails'
@@ -1004,35 +1004,34 @@ export default function App(): React.JSX.Element {
     return () => clearInterval(interval)
   }, [activeRepoPath, settings.autoFetchMinutes])
 
-  // Poll the GitHub notifications inbox for an unread count (toolbar bell badge).
+  // Poll the notification inboxes: the bell and the page read the same store.
   // Initial fetch on load, on the auto-fetch cadence and whenever the window
   // comes back; silent on failure.
   // Optionally raises an OS notification for new review-requested / CI items.
   const notifSeen = useRef<Set<string>>(new Set())
-  const notifPrimed = useRef(false)
+  const notifPrimed = useRef<Set<string>>(new Set())
   useEffect(() => {
     // No typed-token gate: main falls back to git's credential helper for
     // github.com, and answers an empty [] cheaply when it holds nothing.
-    const token = useSettingsStore.getState().activeProfile().githubToken ?? ''
     // Reset the per-profile seen-set so switching accounts doesn't leak IDs and
     // doesn't replay the new account's whole inbox as desktop notifications.
     notifSeen.current = new Set()
-    notifPrimed.current = false
+    notifPrimed.current = new Set()
     // An answer for the profile just left must not prime the new one's seen-set.
     let left = false
     const poll = (): void => {
-      const isCurrent = startInboxRead()
-      void hostingApi
-        .listNotifications(token, false)
-        .then((items) => {
-          if (left) return
-          if (isCurrent()) useUIStore.getState().setGithubUnread(items.length)
+      void useInboxStore
+        .getState()
+        .refreshInbox(false)
+        .then((reading) => {
+          if (left || !reading) return
+          const { items, failed } = reading
           const notify = useSettingsStore.getState().settings.desktopNotifications
           for (const n of items) {
             if (notifSeen.current.has(n.id)) continue
             notifSeen.current.add(n.id)
-            // Don't fire on the first poll (would dump the existing backlog).
-            if (!notifPrimed.current || !notify) continue
+            // Don't fire on a host's first answer (would dump the existing backlog).
+            if (!notifPrimed.current.has(n.host) || !notify) continue
             if (n.reason !== 'review_requested' && n.reason !== 'ci_activity') continue
             const heading =
               n.reason === 'review_requested' ? tr('notif.reviewRequested') : tr('notif.ciActivity')
@@ -1040,13 +1039,15 @@ export default function App(): React.JSX.Element {
               const note = new Notification(`${heading} · ${n.repoFullName}`, { body: n.title })
               note.onclick = () => {
                 void openNotification(n)
-                void trackInboxMark(() => hostingApi.markNotificationRead(token, n.id)).catch(() => {})
+                void useInboxStore.getState().markInboxRead(n.id)
               }
             } catch {
               // OS notifications unavailable / denied — ignore, keep polling.
             }
           }
-          notifPrimed.current = true
+          for (const host of ['github', 'forgejo'] as const) {
+            if (!failed.some((f) => f.host === host)) notifPrimed.current.add(host)
+          }
         })
         .catch(() => {})
     }

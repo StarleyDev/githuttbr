@@ -312,6 +312,20 @@ describe('pull requests page — main', () => {
     })
   })
 
+  describe('the notification inboxes', () => {
+    it('names a host that failed instead of rejecting', async () => {
+      routes = [['https://api.github.com/notifications', 503, {}]]
+      const reading = (await handlers.get('hosting:listNotifications')!({}, 'ghp_demo', false)) as {
+        items: unknown[]
+        failed: { host: string; reason: string }[]
+      }
+      expect(reading.items).toEqual([])
+      // The suite's profile has a Forgejo server too, which answers no list here.
+      expect(reading.failed.map((f) => f.host).sort()).toEqual(['forgejo', 'github'])
+      expect(JSON.stringify(reading)).not.toContain('ghp_demo')
+    })
+  })
+
   describe('who "me" is', () => {
     it('Azure DevOps: the connection data’s display name', async () => {
       routes = [
@@ -320,6 +334,42 @@ describe('pull requests page — main', () => {
       ]
       const res = (await call('hosting:listPRs', AZURE)) as { me: string | null }
       expect(res.me).toBe('Ana Lima')
+    })
+
+    it('Azure DevOps: one organization refusing the token does not silence another', async () => {
+      const review = { pullRequestId: 7, title: 'x', status: 'active', createdBy: { id: 'bob-id', displayName: 'Bob' }, sourceRefName: 'refs/heads/x', targetRefName: 'refs/heads/main', reviewers: [{ id: 'ana-id', displayName: 'Ana Lima', vote: 0 }] }
+      routes = [
+        ['https://dev.azure.com/acme/_apis/connectionData', 401, {}],
+        ['https://dev.azure.com/acme/proj/_apis/git/repositories/app/pullrequests', 200, { value: [] }],
+        ['https://dev.azure.com/other/_apis/connectionData', 200, { authenticatedUser: { id: 'ana-id', providerDisplayName: 'Ana Lima' } }],
+        ['https://dev.azure.com/other/proj/_apis/git/repositories/app/pullrequests', 200, { value: [review] }]
+      ]
+      const refused = (await call('hosting:listPRs', AZURE)) as { me: string | null; meUnread?: boolean }
+      expect(refused).toMatchObject({ me: null, meUnread: true })
+      const other = (await call('hosting:listPRs', AZURE.replace('acme', 'other'))) as {
+        me: string | null
+        meUnread?: boolean
+        prs: { awaitingYou?: boolean }[]
+      }
+      expect(other.me).toBe('Ana Lima')
+      expect(other.meUnread).toBeUndefined()
+      expect(other.prs[0].awaitingYou).toBe(true)
+    })
+
+    it('a refusal is asked again after a minute: access can be granted to the same token', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      try {
+        routes = [
+          ['https://api.bitbucket.org/2.0/user', 403, {}],
+          ['https://api.bitbucket.org/2.0/repositories/team/app/pullrequests', 200, { values: [] }]
+        ]
+        await call('hosting:listPRs', BB_CLOUD)
+        routes[0] = ['https://api.bitbucket.org/2.0/user', 200, { display_name: 'Ana Lima' }]
+        vi.setSystemTime(Date.now() + 61_000)
+        expect(((await call('hosting:listPRs', BB_CLOUD)) as { me: string | null }).me).toBe('Ana Lima')
+      } finally {
+        vi.useRealTimers()
+      }
     })
 
     it('bitbucket.org: /2.0/user’s display name', async () => {

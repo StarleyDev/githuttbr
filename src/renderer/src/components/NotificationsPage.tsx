@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import {
   Bell,
@@ -11,7 +11,8 @@ import {
   GitCommit,
   MessagesSquare,
   ExternalLink,
-  Link2
+  Link2,
+  TriangleAlert
 } from 'lucide-react'
 import { hostingApi, shellApi } from '../infrastructure/api'
 import { useSettingsStore } from '../stores/settings'
@@ -23,13 +24,25 @@ import { isPrNotification } from '../lib/notificationPr'
 import type { GitHubNotification, RepoHost } from '../../../shared/types'
 import { useT, t as tr, interp, type TranslationKey } from '../i18n'
 import { HOST_PRODUCT_NAME } from '../lib/hosting'
-import { buildNotificationFeed, getFeedBadges, getFeedRepos, getWorkspaceFeedRepos, profileHasHost, type FeedItem } from '../lib/notificationFeed'
+import {
+  buildNotificationFeed,
+  getFeedBadges,
+  getFeedFailures,
+  getFeedRepos,
+  getWorkspaceFeedRepos,
+  profileHasHost,
+  type FeedItem
+} from '../lib/notificationFeed'
+import { readableError } from '../lib/gitErrorHint'
+import { useInboxStore } from '../stores/inbox'
 import { useWorkspacePrsStore } from '../stores/workspacePrs'
-import { startInboxRead, trackInboxMark } from '../lib/inboxMarks'
 import { createGapGuard, INBOX_RETURN_GAP_MS, subscribeWindowReturn } from '../lib/windowReturn'
 import { HOST_LOGO } from './HostLogos'
 import { MY_PR_EVENT_KEYS } from '../lib/myPrWatch'
 import { PageHead } from './PageHead'
+
+/** How long Refresh waits before giving the button back; late answers still land. */
+const REFRESH_PATIENCE_MS = 30_000
 
 /** GitHub's `reason` field → its label's key (the key, not the text: a module
  *  constant would freeze the language active on first import). */
@@ -143,57 +156,75 @@ export function NotificationsPage(): React.JSX.Element {
   const token = profile.githubToken ?? ''
   const repos = useRepoStore((s) => s.repos)
 
-  const [items, setItems] = useState<GitHubNotification[]>([])
+  const inbox = useInboxStore()
+  const ownsInbox = inbox.profileId === profile.id
   const [showAll, setShowAll] = useState(false)
   const [loading, setLoading] = useState(true)
+  /** Rows marked here stay on the Unread list, dimmed, until the next read. */
+  const [justRead, setJustRead] = useState<ReadonlySet<string>>(new Set())
+  const inboxRun = useRef(0)
+  /** The Refresh button's own run: every host, not only the inboxes. */
+  const [refreshing, setRefreshing] = useState(false)
   const [hostFilter, setHostFilter] = useState<RepoHost | null>(null)
 
   // Always ask: main falls back to git's credential helper for github.com when
   // no token is typed in Settings, and answers [] when it holds nothing either.
+  // The bell shares the rows, so what a failed host last said outlives this page.
   const refresh = async (all = showAll): Promise<void> => {
+    const run = ++inboxRun.current
     setLoading(true)
     try {
-      setItems(await hostingApi.listNotifications(token, all))
+      await useInboxStore.getState().refreshInbox(all)
+      setJustRead(new Set())
     } catch (err) {
       toast('error', err instanceof Error ? err.message : String(err))
     } finally {
-      setLoading(false)
+      if (inboxRun.current === run) setLoading(false)
     }
   }
 
   // The review requests come from the PR lists the open repositories already
   // hold; a refresh here asks their hosts again instead of waiting for the poll.
-  const refreshAll = (): void => {
-    void refresh()
+  // The button turns until the last of them answers: stopping with the inbox
+  // read as "nothing new" while Azure DevOps was still on its way.
+  const refreshRun = useRef(0)
+  useEffect(() => () => void refreshRun.current++, [])
+  const refreshAll = async (): Promise<void> => {
+    const run = ++refreshRun.current
+    setRefreshing(true)
     const store = useRepoStore.getState()
-    for (const path of Object.keys(store.repos)) void store.refreshPRs(path, { silent: true })
-    void useWorkspacePrsStore.getState().refreshWorkspacePrs(true)
+    // A host that never answers must not take the button with it.
+    const slow = setTimeout(() => {
+      if (refreshRun.current !== run) return
+      setRefreshing(false)
+      toast('info', t('notif.stillWaiting'))
+    }, REFRESH_PATIENCE_MS)
+    await Promise.allSettled([
+      refresh(),
+      ...Object.keys(store.repos).map((path) => store.refreshPRs(path, { silent: true })),
+      useWorkspacePrsStore.getState().refreshWorkspacePrs(true)
+    ])
+    clearTimeout(slow)
+    // One given back for slowness may have been pressed again since.
+    if (refreshRun.current === run) setRefreshing(false)
   }
 
   useEffect(() => {
     void refresh(showAll)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token, showAll])
+  }, [profile.id, token, showAll])
 
   // Coming back to the window re-reads the list too, not only the bell's count:
   // quietly, so the rows stay put and a lost connection raises no toast.
   useEffect(() => {
-    let left = false
-    const rereadInbox = (): void => {
-      const isCurrent = startInboxRead()
-      void hostingApi
-        .listNotifications(token, showAll)
-        .then((list) => {
-          if (!left && isCurrent()) setItems(list)
-        })
+    const rereadInbox = (): void =>
+      void useInboxStore
+        .getState()
+        .refreshInbox(showAll)
+        .then(() => setJustRead(new Set()))
         .catch(() => {})
-    }
-    const offReturn = subscribeWindowReturn(createGapGuard(rereadInbox, INBOX_RETURN_GAP_MS))
-    return () => {
-      left = true
-      offReturn()
-    }
-  }, [token, showAll])
+    return subscribeWindowReturn(createGapGuard(rereadInbox, INBOX_RETURN_GAP_MS))
+  }, [showAll])
 
   const workspace = useWorkspacePrsStore((s) => s.byPath)
   const workspaceBusy = useWorkspacePrsStore((s) => s.refreshing)
@@ -203,8 +234,20 @@ export function NotificationsPage(): React.JSX.Element {
     void useWorkspacePrsStore.getState().refreshWorkspacePrs()
   }, [])
   const prEvents = usePrEventsStore((s) => s.events)
+  const items = useMemo(
+    () => (ownsInbox ? inbox.items.filter((n) => showAll || n.unread || justRead.has(n.id)) : []),
+    [ownsInbox, inbox.items, showAll, justRead]
+  )
   const feed = useMemo(() => buildNotificationFeed(items, feedRepos, prEvents), [items, feedRepos, prEvents])
   const badges = useMemo(() => getFeedBadges(feed, (h) => profileHasHost(profile, h)), [feed, profile])
+  const profiles = useSettingsStore((s) => s.settings.profiles)
+  const workspaceFailures = useWorkspacePrsStore((s) => s.failures)
+  const failures = useMemo(() => {
+    const open = Object.entries(repos).flatMap(([repoPath, r]) => (r.prFailure ? { ...r.prFailure, repoPath } : []))
+    const closed = Object.entries(workspaceFailures).map(([repoPath, f]) => ({ ...f, repoPath }))
+    const isConnected = (h: RepoHost): boolean => profiles.some((p) => profileHasHost(p, h))
+    return getFeedFailures(ownsInbox ? inbox.failed : [], [...open, ...closed], isConnected)
+  }, [ownsInbox, inbox.failed, repos, workspaceFailures, profiles])
   const shown = hostFilter ? feed.filter((i) => i.host === hostFilter) : feed
 
   const open = (n: GitHubNotification): void => {
@@ -227,23 +270,17 @@ export function NotificationsPage(): React.JSX.Element {
   }
 
   const markRead = async (n: GitHubNotification): Promise<void> => {
-    setItems((cur) => cur.map((x) => (x.id === n.id ? { ...x, unread: false } : x)))
-    await trackInboxMark(() => hostingApi.markNotificationRead(token, n.id)).catch(() => {})
+    setJustRead((cur) => new Set(cur).add(n.id))
+    await useInboxStore.getState().markInboxRead(n.id)
   }
 
   const markAllRead = async (): Promise<void> => {
-    await trackInboxMark(() => hostingApi.markAllNotificationsRead(token)).catch(() => {})
-    setItems((cur) => cur.map((x) => ({ ...x, unread: false })))
+    setJustRead(new Set(items.map((n) => n.id)))
+    await useInboxStore.getState().markInboxRead(null)
     toast('success', t('notif.markedAll'))
   }
 
   const unreadCount = useMemo(() => items.filter((i) => i.unread).length, [items])
-  const setGithubUnread = useUIStore((s) => s.setGithubUnread)
-  // Keep the toolbar bell badge in sync with what's shown here.
-  useEffect(() => {
-    if (!loading) setGithubUnread(unreadCount)
-  }, [unreadCount, loading, setGithubUnread])
-
   const emptyText = (): string => {
     if (loading) return t('notif.loading')
     if (hostFilter) return interp(t('notif.noneHost'), { host: HOST_PRODUCT_NAME[hostFilter] })
@@ -277,8 +314,8 @@ export function NotificationsPage(): React.JSX.Element {
                 {t('notif.all')}
               </button>
             </div>
-            <button className="btn ghost small" onClick={refreshAll} disabled={loading}>
-              <RefreshCw size={13} className={loading || workspaceBusy ? 'spin' : undefined} />
+            <button className="btn ghost small" onClick={() => void refreshAll()} disabled={refreshing} aria-busy={refreshing}>
+              <RefreshCw size={13} className={refreshing || loading || workspaceBusy ? 'spin' : undefined} />
               {t('notif.refresh')}
             </button>
             <button
@@ -320,6 +357,17 @@ export function NotificationsPage(): React.JSX.Element {
               })}
             </div>
           )}
+          {failures.map((f) => (
+            <p key={`${f.host}|${f.kind}|${f.reason}`} className="notif-failure" role="status">
+              <TriangleAlert size={13} aria-hidden="true" />
+              <span>
+                {interp(t(f.kind === 'identity' ? 'notif.hostIdentity' : 'notif.hostFailed'), {
+                  host: f.repos.length > 0 ? `${HOST_PRODUCT_NAME[f.host]} (${f.repos.join(', ')})` : HOST_PRODUCT_NAME[f.host]
+                })}
+                {f.reason && <span className="notif-failure-reason"> {readableError(f.reason, t, interp)}</span>}
+              </span>
+            </p>
+          ))}
         </PageHead>
 
         {/* No integration connected and nothing arrived (not even through the

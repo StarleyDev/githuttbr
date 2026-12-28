@@ -19749,6 +19749,9 @@ html:has(.repo-switcher) .titlebar {
 .notif-host-mark { vertical-align: -1px; margin-inline-end: 5px; }
 
 /* One badge per integration: the page's filter. */
+.notif-failure { display: flex; gap: 7px; margin: 0 0 10px; font-size: 12px; color: var(--text-1); }
+.notif-failure svg { flex: none; margin-top: 2px; color: var(--warn, #d97706); }
+.notif-failure-reason { color: var(--text-2); }
 .notif-hosts { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
 .notif-host {
   display: inline-flex;

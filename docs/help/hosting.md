@@ -1038,8 +1038,21 @@ each repository just remembers where things stand, so opening the app does
 not replay old approvals, and what happened while it was closed shows as the
 state it left (a merged PR is simply gone from the list). Forgejo does not say *why*
 you were notified, so its rows carry no reason, and they never raise a desktop
-notification — that is decided by the reason. **Refresh** asks the inboxes and
-the open repositories' hosts again.
+notification — that is decided by the reason.
+
+**Refresh** asks every host again: the inboxes, the open repositories and the
+ones in your tabs not opened yet. The button turns until the last of them
+answers; after 30 seconds it is given back, and late answers still show up. When
+a host fails, the page keeps the rows it had and says which one and why:
+
+![A host that did not answer, named above the notifications](../screenshots/notifications-host-failed.webp)
+
+- **Could not read** — the network, the token or the host itself, with the
+  repositories it happened for. Their rows are the ones from the last good read.
+- **Did not say who you are** — the list arrived, but the token could not be
+  matched to your account, so new review requests cannot be told apart. On Azure
+  DevOps this is asked per organization. A host that refused is asked again
+  after a minute, so access you have just been given shows on the next Refresh.
 
 ## Tokens
 

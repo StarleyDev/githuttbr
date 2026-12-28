@@ -51,6 +51,7 @@ import { useSettingsStore } from './settings'
 import { worktreeForBranch, worktreeTabName } from '../lib/worktrees'
 import { planBranchCheckout } from '../lib/prBranchGo'
 import { isSecretFile } from '../lib/secrets'
+import { getRemoteHost, keepReviewMarks, type PrReadFailure } from '../lib/notificationFeed'
 import { getSettledPaths } from '../lib/conflictWorkspace'
 import { getMutedRefresh } from '../lib/mutedChanges'
 import { isProtectedBranch } from '../lib/repoConfig'
@@ -121,6 +122,8 @@ export interface RepoData {
   /** Your account on the PR host, as this repository's calls sign in — the PR
    *  list's "Me". Null when the token cannot say, or before the first list. */
   prViewer: string | null
+  /** Why the last read of the list may be missing something; null when it was whole. */
+  prFailure: PrReadFailure | null
   /** In a fork checkout, your open PRs on the parent (the `upstream` remote). */
   upstreamPrs: PullRequest[]
   issues: IssueInfo[]
@@ -180,6 +183,7 @@ const emptyRepo = (path: string): RepoData => ({
   prs: [],
   prProvider: null,
   prViewer: null,
+  prFailure: null,
   upstreamPrs: [],
   issues: [],
   milestones: [],
@@ -843,6 +847,12 @@ export function announceReviewRequests(
   }
 }
 
+/** The account and remote each repository's list was last read as: another one's marks are not kept. */
+const prsReadAs = new Map<string, string>()
+/** Reads of a repository's list can overlap: one that started before the last to land is dropped. */
+let prReadsStarted = 0
+const prReadLanded = new Map<string, number>()
+
 export const useRepoStore = create<RepoStoreState>((set, get) => ({
   repos: {},
   drafts: {},
@@ -1002,6 +1012,7 @@ export const useRepoStore = create<RepoStoreState>((set, get) => ({
     const { settings: current, activeProfile } = useSettingsStore.getState()
     const account = effectiveProfileId(current, path, origin.url)
     const profile = current.profiles.find((p) => p.id === account) ?? activeProfile()
+    const ticket = ++prReadsStarted
     try {
       const tokens = {
         github: profile.githubToken || undefined,
@@ -1010,12 +1021,35 @@ export const useRepoStore = create<RepoStoreState>((set, get) => ({
         bitbucket: profile.bitbucketToken || undefined,
         forgejo: profile.forgejoToken || undefined
       }
-      const { provider, prs, me } = await hostingApi.listPRs(path, origin.url, tokens)
-      get().patch(path, { prs, prProvider: provider, prViewer: me ?? null })
-      announceReviewRequests(path, origin.url, provider, prs, account)
-      if (effectiveProfileId(useSettingsStore.getState().settings, path, origin.url) === account)
+      const { provider, prs, me, meUnread } = await hostingApi.listPRs(path, origin.url, tokens)
+      const readAs = `${account}|${origin.url}`
+      const isSuperseded = ticket < (prReadLanded.get(path) ?? 0)
+      const sameAccount = prsReadAs.get(path) === readAs
+      if (!isSuperseded) {
+        prReadLanded.set(path, ticket)
+        prsReadAs.set(path, readAs)
+      }
+      if (isSuperseded) {
+        // A later read already landed.
+      } else if (meUnread && provider) {
+        // Not "nothing waits on you": nobody could tell. The marks of the last
+        // read stay, and nothing is announced from a list that has none.
+        const before = sameAccount ? (get().repos[path]?.prs ?? []) : []
+        get().patch(path, {
+          prs: keepReviewMarks(prs, before),
+          prProvider: provider,
+          prViewer: null,
+          prFailure: { host: provider, kind: 'identity', reason: '' }
+        })
+      } else {
+        get().patch(path, { prs, prProvider: provider, prViewer: me ?? null, prFailure: null })
+        announceReviewRequests(path, origin.url, provider, prs, account)
+      }
+      if (!isSuperseded && !meUnread && effectiveProfileId(useSettingsStore.getState().settings, path, origin.url) === account)
         void announceMyPrChanges(path, origin.url, provider, prs, account, tokens)
     } catch (err) {
+      const host = getRemoteHost(origin.url, current.profiles)
+      if (host && ticket > (prReadLanded.get(path) ?? 0)) get().patch(path, { prFailure: { host, kind: 'list', reason: err instanceof Error ? err.message : String(err) } })
       if (!opts?.silent) toast('error', err instanceof Error ? err.message : String(err))
     }
     // A fork's own PRs live on the parent, where origin's list cannot see them.

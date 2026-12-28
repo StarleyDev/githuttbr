@@ -6,6 +6,7 @@ import { colorMenuItems } from './colorMenu'
 import { menuActionIcon } from '../lib/menuActionIcons'
 import { useSettingsStore } from '../stores/settings'
 import { useUIStore, type MenuItem } from '../stores/ui'
+import { useInboxStore } from '../stores/inbox'
 import { useRepoStore, repoActions } from '../stores/repo'
 import type { GroupTab, PageContent, RepoFolder, RepoRef, TabState } from '../../../shared/types'
 import {
@@ -149,7 +150,8 @@ export function TitleBar(): React.JSX.Element {
     toggleFolderCollapsed, moveRepoToFolder, moveFolderToFolder
   } = useSettingsStore()
   const { openContextMenu, openModal } = useUIStore()
-  const githubUnread = useUIStore((s) => s.githubUnread)
+  const activeProfileId = useSettingsStore((s) => s.activeProfile().id)
+  const inboxUnread = useInboxStore((s) => (s.profileId === activeProfileId ? s.items.filter((n) => n.unread).length : 0))
   const repos = useRepoStore((s) => s.repos)
   const prEvents = usePrEventsStore((s) => s.events)
   const workspacePrs = useWorkspacePrsStore((s) => s.byPath)
@@ -157,7 +159,7 @@ export function TitleBar(): React.JSX.Element {
     () => countPendingReviews([...getFeedRepos(repos), ...getWorkspaceFeedRepos(workspacePrs)], prEvents),
     [repos, workspacePrs, prEvents]
   )
-  const notifCount = githubUnread + pendingReviews
+  const notifCount = inboxUnread + pendingReviews
   const isMac = window.api.platform === 'darwin'
 
   // ── drag state ──────────────────────────────────────────────────────────

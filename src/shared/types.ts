@@ -67,6 +67,12 @@ export interface GitHubNotification {
   host: 'github' | 'forgejo'
 }
 
+/** The inboxes main reads, and the hosts among them that did not answer. */
+export interface InboxReading {
+  items: GitHubNotification[]
+  failed: { host: 'github' | 'forgejo'; reason: string }[]
+}
+
 /** One branch within a stack (chain of dependent branches). */
 export interface StackBranch {
   name: string

@@ -1317,6 +1317,61 @@ export const shots = [
     }
   },
   {
+    // Notifications with one host answering and Azure DevOps not: which one is
+    // missing is said above the rows. Both answers are made up.
+    out: 'notifications-host-failed',
+    repos: ['octopus-merge'],
+    themes: ['dark'],
+    drive: async (page, repos, app) => {
+      await app.evaluate(({ ipcMain }) => {
+        const hoursAgo = (h) => Math.floor(Date.now() / 1000) - h * 3600
+        const row = (id, title, reason, number, h) => ({
+          id,
+          title,
+          reason,
+          number,
+          type: 'PullRequest',
+          repoFullName: 'acme/web',
+          repoUrl: 'https://github.com/acme/web',
+          unread: true,
+          updatedAt: hoursAgo(h),
+          url: `https://github.com/acme/web/pull/${number}`,
+          host: 'github'
+        })
+        ipcMain.removeHandler('hosting:listNotifications')
+        ipcMain.handle('hosting:listNotifications', () => ({
+          items: [
+            row('1', 'Cache the session lookup', 'review_requested', 214, 1),
+            row('2', 'Fix the date in the export', 'mention', 209, 5)
+          ],
+          failed: []
+        }))
+      })
+      await page.evaluate(
+        ({ path }) => {
+          window.__shot.settings.getState().update((s) => ({
+            ...s,
+            profiles: s.profiles.map((p) => ({ ...p, githubToken: 'demo', azureToken: 'demo' }))
+          }))
+          window.__shot.settings.getState().openPageTab({ type: 'notifications' })
+          return window.__shot.waitForRepo(path)
+        },
+        { path: repos['octopus-merge'] }
+      )
+      // After the load's own pull request read, which would clear it.
+      await page.waitForTimeout(1500)
+      await page.evaluate(
+        ({ path }) =>
+          window.__shot.repo.getState().patch(path, {
+            prFailure: { host: 'azure', kind: 'list', reason: 'Azure DevOps API error (503)' }
+          }),
+        { path: repos['octopus-merge'] }
+      )
+      await page.locator('.notif-failure').waitFor()
+      await page.waitForTimeout(400)
+    }
+  },
+  {
     // The title bar's plan ring with its panel open.
     out: 'plan-limits',
     clipTo: '.plan-limits-panel',
