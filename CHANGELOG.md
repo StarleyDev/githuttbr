@@ -1,19 +1,13 @@
 
 
-## Unreleased
+## [4.102.0](https://github.com/StarleyDev/githuttbr/compare/v4.101.0...v4.102.0) (2026-12-28)
 
 ### Features
 
-* **settings:** turn Settings into a page with areas, live preview and AI usage
-  - Settings opens as a centred page tab with six areas, each with its pages as tabs with icons, and Appearance shows a live preview beside the options.
-  - SSH keys and hosts have a page of their own: which keys exist, which one the agent holds, and a test per host.
-  - AI gains Grok, usage and cost by account and by task, and a monthly limit that can pause paid calls.
-  - A Claude or Codex subscription shows what is left of its plan, in Settings and as a ring in the title bar, read from the CLI you are signed in to. "Pay with" switches an account between the subscription and an API key.
-  - A disabled switch no longer paints its hidden checkbox over the card.
-* **appearance:** use the system font, or any font installed on the computer
+* **appearance:** use the system font, or any font installed on the computer ([32c45ce](https://github.com/StarleyDev/githuttbr/commit/32c45ceadd89f0b059fa9de068f42e7b9991b38f))
   - Fonts & icons gains a System option and a list of the installed fonts, for the interface and for code.
   - It says when a chosen font is missing on this computer, or when a code font does not give every character the same width.
-* **layout:** more room on the main screens, a pull request checklist and a guided AI setup
+* **layout:** more room on the main screens, a pull request checklist and a guided AI setup ([f7f10ff](https://github.com/StarleyDev/githuttbr/commit/f7f10ff973cf2cabe052c21d4bf5218f92b43e12))
   - Spacing, in Settings → Layout, switches between Comfortable (the new default) and Compact, which keeps the dense rows and the toolbar's order. In Portuguese, the toolbar now says Buscar, Puxar, Enviar and Guardar.
   - The toolbar says what is waiting to be pushed, and leaves Redo, Pop and the repository's settings under More.
   - The sidebar says what each section is for, which branches are only on this computer and what is left to push or pull.
@@ -24,20 +18,26 @@
   - Merge, Approve, Request changes and moving to or from draft ask first, so a stray click sends nothing; the merge question lists what is still open.
   - On GitHub and Forgejo, a reviewer who asked for changes can be asked again.
   - Notifications are grouped by what needs you: reviews waiting for you come first, then your own pull requests, then the rest; each row says in words what happened.
-* **pr:** ask before sending a review or requesting a new one
+* **pr:** ask before sending a review or requesting a new one ([c32cd88](https://github.com/StarleyDev/githuttbr/commit/c32cd882235df59b2d7bd52d6b257f6a9abe9d07))
   - Send review says how many line comments go along, and asking a reviewer to look again names who will be told.
+* **settings:** turn Settings into a page with areas, live preview and AI usage ([ddb96b0](https://github.com/StarleyDev/githuttbr/commit/ddb96b0a52d705c73f57aef1606a1ef49d6b2af1))
+  - Settings opens as a centred page tab with six areas, each with its pages as tabs with icons, and Appearance shows a live preview beside the options.
+  - SSH keys and hosts have a page of their own: which keys exist, which one the agent holds, and a test per host.
+  - AI gains Grok, usage and cost by account and by task, and a monthly limit that can pause paid calls.
+  - A Claude or Codex subscription shows what is left of its plan, in Settings and as a ring in the title bar, read from the CLI you are signed in to. "Pay with" switches an account between the subscription and an API key.
+  - A disabled switch no longer paints its hidden checkbox over the card.
 
 ### Bug Fixes
 
-* **notifications:** wait for every host, and say which one could not be read
+* **notifications:** remember what was seen on GitLab, Azure DevOps and Bitbucket ([1f43947](https://github.com/StarleyDev/githuttbr/commit/1f43947c961927b983d23c328ce9784c80e6ab1c))
+  - Opening a review request, or news about your pull request, marks it as read, wherever in the app it was opened from; it leaves the bell's count and moves to All.
+  - A review request stays under All until you answer it, its mark survives a restart, and new commits or being asked again make it unread again.
+  - Mark all read and the Unread filter now cover these hosts too.
+* **notifications:** wait for every host, and say which one could not be read ([4527e0c](https://github.com/StarleyDev/githuttbr/commit/4527e0c7e1146bb2c80a840347a26ceba796df7a))
   - Refresh turns until every host answers, instead of stopping with the inboxes while Azure DevOps was still on its way; a press during another read is no longer dropped.
   - A host that fails is named above the list, with the repositories and the reason, and the rows it had stay.
   - One Azure DevOps organization refusing the token no longer hides the review requests of another, and a refusal is asked again after a minute.
   - The bell and the page share the same rows, so the count survives leaving the page, and a slow answer never replaces a newer one or another profile's.
-* **notifications:** remember what was seen on GitLab, Azure DevOps and Bitbucket
-  - Opening a review request, or news about your pull request, marks it as read, wherever in the app it was opened from; it leaves the bell's count and moves to All.
-  - A review request stays under All until you answer it, its mark survives a restart, and new commits or being asked again make it unread again.
-  - Mark all read and the Unread filter now cover these hosts too.
 
 ## [4.101.0](https://github.com/StarleyDev/githuttbr/compare/v4.100.0...v4.101.0) (2026-12-21)
 
