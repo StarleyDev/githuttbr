@@ -3,7 +3,9 @@
  * bundled one ships with the app (main.tsx imports them) under a licence that
  * allows it: SIL OFL 1.1 for the @fontsource families. 'default' is the stack
  * styles.css declares for --font / --mono —
- * keep the two in step.
+ * keep the two in step. 'system' is the computer's own font, and 'installed' any
+ * family the user picked from it: those two look different from one machine to
+ * the next, which is why neither is the default.
  */
 export interface FontOption {
   id: string
@@ -27,6 +29,9 @@ export type FontWeight = 'regular' | 'light'
 export const FONT_WEIGHTS: readonly FontWeight[] = ['light', 'regular']
 
 export const DEFAULT_FONT_ID = 'default'
+export const SYSTEM_FONT_ID = 'system'
+/** Not in the lists below: its family is a setting of its own (uiFontInstalled, codeFontInstalled). */
+export const INSTALLED_FONT_ID = 'installed'
 
 const SANS_FALLBACK = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
 const MONO_FALLBACK = "'SF Mono', Menlo, Consolas, monospace"
@@ -64,6 +69,7 @@ export const UI_FONTS: readonly FontOption[] = [
     lightStack: `'Nunito Light', -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif`,
     ligatures: true
   },
+  { id: SYSTEM_FONT_ID, name: '', stack: `system-ui, ${SANS_FALLBACK}`, ligatures: true },
   bundled('inter', 'Inter', 'Inter', SANS_FALLBACK, { light: true }),
   bundled('roboto', 'Roboto', 'Roboto', SANS_FALLBACK, { light: true }),
   bundled('lato', 'Lato', 'Lato', SANS_FALLBACK, { light: true }),
@@ -82,6 +88,8 @@ export const UI_FONTS: readonly FontOption[] = [
 
 export const CODE_FONTS: readonly FontOption[] = [
   { id: DEFAULT_FONT_ID, name: '', stack: `'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace`, ligatures: true },
+  // `monospace` alone: naming a family first would draw that one where it is installed.
+  { id: SYSTEM_FONT_ID, name: '', stack: 'ui-monospace, monospace', ligatures: true },
   // Both JetBrains Mono options use one bundled copy, registered under its own
   // name in assets/fonts/jetbrains-mono-nl.css. JetBrains Mono NL is the same
   // font with its ligature tables removed, so switching ligatures off draws it.
@@ -101,6 +109,34 @@ export const CODE_FONTS: readonly FontOption[] = [
 /** The option for a stored id; an unknown one (a removed font, a hand-edited file) is the default. */
 export function getFontOption(list: readonly FontOption[], id: string | undefined): FontOption {
   return list.find((f) => f.id === id) ?? list[0]
+}
+
+/** A CSS string: a family name is typed by whoever made the font, quotes included. */
+function quoteFamily(family: string): string {
+  return `"${family.replace(/[\\"]/g, '\\$&').replace(/[\n\r\f]/g, ' ')}"`
+}
+
+/**
+ * The font a pair of settings draws: the installed family when that is the
+ * choice, an option of the list otherwise. A family this computer lacks (the
+ * settings came from another one) falls through to the stack's fallback.
+ */
+export function getSelectedFont(
+  list: readonly FontOption[],
+  id: string | undefined,
+  installedFamily: string | undefined
+): FontOption {
+  const family = installedFamily?.trim()
+  if (id !== INSTALLED_FONT_ID || !family) return getFontOption(list, id)
+  const fallback = list === CODE_FONTS ? MONO_FALLBACK : SANS_FALLBACK
+  return { id: INSTALLED_FONT_ID, name: family, stack: `${quoteFamily(family)}, ${fallback}`, ligatures: true }
+}
+
+/** The families to offer from the computer's faces: one each, in reading order.
+ *  macOS lists its private faces with a leading dot; no app can ask for those. */
+export function getFontFamilies(faces: readonly { family: string }[]): string[] {
+  const families = new Set(faces.map((f) => f.family.trim()).filter((f) => f && !f.startsWith('.')))
+  return [...families].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }))
 }
 
 /** The options this platform can draw: every bundled font, plus its own system fonts. */

@@ -124,6 +124,8 @@ const PART_OF_KEY: Record<keyof AppSettings, ImportPart> = {
   codeFontSize: 'prefs',
   uiFont: 'prefs',
   codeFont: 'prefs',
+  uiFontInstalled: 'prefs',
+  codeFontInstalled: 'prefs',
   uiFontWeight: 'prefs',
   codeFontWeight: 'prefs',
   iconColors: 'prefs',

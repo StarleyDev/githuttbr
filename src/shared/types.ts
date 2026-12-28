@@ -4895,10 +4895,16 @@ export interface AppSettings {
   codeThemeId: string
   themeMode: ThemeMode
   codeFontSize: number
-  /** Interface font, an id from lib/appFonts.ts UI_FONTS ('default' = Nunito). */
+  /** Interface font, an id from lib/appFonts.ts UI_FONTS ('default' = Nunito),
+   *  or 'installed' for the family in uiFontInstalled. */
   uiFont: string
-  /** Code font for diffs, file views and editors, an id from CODE_FONTS. */
+  /** Code font for diffs, file views and editors, an id from CODE_FONTS, or
+   *  'installed' for the family in codeFontInstalled. */
   codeFont: string
+  /** The interface family last picked from the computer's own fonts; '' = none. */
+  uiFontInstalled: string
+  /** The same for the code font. */
+  codeFontInstalled: string
   /** 'light' draws body text in the interface font's light cut, when it has one. */
   uiFontWeight: 'regular' | 'light'
   /** The same for the code font. */
@@ -5616,6 +5622,8 @@ export function defaultSettings(): AppSettings {
     codeFontSize: 12,
     uiFont: 'default',
     codeFont: 'default',
+    uiFontInstalled: '',
+    codeFontInstalled: '',
     uiFontWeight: 'regular',
     codeFontWeight: 'regular',
     iconColors: 'soft',

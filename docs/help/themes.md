@@ -3,7 +3,7 @@ title: Themes & appearance
 category: Make it yours
 order: 100
 summary: Built-in themes, light and dark, plus custom and AI-generated ones, and colored icons.
-keywords: theme themes dark light appearance colors colours font size graph palette search settings find preference filter icon icons icon colors capivara capybara tint monochrome menu groups moved general where fonts font family typeface jetbrains mono fira code cascadia inter roboto geist saira anaheim kode mono ligatures
+keywords: system font installed fonts theme themes dark light appearance colors colours font size graph palette search settings find preference filter icon icons icon colors capivara capybara tint monochrome menu groups moved general where fonts font family typeface jetbrains mono fira code cascadia inter roboto geist saira anaheim kode mono ligatures
 ---
 
 # Themes & appearance
@@ -134,21 +134,32 @@ icons** sets both, live.
 
 | Setting | Options |
 |---------|---------|
-| **Interface** | Default (Nunito), Inter, Roboto, Lato, Noto Sans, Manrope, Figtree, Saira, Anaheim, JetBrains Mono, Kode Mono, SF Mono (macOS) |
-| **Code** — diffs, file views, the editors, the conflict resolver | Default (the system's monospace), JetBrains Mono, JetBrains Mono NL, Fira Code, Cascadia Code, Source Code Pro, Roboto Mono, Fira Mono, Victor Mono, Commit Mono, Kode Mono, SF Mono (macOS) |
+| **Interface** | Default (Nunito), System, Inter, Roboto, Lato, Noto Sans, Manrope, Figtree, Saira, Anaheim, JetBrains Mono, Kode Mono, SF Mono (macOS), or any installed font |
+| **Code** — diffs, file views, the editors, the conflict resolver | Default (SF Mono or JetBrains Mono if you have them), System, JetBrains Mono, JetBrains Mono NL, Fira Code, Cascadia Code, Source Code Pro, Roboto Mono, Fira Mono, Victor Mono, Commit Mono, Kode Mono, SF Mono (macOS), or any installed font |
 
 Each button is drawn in its own font, and the code sample `=> !=` shows at a
 glance whether the font joins them into ligatures. **JetBrains Mono NL** is the
 no-ligatures cut: every character stays as typed, which is what a diff wants.
 
-Every font ships with the app, so it looks the same on Linux, macOS and
+**System** is the font your computer uses for its own windows, or its fixed-width
+one for code. For anything else, **Or a font installed on this computer** lists
+every family found here, one list for the interface and one for code. The list
+never leaves the computer. A font installed while GitHuttBr is running shows up
+after you restart it.
+
+These two depend on the computer. If your settings travel to one without the
+font, a similar one is drawn and the page says which font is missing. For code,
+the page also warns when the font does not give every character the same width,
+because columns would stop lining up. Installed fonts have no **Light** switch.
+
+Every named font ships with the app, so it looks the same on Linux, macOS and
 Windows, with no download — except **SF Mono**: Apple's licence allows using
 it, not redistributing it, so it is offered only on macOS, which already has it. They are all free to bundle — SIL Open Font License
 1.1 — and their licence texts are on the [open-source licenses](licenses.md) page.
 
 Limits: only Latin, Cyrillic, Greek and Vietnamese are covered by the bundled
 files; other scripts fall back to the system's fonts. The **terminal** keeps its
-own font field, further down the same page — type any of these names there to
+own font field, on the **Terminal** page — type any of these names there to
 use it in the terminal as well.
 
 ## Release note colors

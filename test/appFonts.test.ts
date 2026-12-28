@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { CODE_FONTS, DEFAULT_FONT_ID, UI_FONTS, getFontOption, getFontStack, getFontsForPlatform } from '../src/renderer/src/lib/appFonts'
+import {
+  CODE_FONTS, DEFAULT_FONT_ID, INSTALLED_FONT_ID, SYSTEM_FONT_ID, UI_FONTS,
+  getFontFamilies, getFontOption, getFontStack, getFontsForPlatform, getSelectedFont
+} from '../src/renderer/src/lib/appFonts'
 import { buildLightFontsCss } from '../scripts/gen-light-fonts.mjs'
 
 const css = readFileSync('src/renderer/src/styles.css', 'utf8')
@@ -61,5 +64,35 @@ describe('appFonts', () => {
     expect(getFontStack(inter, 'regular')).toMatch(/^'Inter'/)
     // No light cut: the regular face, not a missing family.
     expect(getFontStack(firaMono, 'light')).toBe(firaMono.stack)
+  })
+
+  it("offers the computer's own font on every platform", () => {
+    for (const platform of ['linux', 'darwin', 'win32']) {
+      for (const list of [UI_FONTS, CODE_FONTS]) {
+        expect(getFontsForPlatform(list, platform).some((f) => f.id === SYSTEM_FONT_ID)).toBe(true)
+      }
+    }
+    expect(getFontOption(UI_FONTS, SYSTEM_FONT_ID).stack).toMatch(/^system-ui,/)
+    expect(getFontOption(CODE_FONTS, SYSTEM_FONT_ID).stack).toBe('ui-monospace, monospace')
+  })
+
+  it('draws the installed family only while it is the choice', () => {
+    const ubuntu = getSelectedFont(UI_FONTS, INSTALLED_FONT_ID, 'Ubuntu')
+    expect(ubuntu.name).toBe('Ubuntu')
+    expect(ubuntu.stack).toMatch(/^"Ubuntu", .*sans-serif$/)
+    expect(getSelectedFont(CODE_FONTS, INSTALLED_FONT_ID, 'Hack').stack).toMatch(/^"Hack", .*monospace$/)
+    // The family stays stored after going back to a bundled font, unused.
+    expect(getSelectedFont(UI_FONTS, 'inter', 'Ubuntu').id).toBe('inter')
+    expect(getSelectedFont(UI_FONTS, INSTALLED_FONT_ID, ' ').id).toBe(DEFAULT_FONT_ID)
+  })
+
+  it('keeps a family name inside its CSS string, whatever it holds', () => {
+    const { stack } = getSelectedFont(UI_FONTS, INSTALLED_FONT_ID, 'A"; color: red\\')
+    expect(stack.startsWith(String.raw`"A\"; color: red\\", `)).toBe(true)
+  })
+
+  it('lists each installed family once, in order, without the private macOS ones', () => {
+    const faces = ['Ubuntu', 'arial', 'Ubuntu', '.SF NS', 'Bitter', ''].map((family) => ({ family }))
+    expect(getFontFamilies(faces)).toEqual(['arial', 'Bitter', 'Ubuntu'])
   })
 })

@@ -74,6 +74,8 @@ const KNOWN_SETTINGS: { [K in keyof Required<AppSettings>]: true } = {
   codeFontSize: true,
   uiFont: true,
   codeFont: true,
+  uiFontInstalled: true,
+  codeFontInstalled: true,
   uiFontWeight: true,
   codeFontWeight: true,
   iconColors: true,

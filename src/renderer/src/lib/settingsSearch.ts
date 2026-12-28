@@ -201,6 +201,7 @@ export const SETTINGS_INDEX: readonly SettingsEntry[] = [
   e('fonts', 'settings.fonts', 'settings.fontsHint', 'themes'),
   e('fonts', 'settings.uiFont', undefined, 'themes'),
   e('fonts', 'settings.codeFont', undefined, 'themes'),
+  e('fonts', 'settings.fontInstalled', undefined, 'themes'),
   e('fonts', 'settings.fontWeight', undefined, 'themes'),
   e('fonts', 'settings.uiSize', undefined, 'themes'),
   e('terminal', 'settings.terminalTheme', undefined, 'themes'),

@@ -13238,6 +13238,7 @@ input.is-invalid {
   font-weight: 400;
   line-height: 1;
 }
+.installed-font { margin: 10px 0 18px; }
 
 .theme-mode-btn {
   display: inline-flex;

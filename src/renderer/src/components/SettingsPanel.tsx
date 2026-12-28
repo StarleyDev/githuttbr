@@ -106,7 +106,12 @@ import { AI_PROVIDERS, emptyAnalytics, defaultGraphStyle, type AIConfig, type AI
 import { DEFAULT_CUSTOM_ICON_PALETTE, tabActiveRepoPath } from '../../../shared/types'
 import type { KeychainConsent, TabRepoLabel } from '../../../shared/types'
 import { ZoomControl } from './ZoomControl'
-import { CODE_FONTS, DEFAULT_FONT_ID, FONT_WEIGHTS, UI_FONTS, getFontOption, getFontStack, getFontsForPlatform, type FontOption, type FontWeight } from '../lib/appFonts'
+import {
+  CODE_FONTS, DEFAULT_FONT_ID, FONT_WEIGHTS, INSTALLED_FONT_ID, SYSTEM_FONT_ID, UI_FONTS,
+  getFontStack, getFontsForPlatform, getSelectedFont, type FontOption, type FontWeight
+} from '../lib/appFonts'
+import { getInstalledFontFamilies } from '../infrastructure/localFonts'
+import { InstalledFontField, type InstalledFonts } from './InstalledFontField'
 import { allGraphPalettes, findGraphPalette, colorForPalette, edgePath, spurPath, DENSITY_ROW_H, LINE_WIDTH_PX, GRAPH_PALETTES } from '../graph/style'
 import { GRAPH_FOCUS_MODES, focusedHashes, type FocusInput } from '../lib/graphFocus'
 import { layoutGraph } from '../graph/layout'
@@ -2463,20 +2468,45 @@ function FontSettings(): React.JSX.Element {
   const t = useT()
   const settings = useSettingsStore((s) => s.settings)
   const update = useSettingsStore((s) => s.update)
-  const label = (f: FontOption): string => (f.id === DEFAULT_FONT_ID ? t('settings.fontDefault') : f.name)
+  const [installed, setInstalled] = useState<InstalledFonts>({ state: 'loading' })
+  useEffect(() => {
+    let live = true
+    const readFonts = (): void => {
+      getInstalledFontFamilies().then(
+        (families) => { if (live) setInstalled({ state: 'ready', families }) },
+        () => { if (live) setInstalled({ state: 'failed' }) }
+      )
+    }
+    // Chromium refuses the list to a hidden window: ask again once it is back.
+    const readWhenVisible = (): void => {
+      if (document.visibilityState === 'visible') readFonts()
+    }
+    readFonts()
+    document.addEventListener('visibilitychange', readWhenVisible)
+    return () => {
+      live = false
+      document.removeEventListener('visibilitychange', readWhenVisible)
+    }
+  }, [])
+  const label = (f: FontOption): string => {
+    if (f.id === DEFAULT_FONT_ID) return t('settings.fontDefault')
+    return f.id === SYSTEM_FONT_ID ? t('settings.fontSystem') : f.name
+  }
 
   /** One list: its title with the weight switch beside it, then the fonts. */
   const section = (
     title: string,
     fonts: readonly FontOption[],
     current: string,
+    family: string,
     weight: FontWeight,
     sample: string,
     onPick: (id: string) => void,
+    onPickInstalled: (family: string) => void,
     onWeight: (w: FontWeight) => void,
     setting: string
   ): React.JSX.Element => {
-    const font = getFontOption(fonts, current)
+    const font = getSelectedFont(fonts, current, family)
     // The stored choice survives a font without a light cut; the switch shows what is drawn.
     const drawn: FontWeight = weight === 'light' && font.lightStack ? 'light' : 'regular'
     return (
@@ -2527,6 +2557,14 @@ function FontSettings(): React.JSX.Element {
             )
           })}
         </div>
+        <InstalledFontField
+          section={title}
+          fonts={installed}
+          family={font.id === INSTALLED_FONT_ID ? font.name : ''}
+          stack={font.stack}
+          forCode={fonts === CODE_FONTS}
+          onPick={onPickInstalled}
+        />
       </>
     )
   }
@@ -2548,9 +2586,11 @@ function FontSettings(): React.JSX.Element {
         t('settings.uiFont'),
         UI_FONTS,
         settings.uiFont,
+        settings.uiFontInstalled,
         settings.uiFontWeight,
         'Ag',
         (id) => update((s) => ({ ...s, uiFont: id })),
+        (family) => update((s) => ({ ...s, uiFont: INSTALLED_FONT_ID, uiFontInstalled: family })),
         (w) => update((s) => ({ ...s, uiFontWeight: w })),
         'settings.uiFont'
       )}
@@ -2558,10 +2598,12 @@ function FontSettings(): React.JSX.Element {
         t('settings.codeFont'),
         CODE_FONTS,
         settings.codeFont,
+        settings.codeFontInstalled,
         settings.codeFontWeight,
         // i18n-ignore a code sample: shows whether the font joins => and != into ligatures
         '=> !=',
         (id) => update((s) => ({ ...s, codeFont: id })),
+        (family) => update((s) => ({ ...s, codeFont: INSTALLED_FONT_ID, codeFontInstalled: family })),
         (w) => update((s) => ({ ...s, codeFontWeight: w })),
         'settings.codeFont'
       )}

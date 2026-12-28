@@ -3,7 +3,8 @@ title: Temas e aparência
 category: Deixe do seu jeito
 order: 100
 summary: Temas nativos, claros e escuros, mais os personalizados e os gerados por IA.
-keywords: tema temas theme themes escuro dark claro light aparência cores tamanho da fonte grafo graph paleta buscar pesquisar configurações encontrar search settings ícone ícones cores dos ícones icon colors capivara capybara tom monocromático fontes fonte font família jetbrains mono fira code cascadia inter roboto geist saira anaheim kode mono ligaduras
+keywords: fonte do sistema fontes instaladas tema temas theme themes escuro dark claro light aparência cores tamanho da fonte grafo graph paleta buscar pesquisar configurações encontrar search settings ícone ícones cores dos ícones icon colors capivara capybara tom monocromático fontes fonte font família jetbrains mono fira code cascadia inter roboto geist saira anaheim kode mono ligaduras
+source: e292edf6d0cfd40305856817d24c913b63a336ad
 ---
 
 # Temas e aparência
@@ -137,21 +138,33 @@ uma seta só, e tem quem queira cada caractere exatamente como foi digitado.
 
 | Configuração | Opções |
 |--------------|--------|
-| **Interface** | Padrão (Nunito), Inter, Roboto, Lato, Noto Sans, Manrope, Figtree, Saira, Anaheim, JetBrains Mono, Kode Mono, SF Mono (macOS) |
-| **Código** — diffs, visualização de arquivos, editores, resolvedor de conflitos | Padrão (a monoespaçada do sistema), JetBrains Mono, JetBrains Mono NL, Fira Code, Cascadia Code, Source Code Pro, Roboto Mono, Fira Mono, Victor Mono, Commit Mono, Kode Mono, SF Mono (macOS) |
+| **Interface** | Padrão (Nunito), Do sistema, Inter, Roboto, Lato, Noto Sans, Manrope, Figtree, Saira, Anaheim, JetBrains Mono, Kode Mono, SF Mono (macOS) ou qualquer fonte instalada |
+| **Código** — diffs, visualização de arquivos, editores, resolvedor de conflitos | Padrão (SF Mono ou JetBrains Mono, se você tiver), Do sistema, JetBrains Mono, JetBrains Mono NL, Fira Code, Cascadia Code, Source Code Pro, Roboto Mono, Fira Mono, Victor Mono, Commit Mono, Kode Mono, SF Mono (macOS) ou qualquer fonte instalada |
 
 Cada botão é desenhado na própria fonte, e a amostra de código `=> !=` mostra
 de cara se a fonte junta os dois em ligaduras. **JetBrains Mono NL** é a versão
 sem ligaduras: cada caractere fica como foi digitado, que é o que um diff pede.
 
-Todas as fontes vêm com o app, então ficam iguais no Linux, no macOS e no
+**Do sistema** é a fonte que o computador usa nas próprias janelas, ou a de
+largura fixa dele, no caso do código. Para qualquer outra, **Ou uma fonte
+instalada neste computador** lista todas as famílias encontradas aqui, uma lista
+para a interface e outra para o código. A lista nunca sai do computador. Uma fonte
+instalada com o GitHuttBr aberto aparece depois que você o reiniciar.
+
+Essas duas dependem do computador. Se as suas configurações forem para um que não
+tem a fonte, uma parecida é usada e a página diz qual está faltando. No código, a
+página também avisa quando a fonte não dá a mesma largura a todos os caracteres,
+porque as colunas deixariam de se alinhar. As fontes instaladas não têm a opção
+**Leve**.
+
+Todas as fontes com nome vêm com o app, então ficam iguais no Linux, no macOS e no
 Windows, sem download — menos a **SF Mono**: a licença da Apple permite usá-la,
 não redistribuí-la, então ela só aparece no macOS, que já vem com ela. Todas podem ser distribuídas livremente — SIL Open Font
 License 1.1 —, e o texto das licenças está na página de [licenças de código aberto](licenses.md).
 
 Limites: os arquivos embutidos cobrem latim, cirílico, grego e vietnamita;
 outras escritas usam as fontes do sistema. O **terminal** mantém o próprio
-campo de fonte, mais abaixo na mesma página — digite ali qualquer um destes
+campo de fonte, na página **Terminal** — digite ali qualquer um destes
 nomes para usá-lo também no terminal.
 
 ## Cores da nota de release

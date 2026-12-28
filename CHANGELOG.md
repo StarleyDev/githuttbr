@@ -10,6 +10,9 @@
   - AI gains Grok, usage and cost by account and by task, and a monthly limit that can pause paid calls.
   - A Claude or Codex subscription shows what is left of its plan, in Settings and as a ring in the title bar, read from the CLI you are signed in to. "Pay with" switches an account between the subscription and an API key.
   - A disabled switch no longer paints its hidden checkbox over the card.
+* **appearance:** use the system font, or any font installed on the computer
+  - Fonts & icons gains a System option and a list of the installed fonts, for the interface and for code.
+  - It says when a chosen font is missing on this computer, or when a code font does not give every character the same width.
 
 ### Bug Fixes
 

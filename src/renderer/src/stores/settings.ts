@@ -621,6 +621,9 @@ function normalizeSettings(settings: AppSettings): { settings: AppSettings; noti
   settings.codeFontSize = settings.codeFontSize ?? sd.codeFontSize
   settings.uiFont = settings.uiFont ?? sd.uiFont
   settings.codeFont = settings.codeFont ?? sd.codeFont
+  settings.uiFontInstalled = typeof settings.uiFontInstalled === 'string' ? settings.uiFontInstalled : sd.uiFontInstalled
+  settings.codeFontInstalled =
+    typeof settings.codeFontInstalled === 'string' ? settings.codeFontInstalled : sd.codeFontInstalled
   settings.uiFontWeight = settings.uiFontWeight === 'light' ? 'light' : 'regular'
   settings.codeFontWeight = settings.codeFontWeight === 'light' ? 'light' : 'regular'
   // An unknown value (a hand-edited file, a newer build's mode) falls back to the default.

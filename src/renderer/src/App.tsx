@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { ConflictBanner } from './components/ConflictBanner'
 import { SplitCommitView } from './components/SplitCommitView'
 import { VerticalTabsColumn } from './components/VerticalTabsColumn'
-import { CODE_FONTS, UI_FONTS, getFontOption, getFontStack } from './lib/appFonts'
+import { CODE_FONTS, UI_FONTS, getFontStack, getSelectedFont } from './lib/appFonts'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Loader2, FolderOpen, Download, ArrowDownToLine, MessageSquare, X, CheckSquare, Stethoscope, CircleX, TriangleAlert, Info, ListTodo } from 'lucide-react'
 import { takeAccountsNotice, useSettingsStore } from './stores/settings'
@@ -855,12 +855,19 @@ export default function App(): React.JSX.Element {
   // that already reads them follows without knowing about the setting.
   useEffect(() => {
     const root = document.documentElement
-    const ui = getFontOption(UI_FONTS, settings.uiFont)
-    const code = getFontOption(CODE_FONTS, settings.codeFont)
+    const ui = getSelectedFont(UI_FONTS, settings.uiFont, settings.uiFontInstalled)
+    const code = getSelectedFont(CODE_FONTS, settings.codeFont, settings.codeFontInstalled)
     root.style.setProperty('--font', getFontStack(ui, settings.uiFontWeight))
     root.style.setProperty('--mono', getFontStack(code, settings.codeFontWeight))
     root.classList.toggle('code-no-ligatures', !code.ligatures)
-  }, [settings.uiFont, settings.codeFont, settings.uiFontWeight, settings.codeFontWeight])
+  }, [
+    settings.uiFont,
+    settings.codeFont,
+    settings.uiFontInstalled,
+    settings.codeFontInstalled,
+    settings.uiFontWeight,
+    settings.codeFontWeight
+  ])
 
   // Terminal palette/font — independent of the app mode switch (terminal
   // presets are complete palettes), applied live to every persistent xterm.
