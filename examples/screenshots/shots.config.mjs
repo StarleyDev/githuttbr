@@ -2366,6 +2366,40 @@ export const shots = [
     }
   },
   {
+    // Closing several at once: the bar and the rows while they go. Faked host; the third one never answers.
+    out: 'pr-select-progress',
+    repos: ['octopus-merge'],
+    themes: ['light'],
+    prepare: async ({ repoPaths, run }) => {
+      const repo = repoPaths['octopus-merge']
+      await run('git', ['-C', repo, 'remote', 'remove', 'origin'], { allowFail: true })
+      await run('git', ['-C', repo, 'remote', 'add', 'origin', 'https://github.com/example/payments.git'])
+    },
+    drive: async (page, repos, app) => {
+      await fakePullRequestHost(app)
+      const repo = repos['octopus-merge']
+      await page.evaluate(async (p) => {
+        await window.__shot.repo.getState().refreshPRs(p, { silent: true })
+        window.__shot.settings.getState().openPageTab({ type: 'pull-requests', repoPath: p })
+      }, repo)
+      await page.locator('.prl-row', { hasText: 'Retry confirmations' }).first().waitFor()
+      await page.locator('.prl-btn[aria-pressed]').click()
+      for (const title of ['Retry confirmations', 'Export the ledger', 'Bump the HTTP client'])
+        await page.locator('[role="checkbox"]', { hasText: title }).first().click()
+      await page.locator('.prl-select-bar .prl-btn.danger').click()
+      await app.evaluate(({ ipcMain }) => {
+        ipcMain.removeHandler('hosting:prSetState')
+        let calls = 0
+        ipcMain.handle('hosting:prSetState', () => (++calls === 3 ? new Promise(() => {}) : undefined))
+      })
+      await page.locator('.prl-bulk-list').waitFor()
+      await page.locator('.btn.danger').last().click()
+      await page.locator('.prl-row-changing').waitFor()
+      await page.locator('.prl-row-changed').nth(1).waitFor()
+      await page.waitForTimeout(300)
+    }
+  },
+  {
     // A pull request the host says conflicts: the count in the sidebar,
     // the files marked in the list, and both sides' lines above the diff. Faked host.
     out: 'pr-conflicts',

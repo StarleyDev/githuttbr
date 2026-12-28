@@ -25530,6 +25530,15 @@ button.pck-chip:hover { color: var(--text-0); }
 }
 .prl-select-bar .prl-select-count { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--text-0); }
 .prl-select-bar .prl-select-gap { flex: 1; }
+.prl-select-bar.busy { position: relative; overflow: hidden; padding-bottom: 11px; }
+.prl-select-bar.busy .prl-select-count { font-size: 13.5px; }
+.prl-select-track { position: absolute; inset-inline: 0; bottom: 0; height: 4px; background: color-mix(in srgb, var(--accent) 22%, var(--bg-1)); }
+.prl-select-track > span { display: block; height: 100%; background: var(--accent); transition: width 0.25s; }
+.prl-bulk-chip, .prl-bulk-chip:hover { cursor: default; background: none; }
+.prl-step { flex-shrink: 0; color: var(--accent); }
+.prl-step.prl-tone-green { color: var(--green); }
+.prl-step.prl-tone-red { color: var(--red); }
+.prl-card .prl-row.prl-row-changed > :not(.prl-dot-cell) { opacity: 0.5; }
 /* The bar's own tint is close to a button's grey. */
 .prl-select-bar .prl-btn:not(.primary) { background: var(--bg-1); }
 .prl-select-bar .prl-btn:not(.primary):hover:enabled { background: var(--bg-3); }

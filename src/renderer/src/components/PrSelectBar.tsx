@@ -102,14 +102,16 @@ export function PrSelectBar({
   const [format, setFormat] = useState<PrCopyFormat>(lastFormat)
   const running = usePrBulkStore((s) => s.running)
   const progress = running && getPrBulkProgress(running)
+  const isClosing = running?.write === 'closed'
+  const isDrafting = running?.write === 'draft'
   const canClose = getPrsToChange(changeable, 'closed').length > 0
   const canDraft = getPrsToChange(changeable, 'draft').length > 0
   return (
-    <div className="prl-select-bar" role="toolbar" aria-label={t('prList.selectTitle')}>
+    <div className={`prl-select-bar ${running ? 'busy' : ''}`} role="toolbar" aria-label={t('prList.selectTitle')}>
       <span className="prl-select-count" aria-live="polite">
         {progress ? (
           <>
-            <Loader2 size={13} className="spin" /> {interp(t(progress.key), progress.vars)}
+            <Loader2 size={16} className="spin" /> {interp(t(progress.key), progress.vars)}
           </>
         ) : (
           interp(t(count === 1 ? 'prList.selectedOne' : 'prList.selected'), { n: count })
@@ -124,25 +126,28 @@ export function PrSelectBar({
         </button>
       )}
       <span className="prl-select-gap" />
-      <button className="prl-btn" onClick={onCancel}>
+      {/* It leaves the selection and stops nothing, so it is not offered as a way to stop. */}
+      <button className="prl-btn" onClick={onCancel} disabled={!!running}>
         {t('common.cancel')}
       </button>
       <button
         className="prl-btn"
         onClick={() => askToChangePrs(changeable, count, 'draft', { onChanged, onReadAgain })}
         disabled={!canDraft || !!running}
+        aria-busy={isDrafting}
         title={t(count > 0 && !canDraft ? 'prBulk.noneToDraft' : 'prBulk.draftHint')}
       >
-        <GitPullRequestDraft size={13} />
+        {isDrafting ? <Loader2 size={13} className="spin" /> : <GitPullRequestDraft size={13} />}
         {t('prDetail.moveToDraft')}
       </button>
       <button
         className="prl-btn danger"
         onClick={() => askToChangePrs(changeable, count, 'closed', { onChanged, onReadAgain })}
         disabled={!canClose || !!running}
+        aria-busy={isClosing}
         title={t(count > 0 && !canClose ? 'prBulk.noneToClose' : 'prBulk.closeHint')}
       >
-        <GitPullRequestClosed size={13} />
+        {isClosing ? <Loader2 size={13} className="spin" /> : <GitPullRequestClosed size={13} />}
         {t('prBulk.closeSelected')}
       </button>
       <label className="prl-select-format">
@@ -166,6 +171,11 @@ export function PrSelectBar({
         <ClipboardList size={13} />
         {t('prList.copyList')}
       </button>
+      {running && (
+        <span className="prl-select-track" aria-hidden="true">
+          <span style={{ width: `${(running.done / running.keys.length) * 100}%` }} />
+        </span>
+      )}
     </div>
   )
 }

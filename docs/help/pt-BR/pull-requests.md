@@ -4,7 +4,7 @@ category: Sincronização e vários repositórios
 order: 57
 summary: Todos os pull requests de um repositório numa página — por estado, filtrados por autor, revisor, destino e CI — ‹ › para percorrer a lista filtrada de dentro de um PR, os commits dele, as atualizações (cada push, o que mudou, o que é novo desde a sua última visita), e comentários numa linha do diff. A conversa como uma linha do tempo, com o que é novo desde a sua última visita.
 keywords: copiar comentário copiar markdown texto original do comentário copiar link copiar endereço compartilhar link título referência cartão item de trabalho AB# número de issue dica pull requests lista página merge requests pr mr filtro autor revisor meus aguardando minha revisão revisão pedida ci falhando branch de destino rascunhos mesclados fechados busca triagem anterior próximo alt seta navegação checkout ir para branch de origem destino copiar nome da branch buscar fetch comentário de linha comentário inline comentário de revisão comentar na linha aba arquivos revisão de código aba commits lista de commits commits do pr histórico abrir commit copiar sha buscar branch do pr commits de pr de fork refs/pull head atualizações iterações pushes force push rebase histórico reescrito versões de diff o que mudou desde a última visita selo nova marcar como visto comparar atualização editor markdown barra formatação visualizar menção árvore de arquivos pastas visão em árvore visão de caminhos arquivos vistos marcar pasta como vista editar excluir apagar editado erro digitação renderizado comentários imagens pixel rastreamento imagem bloqueada clique carregar tarefas tabela bloco conversa linha do tempo threads abertas thread resolvida aprovou pediu alterações enviou commits papel revisor novo desde a última visita comparar dois commits selos de tipo ci por commit ver diff próximo não visto filtro não vistos com comentários progresso mudou review pendente revisão pendente enviar review adicionar à review concluir review comentário de várias linhas intervalo de linhas shift clique conflito conflitos arquivos em conflito conflita com a branch de destino resolver conflito não pode mesclar fechar vários em lote mover para rascunho
-source: c3639649c149baea62e2425d677d9a60da9aa943
+source: 22c4edf1158f452d1e602d2a5c65650cdcca9d0c
 ---
 
 # Página de pull requests
@@ -176,8 +176,9 @@ como o autor, fica fora da linha em vez de aparecer vazio.
 não interessam mais, a mesma seleção tem **Fechar PRs** e **Mover para rascunho**, sem
 abrir um por um. Os dois perguntam antes e mostram cada pull request que vai mudar.
 Os que ficam como estão — já fechados, com merge feito, ou já em rascunho — são
-contados na pergunta. A mudança é feita um de cada vez, com a
-contagem na barra; sair da página não interrompe. Se um for recusado, os outros
+contados na pergunta. A mudança é feita um de cada vez: a barra vai enchendo com a
+contagem, e cada linha mostra que está em andamento, depois um ✓, ou um ✕ quando o host
+recusou. Sair da página não interrompe: a barra de status mostra a contagem em qualquer tela. Se um for recusado, os outros
 seguem, e ele continua selecionado; a mensagem traz o motivo. A mensagem do final
 tem um **Desfazer**: reabre todos, ou tira do rascunho. No bitbucket.org um pull
 request fechado não pode ser reaberto: a pergunta diz quantos são de lá, e o Desfazer

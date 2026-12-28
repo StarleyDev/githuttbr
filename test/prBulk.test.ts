@@ -14,9 +14,9 @@ vi.mock('../src/renderer/src/stores/prList', () => ({ forgetFinished: vi.fn() })
 vi.mock('../src/renderer/src/stores/repo', () => ({ useRepoStore: { getState: () => ({ refreshPRs }) } }))
 vi.mock('../src/renderer/src/stores/ui', () => ({ useUIStore: { getState: () => ({ toast }) } }))
 
-const { formatPrFailures, getPrBulkName, getPrsToChange, getUndoablePrs } = await import('../src/renderer/src/lib/prBulk')
+const { formatPrFailures, getPrBulkName, getPrBulkStep, getPrsToChange, getUndoablePrs } = await import('../src/renderer/src/lib/prBulk')
 const { withoutPrs } = await import('../src/renderer/src/lib/prCopyList')
-const { changePullRequests, usePrBulkStore } = await import('../src/renderer/src/stores/prBulk')
+const { changePullRequests, getPrBulkProgress, usePrBulkStore } = await import('../src/renderer/src/stores/prBulk')
 
 const pick = (id: number, extra: Record<string, unknown> = {}, remoteUrl = 'https://github.com/o/r', repoPath = '/r') =>
   ({ repoPath, remoteUrl, pr: { id, title: `t${id}`, state: 'open', isDraft: false, ...extra } }) as never
@@ -81,12 +81,33 @@ describe('several pull requests at once', () => {
     await vi.waitFor(() => expect(usePrBulkStore.getState().running).toBeNull())
   })
 
+  it('says where each one stands, until the list was read again', async () => {
+    prSetState.mockImplementation(async (_p, _r, _t, id: number) => {
+      if (id === 1) throw new Error('no permission')
+    })
+    const all = [pick(1), pick(2), pick(3)]
+    const seen: unknown[] = []
+    const stop = usePrBulkStore.subscribe(({ running }) => {
+      if (running) seen.push([getPrBulkProgress(running).key, ...all.map((it) => getPrBulkStep(running, it))])
+    })
+    await changePullRequests(all, 'closed')
+    stop()
+    expect(seen).toEqual([
+      ['prBulk.closing', 'changing', 'waiting', 'waiting'],
+      ['prBulk.closing', 'failed', 'changing', 'waiting'],
+      ['prBulk.closing', 'failed', 'changed', 'changing'],
+      ['prBulk.readingAgain', 'failed', 'changed', 'changed']
+    ])
+    expect(getPrBulkStep(null, pick(1))).toBeNull()
+    expect(getPrBulkStep({ keys: [], done: 0, failed: [] }, pick(1))).toBeNull()
+  })
+
   it('runs a second change after the one under way, never dropping it', async () => {
     let finish = (): void => {}
     prSetDraft.mockImplementation(() => new Promise<void>((done) => (finish = done)))
     const first = changePullRequests([pick(1)], 'draft')
     await vi.waitFor(() => expect(prSetDraft).toHaveBeenCalled())
-    expect(usePrBulkStore.getState().running).toEqual({ write: 'draft', done: 0, total: 1 })
+    expect(usePrBulkStore.getState().running).toEqual({ write: 'draft', keys: ['https://github.com/o/r#1'], done: 0, failed: [] })
     const second = changePullRequests([pick(2)], 'closed')
     await vi.waitFor(() => expect(prSetDraft).toHaveBeenCalled())
     expect(prSetState).not.toHaveBeenCalled()

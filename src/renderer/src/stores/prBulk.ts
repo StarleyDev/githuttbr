@@ -2,13 +2,26 @@ import { create } from 'zustand'
 import { interp, t, type TranslationKey } from '../i18n'
 import { hostingApi } from '../infrastructure/api'
 import { readableError } from '../lib/gitErrorHint'
-import { formatPrFailures, getPrBulkName, getUndoablePrs, runPrChanges, type PrBulkChange, type PrBulkTarget } from '../lib/prBulk'
+import {
+  formatPrFailures,
+  getPrBulkName,
+  getUndoablePrs,
+  runPrChanges,
+  type PrBulkChange,
+  type PrBulkRun,
+  type PrBulkTarget
+} from '../lib/prBulk'
+import { getPrSelectionKey } from '../lib/prCopyList'
 import { getActivePrTokens } from './aiReviews'
 import { forgetFinished } from './prList'
 import { useRepoStore } from './repo'
 import { useUIStore } from './ui'
 
 type Write = PrBulkChange | 'open' | 'ready'
+
+interface Running extends PrBulkRun {
+  write: Write
+}
 
 const COPY: Record<Write, { busy: TranslationKey; one: TranslationKey; many: TranslationKey }> = {
   closed: { busy: 'prBulk.closing', one: 'prBulk.closedOne', many: 'prBulk.closed' },
@@ -22,16 +35,18 @@ const UNDO: Record<PrBulkChange, Write> = { closed: 'open', draft: 'ready' }
 const SECOND_READ_DELAY = 3000
 
 /** The change under way. It goes on when its list is left. */
-export const usePrBulkStore = create<{ running: { write: Write; done: number; total: number } | null }>(() => ({
+export const usePrBulkStore = create<{ running: Running | null }>(() => ({
   running: null
 }))
 
-/** "Closing 2 of 4…" */
-export function getPrBulkProgress(running: { write: Write; done: number; total: number }): {
+/** "Closing 2 of 4…", and "Updating the list…" once the last one went. */
+export function getPrBulkProgress(running: Running): {
   key: TranslationKey
   vars: Record<string, number>
 } {
-  return { key: COPY[running.write].busy, vars: { n: running.done + 1, total: running.total } }
+  const total = running.keys.length
+  if (running.done >= total) return { key: 'prBulk.readingAgain', vars: {} }
+  return { key: COPY[running.write].busy, vars: { n: running.done + 1, total } }
 }
 
 /** Changes go one after the other: an Undo asked while another runs waits for it. */
@@ -57,6 +72,7 @@ export function changePullRequests(
 
 async function runChange(targets: readonly PrBulkTarget[], write: Write, { onChanged, onReadAgain }: PrChangeListeners): Promise<void> {
   const total = targets.length
+  const keys = targets.map(getPrSelectionKey)
   const tokens = getActivePrTokens()
   const { changed, failed } = await runPrChanges(
     targets,
@@ -64,7 +80,7 @@ async function runChange(targets: readonly PrBulkTarget[], write: Write, { onCha
       write === 'open' || write === 'closed'
         ? hostingApi.prSetState(repoPath, remoteUrl, tokens, pr.id, write)
         : hostingApi.prSetDraft(repoPath, remoteUrl, tokens, pr.id, write === 'draft'),
-    (done) => usePrBulkStore.setState({ running: { write, done, total } })
+    (done, refused) => usePrBulkStore.setState({ running: { write, keys, done, failed: refused.map(getPrSelectionKey) } })
   )
   const readAgain = async (): Promise<void> => {
     const repos = [...new Set(changed.map((it) => it.repoPath))]

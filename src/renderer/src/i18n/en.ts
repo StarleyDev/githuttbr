@@ -7991,6 +7991,7 @@ export const en = {
   'prBulk.drafting': 'Moving to draft {n} of {total}…',
   'prBulk.reopening': 'Reopening {n} of {total}…',
   'prBulk.readying': 'Taking out of draft {n} of {total}…',
+  'prBulk.readingAgain': 'Updating the list…',
   'prBulk.closed': '{n} pull requests closed',
   'prBulk.closedOne': 'Pull request #{number} closed',
   'prBulk.drafted': '{n} pull requests moved to draft',

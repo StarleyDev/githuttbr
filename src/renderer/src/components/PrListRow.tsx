@@ -1,12 +1,14 @@
-import { Check, Link2 } from 'lucide-react'
+import { Check, Link2, Loader2, X } from 'lucide-react'
 import type { PullRequest } from '../../../shared/types'
 import { interp, useT } from '../i18n'
+import { getPrBulkStep, type PrBulkStep } from '../lib/prBulk'
 import { highlightParts, type PrListItem } from '../lib/prList'
 import { getCommitSubjectParts, getCommitTypeTone } from '../lib/prCommitSummary'
 import { getPrCommentLabel, getPrReviewLines, getPrSize, hasPrNewActivity, type PrReviewTone } from '../lib/prListRow'
 import { getPrVisitKey, getVisitFrom } from '../lib/prVisits'
 import { timeAgo } from '../lib/timeAgo'
 import { ciTitle } from './CiIcon'
+import { usePrBulkStore } from '../stores/prBulk'
 import { useUIStore } from '../stores/ui'
 
 /** The mark in front of each review line: what the colour says, for a reader who cannot see it. */
@@ -22,7 +24,8 @@ const REVIEW_GLYPH: Record<PrReviewTone, string> = { green: '✓', red: '✕', y
  * link, so a batch of links to paste elsewhere does not mean opening each one.
  *
  * In selection mode (`selection`) the whole row is the checkbox — a click picks
- * it instead of opening it, and the dot's cell shows the box.
+ * it instead of opening it, and the dot's cell shows the box. While several are
+ * being closed or moved to draft, that cell shows where this one stands.
  */
 export function PrListRow({
   item,
@@ -43,6 +46,7 @@ export function PrListRow({
 }): React.JSX.Element {
   const t = useT()
   const { pr } = item
+  const step = usePrBulkStore((s) => getPrBulkStep(s.running, item))
   const state = pr.state ?? 'open'
   const draft = pr.isDraft && state === 'open'
   const lastVisit = getVisitFrom(visits, getPrVisitKey(item.remoteUrl, pr.id))
@@ -62,13 +66,16 @@ export function PrListRow({
   return (
     <div className="prl-row-wrap">
       <button
-        className={`prl-row ${draft ? 'prl-row-draft' : ''} ${selection?.checked ? 'prl-row-checked' : ''}`}
+        className={`prl-row ${draft ? 'prl-row-draft' : ''} ${selection?.checked ? 'prl-row-checked' : ''} ${step ? `prl-row-${step}` : ''}`}
+        aria-busy={step === 'changing'}
         onClick={selection ? selection.onToggle : onOpen}
         title={`#${pr.id} ${pr.title}`}
         {...(selection ? { role: 'checkbox', 'aria-checked': selection.checked } : {})}
       >
         <span className="prl-dot-cell">
-          {selection ? (
+          {step && step !== 'waiting' ? (
+            <StepMark step={step} />
+          ) : selection ? (
             <span className={`prl-check ${selection.checked ? 'on' : ''}`} aria-hidden="true">
               {selection.checked && <Check size={11} strokeWidth={3} />}
             </span>
@@ -175,6 +182,16 @@ export function PrListRow({
         </button>
       )}
     </div>
+  )
+}
+
+/** Where this one stands in the change under way: being changed, changed, or refused. */
+function StepMark({ step }: { step: Exclude<PrBulkStep, 'waiting'> }): React.JSX.Element {
+  if (step === 'changing') return <Loader2 size={14} className="spin prl-step" aria-hidden="true" />
+  return step === 'changed' ? (
+    <Check size={14} strokeWidth={3} className="prl-step prl-tone-green" aria-hidden="true" />
+  ) : (
+    <X size={14} strokeWidth={3} className="prl-step prl-tone-red" aria-hidden="true" />
   )
 }
 

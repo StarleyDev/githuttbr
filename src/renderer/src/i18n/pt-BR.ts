@@ -7993,6 +7993,7 @@ export const ptBR: Dict = {
   'prBulk.drafting': 'Movendo para rascunho {n} de {total}…',
   'prBulk.reopening': 'Reabrindo {n} de {total}…',
   'prBulk.readying': 'Tirando do rascunho {n} de {total}…',
+  'prBulk.readingAgain': 'Atualizando a lista…',
   'prBulk.closed': '{n} pull requests fechados',
   'prBulk.closedOne': 'Pull request #{number} fechado',
   'prBulk.drafted': '{n} pull requests movidos para rascunho',

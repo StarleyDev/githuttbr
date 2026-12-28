@@ -21,6 +21,26 @@ export function getPrsToChange(picked: readonly PrBulkTarget[], change: PrBulkCh
   })
 }
 
+/** A change under way: its pull requests in order, how many are finished, and which the host refused. */
+export interface PrBulkRun {
+  keys: readonly string[]
+  done: number
+  failed: readonly string[]
+}
+
+/** Where one pull request stands in the change under way; null when it is not part of it. */
+export type PrBulkStep = 'waiting' | 'changing' | 'changed' | 'failed'
+
+export function getPrBulkStep(run: PrBulkRun | null, item: PrListItem): PrBulkStep | null {
+  if (!run) return null
+  const key = getPrSelectionKey(item)
+  const at = run.keys.indexOf(key)
+  if (at < 0) return null
+  if (at > run.done) return 'waiting'
+  if (at === run.done) return 'changing'
+  return run.failed.includes(key) ? 'failed' : 'changed'
+}
+
 /** Those `change` can be taken back on: bitbucket.org does not reopen what was declined. */
 export function getUndoablePrs(targets: readonly PrBulkTarget[], change: PrBulkChange): PrBulkTarget[] {
   return targets.filter((it) => change === 'draft' || !isBitbucketCloudRemote(it.remoteUrl))
@@ -46,12 +66,13 @@ export function formatPrFailures(failed: readonly { name: string; error: string 
 export async function runPrChanges(
   targets: readonly PrBulkTarget[],
   write: (target: PrBulkTarget) => Promise<void>,
-  onProgress: (done: number) => void
+  onProgress: (done: number, failed: readonly PrBulkTarget[]) => void
 ): Promise<{ changed: PrBulkTarget[]; failed: { target: PrBulkTarget; error: string }[] }> {
   const changed: PrBulkTarget[] = []
   const failed: { target: PrBulkTarget; error: string }[] = []
+  const report = (done: number): void => onProgress(done, failed.map((it) => it.target))
   for (const [i, target] of targets.entries()) {
-    onProgress(i)
+    report(i)
     try {
       await write(target)
       changed.push(target)
@@ -59,5 +80,6 @@ export async function runPrChanges(
       failed.push({ target, error: err instanceof Error ? err.message : String(err) })
     }
   }
+  report(targets.length)
   return { changed, failed }
 }

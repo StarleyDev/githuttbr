@@ -79,6 +79,7 @@ import { TimeMachinePage } from './components/TimeMachinePage'
 import { PullRequestsPage } from './components/PullRequestsPage'
 import { AIReviewsPage } from './components/AIReviewsPage'
 import { AIReviewStatusChip } from './components/AIReviewStatusChip'
+import { PrBulkStatusChip } from './components/PrBulkStatusChip'
 import { BranchCleanupPage } from './components/BranchCleanupPage'
 import { VaultPage } from './components/VaultPage'
 import { RepositoriesPage } from './components/RepositoriesPage'
@@ -1505,6 +1506,7 @@ export default function App(): React.JSX.Element {
         <footer className="statusbar">
           <span>
             <AIReviewStatusChip />
+            <PrBulkStatusChip />
           </span>
           <span className="status-right">
             <StatusBarAppLinks />
@@ -1542,6 +1544,7 @@ export default function App(): React.JSX.Element {
             </button>
             <span className="status-right">
               <AIReviewStatusChip />
+              <PrBulkStatusChip />
               <ZoomControl compact />
               <span className="status-sep" />
               <TodoStatusChip path={repo.path} />

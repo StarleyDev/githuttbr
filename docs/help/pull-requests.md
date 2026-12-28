@@ -170,8 +170,9 @@ the line rather than printed empty.
 longer wanted, the same selection has **Close PRs** and **Move to draft**, so you do
 not open each one. Both ask first and name every pull request they will change.
 Those that stay as they are — already closed or merged, or already in draft — are
-counted in the question. They are changed one at a time, with the
-count in the bar; leaving the page does not stop them. If one is refused, the
+counted in the question. They are changed one at a time: the bar fills up with the
+count, and each row shows a spinner, then a check, or an ✕ when the host refused it.
+Leaving the page does not stop them: the status bar keeps the count on every screen. If one is refused, the
 others still go, and it stays selected; the message gives the reason. The message at
 the end has an **Undo**: it reopens them, or takes them out of draft. On
 bitbucket.org a closed pull request cannot be reopened: the question says how many
