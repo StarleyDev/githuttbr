@@ -391,6 +391,16 @@ export function MissionControlPage(): React.JSX.Element {
     [rows, refreshHosting]
   )
 
+  /** Only these: what the other hosts said still stands. */
+  const readHostsAgain = (paths: readonly string[]): void => {
+    for (const path of paths) {
+      const key = hostingKey(path, pulses[path]?.remoteUrl ?? undefined)
+      const hit = hostingCache.get(key)
+      if (hit) hostingCache.set(key, { ...hit, at: 0 })
+    }
+    void refresh({ silent: true })
+  }
+
   useEffect(() => {
     void refresh()
   }, [refresh])
@@ -697,7 +707,7 @@ export function MissionControlPage(): React.JSX.Element {
       )}
 
       {view === 'prs' ? (
-        <MissionPrInbox repos={scopedRows.map((r) => ({ path: r.path, hosting: hosting[r.path] }))} query={filter} />
+        <MissionPrInbox repos={scopedRows.map((r) => ({ path: r.path, hosting: hosting[r.path] }))} query={filter} onReadAgain={readHostsAgain} />
       ) : loading && ordered.length === 0 ? (
         <div className="mc-loading">
           <Loader2 size={22} className="spin" />

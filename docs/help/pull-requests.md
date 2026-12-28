@@ -3,7 +3,7 @@ title: Pull requests page
 category: Sync & many repos
 order: 57
 summary: Every pull request of a repository on one page — by state, filtered by author, reviewer, target and CI — ‹ › to walk the filtered list from inside a PR, its commits, its updates (each push, what it changed, what is new since your last visit), and comments on a line of its diff. The conversation as one timeline, with what is new since your last visit.
-keywords: copy comment copy markdown comment source reference title hover card work item AB# issue number tooltip pull requests list page merge requests pr mr filter author reviewer mine awaiting my review review requested ci failing target branch drafts merged closed search triage copy link copy url share link copy list select multiple checkbox copy several pull requests previous next alt arrow navigation checkout branch go to source target branch copy branch name fetch line comment inline comment review comment diff comment comment on line files tab code review commits tab commit list pr commits commit history open commit copy sha fetch pr branch fork pr commits refs/pull head updates iterations pushes force push rebase history rewritten diff versions what changed since last visit new badge mark as seen compare update markdown editor toolbar preview mention file tree folder tree view path view viewed files mark folder viewed edit delete remove edited typo rendered comments images tracking pixel blocked image click load task table block conversation timeline open threads resolved thread approved requested changes pushed commits reviewer role new since last visit compare two commits commit type chips conventional commits ci per commit view diff next unviewed filter unviewed with comments review progress changed since viewed pending review batch review submit review add to review finish review multi-line comment line range shift click conflict conflicts conflicting files merge conflict target branch resolve cannot merge
+keywords: copy comment copy markdown comment source reference title hover card work item AB# issue number tooltip pull requests list page merge requests pr mr filter author reviewer mine awaiting my review review requested ci failing target branch drafts merged closed search triage copy link copy url share link copy list select multiple checkbox copy several pull requests previous next alt arrow navigation checkout branch go to source target branch copy branch name fetch line comment inline comment review comment diff comment comment on line files tab code review commits tab commit list pr commits commit history open commit copy sha fetch pr branch fork pr commits refs/pull head updates iterations pushes force push rebase history rewritten diff versions what changed since last visit new badge mark as seen compare update markdown editor toolbar preview mention file tree folder tree view path view viewed files mark folder viewed edit delete remove edited typo rendered comments images tracking pixel blocked image click load task table block conversation timeline open threads resolved thread approved requested changes pushed commits reviewer role new since last visit compare two commits commit type chips conventional commits ci per commit view diff next unviewed filter unviewed with comments review progress changed since viewed pending review batch review submit review add to review finish review multi-line comment line range shift click conflict conflicts conflicting files merge conflict target branch resolve cannot merge close several bulk close move to draft
 ---
 
 # Pull requests page
@@ -163,6 +163,18 @@ and some merged, then copy once — and go away with **Cancel** or Escape. *Sele
 all shown* skips what is not on screen: a folded *Others* section, or rows a
 filter hides. What the host did not report, such as an author, is left out of
 the line rather than printed empty.
+
+**Close several, or move them to draft.** For pull requests opened by mistake or no
+longer wanted, the same selection has **Close PRs** and **Move to draft**, so you do
+not open each one. Both ask first and name every pull request they will change.
+Those that stay as they are — already closed or merged, or already in draft — are
+counted in the question. They are changed one at a time, with the
+count in the bar; leaving the page does not stop them. If one is refused, the
+others still go, and it stays selected; the message gives the reason. The message at
+the end has an **Undo**: it reopens them, or takes them out of draft. On
+bitbucket.org a closed pull request cannot be reopened: the question says how many
+are there, and Undo leaves them out. Approving is not here on purpose: that is done on each pull
+request, after reading it.
 
 In a [fork checkout](hosting.md#your-pull-requests-on-the-parent-of-a-fork), your pull requests on the parent are listed
 too, marked *on owner/repo*.

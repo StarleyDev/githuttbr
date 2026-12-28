@@ -8,7 +8,7 @@ import { interp, useT } from '../i18n'
 import { getInboxSections, type HostingSummary, type InboxEntry } from '../lib/missionControl'
 import { bitbucketServerBasesOf, enterpriseBasesOf, isReviewableRemote } from '../lib/hosting'
 import { EMPTY_FILTERS } from '../lib/prList'
-import { getPrSelectionKey, type PrCopyFormat } from '../lib/prCopyList'
+import { getPrSelectionKey, withoutPrs, type PrCopyFormat } from '../lib/prCopyList'
 import { useUIStore } from '../stores/ui'
 import { PrListRow } from './PrListRow'
 import { copyPrSelection, PrSelectBar } from './PrSelectBar'
@@ -18,14 +18,17 @@ import { copyPrSelection, PrSelectBar } from './PrSelectBar'
  * repositories on screen, across hosts, in three piles — waiting for your
  * review, yours, the rest. Built from what the repository rows already read
  * from their hosts: switching to it asks nothing new. **Select** turns the rows
- * into checkboxes to copy several, across repositories, as one list.
+ * into checkboxes to copy, close or move to draft several, across repositories.
  */
 export function MissionPrInbox({
   repos,
-  query
+  query,
+  onReadAgain
 }: {
   repos: { path: string; hosting: HostingSummary | undefined }[]
   query: string
+  /** Asks the hosts again: some of these pull requests just changed. */
+  onReadAgain: (repoPaths: readonly string[]) => void
 }): React.JSX.Element {
   const t = useT()
   const profiles = useSettingsStore((s) => s.settings.profiles)
@@ -126,13 +129,7 @@ export function MissionPrInbox({
   // On screen, in order: a folded "Others" is not picked by "select all".
   const shown = [...sections.awaiting, ...sections.mine, ...(othersOpen ? sections.others : [])]
   const allShownPicked = shown.every((e) => selected.has(getPrSelectionKey(e)))
-  const copy = (format: PrCopyFormat): void => {
-    const all = [...sections.awaiting, ...sections.mine, ...sections.others]
-    copyPrSelection(
-      all.filter((e) => selected.has(getPrSelectionKey(e))).map((e) => ({ pr: e.pr, remoteUrl: e.remoteUrl })),
-      format
-    )
-  }
+  const picked = [...sections.awaiting, ...sections.mine, ...sections.others].filter((e) => selected.has(getPrSelectionKey(e)))
 
   return (
     <div className="prl-page mc-inbox">
@@ -160,8 +157,15 @@ export function MissionPrInbox({
             })
           }
           onClear={() => setSelected(new Set())}
-          onCopy={copy}
+          onCopy={(format: PrCopyFormat) => copyPrSelection(picked, format)}
           onCancel={stopSelecting}
+          changeable={picked.filter((e) => reviewable(e.remoteUrl))}
+          onChanged={(changed) => setSelected((cur) => withoutPrs(cur, changed))}
+          onReadAgain={(changed) => {
+            // Another folder of the same repository lists them too.
+            const remotes = new Set(changed.map((e) => e.remoteUrl))
+            onReadAgain(repos.filter((r) => r.hosting?.remoteUrl && remotes.has(r.hosting.remoteUrl)).map((r) => r.path))
+          }}
         />
       )}
       <div className="prl-sections">

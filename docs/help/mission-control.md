@@ -91,7 +91,7 @@ the repositories. Each row ends with the **link icon** of the
 [pull requests page](pull-requests.md): it copies the pull request's address
 without opening it. **Select** works as on that page — pick rows across
 repositories and **Copy as list** as a plain list, Markdown links or a Markdown
-table.
+table, **Move to draft** or **Close PRs**.
 
 It reads nothing new: the pull requests are the ones the repository rows
 already asked their hosts for. So a host that has not answered yet adds

@@ -2328,7 +2328,9 @@ async function glSetMrState(
 /** Moves a merge request to draft or back: GitLab reads a "Draft:" title as a draft. */
 async function glSetMrDraft(remoteUrl: string, token: string | undefined, number: number, draft: boolean): Promise<void> {
   const { base, auth } = await glProjectOf(remoteUrl, token)
-  const mr = await glJson<{ title: string }>(`${base}/merge_requests/${number}`, auth)
+  const mr = await glJson<{ title: string; state?: string }>(`${base}/merge_requests/${number}`, auth)
+  // A title can be edited after the merge: a stale list must not rename what already went.
+  if (mr.state && mr.state !== 'opened') throw new Error('The pull request is no longer open.')
   await glJson(`${base}/merge_requests/${number}`, auth, {
     method: 'PUT',
     body: JSON.stringify({ title: titleForDraft(mr.title, draft, 'Draft:') })

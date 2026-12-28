@@ -92,7 +92,7 @@ Cada linha termina com o **ícone de link** da
 [página de pull requests](pull-requests.md): ele copia o endereço do pull request
 sem abri-lo. **Selecionar** funciona como naquela página — marque linhas de
 vários repositórios e use **Copiar como lista** em lista simples, links em
-Markdown ou tabela em Markdown.
+Markdown ou tabela em Markdown, **Mover para rascunho** ou **Fechar PRs**.
 
 Nada novo é consultado: os pull requests são os que as linhas dos repositórios
 já pediram aos serviços. Então um serviço que ainda não respondeu não acrescenta

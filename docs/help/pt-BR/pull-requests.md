@@ -3,8 +3,8 @@ title: Página de pull requests
 category: Sincronização e vários repositórios
 order: 57
 summary: Todos os pull requests de um repositório numa página — por estado, filtrados por autor, revisor, destino e CI — ‹ › para percorrer a lista filtrada de dentro de um PR, os commits dele, as atualizações (cada push, o que mudou, o que é novo desde a sua última visita), e comentários numa linha do diff. A conversa como uma linha do tempo, com o que é novo desde a sua última visita.
-keywords: copiar comentário copiar markdown texto original do comentário copiar link copiar endereço compartilhar link título referência cartão item de trabalho AB# número de issue dica pull requests lista página merge requests pr mr filtro autor revisor meus aguardando minha revisão revisão pedida ci falhando branch de destino rascunhos mesclados fechados busca triagem anterior próximo alt seta navegação checkout ir para branch de origem destino copiar nome da branch buscar fetch comentário de linha comentário inline comentário de revisão comentar na linha aba arquivos revisão de código aba commits lista de commits commits do pr histórico abrir commit copiar sha buscar branch do pr commits de pr de fork refs/pull head atualizações iterações pushes force push rebase histórico reescrito versões de diff o que mudou desde a última visita selo nova marcar como visto comparar atualização editor markdown barra formatação visualizar menção árvore de arquivos pastas visão em árvore visão de caminhos arquivos vistos marcar pasta como vista editar excluir apagar editado erro digitação renderizado comentários imagens pixel rastreamento imagem bloqueada clique carregar tarefas tabela bloco conversa linha do tempo threads abertas thread resolvida aprovou pediu alterações enviou commits papel revisor novo desde a última visita comparar dois commits selos de tipo ci por commit ver diff próximo não visto filtro não vistos com comentários progresso mudou review pendente revisão pendente enviar review adicionar à review concluir review comentário de várias linhas intervalo de linhas shift clique conflito conflitos arquivos em conflito conflita com a branch de destino resolver conflito não pode mesclar
-source: db7a30877f1cab37161e570d25026a922911ae59
+keywords: copiar comentário copiar markdown texto original do comentário copiar link copiar endereço compartilhar link título referência cartão item de trabalho AB# número de issue dica pull requests lista página merge requests pr mr filtro autor revisor meus aguardando minha revisão revisão pedida ci falhando branch de destino rascunhos mesclados fechados busca triagem anterior próximo alt seta navegação checkout ir para branch de origem destino copiar nome da branch buscar fetch comentário de linha comentário inline comentário de revisão comentar na linha aba arquivos revisão de código aba commits lista de commits commits do pr histórico abrir commit copiar sha buscar branch do pr commits de pr de fork refs/pull head atualizações iterações pushes force push rebase histórico reescrito versões de diff o que mudou desde a última visita selo nova marcar como visto comparar atualização editor markdown barra formatação visualizar menção árvore de arquivos pastas visão em árvore visão de caminhos arquivos vistos marcar pasta como vista editar excluir apagar editado erro digitação renderizado comentários imagens pixel rastreamento imagem bloqueada clique carregar tarefas tabela bloco conversa linha do tempo threads abertas thread resolvida aprovou pediu alterações enviou commits papel revisor novo desde a última visita comparar dois commits selos de tipo ci por commit ver diff próximo não visto filtro não vistos com comentários progresso mudou review pendente revisão pendente enviar review adicionar à review concluir review comentário de várias linhas intervalo de linhas shift clique conflito conflitos arquivos em conflito conflita com a branch de destino resolver conflito não pode mesclar fechar vários em lote mover para rascunho
+source: 9f8917db20431f28385867fea48353e6493f2556
 ---
 
 # Página de pull requests
@@ -169,6 +169,18 @@ alguns abertos e alguns mesclados e copie uma vez só — e some com **Cancelar*
 Esc. *Selecionar todos os exibidos* ignora o que não está na tela: uma seção
 *Outros* recolhida, ou linhas que um filtro esconde. O que o host não informou,
 como o autor, fica fora da linha em vez de aparecer vazio.
+
+**Fechar vários, ou mover para rascunho.** Para pull requests abertos por engano ou que
+não interessam mais, a mesma seleção tem **Fechar PRs** e **Mover para rascunho**, sem
+abrir um por um. Os dois perguntam antes e mostram cada pull request que vai mudar.
+Os que ficam como estão — já fechados, com merge feito, ou já em rascunho — são
+contados na pergunta. A mudança é feita um de cada vez, com a
+contagem na barra; sair da página não interrompe. Se um for recusado, os outros
+seguem, e ele continua selecionado; a mensagem traz o motivo. A mensagem do final
+tem um **Desfazer**: reabre todos, ou tira do rascunho. No bitbucket.org um pull
+request fechado não pode ser reaberto: a pergunta diz quantos são de lá, e o Desfazer
+os deixa de fora.
+Aprovar não está aqui de propósito: isso é feito em cada pull request, depois de ler.
 
 Num [checkout de fork](hosting.md#your-pull-requests-on-the-parent-of-a-fork),
 os seus pull requests no repositório pai também aparecem, marcados *em

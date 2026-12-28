@@ -37,7 +37,7 @@ import { PageHead } from './PageHead'
 import { PrListRow } from './PrListRow'
 import { usePrFileCounts } from './usePrFileCounts'
 import { usePendingKeys } from './usePendingKeys'
-import { getPrSelectionKey, type PrCopyFormat } from '../lib/prCopyList'
+import { getPrSelectionKey, withoutPrs, type PrCopyFormat } from '../lib/prCopyList'
 import { copyPrSelection, PrSelectBar } from './PrSelectBar'
 
 const TAB_KEY: Record<PrListTab, TranslationKey> = {
@@ -345,18 +345,20 @@ export function PullRequestsPage({
       for (const it of visibleRows) next.add(getPrSelectionKey(it))
       return next
     })
-  const copySelected = (format: PrCopyFormat): void => {
-    // In the order on screen, then picks from another tab or filter after them.
+  // In the order on screen, then picks from another tab or filter after them.
+  const getPickedItems = (): PrListItem[] => {
     const pool = [...visibleRows, ...withCi, ...finishedItems]
     const seen = new Set<string>()
-    const picked = pool.filter((it) => {
+    return pool.filter((it) => {
       const key = getPrSelectionKey(it)
       if (!selected.has(key) || seen.has(key)) return false
       seen.add(key)
       return true
     })
-    copyPrSelection(picked, format)
   }
+  const picked = selecting ? getPickedItems() : NO_ITEMS
+  // As a row opens: one whose host has no page here is only copied.
+  const changeable = picked.filter((it) => reviewable || it.upstream).map((it) => ({ ...it, repoPath }))
 
   return (
     <div className="changelog-page prl-page">
@@ -522,8 +524,10 @@ export function PullRequestsPage({
               allShownPicked={allVisibleSelected}
               onPickShown={selectAllVisible}
               onClear={() => setSelected(new Set())}
-              onCopy={copySelected}
+              onCopy={(format: PrCopyFormat) => copyPrSelection(picked, format)}
               onCancel={stopSelecting}
+              changeable={changeable}
+              onChanged={(changed) => setSelected((cur) => withoutPrs(cur, changed))}
             />
           )}
         </PageHead>

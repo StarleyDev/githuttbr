@@ -2524,8 +2524,11 @@ export function ModalHost(): React.JSX.Element {
       // A dialog in the middle of a write (the settings import) closes itself.
       if (useUIStore.getState().closeLocked) return
       // Esc answers the question on top, not the screen it was asked over.
-      if (useUIStore.getState().dialog) closeDialog()
-      else closeModal()
+      if (useUIStore.getState().dialog) {
+        // Answered here: a page under it (a selection) must not take the same Esc.
+        e.preventDefault()
+        closeDialog()
+      } else closeModal()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)

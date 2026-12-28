@@ -28,6 +28,10 @@ interface Rule {
 }
 
 const RULES: Rule[] = [
+  {
+    test: /The pull request is no longer open\./,
+    hint: () => ({ key: 'gitError.prNoLongerOpen' })
+  },
   // hosting.ts lineCommentFailure: the code picks the sentence, every host alike.
   // First: the host's own words follow, and must not be matched by a rule below.
   {

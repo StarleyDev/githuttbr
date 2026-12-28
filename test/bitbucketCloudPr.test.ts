@@ -289,6 +289,20 @@ describe('bitbucket.org pull request page — main', () => {
     expect(sent[0]).toMatchObject({ method: 'PUT', url: PR, body: { destination: { branch: { name: 'develop' } } } })
   })
 
+  it.each([
+    ['GitLab', GITLAB, 'merged', 'opened', 'Draft: feat: x'],
+    ['Forgejo', FORGEJO, 'closed', 'open', 'WIP: feat: x']
+  ])('%s, where draft is a title: one that was merged meanwhile is not renamed', async (_host, base, over, open, title) => {
+    const setDraft = (): Promise<unknown> =>
+      Promise.resolve().then(() => handlers.get('hosting:prSetDraft')!({}, '', `${base}/team/app.git`, {}, 7, true))
+    routes = [['GET', base, 200, { title: 'feat: x', state: over }]]
+    await expect(setDraft()).rejects.toThrow(/no longer open/)
+    expect(sent.filter((r) => r.method !== 'GET')).toEqual([])
+    routes = [['GET', base, 200, { title: 'feat: x', state: open }]]
+    await setDraft()
+    expect(sent.filter((r) => r.method !== 'GET').map((r) => r.body)).toEqual([{ title }])
+  })
+
   it('a line comment written before a push is refused, not posted on other code', async () => {
     routes = [
       ['GET', `${REPO}/commit/cccccccccccc`, 200, { hash: 'c'.repeat(40) }],

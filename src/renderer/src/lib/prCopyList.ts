@@ -5,6 +5,12 @@ export function getPrSelectionKey(item: PrListItem): string {
   return `${item.remoteUrl}#${item.pr.id}`
 }
 
+/** A selection without `gone`; the same one when it held none of them. */
+export function withoutPrs(selected: ReadonlySet<string>, gone: readonly PrListItem[]): ReadonlySet<string> {
+  const keys = new Set(gone.map(getPrSelectionKey))
+  return [...selected].some((key) => keys.has(key)) ? new Set([...selected].filter((key) => !keys.has(key))) : selected
+}
+
 /** How a selection is written: a plain list, Markdown links, or a Markdown table. */
 export type PrCopyFormat = 'list' | 'markdown' | 'table'
 

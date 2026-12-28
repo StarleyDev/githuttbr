@@ -986,7 +986,9 @@ export async function forgejoSetPullDraft(
   draft: boolean
 ): Promise<void> {
   const url = `${repoApi(base, owner, repo)}/pulls/${number}`
-  const pr = await fjJson<{ title: string }>(url, token)
+  const pr = await fjJson<{ title: string; state?: string }>(url, token)
+  // A title can be edited after the merge: a stale list must not rename what already went.
+  if (pr.state && pr.state !== 'open') throw new Error('The pull request is no longer open.')
   await fjJson(url, token, { method: 'PATCH', body: JSON.stringify({ title: titleForDraft(pr.title, draft, 'WIP:') }) })
 }
 
