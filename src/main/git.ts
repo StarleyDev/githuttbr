@@ -9135,8 +9135,14 @@ export const gitService = {
     const isBehindLink = (dir: string): boolean => {
       const known = linked.get(dir)
       if (known !== undefined) return known
-      const info = lstatSync(join(repoPath, dir), { throwIfNoEntry: false })
-      const answer = !!info?.isSymbolicLink() || isBehindLink(posix.dirname(dir))
+      let isLink = false
+      try {
+        isLink = !!lstatSync(join(repoPath, dir), { throwIfNoEntry: false })?.isSymbolicLink()
+      } catch (err) {
+        // A folder above it is a plain file now: no link here. Anything else cannot be told.
+        isLink = (err as NodeJS.ErrnoException).code !== 'ENOTDIR'
+      }
+      const answer = isLink || isBehindLink(posix.dirname(dir))
       linked.set(dir, answer)
       return answer
     }

@@ -155,6 +155,8 @@ describe('searches and diffs', () => {
 
   it('answers for every file when one is behind a link or named like a pattern', async () => {
     symlinkSync(tmpdir(), join(repo, 'atalho'), 'junction')
+    // Tracked under a folder that is a plain file now.
+    expect(await gitService.ignoredTrackedFiles(repo, [`${REPORT}/d/f.txt`, `${REPORT}/d/f.log`])).toEqual([`${REPORT}/d/f.log`])
     const asked = ['atalho/x/y.txt', ':!nota.log', ':!nota.txt', SECRET, REPORT]
     expect((await gitService.ignoredTrackedFiles(repo, asked)).sort()).toEqual(['atalho/x/y.txt', ':!nota.log', SECRET].sort())
   })

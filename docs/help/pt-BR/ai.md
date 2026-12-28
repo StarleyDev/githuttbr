@@ -4,7 +4,7 @@ category: IA
 order: 80
 summary: Opcionais, agnósticos de provedor, e ancorados no seu código de verdade.
 keywords: limites do plano 5 horas semana ritmo anel pagar com ia ai openai anthropic ollama llm local mensagem de commit explicar revisão wiki ancorado grounded contas conta chave api assinatura cli claude codex gemini modelos lento timeout demorando continuar aguardando cancelar não está respondendo ollama fechado trocar de conta outra conta
-source: e2508697ef9e1e802e3c2b75c4da1a6375c3b6c4
+source: 0be825a75cc54a62a8f5387e7d2df67eb34ee910
 ---
 
 # Recursos de IA
@@ -398,8 +398,8 @@ montados pela IA, um `.env` e [parecidos](security.md) aparecem pelo nome, sem o
 conteúdo. O chat recusa um que você fixe à mão e diz por quê. A regra olha o nome
 do arquivo: uma senha escrita num arquivo comum não é percebida.
 
-O que você mesmo entrega vai como está: o código que você seleciona para editar,
-um conflito que você pede para a IA resolver, e o arquivo ou diff na tela quando
+O que você mesmo entrega vai como está: o código que você seleciona para explicar ou
+editar, um conflito que você pede para a IA resolver, e o arquivo ou diff na tela quando
 você clica em **Explicar** sem nada selecionado. Enquanto os valores de um arquivo
 estão mascarados, Explicar e Editar não aparecem nele. E uma conta de linha de
 comando pode abrir arquivos do repositório por conta própria, como dito acima.
