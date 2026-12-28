@@ -226,7 +226,7 @@ import {
   type PrImageContent
 } from '../shared/prImage'
 import { prRefCandidates } from '../shared/prRefs'
-import { splitUnifiedDiff } from './forgejo'
+import { splitUnifiedDiff, unquoteGitPath } from './forgejo'
 import { decodeFileBytes, decodeTextBytes } from '../shared/prFileText'
 import { DiffChunkSplitter } from './diffStream'
 import { diffFileVersions } from '../shared/prFileDiff'
@@ -1188,6 +1188,12 @@ async function cleanCandidates(repoPath: string): Promise<{ untracked: string[];
     return out.split('\0').filter(Boolean)
   }
   return { untracked: await list([]), ignored: await list(['--ignored']) }
+}
+
+/** The paths `git check-attr filter` says go through LFS. */
+function parseLfsAttrs(out: string): Set<string> {
+  const paths = out.split('\n').map((l) => /^(.*): filter: lfs$/.exec(l)?.[1])
+  return new Set(paths.filter((p): p is string => !!p).map(unquoteGitPath))
 }
 
 /** The configured branch prefix for a git-flow kind. */
@@ -8626,7 +8632,7 @@ export const gitService = {
     }
 
     const tracked = new Set(
-      (await runGit(repoPath, ['ls-files']).catch(() => '')).split('\n').map((p) => p.trim()).filter(Boolean)
+      (await runGit(repoPath, ['ls-files', '-z'], undefined, 64 << 20).catch(() => '')).split('\0').filter(Boolean)
     )
     return [...byPath.entries()]
       .map(([path, entry]) => ({
@@ -9137,7 +9143,8 @@ export const gitService = {
           if (err.code === 1) return err.stdout ?? ''
           throw new Error(`Could not determine ignored files: ${err.message}`)
         })
-      ignored.push(...stdout.split('\n').map((line) => line.trim()).filter(Boolean))
+      // Unquoted, or an ignored file with an accent in its name would not match and would reach the AI.
+      ignored.push(...stdout.split('\n').filter(Boolean).map(unquoteGitPath))
     }
     return ignored
   },
@@ -9582,12 +9589,7 @@ export const gitService = {
     const git = gitFor(repoPath)
     // A huge change set is cut short rather than overflowing the command line.
     const attrs = await git.raw(['check-attr', 'filter', '--', ...paths.slice(0, 2000)]).catch(() => '')
-    const lfs = new Set(
-      attrs
-        .split('\n')
-        .map((l) => /^(.*): filter: lfs$/.exec(l)?.[1])
-        .filter((p): p is string => !!p)
-    )
+    const lfs = parseLfsAttrs(attrs)
     if (!lfs.size) return []
     const locks = await lfsLocksQuietly(repoPath)
     return locks.filter((l) => !l.ours && lfs.has(l.path))
@@ -9737,12 +9739,7 @@ export const gitService = {
     }
     if (!big.length) return []
     const attrs = await git.raw(['check-attr', 'filter', '--', ...big.slice(0, 2000).map((b) => b.path)]).catch(() => '')
-    const inLfs = new Set(
-      attrs
-        .split('\n')
-        .map((l) => /^(.*): filter: lfs$/.exec(l)?.[1])
-        .filter((p): p is string => !!p)
-    )
+    const inLfs = parseLfsAttrs(attrs)
     return big.filter((b) => !inLfs.has(b.path))
   },
 
@@ -10205,7 +10202,7 @@ export const gitService = {
       .map((r) => {
         const [line, ...names] = r.split('\n').filter(Boolean)
         const fields = line.split(SEP)
-        const name = names[names.length - 1]
+        const name = unquoteGitPath(names[names.length - 1] ?? '')
         if (path && name && name !== path && fields[0]) paths[fields[0]] = name
         return fields.join(SEP)
       })
@@ -11031,7 +11028,7 @@ export const gitService = {
     const tree = await git.raw(['ls-tree', '-r', 'HEAD']).catch(() => '')
     for (const line of tree.split('\n').filter(Boolean)) {
       const m = /^160000 commit ([0-9a-f]{40})\t(.+)$/.exec(line)
-      if (m) recordedByPath.set(m[2], m[1])
+      if (m) recordedByPath.set(unquoteGitPath(m[2]), m[1])
     }
 
     const result: SubmoduleInfo[] = []

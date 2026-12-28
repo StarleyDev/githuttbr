@@ -12,6 +12,7 @@ import {
   type AIUsageStat,
   type DayBucket
 } from '../shared/types'
+import { getDayKey, getDaysInRetention } from '../shared/analyticsDays'
 import { estimateAICost } from '../shared/aiPricing'
 
 /** Token counts pulled from a single OpenAI-compatible API response. */
@@ -49,23 +50,13 @@ function scheduleSave(): void {
   }, 400)
 }
 
-/** Local-time 'YYYY-MM-DD' for a given epoch-ms (defaults to now). */
-function dayKey(ms = Date.now()): string {
-  const d = new Date(ms)
-  const m = `${d.getMonth() + 1}`.padStart(2, '0')
-  const day = `${d.getDate()}`.padStart(2, '0')
-  return `${d.getFullYear()}-${m}-${day}`
-}
-
 /** Drop buckets older than the retention window (0 = keep forever). */
 function prune(a: Analytics): void {
-  if (!a.retentionDays || a.retentionDays <= 0) return
-  const cutoff = dayKey(Date.now() - a.retentionDays * 86_400_000)
-  a.days = a.days.filter((b) => b.date >= cutoff)
+  a.days = getDaysInRetention(a.days, a.retentionDays, Date.now())
 }
 
 function todayBucket(a: Analytics): DayBucket {
-  const key = dayKey()
+  const key = getDayKey(Date.now())
   let bucket = a.days.find((b) => b.date === key)
   if (!bucket) {
     bucket = { date: key, events: {}, ai: emptyAIUsageStat() }
@@ -101,7 +92,7 @@ export interface UsageAccount {
   billing: AIBilling
 }
 
-const monthKey = (): string => dayKey().slice(0, 7)
+const monthKey = (): string => getDayKey(Date.now()).slice(0, 7)
 
 /** What API accounts have spent since the first of this month, in estimated dollars. */
 export async function getMonthlyApiSpend(): Promise<number> {
@@ -125,7 +116,7 @@ export async function recordAIUsage(
   const a = await load()
   if (!a.since) a.since = Date.now()
   const metered = u.promptTokens > 0 || u.completionTokens > 0 || u.totalTokens > 0
-  const price = account.billing === 'api' && metered ? estimateAICost(model, u, dayKey()) : 0
+  const price = account.billing === 'api' && metered ? estimateAICost(model, u, getDayKey(Date.now())) : 0
   const cost = price ?? 0
   addUsage(a.aiTotal, u, cost)
   addUsage((a.aiByFeature[feature] ??= emptyAIUsageStat()), u, cost)

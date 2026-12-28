@@ -92,6 +92,8 @@ describe('timelineSources (time-machine-events playground)', () => {
     const commits = s.entries.filter((e) => e.kind === 'commit').map((e) => e.subject)
     expect(commits).toEqual(['docs: update the report', 'docs: add the coverage report'])
     for (const stat of Object.values(s.stats)) expect(stat.files).toEqual([REPORT])
+    // Its name never changed: an accent git writes in code is not a rename.
+    expect(s.paths).toBeUndefined()
     // The hotfix commit exists only in the reflog, and it changed the report too.
     const { events } = buildTimeline(s, 300, REPORT)
     expect(events.map((e) => e.subject)).toContain('fix: state the encoding in the report')
