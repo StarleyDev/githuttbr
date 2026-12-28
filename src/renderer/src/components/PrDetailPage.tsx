@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { BITBUCKET_CLOUD } from '../../../shared/bitbucketServer'
 import {
   GitPullRequest,
@@ -1042,7 +1042,8 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
   }, [view])
   const loadRef = useRef(load)
   loadRef.current = load
-  useEffect(() => {
+  // Before the first paint: a send that ends sooner would find nobody to tell.
+  useLayoutEffect(() => {
     let isSentElsewhere = view.isSending
     const onSent = (): void => {
       setPending(view.pending)
@@ -2965,7 +2966,8 @@ function FilesSection({
           }}
           onPost={(text) =>
             void handlers.current.onPostLineDraft(text).then((ok) => {
-              if (ok && draftIdx >= 0) refocusLine(draftIdx)
+              // It comes back a while after the box closed: not from under someone writing elsewhere.
+              if (ok && draftIdx >= 0 && document.activeElement === document.body) refocusLine(draftIdx)
             })
           }
           onQueue={
