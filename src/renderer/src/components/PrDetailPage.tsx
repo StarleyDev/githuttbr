@@ -1192,7 +1192,7 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
       title: interp(t('prMerge.askAgainTitle'), { name: login }),
       message: t('prMerge.askAgainHint'),
       confirmLabel: t('prMerge.askAgainConfirm'),
-      onConfirm: () => askForNewReview(login)
+      onConfirm: () => confirmed.current.newReview(login)
     })
   /** Always asks, and names what is still open: the host may not stop the merge for it. */
   const mergeAsked = { state: JSON.stringify([openMergeItems, mergeBlocked, bypassing, mergeMethod, pr?.source, pr?.target]), head: revHead }
@@ -1239,11 +1239,14 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
   }
   const confirmed = useRef({
     merge: (_asked: AskedState): void => undefined,
+    newReview: (_login: string): void => undefined,
     review: (_event: PrReviewEvent, _asked: AskedState): void => undefined
   })
   confirmed.current = {
+    newReview: (login) =>
+      login === reviewToAskAgain ? askForNewReview(login) : toast('info', t('prPage.unavailableWhileAsking')),
     merge: (asked) => answerConfirmation(asked, mergeAsked, canMerge && !mergeBlocked, merge, askToMerge),
-    review: (event, asked) => answerConfirmation(asked, reviewAsked, true, () => review(event), () => askToReview(event))
+    review: (event, asked) => answerConfirmation(asked, reviewAsked, event !== 'COMMENT' || pending.length > 0, () => review(event), () => askToReview(event))
   }
   // Text or held comments keep it open: a draft is never folded out of sight.
   const isComposerOpen = composerOpen || !!comment.trim() || pending.length > 0

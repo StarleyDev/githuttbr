@@ -86,7 +86,8 @@ async function ensurePrereqs() {
   // setup-playground.sh wipe the dir and leave only one repo, which would make
   // most shots capture a "directory does not exist" error.
   if (flags.has('--no-seed')) {
-    if (!existsSync(join(PLAYGROUND, 'MANIFEST.tsv'))) {
+    // The suite reseeds plain fixtures, without the history that fills a screen.
+    if (!existsSync(join(PLAYGROUND, 'MANIFEST.tsv')) || !existsSync(join(PLAYGROUND, '.showcase-stream'))) {
       console.log('▶ seeding playground repos…')
       await sh('bash', ['examples/setup-playground.sh'], seedEnv)
     }

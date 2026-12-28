@@ -108,9 +108,14 @@ const DEMO_SDK = join(tmpdir(), 'githuttbr-demo-sdk')
 async function openSections(page, titles) {
   await page.evaluate((wanted) => {
     for (const header of document.querySelectorAll('.sb-header')) {
-      const title = header.querySelector('.sb-title')?.textContent?.trim()
-      if (title && wanted.includes(title)) header.click()
+      // The first text node only: the section's hint sits inside the title too.
+      const title = header.querySelector('.sb-title')?.firstChild?.textContent?.trim()
+      if (!title || !wanted.includes(title)) continue
+      header.click()
+      wanted = wanted.filter((other) => other !== title)
     }
+    // Loud: a section that never opened still photographs, of the wrong thing.
+    if (wanted.length) throw new Error(`no sidebar section titled ${wanted.join(', ')}`)
   }, titles)
 }
 
@@ -2567,6 +2572,8 @@ export const shots = [
       await page.evaluate((repoPath) => window.__shot.settings.getState().openPageTab({
         type: 'pr', repoPath, remoteUrl: 'https://github.com/example/workspace.git', number: 42, title: 'Add workspace search'
       }), repos['octopus-merge'])
+      // The box is folded to one line until someone wants to write.
+      await page.locator('.prp-composer-closed').click()
       const box = page.locator('.prp-composer textarea')
       await box.waitFor()
       await box.click()
@@ -2943,6 +2950,8 @@ export const shots = [
       })
       await page.evaluate(() => window.__shot.settings.getState().openPageTab({ type: 'settings', page: 'terminal' }))
       await page.locator('.terminal-shell-field select').waitFor()
+      // Below the fold on a roomy page: the clip would cut the picker in half.
+      await page.locator('.terminal-shell-field').evaluate((el) => el.scrollIntoView({ block: 'center' }))
       await page.waitForTimeout(400)
     }
   },
@@ -3557,6 +3566,8 @@ export const shots = [
     out: 'pr-stack-list',
     repos: ['stacked-branches'],
     themes: ['light'],
+    // Room in the sidebar for the section this shot is about.
+    settings: { sidebarHideEmpty: true },
     drive: async (page, repoPaths) => {
       const repo = repoPaths['stacked-branches']
       await page.evaluate((p) => {
@@ -3618,6 +3629,8 @@ export const shots = [
     out: 'fork-upstream-prs',
     repos: ['pr-ready-branch'],
     themes: ['light'],
+    // Room in the sidebar for the section this shot is about.
+    settings: { sidebarHideEmpty: true },
     prepare: async ({ repoPaths, run }) => {
       const repo = repoPaths['pr-ready-branch']
       await run('git', ['-C', repo, 'remote', 'set-url', 'origin', 'https://github.com/you/pr-ready-branch.git'])
@@ -5305,6 +5318,8 @@ export const shots = [
     out: 'worktrees',
     repos: ['submodules-worktrees'],
     themes: ['light'],
+    // Room in the sidebar for the section this shot is about.
+    settings: { sidebarHideEmpty: true },
     drive: async (page, repoPaths) => {
       const repo = repoPaths['submodules-worktrees']
       await page.evaluate((p) => window.__shot.repo.getState().select(p, { type: 'wip' }), repo)
@@ -5344,6 +5359,8 @@ export const shots = [
     out: 'worktree-care',
     repos: ['worktree-care'],
     themes: ['dark'],
+    // Room in the sidebar for the section this shot is about.
+    settings: { sidebarHideEmpty: true },
     drive: async (page, repoPaths) => {
       const repo = repoPaths['worktree-care']
       await page.evaluate((p) => window.__shot.repo.getState().select(p, { type: 'wip' }), repo)
@@ -5356,6 +5373,8 @@ export const shots = [
     out: 'submodule-states',
     repos: ['submodule-states'],
     themes: ['dark'],
+    // Room in the sidebar for the section this shot is about.
+    settings: { sidebarHideEmpty: true },
     appTheme: 'nord',
     drive: async (page, repoPaths) => {
       const repo = repoPaths['submodule-states']
@@ -5482,6 +5501,8 @@ export const shots = [
     out: 'branch-grouping',
     repos: ['branch-grouping'],
     themes: ['light'],
+    // Room in the sidebar for the section this shot is about.
+    settings: { sidebarHideEmpty: true },
     drive: async (page, repoPaths) => {
       const repo = repoPaths['branch-grouping']
       await page.evaluate((p) => window.__shot.repo.getState().select(p, { type: 'wip' }), repo)
@@ -5707,7 +5728,7 @@ export const shots = [
     drive: async (page) => {
       // The button is the one carrying the tools label; click it and let the
       // context menu settle before the shot.
-      await page.locator('.tool-btn.split').last().click()
+      await page.locator('.tool-btn.split', { hasText: 'Tools' }).click()
       await page.waitForTimeout(700)
     }
   },
@@ -6290,6 +6311,8 @@ export const shots = [
     out: 'todos-markers',
     repos: ['untracked-mess'],
     themes: ['light'],
+    // Room in the sidebar for the section this shot is about.
+    settings: { sidebarHideEmpty: true },
     drive: async (page, repoPaths) => {
       const repo = repoPaths['untracked-mess']
       await seedTodos(page, repo)
