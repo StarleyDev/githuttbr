@@ -3392,13 +3392,6 @@ function assertGitSupportsCredentialEnv(): Promise<void> {
   return gitEnvSupport
 }
 
-
-function parseTrack(track: string): { ahead: number; behind: number } {
-  const ahead = /ahead (\d+)/.exec(track)
-  const behind = /behind (\d+)/.exec(track)
-  return { ahead: ahead ? +ahead[1] : 0, behind: behind ? +behind[1] : 0 }
-}
-
 /**
  * Commits each side has that the other lacks, computed without checking out
  * either ref. `ahead` = commits on `local` not on `remote`; `behind` = the
@@ -3872,11 +3865,12 @@ export const gitService = {
     const locals: BranchInfo[] = []
     for (const line of localsOut.split('\n').filter(Boolean)) {
       const [name, sha, upstream, track] = line.split(SEP)
-      const { ahead, behind } = parseTrack(track ?? '')
+      const { ahead, behind, gone } = parseUpstreamTrack(track ?? '')
       locals.push({
         name,
         sha,
         upstream: upstream || null,
+        ...(gone ? { upstreamGone: true as const } : {}),
         ahead,
         behind,
         isCurrent: name === current,

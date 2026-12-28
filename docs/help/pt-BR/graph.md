@@ -109,6 +109,13 @@ descartam, como acima.
 
 ## Detalhes do commit
 
+Três botões dizem o que dá para fazer com o commit, sem precisar conhecer o menu do
+botão direito: **Criar branch a partir daqui**, **Reverter este commit** — que cria
+um commit novo com o contrário deste, e não apaga nada — e **Mais ações**, o menu
+completo do grafo. Esse último precisa do grafo na tela: fica desligado enquanto um
+arquivo ou um editor o cobre, ou quando o commit é mais antigo que o histórico
+carregado.
+
 Selecionar um commit mostra os arquivos alterados dele (em árvore ou plano), autor,
 SHA, coautores e a assinatura. O cabeçalho acima da lista de arquivos parte a contagem por tipo, nas mesmas cores dos glifos nas linhas. Passe o cursor para o total. Referências `#123` e `@menções` viram links
 automáticos para o seu host.

@@ -106,6 +106,26 @@ export function getFeedItemKey(item: FeedItem): string {
   return item.kind === 'event' ? item.e.key : `r:${item.remoteUrl}:${item.pr.id}`
 }
 
+/** What a row asks of the reader: an answer, a look at their own work, or nothing now. */
+export type FeedGroup = 'review' | 'mine' | 'other'
+
+const FEED_GROUPS: readonly FeedGroup[] = ['review', 'mine', 'other']
+
+export function getFeedGroup(item: FeedItem): FeedGroup {
+  if (item.kind === 'review') return 'review'
+  if (item.kind === 'event') return 'mine'
+  // The inbox does not say whether you answered; read is as close as it gets.
+  if (item.n.reason === 'review_requested') return item.unread ? 'review' : 'other'
+  return item.n.reason === 'author' && item.n.type === 'PullRequest' ? 'mine' : 'other'
+}
+
+/** The rows by group, in the order they matter; a group with none is left out. */
+export function getFeedGroups(items: readonly FeedItem[]): { group: FeedGroup; items: FeedItem[] }[] {
+  return FEED_GROUPS.map((group) => ({ group, items: items.filter((i) => getFeedGroup(i) === group) })).filter(
+    (g) => g.items.length > 0
+  )
+}
+
 /** The pull request a row from a host without an inbox is about. */
 export function getFeedItemPr(item: Exclude<FeedItem, { kind: 'inbox' }>): { repoPath: string; remoteUrl: string; number: number } {
   return item.kind === 'event'

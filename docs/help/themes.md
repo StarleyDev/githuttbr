@@ -203,6 +203,18 @@ How Settings itself is laid out, and how to search it: [Settings](settings.md).
 
 ## Layout
 
+**Spacing** decides how much room the toolbar, the sidebar, the notifications and a
+pull request take. *Comfortable*, the default, has larger text, taller rows and one
+line saying what each sidebar section is for. *Compact* goes back to dense rows,
+with the toolbar as it was. Change it in **Settings → Layout**.
+
+In *Comfortable* the toolbar leads with what you do every day, and **Push** says
+what is waiting, as of the last fetch — *Push 2 commits*, *Publish branch*, *All
+pushed*. Redo, Pop and the repository's settings are under **More**.
+
+**The limit:** the graph and the other screens keep their own sizes. The graph's row
+density is in **Settings → Graph**, and the zoom in the status bar scales everything.
+
 Sidebar on the left or the right, resizable panels everywhere — the side
 column of every page (the runs on CI runs, the pairs on What changed since, the
 branches on Branch cleanup, a pull request's files and details…) starts narrow

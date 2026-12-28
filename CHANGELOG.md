@@ -13,6 +13,20 @@
 * **appearance:** use the system font, or any font installed on the computer
   - Fonts & icons gains a System option and a list of the installed fonts, for the interface and for code.
   - It says when a chosen font is missing on this computer, or when a code font does not give every character the same width.
+* **layout:** more room, larger text and plain words on the main screens
+  - Spacing, in Settings → Layout, switches between Comfortable (the new default) and Compact, which keeps the dense rows and the toolbar's order. In Portuguese, the toolbar now says Buscar, Puxar, Enviar and Guardar.
+  - The toolbar says what is waiting to be pushed, and leaves Redo, Pop and the repository's settings under More.
+  - The sidebar says what each section is for, which branches are only on this computer and what is left to push or pull.
+  - A commit's panel has buttons to branch from it, to revert it and to open the full menu.
+  - Secondary text in the built-in themes has enough contrast to be read.
+* **ai:** a step-by-step setup behind a Start button in Settings → AI
+  - Three choices — a subscription, an API key or a model on your computer — each asking only for what it needs, with a test before it is put in use. The page still opens on your providers.
+* **pr:** say what is left to merge, in one list
+  - Reviews, checks, open conversations and conflicts are together, beside the conversation, with your review in a card of its own.
+  - Merge, Approve, Request changes and moving to or from draft ask first, so a stray click sends nothing; the merge question lists what is still open.
+  - On GitHub and Forgejo, a reviewer who asked for changes can be asked again.
+* **notifications:** group by what needs you
+  - Reviews waiting for you come first, then your own pull requests, then the rest; each row says in words what happened.
 
 ### Bug Fixes
 

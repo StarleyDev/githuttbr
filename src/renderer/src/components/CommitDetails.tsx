@@ -27,6 +27,7 @@ import { openWithMenuItems } from '../lib/openWith'
 import { menuActionIcon } from '../lib/menuActionIcons'
 import { stepRange, claimRangeKeys, ownsRangeKeys, rangeKeysBlocked, domOrder } from '../lib/rangeSelect'
 import { ChangeSummary } from './ChangeSummary'
+import { CommitActions } from './CommitActions'
 import { emojifyGitmoji } from '../../../shared/gitmoji'
 import { isCoAuthorTrailer, reflowCommitBody, splitCommitBody } from '../lib/commitBody'
 import { ResizeHandle } from './ResizeHandle'
@@ -561,6 +562,7 @@ export function CommitDetails({ repo, hash }: { repo: RepoData; hash: string }):
               <StickyNote size={11} /> {t('notes.add')}
             </button>
           )}
+          <CommitActions repoPath={repo.path} hash={hash} inGraph={repo.commits.some((c) => c.hash === hash)} />
         </div>
 
         <div className="panel-toolbar">

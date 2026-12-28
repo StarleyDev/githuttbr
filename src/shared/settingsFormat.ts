@@ -156,6 +156,7 @@ const KNOWN_SETTINGS: { [K in keyof Required<AppSettings>]: true } = {
   hideDetailsWhileEditing: true,
   groupTabStyle: true,
   groupVisibleRepos: true,
+  uiDensity: true,
   sidebarSide: true,
   rightPanelFullHeight: true,
   lastClonePath: true,

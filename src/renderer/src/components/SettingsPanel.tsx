@@ -173,6 +173,7 @@ import { AppThemeSwatch, CodePreview, CodeThemeSwatch, TerminalThemeSwatch } fro
 import { GraphMiniPreview } from './GraphMiniPreview'
 import { AppearancePreview, ThemeHoverContext, type ThemeHover } from './AppearancePreview'
 import { AIUsagePage } from './AIUsagePage'
+import { AIStart } from './AIStart'
 import { SshKeysPage } from './SshKeysPage'
 import { useAccountChecksStore } from '../stores/accountChecks'
 import { ProfileAvatar } from './ProfileAvatar'
@@ -1073,6 +1074,8 @@ function AISettingsPage({
   const setProfileOwnAI = useSettingsStore((s) => s.setProfileOwnAI)
   const unlocked = useSettingsStore((s) => s.unlocked)
   const selectId = useId()
+  // Whose AI the step-by-step setup is open for: another scope has its own to start.
+  const [startingFor, setStartingFor] = useState<string | null>(null)
   // Removing a profile's own AI deletes its accounts and keys, so it asks first
   // — the same confirmation the Profile page uses — and lands on the general AI.
   const removeOwnAI = (profileId: string, name: string): void =>
@@ -1092,6 +1095,8 @@ function AISettingsPage({
     scope === 'general' ? undefined : profiles.find((p) => p.id === scope.profileId && p.ownAI === true)
   const owners = profiles.filter((p) => p.ownAI === true)
   const activeOwner = profiles.find((p) => p.id === activeId && p.ownAI === true)
+  const scopeKey = ownProfile ? `profile:${ownProfile.id}` : 'general'
+  const isStarting = part === 'providers' && startingFor === scopeKey
 
   return (
     <>
@@ -1145,13 +1150,29 @@ function AISettingsPage({
         </div>
       )}
 
-      {ownProfile ? (
+      {part === 'providers' && !isStarting && (
+        <div className="ai-start-invite" data-setting="aiStart.open">
+          <span className="settings-hint">{t('aiStart.inviteHint')}</span>
+          <button type="button" className="btn ghost small ai-start-open" onClick={() => setStartingFor(scopeKey)}>
+            <Sparkles size={13} /> {t('aiStart.open')}
+          </button>
+        </div>
+      )}
+
+      {isStarting ? (
+        <AIStart
+          key={scopeKey}
+          ai={ownProfile ? ownProfile.ai : generalAI}
+          onChange={(next) => (ownProfile ? saveAIFor(ownProfile.id, next) : saveGeneralAI(next))}
+          onClose={() => setStartingFor(null)}
+        />
+      ) : ownProfile ? (
         <AIPage key={ownProfile.id} part={part} onOpenProviders={onOpenProviders} scope={`profile:${ownProfile.id}`} ai={ownProfile.ai} onChange={(next) => saveAIFor(ownProfile.id, next)} />
       ) : (
         <AIPage key="general" part={part} onOpenProviders={onOpenProviders} scope="general" ai={generalAI} onChange={saveGeneralAI} />
       )}
 
-      {part === 'providers' && !ownProfile && (
+      {part === 'providers' && !ownProfile && !isStarting && (
         <>
           <h4>
             <UserCircle2 size={14} /> {t('settings.aiByProfile')}
@@ -3022,6 +3043,24 @@ function LayoutPage(): React.JSX.Element {
         </h4>
         <p className="settings-hint">{t('settings.layoutIntro')}</p>
       </div>
+
+      <label className="settings-field">
+        <span className="settings-field-label">{t('settings.uiDensity')}</span>
+        <span className="settings-hint">{t('settings.uiDensityHint')}</span>
+        <div className="layout-segmented two">
+          {(['comfortable', 'compact'] as const).map((density) => (
+            <button
+              key={density}
+              type="button"
+              className={`layout-seg-btn ${settings.uiDensity === density ? 'active' : ''}`}
+              onClick={() => update((s) => ({ ...s, uiDensity: density }))}
+            >
+              <strong>{t(density === 'compact' ? 'density.compact' : 'density.comfortable')}</strong>
+              <span>{t(density === 'compact' ? 'density.compactHint' : 'density.comfortableHint')}</span>
+            </button>
+          ))}
+        </div>
+      </label>
 
       <label className="settings-field">
         <span className="settings-field-label">{t('settings.tabsPosition')}</span>

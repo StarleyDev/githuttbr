@@ -850,6 +850,11 @@ export default function App(): React.JSX.Element {
   // the status bar (and its zoom control) is on screen.
   useZoomBinding()
 
+  // Spacing (Settings → Layout): the stylesheet's scale (--fs-*, --sp-*, --control-h) follows it.
+  useEffect(() => {
+    document.documentElement.dataset.density = settings.uiDensity
+  }, [settings.uiDensity])
+
   // Interface and code fonts (Settings → Themes → Fonts). They ride on the
   // same --font / --mono variables the stylesheet declares, so every surface
   // that already reads them follows without knowing about the setting.

@@ -1226,6 +1226,22 @@ export const shots = [
     }
   },
   {
+    // Settings → AI → Start: the three ways to begin, for whoever has none set up.
+    out: 'ai-start',
+    repos: ['octopus-merge'],
+    themes: ['dark'],
+    drive: async (page) => {
+      await page.evaluate(() => {
+        const settings = window.__shot.settings.getState()
+        settings.update((s) => ({ ...s, ai: { ...s.ai, accounts: [], defaultAccountId: '' } }))
+        settings.openPageTab({ type: 'settings', page: 'ai' })
+      })
+      await page.locator('.ai-start-open').click()
+      await page.locator('.ai-start').waitFor()
+      await page.waitForTimeout(400)
+    }
+  },
+  {
     out: 'ai-subscription',
     clipTo: '.subscription-setup',
     clipPad: 0,

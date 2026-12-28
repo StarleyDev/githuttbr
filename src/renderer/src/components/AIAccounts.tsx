@@ -45,6 +45,7 @@ import { getAccountPlan } from '../lib/planLimits'
 import { usePlanLimitsStore } from '../stores/planLimits'
 import { PlanLimitBars } from './PlanLimits'
 import { aiApi } from '../infrastructure/api'
+import { checkAccountConnection } from '../infrastructure/aiAccountCheck'
 import { SubscriptionSetup } from './SubscriptionSetup'
 import { useModelCatalogs } from './useModelCatalogs'
 import { useUIStore } from '../stores/ui'
@@ -57,11 +58,6 @@ import {
   changedFields,
   checkFingerprint,
   checkFromCatalog,
-  checkFromDetection,
-  checkFromError,
-  checkFromSubscription,
-  checkNeedsKey,
-  checkPlanFor,
   commitDraft,
   isDraftDirty,
   readableReason,
@@ -796,35 +792,10 @@ export function AIAccountsEditor({
   const setCheck = (key: string, check: AccountCheck | undefined): void =>
     setChecks(({ [key]: _old, ...rest }) => (check ? { ...rest, [key]: check } : rest))
 
-  /** Tests a connection without saving anything: lists models with the cache
-   *  bypassed, or probes the CLI. Null when there is nothing that can be asked. */
   const runCheck = async (account: AIAccount): Promise<AccountCheck | null> => {
-    const plan = checkPlanFor(account)
-    try {
-      if (plan === 'needs-key') return checkNeedsKey(account)
-      if (plan === 'subscription') {
-        const binary = account.cli === 'codex' ? 'codex' : 'claude'
-        const result = await aiApi.testSubscription(binary, account.cliPath ?? '')
-        const limits = getAccountPlan(account)
-        // Signing in may be what was missing for the limits too.
-        if (result === 'connected' && limits) void usePlanLimitsStore.getState().refreshPlanLimits(limits, 0)
-        return checkFromSubscription(account, result)
-      }
-      if (plan === 'detect') {
-        // A typed path cannot be proven without running the CLI, which costs
-        // the user a prompt; finding the command on PATH is all a plain CLI gets.
-        if ((account.cliPath ?? '').trim()) return null
-        const found = await aiApi.detectCli()
-        if (mounted.current) setClis(found)
-        return checkFromDetection(account, found.some((c) => c.binary === (account.cli ?? 'claude')))
-      }
-      const base = latest.current.ai
-      const others = (base.accounts ?? []).filter((a) => a.id !== account.id)
-      const cfg = resolveAI({ ...base, accounts: [...others, account], defaultAccountId: account.id })
-      return checkFromCatalog(account, await aiApi.listModels(cfg, true))
-    } catch (err) {
-      return checkFromError(account, err)
-    }
+    const { check, clis: found } = await checkAccountConnection(latest.current.ai, account)
+    if (found && mounted.current) setClis(found)
+    return check
   }
 
   const commitAccountDraft = (d: AccountDraft, check: AccountCheck | null): void => {

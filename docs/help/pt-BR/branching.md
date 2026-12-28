@@ -53,7 +53,9 @@ Enquanto um filtro está ativo:
 Criar, fazer checkout, renomear e apagar — locais e remotas. As linhas de branch
 mostram:
 
-- **↑à frente / ↓atrás** em relação ao upstream delas,
+- **quantos commits faltam enviar e puxar** em relação ao upstream delas, por
+  extenso — ou como **↑à frente / ↓atrás** com o [espaçamento](themes.md#layout) *Compacta*,
+- ***só local*** quando nenhum servidor tem a branch,
 - **selos de presença por remote** (quais remotes têm esta branch),
 - um **ponto de risco** depois de uma varredura do [radar de conflitos](conflict-radar.md),
 - um **marcador ⟳** quando o remote [reescreveu o histórico](range-diff.md).

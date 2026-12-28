@@ -152,6 +152,7 @@ export const SETTINGS_INDEX: readonly SettingsEntry[] = [
 
   // AI — everything about an AI lives on the AI page, the general one's or a
   // profile's own; the Profile page only says which one the profile uses
+  e('ai', 'aiStart.open', 'aiStart.inviteHint'),
   e('ai', 'settings.aiEnabled', 'settings.aiEnabledHint'),
   e('ai', 'settings.aiAccounts', 'settings.aiAccountsHint'),
   e('ai', 'planLimits.payWith'),
@@ -230,6 +231,7 @@ export const SETTINGS_INDEX: readonly SettingsEntry[] = [
 
   // Layout & terminal
   e('layout', 'settings.layout'),
+  e('layout', 'settings.uiDensity', 'settings.uiDensityHint'),
   e('layout', 'settings.sidebarSide', 'settings.sidebarSideHint'),
   e('layout', 'settings.sidebarSections', 'settings.sidebarSectionsHint'),
   e('layout', 'settings.rightPanelFullHeight', 'settings.rightPanelFullHeightHint'),

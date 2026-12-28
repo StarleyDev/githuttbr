@@ -4,7 +4,7 @@ category: Sincronização e vários repositórios
 order: 57
 summary: Todos os pull requests de um repositório numa página — por estado, filtrados por autor, revisor, destino e CI — ‹ › para percorrer a lista filtrada de dentro de um PR, os commits dele, as atualizações (cada push, o que mudou, o que é novo desde a sua última visita), e comentários numa linha do diff. A conversa como uma linha do tempo, com o que é novo desde a sua última visita.
 keywords: copiar link copiar endereço compartilhar link título referência cartão item de trabalho AB# número de issue dica pull requests lista página merge requests pr mr filtro autor revisor meus aguardando minha revisão revisão pedida ci falhando branch de destino rascunhos mesclados fechados busca triagem anterior próximo alt seta navegação checkout ir para branch de origem destino copiar nome da branch buscar fetch comentário de linha comentário inline comentário de revisão comentar na linha aba arquivos revisão de código aba commits lista de commits commits do pr histórico abrir commit copiar sha buscar branch do pr commits de pr de fork refs/pull head atualizações iterações pushes force push rebase histórico reescrito versões de diff o que mudou desde a última visita selo nova marcar como visto comparar atualização editor markdown barra formatação visualizar menção árvore de arquivos pastas visão em árvore visão de caminhos arquivos vistos marcar pasta como vista editar excluir apagar editado erro digitação renderizado comentários imagens pixel rastreamento imagem bloqueada clique carregar tarefas tabela bloco conversa linha do tempo threads abertas thread resolvida aprovou pediu alterações enviou commits papel revisor novo desde a última visita comparar dois commits selos de tipo ci por commit ver diff próximo não visto filtro não vistos com comentários progresso mudou review pendente revisão pendente enviar review adicionar à review concluir review comentário de várias linhas intervalo de linhas shift clique conflito conflitos arquivos em conflito conflita com a branch de destino resolver conflito não pode mesclar
-source: 1da01c3f8810f5af2d0d0f30a9601de43c0a25d2
+source: aef603fbd16d288540bc8e30ac6c00544b7e1c28
 ---
 
 # Página de pull requests
@@ -649,11 +649,30 @@ possível carregar, deixado de fora pelo host — mostra **—** em vez de
 mostram o **+0 −0** real, e quando o host conta as linhas mesmo assim (o GitHub
 conta, até num patch que ele deixa de fora), as contagens aparecem.
 
+## O que falta para o merge
+
+Se um pull request pode entrar depende de várias coisas que o host mostra em
+vários lugares: as revisões, os checks, as conversas abertas, os conflitos. **O
+que falta para o merge**, no topo da coluna lateral, lista tudo junto, uma linha
+para cada: feito, em andamento, ou impedindo — com o que fazer a respeito.
+
+- **Pedir nova revisão** aparece quando um revisor pediu mudanças, no GitHub e no
+  Forgejo: avisa que elas estão prontas para uma nova olhada.
+- **O merge** funciona sempre que o host permite. Ele sempre pergunta antes, mesmo
+  ao ignorar as regras, e a pergunta lista o que ainda está em aberto.
+- **Sua revisão**, o cartão logo abaixo, tem **Aprovar** e **Pedir mudanças**. Cada um
+  pergunta antes de enviar, e diz o que vai junto: o seu texto, os comentários de linha.
+
+**O limite:** a lista é o que o host informou. O bitbucket.org não diz se as branches
+conflitam, então lá não há uma linha sobre isso. Uma regra pela qual o host recusa o
+merge sem dizer qual é aparece só assim, e uma lista sem nada em aberto não
+promete que o host vai aceitar.
+
 ## O que conflita com a branch de destino
 
 O host diz *que* um pull request conflita, mas raramente *onde*. Quando ele diz,
-a página descobre o resto: embaixo de **Tem conflitos com a branch de destino**,
-na lateral, ela diz quantos arquivos estão em conflito. Clique na contagem e a
+a página descobre o resto: em **O que falta para o merge**, ao lado da
+conversa, ela diz quantos arquivos estão em conflito. Clique na contagem e a
 aba **Arquivos** abre só com eles, no primeiro.
 
 Lá, o arquivo em conflito leva uma marca vermelha **Conflito** na lista (uma
@@ -769,9 +788,9 @@ Adicione quantos precisar, em quaisquer arquivos. Enquanto houver algum:
 
 - A aba Arquivos diz quantos são, com **Concluir a review**, que leva à aba
   Conversa.
-- Embaixo da caixa de comentário principal, uma linha diz quantos vão com a
-  review. **Aprovar**, **Pedir mudanças** e **Enviar review** (o botão
-  *Comentar*, renomeado) enviam todos, com o que estiver na caixa como resumo.
+- **Sua revisão**, ao lado da conversa, diz quantos vão com ela. **Aprovar**,
+  **Pedir mudanças** e **Enviar review** enviam todos, com o que estiver na caixa
+  de comentário principal como resumo.
 
 O que cada host faz com ela:
 

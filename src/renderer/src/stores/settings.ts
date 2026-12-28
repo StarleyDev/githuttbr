@@ -680,6 +680,7 @@ function normalizeSettings(settings: AppSettings): { settings: AppSettings; noti
   }
   // The co-author trailer is off by default now; turn off the stored old default once.
   settings = applyCoAuthorOffDefault(settings)
+  settings.uiDensity = settings.uiDensity === 'compact' ? 'compact' : sd.uiDensity
   settings.sidebarSide = settings.sidebarSide ?? sd.sidebarSide
   settings.rightPanelFullHeight = settings.rightPanelFullHeight ?? sd.rightPanelFullHeight
   // One binding per folder, keyed without a trailing slash (shared/repoPathKey.ts).

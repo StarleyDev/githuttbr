@@ -2277,7 +2277,9 @@ function ConfirmModal({
           className={`btn ${spec.danger ? 'danger' : 'primary'}`}
           disabled={!allTicked}
           title={allTicked ? undefined : t('confirm.tickAll')}
-          onClick={() => {
+          onClick={(e) => {
+            // The second click of a double one may land on a question that has just replaced this one.
+            if (e.detail > 1) return
             answered.current = true
             closeModal()
             spec.onConfirm()

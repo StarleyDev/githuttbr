@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { BITBUCKET_CLOUD } from '../../../shared/bitbucketServer'
 import {
   GitPullRequest,
   Eye,
@@ -80,7 +81,6 @@ import { resolveRemoteProvider, serverRegistryOf } from '../../../shared/remoteP
 import { RefPicker, type RefOption } from './RefPicker'
 import { remoteWebUrl, type AutolinkOptions } from '../lib/autolink'
 import { getReferenceHost } from '../lib/references'
-import type { IconTone } from '../lib/iconTone'
 import { getReferenceAutolinkOptions, ReferenceScope } from './ReferenceLink'
 import {
   checkCounts,
@@ -91,6 +91,11 @@ import {
   reviewerStates,
   type ReviewerState
 } from '../lib/prSummary'
+import { getMergeChecklist, getMergeSummaryKey, getOpenMergeItems } from '../lib/prMergeChecklist'
+import { countOpenThreads } from '../lib/prTimeline'
+import { PrMergeChecklist } from './PrMergeChecklist'
+import type { IconTone } from '../lib/iconTone'
+import { interpNodes } from './ConflictWorkspace'
 import { DiffViewer } from './DiffViewer'
 import { PrFileList } from './PrFileList'
 import { PrConflictDetail, PrConflictsOutside, PrConflictSummary, usePrConflicts } from './PrConflicts'
@@ -174,6 +179,12 @@ interface PrFileRequest {
 const NO_FILE_CONFLICTS: ReadonlyMap<string, PrConflictFile> = new Map()
 const NO_THREADS: PrReviewThread[] = []
 
+/** What a confirmation was asked about: the page's state, and the head commit when it was known. */
+interface AskedState {
+  state: string
+  head: string | null
+}
+
 const MERGE_METHOD_LABELS: Record<PrMergeMethod, TranslationKey> = {
   merge: 'prDetail.mergeCommit',
   squash: 'prDetail.squash',
@@ -221,6 +232,11 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
     }
   }, [])
   const [checks, setChecks] = useState<PrCheck[] | null>(null)
+  const [checksFailed, setChecksFailed] = useState(false)
+  const saveChecks = (list: PrCheck[]): void => {
+    setChecks(list)
+    setChecksFailed(false)
+  }
   const [files, setFiles] = useState<PrFile[] | null>(null)
   // The revision those files' diff was read at: a line comment carries it.
   const [filesRevision, setFilesRevision] = useState<PrDiffRevision | null>(null)
@@ -243,6 +259,7 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
   })
   const [section, setSection] = useState<Section>(() => (SECTIONS.includes(view.section as Section) ? (view.section as Section) : 'conversation'))
   const [comment, setComment] = useState(view.comment)
+  const [composerOpen, setComposerOpen] = useState(false)
   const [acting, setBusy] = useState(false)
   // Files on their way to the host from a comment box: nothing is sent while
   // one is, or the comment would go out with its "Uploading…" placeholder.
@@ -390,7 +407,10 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
       // state: show the one the write made until it agrees.
       setPr(change && !isPrStateChangeSettled(detail, change) ? applyPrStateChange(detail, change) : detail)
       // Checks and files fill in after the conversation: the page is usable first.
-      void hostingApi.prChecks(repoPath, remoteUrl, tokens, number).then(setChecks).catch(() => setChecks([]))
+      void hostingApi.prChecks(repoPath, remoteUrl, tokens, number).then(saveChecks, () => {
+        setChecks([])
+        setChecksFailed(true)
+      })
       void hostingApi
         .prFiles(repoPath, remoteUrl, tokens, number, fetchMode)
         .then((list) => {
@@ -511,11 +531,15 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
     }
   }
 
+  const clearComposer = (): void => {
+    setComment('')
+    setComposerOpen(false)
+  }
   const submitComment = (): void => {
     if (pending.length) return submitReview('COMMENT')
     if (!comment.trim()) return
     void act(
-      () => hostingApi.prComment(repoPath, remoteUrl, tokens, number, comment.trim()).then(() => setComment('')),
+      () => hostingApi.prComment(repoPath, remoteUrl, tokens, number, comment.trim()).then(() => clearComposer()),
       t('prDetail.commentPosted')
     )
   }
@@ -524,7 +548,7 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
     pending.length
       ? submitReview(event)
       : void act(
-          () => hostingApi.prReview(repoPath, remoteUrl, tokens, number, event, comment.trim()).then(() => setComment('')),
+          () => hostingApi.prReview(repoPath, remoteUrl, tokens, number, event, comment.trim()).then(() => clearComposer()),
           t('prDetail.reviewSubmitted')
         )
   /**
@@ -557,7 +581,7 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
         void load('none')
         throw new Error(interp(t('prPage.reviewPartial'), { n: res.posted, total: sent.length, error: why }))
       }
-      setComment('')
+      clearComposer()
     }, interp(t(sent.length === 1 ? 'prPage.reviewSentOne' : 'prPage.reviewSent'), { n: sent.length }))
   }
   const merge = (): void =>
@@ -601,6 +625,38 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
       t(draft ? 'prDetail.movedToDraft' : 'prDetail.markedReady'),
       draft ? 'draft' : 'ready'
     )
+  /** The other people on it are told either way, so a stray click must not be enough. */
+  const askToSetDraft = (draft: boolean): void =>
+    useUIStore.getState().openDialog({
+      kind: 'confirm',
+      title: interp(t(draft ? 'prDetail.draftConfirmTitle' : 'prDetail.readyConfirmTitle'), { number }),
+      message: t(draft ? 'prDetail.moveToDraftHint' : 'prDetail.markReadyHint'),
+      confirmLabel: t(draft ? 'prDetail.moveToDraft' : 'prDetail.markReady'),
+      onConfirm: () => setPullRequestDraft(draft)
+    })
+  /** A verdict is public the moment it is sent: ask, and say what goes along with it. */
+  const reviewAsked = { state: JSON.stringify([pr?.state, pr?.merged, pending.length, !!comment.trim()]), head: revHead }
+  const askToReview = (event: 'APPROVE' | 'REQUEST_CHANGES'): void => {
+    const approving = event === 'APPROVE'
+    const along = [
+      comment.trim() ? t('prReview.withComment') : '',
+      pending.length === 1 ? t('prPage.pendingFooterOne') : pending.length ? interp(t('prPage.pendingFooter'), { n: pending.length }) : ''
+    ].filter(Boolean)
+    useUIStore.getState().openDialog({
+      kind: 'confirm',
+      title: interp(t(approving ? 'prReview.approveTitle' : 'prReview.requestTitle'), { number }),
+      message: t(approving ? 'prReview.approveMessage' : 'prReview.requestMessage'),
+      body: along.length > 0 && (
+        <ul className="prp-confirm-list">
+          {along.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      ),
+      confirmLabel: t(approving ? 'prDetail.approve' : 'prDetail.requestChanges'),
+      onConfirm: () => confirmed.current.review(event, reviewAsked)
+    })
+  }
   /**
    * Points the pull request at another target branch, keeping its number,
    * conversation and reviews — no close and reopen. It asks first, because the
@@ -1100,9 +1156,86 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
     setSection('files')
   }
   const reloadChecks = (): Promise<void> =>
-    hostingApi.prChecks(repoPath, remoteUrl, tokens, number).then(setChecks, () => undefined)
+    hostingApi.prChecks(repoPath, remoteUrl, tokens, number).then(saveChecks, () => undefined)
   const reviewers = pr ? reviewerStates(pr) : []
   const people = pr ? participants(pr) : []
+  const mergeItems = pr
+    ? getMergeChecklist(
+        pr,
+        reviewers,
+        checksFailed ? 'failed' : (counts ?? 'loading'),
+        countOpenThreads(pr.reviewThreads),
+        // bitbucket.org's API has no such answer (bitbucketCloud.ts): "checking" would stay for good.
+        resolveRemoteProvider(remoteUrl, serverRegistryOf(profiles))?.base !== BITBUCKET_CLOUD
+      )
+    : []
+  const openMergeItems = getOpenMergeItems(mergeItems)
+  // Asking again needs the reviewer's id on the host; on these two it is the login the review carries.
+  const reviewToAskAgain =
+    pr && (metaProvider === 'github' || metaProvider === 'forgejo') && canEditPrMeta(metaProvider, 'reviewers', pr)
+      ? reviewers.find((r) => r.state === 'CHANGES_REQUESTED' && !r.team && r.login !== pr.viewer)?.login
+      : undefined
+  const askForNewReview = (login: string): void =>
+    void savePrMeta({ field: 'reviewers', add: [login], remove: [] }, (ids) => ids.join(', '))
+  /** Always asks, and names what is still open: the host may not stop the merge for it. */
+  const mergeAsked = { state: JSON.stringify([openMergeItems, mergeBlocked, bypassing, mergeMethod, pr?.source, pr?.target]), head: revHead }
+  const askToMerge = (): void => {
+    if (!pr) return
+    useUIStore.getState().openDialog({
+      kind: 'confirm',
+      title: interp(t(openMergeItems.length ? 'prMerge.confirmTitle' : 'prMerge.confirmTitleReady'), { number }),
+      message: interp(t(openMergeItems.length ? 'prMerge.confirmMessage' : 'prMerge.confirmMessageReady'), {
+        source: pr.source,
+        target: pr.target,
+        method: t(MERGE_METHOD_LABELS[mergeMethod])
+      }),
+      highlight: [pr.source, pr.target],
+      body: openMergeItems.length > 0 && (
+        <ul className="prp-confirm-list">
+          {openMergeItems.map((i) => (
+            <li key={i.id}>{i.key ? interp(t(i.key), i.vars ?? {}) : i.text}</li>
+          ))}
+        </ul>
+      ),
+      confirmLabel: t(bypassing ? 'prDetail.bypassMerge' : 'prDetail.merge'),
+      onConfirm: () => confirmed.current.merge(mergeAsked)
+    })
+  }
+  /**
+   * What a confirmation runs. The page keeps loading under an open question, so
+   * this is read when the answer comes: the same state goes ahead, and a changed
+   * one is asked again instead of acting on what was true at the click.
+   */
+  const answerConfirmation = (
+    asked: AskedState,
+    now: AskedState,
+    canStillRun: boolean,
+    run: () => void,
+    ask: () => void
+  ): void => {
+    if (!canStillRun) return toast('info', t('prPage.unavailableWhileAsking'))
+    // A commit only now known is news to held line comments, which are placed on it; to nothing else.
+    const moved = asked.head !== now.head && (asked.head ? !!now.head : pending.length > 0)
+    if (asked.state === now.state && !moved) return run()
+    toast('info', t('prPage.changedWhileAsking'))
+    ask()
+  }
+  const confirmed = useRef({
+    merge: (_asked: AskedState): void => undefined,
+    review: (_event: 'APPROVE' | 'REQUEST_CHANGES', _asked: AskedState): void => undefined
+  })
+  confirmed.current = {
+    merge: (asked) => answerConfirmation(asked, mergeAsked, canMerge && !mergeBlocked, merge, askToMerge),
+    review: (event, asked) => answerConfirmation(asked, reviewAsked, true, () => review(event), () => askToReview(event))
+  }
+  // Text or held comments keep it open: a draft is never folded out of sight.
+  const isComposerOpen = composerOpen || !!comment.trim() || pending.length > 0
+  const pendingNote = pending.length > 0 && (
+    <p className="prp-pending-footer" role="status">
+      <ListPlus size={12} aria-hidden="true" />{' '}
+      {pending.length === 1 ? t('prPage.pendingFooterOne') : interp(t('prPage.pendingFooter'), { n: pending.length })}
+    </p>
+  )
   const conversationCount = pr ? pr.comments.length + pr.reviewThreads.length : 0
   // "New since your last visit" (lib/prVisits.ts): read once when the page opens,
   // so the marker stays put while reading; recorded when the page is left or closed.
@@ -1140,6 +1273,14 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
   const commitCount = commits.list?.truncated
     ? Math.max(commits.list.commits.length, pr?.commits ?? 0)
     : (commits.list?.commits.length ?? pr?.commits)
+  const fileCount = files?.length ?? pr?.changedFiles
+  const sizeSentence =
+    commitCount && fileCount
+      ? interp(t('prPage.size'), {
+          commits: interp(t(commitCount === 1 ? 'prPage.sizeCommitOne' : 'prPage.sizeCommits'), { n: commitCount }),
+          files: interp(t(fileCount === 1 ? 'prPage.sizeFileOne' : 'prPage.sizeFiles'), { n: fileCount })
+        })
+      : null
   // The Updates tab (PrUpdatesSection.tsx): read with the page, for its "1 new".
   const updates = usePrUpdates(repoPath, remoteUrl, tokens, number, refreshes)
   const updatesSeen = usePrUpdatesSeen(remoteUrl, number, updates.list, section === 'updates')
@@ -1196,76 +1337,76 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
           <div className="prp-top">
             <PrNavBar page={page} />
             <header className="prp-head">
-              {status && (
-                <span className={`prp-state prp-${status}`}>
-                  {t(STATUS_KEY[status])}
-                </span>
-              )}
-              <h2>
-                {pr?.title ?? page.title} <span className="prp-num">#{number}</span>
-              </h2>
-              {/* Each action its own hue (Settings → Themes → Icon colours, lib/iconTone.ts). */}
-              <button className="icon-btn" data-tone="refresh" title={t('prPage.refresh')} onClick={() => {
-                  setRefreshes((n) => n + 1)
-                  trackPending('refresh', () => load('refresh'))
-                }} disabled={busy} aria-busy={isPending('refresh')}>
-                <RefreshCw size={14} className={isPending('refresh') ? 'spin' : undefined} />
-              </button>
-              {aiEnabled && pr && (
-                <button className="icon-btn" data-tone="ai" title={t('sidebar.aiPrReview')} onClick={reviewWithAi}>
-                  <Sparkles size={14} />
-                </button>
-              )}
-              <button className="icon-btn" data-tone="preview" title={t('prPreview.open')} onClick={previewLocally}>
-                <GitPullRequestArrow size={14} />
-              </button>
-              {pr && (
-                <>
-                  <BranchGoButton
-                    title={branchGoTitle(pr.source, !!pr.sourceRepo, 'prPage.goToSource')}
-                    usable={!pr.sourceRepo && canGo}
-                    onGo={() => void goToBranch(pr.source)}
-                    icon={<GitBranch size={14} />}
-                    tone="source"
-                  />
-                  <BranchGoButton
-                    title={branchGoTitle(pr.target, false, 'prPage.goToTarget')}
-                    usable={canGo}
-                    onGo={() => void goToBranch(pr.target)}
-                    icon={<Target size={14} />}
-                    tone="target"
-                  />
-                </>
-              )}
-              {pr && (
-                // No tone: leaving the app is not one of the page's own actions, so it stays grey.
-                <button className="icon-btn" title={t('common.openInBrowser')} onClick={() => void shellApi.openExternal(pr.url)}>
-                  <ExternalLink size={14} />
-                </button>
-              )}
-              {pr && (
-                <button
-                  className="icon-btn"
-                  title={t('prDetail.copyLink')}
-                  aria-label={t('prDetail.copyLink')}
-                  onClick={() => {
-                    void navigator.clipboard.writeText(pr.url)
-                    toast('success', t('prDetail.linkCopied'))
-                  }}
-                >
-                  <Link2 size={14} />
-                </button>
-              )}
-            </header>
-            {pr && (
-              <div className="prp-sub">
-                {interp(t(status === 'merged' ? 'prPage.headMerged' : status === 'closed' ? 'prPage.headClosed' : 'prPage.wantsToMerge'), {
-                  author: pr.author,
-                  source: pr.source,
-                  target: pr.target
-                })}
+              <div className="prp-headline">
+                <h2>
+                  {pr?.title ?? page.title} <span className="prp-num">#{number}</span>
+                  {status && <span className={`prp-state prp-${status}`}>{t(STATUS_KEY[status])}</span>}
+                </h2>
+                {pr && (
+                  <p className="prp-sub">
+                    {interpNodes(
+                      t(status === 'merged' ? 'prPage.headMerged' : status === 'closed' ? 'prPage.headClosed' : 'prPage.wantsToMerge'),
+                      { author: <strong>{pr.author}</strong>, source: <code>{pr.source}</code>, target: <code>{pr.target}</code> }
+                    )}
+                    {sizeSentence && ` ${sizeSentence}`}
+                  </p>
+                )}
               </div>
-            )}
+              <div className="prp-head-actions">
+                {/* Each action its own hue (Settings → Themes → Icon colours, lib/iconTone.ts). */}
+                <button className="icon-btn" data-tone="refresh" title={t('prPage.refresh')} onClick={() => {
+                    setRefreshes((n) => n + 1)
+                    trackPending('refresh', () => load('refresh'))
+                  }} disabled={busy} aria-busy={isPending('refresh')}>
+                  <RefreshCw size={14} className={isPending('refresh') ? 'spin' : undefined} />
+                </button>
+                {aiEnabled && pr && (
+                  <button className="icon-btn" data-tone="ai" title={t('sidebar.aiPrReview')} onClick={reviewWithAi}>
+                    <Sparkles size={14} />
+                  </button>
+                )}
+                <button className="icon-btn" data-tone="preview" title={t('prPreview.open')} onClick={previewLocally}>
+                  <GitPullRequestArrow size={14} />
+                </button>
+                {pr && (
+                  <>
+                    <BranchGoButton
+                      title={branchGoTitle(pr.source, !!pr.sourceRepo, 'prPage.goToSource')}
+                      usable={!pr.sourceRepo && canGo}
+                      onGo={() => void goToBranch(pr.source)}
+                      icon={<GitBranch size={14} />}
+                      tone="source"
+                    />
+                    <BranchGoButton
+                      title={branchGoTitle(pr.target, false, 'prPage.goToTarget')}
+                      usable={canGo}
+                      onGo={() => void goToBranch(pr.target)}
+                      icon={<Target size={14} />}
+                      tone="target"
+                    />
+                  </>
+                )}
+                {pr && (
+                  // No tone: leaving the app is not one of the page's own actions, so it stays grey.
+                  <button className="icon-btn" title={t('common.openInBrowser')} onClick={() => void shellApi.openExternal(pr.url)}>
+                    <ExternalLink size={14} />
+                  </button>
+                )}
+                {pr && (
+                  <button
+                    className="icon-btn"
+                    title={t('prDetail.copyLink')}
+                    aria-label={t('prDetail.copyLink')}
+                    onClick={() => {
+                      void navigator.clipboard.writeText(pr.url)
+                      toast('success', t('prDetail.linkCopied'))
+                    }}
+                  >
+                    <Link2 size={14} />
+                  </button>
+                )}
+              </div>
+            </header>
 
             <nav className="prp-tabs" role="tablist">
               <SectionTab id="conversation" active={section} onPick={setSection} icon={<MessageSquare size={13} />} label={t('prPage.tabConversation')} count={conversationCount} />
@@ -1482,66 +1623,97 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
             )}
           </div>
 
-          {/* Fixed under the scrolling conversation, like the title above it: a long
-              PR must not hide the review and merge actions at the bottom. */}
+          {/* Fixed under the scrolling conversation, so answering never means scrolling to its end.
+              One line until it is wanted: an open editor would take a third of a small window. */}
           {!loading && !error && pr && section === 'conversation' && (
             <footer className="prp-footer">
-              <section className="prp-composer">
-                <MarkdownEditor
-                  placeholder={t('prDetail.commentPlaceholder')}
-                  value={comment}
-                  onChange={setComment}
-                  mentions={mentions}
-                  getReferences={getReferences}
-                  // Leaving for the guide unmounts the page: every box on it counts.
-                  hasUnsentText={NEVER_LOST}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-                      e.preventDefault()
-                      if (!busy) submitComment()
-                    }
-                  }}
-                />
-                {pending.length > 0 && (
-                  <p className="prp-pending-footer" role="status">
-                    <ListPlus size={12} aria-hidden="true" />{' '}
-                    {pending.length === 1
-                      ? t('prPage.pendingFooterOne')
-                      : interp(t('prPage.pendingFooter'), { n: pending.length })}
-                  </p>
-                )}
-                <div className="prp-composer-actions">
-                  <button className="btn ghost small danger prd-reject" onClick={() => review('REQUEST_CHANGES')} disabled={busy}>
-                    {t('prDetail.requestChanges')}
-                  </button>
-                  <button className="btn ghost small prd-approve" onClick={() => review('APPROVE')} disabled={busy}>
-                    {t('prDetail.approve')}
-                  </button>
-                  <button className="btn ghost small" onClick={submitComment} disabled={busy || (!comment.trim() && !pending.length)}>
-                    {pending.length ? t('prPage.submitReview') : t('prDetail.comment')}
-                  </button>
-                </div>
-              </section>
-
-              {canMerge && (
-                <section className={`prp-merge ${mergeBlocked ? 'is-blocked' : ''}`}>
-                  <div className="prp-merge-text">
-                    <GitMerge size={16} />
-                    <span>
-                      {pr.mergeable === false
-                        ? t('prDetail.notMergeable')
-                        : blockers.length
-                          ? t('prPage.mergeBlocked')
-                          : refused
-                          ? t('prPage.mergeRefusedShort')
-                          : unmet
-                          ? t('prPage.requirementsUnmet')
-                          : pr.mergeable === true
-                          ? t('prPage.mergeable')
-                          : t('prPage.mergeUnknown')}
-                    </span>
+              {!isComposerOpen ? (
+                <button type="button" className="prp-composer-closed" onClick={() => setComposerOpen(true)}>
+                  <MessageSquare size={15} aria-hidden="true" /> {t('prPage.writeComment')}
+                </button>
+              ) : (
+                <section className="prp-composer">
+                  <MarkdownEditor
+                    // Only when asked for: a restored draft must not steal the focus as the page opens.
+                    autoFocus={composerOpen}
+                    placeholder={t('prDetail.commentPlaceholder')}
+                    value={comment}
+                    onChange={(text) => {
+                      // Emptying a restored draft must not fold the box under the reader's cursor.
+                      setComposerOpen(true)
+                      setComment(text)
+                    }}
+                    mentions={mentions}
+                    getReferences={getReferences}
+                    // Leaving for the guide unmounts the page: every box on it counts.
+                    hasUnsentText={NEVER_LOST}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+                        e.preventDefault()
+                        if (!busy) submitComment()
+                      }
+                    }}
+                  />
+                  {pendingNote}
+                  <div className="prp-composer-actions">
+                    {!comment.trim() && !pending.length && (
+                      <button type="button" className="btn ghost" onClick={() => setComposerOpen(false)}>
+                        {t('common.cancel')}
+                      </button>
+                    )}
+                    <button className="btn primary" onClick={submitComment} disabled={busy || (!comment.trim() && !pending.length)}>
+                      {pending.length ? t('prPage.submitReview') : t('prDetail.comment')}
+                    </button>
                   </div>
-                  <div className="prd-merge">
+                </section>
+              )}
+            </footer>
+          )}
+        </div>
+
+        <SidePaneHandle pane="prSide" />
+        <aside className="prp-side" style={{ width: prSideWidth }}>
+          {pr && (
+            <>
+              {canMerge && (
+                <section className="prp-side-card prp-merge">
+                  <h3>{t('prMerge.title')}</h3>
+                  {/* Ticking the bypass box does not make the host allow the merge: the sentence says what it says. */}
+                  <PrMergeChecklist
+                    items={mergeItems}
+                    openCount={openMergeItems.length}
+                    summaryKey={getMergeSummaryKey(pr, openMergeItems.length, mergeBlocked || unmet)}
+                  />
+                {pr.mergeable === false && (
+                  <>
+                    <PrConflictSummary
+                      report={conflicts.report}
+                      loading={conflicts.loading || fileFetches === 0}
+                      target={pr.target}
+                      onOpenFiles={showConflictFiles}
+                      onResolve={pr.sourceRepo ? undefined : () => trackPending('resolve', resolveConflicts)}
+                      resolveHint={
+                        pr.sourceRepo
+                          ? t('prConflicts.resolveFork')
+                          : interp(t('prConflicts.resolveTitle'), { source: pr.source, target: pr.target })
+                      }
+                      busy={busy || isPending('resolve')}
+                    />
+                  </>
+                )}
+                  {reviewToAskAgain && (
+                    <button
+                      type="button"
+                      className="btn primary prp-wide"
+                      title={t('prMerge.askAgainHint')}
+                      onClick={() => askForNewReview(reviewToAskAgain)}
+                      disabled={busy}
+                    >
+                      <RefreshCw size={14} /> {interp(t('prMerge.askAgain'), { name: reviewToAskAgain })}
+                    </button>
+                  )}
+                  <label className="prp-method">
+                    <span>{t('prMerge.method')}</span>
                     <select value={mergeMethod} onChange={(e) => setPickedMethod(e.target.value as PrMergeMethod)}>
                       {mergeMethods.map((m) => (
                         <option key={m} value={m}>
@@ -1549,32 +1721,7 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
                         </option>
                       ))}
                     </select>
-                    <button
-                      className={`btn small ${bypassing ? 'danger' : 'primary'}`}
-                      onClick={merge}
-                      disabled={busy || mergeBlocked}
-                    >
-                      {busy ? <Loader2 size={13} className="spin" /> : <GitMerge size={13} />}{' '}
-                      {t(bypassing ? 'prDetail.bypassMerge' : 'prDetail.merge')}
-                    </button>
-                    <button
-                      className="btn ghost small"
-                      onClick={() => setPullRequestDraft(!pr.draft)}
-                      disabled={busy}
-                      title={t(pr.draft ? 'prDetail.markReadyHint' : 'prDetail.moveToDraftHint')}
-                    >
-                      {pr.draft ? <Eye size={13} /> : <FilePen size={13} />}{' '}
-                      {t(pr.draft ? 'prDetail.markReady' : 'prDetail.moveToDraft')}
-                    </button>
-                    <button
-                      className="btn ghost small danger"
-                      onClick={closePullRequest}
-                      disabled={busy}
-                      title={t('prDetail.closePrHint')}
-                    >
-                      <GitPullRequestClosed size={13} /> {t('prDetail.closePr')}
-                    </button>
-                  </div>
+                  </label>
                   {canBypass && (
                     <div className="prp-bypass">
                       <label title={t('prDetail.bypassRulesHint')}>
@@ -1599,16 +1746,54 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
                       )}
                     </div>
                   )}
+                  <button
+                    className={`btn prp-wide ${bypassing ? 'danger' : openMergeItems.length ? 'ghost' : 'primary'}`}
+                    onClick={askToMerge}
+                    disabled={busy || mergeBlocked}
+                  >
+                    {busy ? <Loader2 size={14} className="spin" /> : <GitMerge size={14} />}{' '}
+                    {t(bypassing ? 'prDetail.bypassMerge' : openMergeItems.length && !mergeBlocked ? 'prMerge.mergeAnyway' : 'prDetail.merge')}
+                  </button>
+                  <div className="prp-side-actions">
+                    <button
+                      className="btn ghost small"
+                      onClick={() => askToSetDraft(!pr.draft)}
+                      disabled={busy}
+                      title={t(pr.draft ? 'prDetail.markReadyHint' : 'prDetail.moveToDraftHint')}
+                    >
+                      {pr.draft ? <Eye size={13} /> : <FilePen size={13} />}{' '}
+                      {t(pr.draft ? 'prDetail.markReady' : 'prDetail.moveToDraft')}
+                    </button>
+                    <button className="btn ghost small danger" onClick={closePullRequest} disabled={busy} title={t('prDetail.closePrHint')}>
+                      <GitPullRequestClosed size={13} /> {t('prDetail.closePr')}
+                    </button>
+                  </div>
                 </section>
               )}
-            </footer>
-          )}
-        </div>
 
-        <SidePaneHandle pane="prSide" />
-        <aside className="prp-side" style={{ width: prSideWidth }}>
-          {pr && (
-            <>
+              {(canMerge || pending.length > 0) && (
+                <section className="prp-side-card prp-review">
+                  <h3>{t('prReview.title')}</h3>
+                  <p className="prp-side-hint">{t(comment.trim() ? 'prReview.hintWithComment' : 'prReview.hint')}</p>
+                  {pendingNote}
+                  <div className="prp-side-actions">
+                    <button className="btn ghost prd-approve" onClick={() => askToReview('APPROVE')} disabled={busy}>
+                      <Check size={14} /> {t('prDetail.approve')}
+                    </button>
+                    <button className="btn ghost prd-reject" onClick={() => askToReview('REQUEST_CHANGES')} disabled={busy}>
+                      <X size={14} /> {t('prDetail.requestChanges')}
+                    </button>
+                    {pending.length > 0 && (
+                      <button className="btn ghost" onClick={submitComment} disabled={busy}>
+                        {t('prPage.submitReview')}
+                      </button>
+                    )}
+                  </div>
+                </section>
+              )}
+
+              <section className="prp-side-card prp-details">
+              <h3>{t('prPage.details')}</h3>
               <Field label={t('prPage.author')}>
                 <span className="prp-person">
                   <Avatar login={pr.author} avatars={pr.avatars} />
@@ -1634,33 +1819,6 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
                     <GitPullRequest size={13} /> {t('prDetail.reopenPr')}
                   </button>
                 )}
-                {canMerge && pr.mergeable === false && (
-                  <>
-                    <div className="prp-side-note prp-warn">{t('prPage.conflicts')}</div>
-                    <PrConflictSummary
-                      report={conflicts.report}
-                      loading={conflicts.loading || fileFetches === 0}
-                      target={pr.target}
-                      onOpenFiles={showConflictFiles}
-                      onResolve={pr.sourceRepo ? undefined : () => trackPending('resolve', resolveConflicts)}
-                      resolveHint={
-                        pr.sourceRepo
-                          ? t('prConflicts.resolveFork')
-                          : interp(t('prConflicts.resolveTitle'), { source: pr.source, target: pr.target })
-                      }
-                      busy={busy || isPending('resolve')}
-                    />
-                  </>
-                )}
-                {/* The vetoes are the server's own copy (its merge checks), shown as it words them. */}
-                {canMerge &&
-                  blockers.map((b, i) => (
-                    <div key={i} className="prp-side-note prp-warn">
-                      {b}
-                    </div>
-                  ))}
-                {canMerge && refused && <div className="prp-side-note prp-warn">{t('prPage.mergeRefused')}</div>}
-                {canMerge && unmet && <div className="prp-side-note prp-warn">{t('prPage.requirementsUnmetLong')}</div>}
               </Field>
 
               <Field label={t('prPage.reviewers')} action={metaEditButton('reviewers')}>
@@ -1939,6 +2097,7 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
                   <div className="prp-side-note">{interp(t('prPage.updatedOn'), { date: fmtDate(pr.updatedAt) })}</div>
                 </Field>
               )}
+              </section>
             </>
           )}
         </aside>

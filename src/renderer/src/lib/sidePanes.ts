@@ -61,7 +61,7 @@ export const SIDE_PANES: Record<SidePaneId, SidePaneSize> = {
   timeMachine: { def: 300, min: 240, max: 480 },
   timeMachineFiles: { def: 280, min: 200, max: 520 },
   prFiles: { def: 260, min: 200, max: 480 },
-  prSide: { def: 240, min: 200, max: 400, end: true },
+  prSide: { def: 320, min: 260, max: 480, end: true },
   issueSide: { def: 220, min: 180, max: 360, end: true },
   objects: { def: 220, min: 180, max: 400 },
   wiki: { def: 200, min: 160, max: 360 }

@@ -82,7 +82,7 @@ abre um diálogo no relógio.
 
 ### Mais de um remote
 
-O botão **Push** mira no upstream da branch. A seta ao lado dele também oferece,
+O botão **Enviar** (push) mira no upstream da branch. A seta ao lado dele também oferece,
 assim que um repositório tem mais de um remote:
 
 | | |
@@ -136,7 +136,7 @@ branch, publicá-los um por um significa fazer checkout de cada branch e apertar
 Push, de novo e de novo. **Enviar branches…** deixa você marcar os branches que
 quer e mandar todos para um remoto num único `git push`. Nada passa por checkout.
 
-Abra pela seta ao lado de **Push**, clicando com o botão direito no cabeçalho
+Abra pela seta ao lado de **Enviar**, clicando com o botão direito no cabeçalho
 **Locais** da barra lateral, ou pela paleta de comandos (**Enviar branches…**).
 Para enviar só alguns branches, selecione-os na barra lateral com Ctrl/⌘-clique
 ou Shift-clique, clique com o botão direito e escolha **Enviar N branches…**. O
@@ -232,7 +232,7 @@ lista** recarrega os estados para você enviar o que sobrou.
 
 ## Fetch
 
-**Fetch** tem seu próprio botão na barra de ferramentas, ao lado de Pull. Ele faz
+**Buscar** (fetch) tem seu próprio botão na barra de ferramentas, ao lado de Puxar (pull). Ele faz
 fetch de todos os remotos e prune, deixando suas refs `origin/*` e todos os
 contadores à frente/atrás em dia — e não toca nem no seu branch nem na sua árvore
 de trabalho. É o botão para quando você quer *ver* o que os outros fizeram sem

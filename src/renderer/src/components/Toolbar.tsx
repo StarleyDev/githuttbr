@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { getServiceCommands, type ServiceCommand } from '../serviceCommands'
 import { getServiceMatches } from '../lib/serviceSearch'
 import { bumpFrecency } from '../lib/frecency'
+import { getPushLabel, isBranchOnServer } from '../lib/branchSync'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   Undo2,
@@ -101,6 +102,8 @@ type BarItem =
       /** Split-button dropdown; the overflow menu nests the same entries. */
       menu?: () => MenuItem[]
       badge?: number
+      /** The action waiting to be done: drawn as the bar's one filled button. */
+      primary?: boolean
       /** Fetch alone hangs its age label under the button. */
       age?: boolean
       /** The icon's role for Settings → Themes → Icon colours; none stays grey. */
@@ -110,6 +113,15 @@ type BarItem =
 /** Gap between bar items, and the width the "More" button needs for itself. */
 const ITEM_GAP = 2
 const MORE_WIDTH = 64
+/** The same button with its label beside the icon. */
+const MORE_WIDTH_COMFORTABLE = 104
+
+const COMFORTABLE_BAR = ['push', 'fetch', 'pull', 'branch', 'stash', 'sep-1', 'undo', 'tools']
+const COMFORTABLE_MORE = ['redo', 'pop', 'settings']
+const NO_BAR_ITEMS: BarItem[] = []
+
+const getItemsById = (items: BarItem[], ids: string[]): BarItem[] =>
+  ids.flatMap((id) => items.filter((it) => it.id === id))
 
 /** How long a switch may take before it gets a loading signal. */
 const SWITCH_LOADING_DELAY_MS = 150
@@ -148,6 +160,8 @@ export function Toolbar({ repo }: { repo: RepoData }): React.JSX.Element {
   const language = useUiLanguage()
   const path = repo.path
   const current = repo.branches.locals.find((b) => b.isCurrent)
+  const comfortable = useSettingsStore((s) => s.settings.uiDensity !== 'compact')
+  const pushLabel = getPushLabel(current, repo.remotes.length > 0, isBranchOnServer(current?.name, repo.branches.remotes))
 
   // Re-render every 15s so the relative "last fetched / refreshed" labels stay current.
   const [, setTick] = useState(0)
@@ -411,7 +425,7 @@ export function Toolbar({ repo }: { repo: RepoData }): React.JSX.Element {
     ], language)
   }
 
-  const items: BarItem[] = [
+  const allItems: BarItem[] = [
     {
       id: 'undo',
       label: t('toolbar.undo'),
@@ -445,7 +459,7 @@ export function Toolbar({ repo }: { repo: RepoData }): React.JSX.Element {
     {
       id: 'pull',
       label: t('toolbar.pull'),
-      title: t('toolbar.pull'),
+      title: t(comfortable ? 'toolbar.pullHint' : 'toolbar.pull'),
       icon: busyOp === 'pull' ? <Loader2 size={17} className="spin" /> : <ArrowDownToLine size={17} />,
       menuIcon: <ArrowDownToLine size={15} />,
       disabled: inflight,
@@ -456,19 +470,21 @@ export function Toolbar({ repo }: { repo: RepoData }): React.JSX.Element {
     },
     {
       id: 'push',
-      label: t('toolbar.push'),
-      title: t('toolbar.push'),
+      label: comfortable ? interp(t(pushLabel.key), pushLabel.vars) : t('toolbar.push'),
+      title: t(comfortable ? 'toolbar.pushHint' : 'toolbar.push'),
       icon: busyOp === 'push' ? <Loader2 size={17} className="spin" /> : <ArrowUpFromLine size={17} />,
       menuIcon: <ArrowUpFromLine size={15} />,
       disabled: inflight,
       run: () => void repoActions.push(path),
       tone: 'outgoing',
       menu: pushItems,
-      badge: current?.ahead
+      // The comfortable label already says the number.
+      badge: comfortable ? undefined : current?.ahead,
+      primary: comfortable && pushLabel.pending
     },
     {
       id: 'branch',
-      label: t('toolbar.branch'),
+      label: t(comfortable ? 'toolbar.newBranch' : 'toolbar.branch'),
       title: t('toolbar.branchTitle'),
       icon: <GitBranchPlus size={17} />,
       menuIcon: <GitBranchPlus size={15} />,
@@ -514,6 +530,10 @@ export function Toolbar({ repo }: { repo: RepoData }): React.JSX.Element {
       run: () => openModal({ kind: 'repo-settings', repoPath: path })
     }
   ]
+  // The comfortable bar leads with what is done every day, in words, and keeps the rest one click
+  // away under More; the compact one shows everything it can, in the order it always had.
+  const items = comfortable ? getItemsById(allItems, COMFORTABLE_BAR) : allItems
+  const folded = comfortable ? getItemsById(allItems, COMFORTABLE_MORE) : NO_BAR_ITEMS
 
   // ── Overflow ────────────────────────────────────────────────────────────
   // A narrow window used to let the action bar run under the search box. Now
@@ -540,13 +560,13 @@ export function Toolbar({ repo }: { repo: RepoData }): React.JSX.Element {
     return () => ro.disconnect()
   }, [])
 
-  // Labels change length with the language, so every cached width is stale the
-  // moment it switches — put everything back on the bar and measure again.
+  // Labels change length with the language and the spacing, so every cached width is
+  // stale the moment either switches — put everything back on the bar and measure again.
   useEffect(() => {
     widths.current.clear()
     setShown(items.length)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [language])
+  }, [language, comfortable])
 
   useLayoutEffect(() => {
     nodes.current.forEach((node, id) => widths.current.set(id, node.offsetWidth))
@@ -555,8 +575,10 @@ export function Toolbar({ repo }: { repo: RepoData }): React.JSX.Element {
     const width = (it: BarItem): number => (widths.current.get(it.id) ?? 0) + ITEM_GAP
     const total = items.reduce((sum, it) => sum + width(it), 0)
     let next = items.length
-    if (total > room) {
-      let used = MORE_WIDTH
+    const more = comfortable ? MORE_WIDTH_COMFORTABLE : MORE_WIDTH
+    // With folded items the More button is always there, and always takes its room.
+    if (total + (folded.length ? more : 0) > room) {
+      let used = more
       next = 0
       for (const it of items) {
         if (used + width(it) > room) break
@@ -569,7 +591,7 @@ export function Toolbar({ repo }: { repo: RepoData }): React.JSX.Element {
     if (next !== shown) setShown(next)
   })
 
-  const hidden = items.slice(shown).filter((it): it is Extract<BarItem, { sep?: false }> => !it.sep)
+  const hidden = [...items.slice(shown), ...folded].filter((it): it is Extract<BarItem, { sep?: false }> => !it.sep)
 
   const moreMenu = (e: React.MouseEvent): void =>
     openAt(
@@ -585,7 +607,7 @@ export function Toolbar({ repo }: { repo: RepoData }): React.JSX.Element {
     if (item.sep) return <div key={item.id} ref={measureRef(item.id)} className="toolbar-sep" />
     const button = (
       <button
-        className={`tool-btn${item.menu ? ' split' : ''}`}
+        className={`tool-btn${item.menu ? ' split' : ''}${item.primary ? ' primary' : ''}`}
         data-tone={item.tone}
         title={item.title}
         disabled={item.disabled}

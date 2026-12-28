@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { GitHubNotification, PullRequest } from '../src/shared/types'
 import {
+  buildNotificationFeed,
   getFeedFailures,
+  getFeedGroups,
+  getFeedItemKey,
   getRemoteHost,
   keepReviewMarks,
   mergeInboxReading,
@@ -241,5 +244,24 @@ describe('the inboxes the bell and the page share', () => {
     listNotifications.mockResolvedValueOnce({ items: [], failed })
     await read()
     expect(shown()).toEqual([])
+  })
+})
+
+describe('notification groups', () => {
+  const inbox = (id: string, reason: string, type = 'PullRequest'): GitHubNotification => ({
+    id, reason, type, title: id, repoFullName: 'a/b', repoUrl: '', number: 1, unread: true, updatedAt: 1, url: '', host: 'github'
+  })
+
+  it('puts what waits for an answer first, and leaves empty groups out', () => {
+    const feed = buildNotificationFeed(
+      [inbox('m', 'mention'), inbox('r', 'review_requested'), inbox('a', 'author'), inbox('i', 'author', 'Issue')],
+      []
+    )
+    expect(getFeedGroups(feed).map((g) => [g.group, g.items.map(getFeedItemKey)])).toEqual([
+      ['review', ['r']],
+      ['mine', ['a']],
+      ['other', ['m', 'i']]
+    ])
+    expect(getFeedGroups(feed.slice(0, 1)).map((g) => g.group)).toEqual(['other'])
   })
 })

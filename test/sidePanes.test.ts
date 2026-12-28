@@ -16,10 +16,11 @@ describe('side pane widths', () => {
   })
 
   it('starts every pane narrower than the widths it replaced, inside its own bounds', () => {
-    // The fixed widths before panes could be dragged (styles.css).
+    // The fixed widths before panes could be dragged (styles.css). Not prSide: it now holds the
+    // merge checklist and its buttons, and opens wider on purpose.
     const before: Partial<Record<SidePaneId, number>> = {
       rangeDiff: 560, ciRuns: 420, branchCleanup: 620, conflictRadar: 430, timeMachine: 350,
-      prFiles: 300, prSide: 270, issueSide: 240, objects: 250, help: 240, wiki: 220
+      prFiles: 300, issueSide: 240, objects: 250, help: 240, wiki: 220
     }
     for (const [id, size] of Object.entries(SIDE_PANES) as [SidePaneId, (typeof SIDE_PANES)[SidePaneId]][]) {
       expect(size.min).toBeLessThanOrEqual(size.def)

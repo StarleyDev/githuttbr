@@ -4,7 +4,7 @@ category: Sincronização e vários repositórios
 order: 56
 summary: Crie PRs em qualquer lugar; revise e faça merge deles no GitHub e no GitLab.
 keywords: ignorar regras bypass rules contornar proteção de branch merge sem esperar os requisitos sobrepor políticas de branch bypass policy force merge forçar merge merge de admin fechar pull request reabrir abandonar recusar rascunho pronto para revisão marcar como pronto mover para rascunho trocar branch de destino trocar target mudar base retarget destino errado pull request PR merge request revisores responsáveis labels pedir revisão GitHub GitLab Bitbucket Azure DevOps revisão review aprovar merge issues GitHub Enterprise Server GHES self-hosted on-premises self-managed servidores GitLab várias instâncias do GitLab Data Center Stash HTTP access token
-source: 0853b258b5c410ad746c2963505acb73c7c2ab11
+source: 9cab6cd936336ee9adbf8c10953c1b94e96c7db3
 ---
 
 # Hosting e pull requests
@@ -384,7 +384,7 @@ A coluna principal tem três seções:
 
 | Seção | O que tem |
 |---|---|
-| **Conversa** | A descrição, os comentários e as threads de revisão inline (`file:line`, com respostas). Só a conversa rola: a caixa de comentário com comentar / aprovar / pedir mudanças e a caixa de merge (merge, squash ou rebase) ficam fixas embaixo, então um pull request longo nunca as tira de alcance |
+| **Conversa** | A descrição, os comentários e as threads de revisão inline (`file:line`, com respostas). A caixa de comentário fica fixa embaixo. Ao lado, uma coluna traz [o que falta para o merge](pull-requests.md#o-que-falta-para-o-merge), o próprio merge (merge, squash ou rebase) e a sua revisão |
 | **Arquivos** | Cada arquivo alterado e, ao lado da lista, o diff do selecionado, com destaque de sintaxe e mudança por palavra (arquivos com cara de segredo mascarados quando a opção está ligada). Um checklist ✓ de "visto" lembra o seu progresso. Um arquivo sem diff enviado pelo host (binário, ou grande demais) tem link para vê-lo no host |
 | **Checks** | Como foi a CI do commit do head, e por que falhou — veja [a aba Checks](#a-aba-checks). Todas as execuções do repositório — não só as deste pull request — estão na página [Execuções de CI](ci-runs.md) |
 
@@ -393,7 +393,7 @@ A barra lateral mostra:
 | Linha | Mostra |
 |---|---|
 | **Autor** | Quem abriu, e quando |
-| **Status** | Aberto, rascunho, mesclado (por quem, quando) ou fechado; conflitos com o destino |
+| **Status** | Aberto, rascunho, mesclado (por quem, quando) ou fechado |
 | **Revisores** | A decisão mais recente de cada revisor (aprovou, pediu mudanças, comentou) e quem ainda falta revisar, times incluídos |
 | **Responsáveis, labels, milestone** | Como estão no host, labels nas próprias cores |
 | **Branches** | Origem → destino, e o fork de onde vem |
@@ -466,7 +466,7 @@ PR** na linha Status da barra lateral, o que desfaz o fechamento.
 
 **Mover para rascunho** leva um pull request aberto de volta a rascunho — ainda
 não pronto, ninguém chamado para revisar — e **Pronto para revisão** tira do
-rascunho. Um desfaz o outro.
+rascunho. Os dois perguntam antes, e um desfaz o outro.
 
 Depois de um merge, de fechar ou de mudar o rascunho, a página mostra o estado
 novo na hora, e os botões acompanham. Alguns hosts respondem a leitura seguinte
@@ -1012,7 +1012,11 @@ Uma página para tudo que pede a sua atenção, venha de qual host vier, para vo
 não precisar abrir cada integração para descobrir. Acima da lista, uma linha de
 selos — um por integração à qual o perfil está conectado, mais qualquer uma que
 tenha algo para mostrar — conta o que cada uma tem; clicar num selo filtra a lista
-por ela, e **Tudo** traz o resto de volta.
+por ela, e **Todas as origens** traz o resto de volta.
+
+A lista vem em três grupos, com o que precisa de você primeiro: **Esperam sua
+revisão**, **Seus pull requests** — o que mudou nos que você abriu — e
+**Outras**, que podem esperar. Um grupo vazio não aparece.
 
 | Integração | O que aparece na página |
 |------------|-------------------------|
@@ -1020,9 +1024,9 @@ por ela, e **Tudo** traz o resto de volta.
 | Forgejo | A caixa de entrada do servidor do perfil ativo, marcada como lida naquele servidor |
 | GitLab, Azure DevOps, Bitbucket | Pull requests aguardando a sua revisão, e novidades dos que você abriu — aprovado, mudanças pedidas, mesclado, fechado — nos repositórios das suas abas |
 
-Abrir uma linha a marca como lida, e **Marcar todas como lidas** e o **✓** de uma linha
-da caixa de entrada ou de um pedido de revisão também (nas novidades dos seus pull
-requests, o **✓** remove a linha); os filtros **Não lidas** e **Todas** valem para todos os hosts. O GitHub e o
+Abrir uma linha a marca como lida, e **Marcar todas como lidas** e o **Marcar como
+lida** da própria linha também. **Remover da lista**, para as novidades dos seus pull
+requests, fica no menu **…** da linha; os filtros **Não lidas** e **Todas** valem para todos os hosts. O GitHub e o
 Forgejo guardam essa marca. O GitLab, o Azure DevOps e o Bitbucket não têm onde
 guardá-la, então o app guarda, neste computador (as novidades, até o app fechar): abrir o pull request por qualquer
 lugar do app também conta. Um pedido de revisão já visto volta a ficar não lido
@@ -1039,15 +1043,15 @@ disparam quando uma revisão é pedida ou o CI termina.
 os seus pull requests abertos são comparados com a leitura anterior: um revisor
 que acabou de aprovar ou pedir mudanças é novidade, e também um seu que saiu da
 lista de abertos — o host é consultado uma vez para saber se foi mesclado ou
-fechado. No GitLab, Azure DevOps e Bitbucket a novidade aparece nesta página (o
-**✓** remove a linha depois de vista); com as notificações de desktop ligadas,
+fechado. No GitLab, Azure DevOps e Bitbucket a novidade aparece nesta página (**Remover
+da lista** tira a linha depois de vista); com as notificações de desktop ligadas,
 cada uma também dispara uma notificação de desktop — no GitHub e no Forgejo
 também, para os repositórios que você abriu, já que as caixas de entrada deles não
 avisam disso.
 
 **Abrir uma.** Clicar na linha de um pull request — ou na notificação de desktop
-dele — abre [dentro do app](pull-requests.md); os botões da linha copiam o link ou
-abrem no host. A caixa de entrada cobre repositórios que você pode não ter aqui: o
+dele — abre [dentro do app](pull-requests.md); o menu **…** da linha copia o link ou
+abre no host. A caixa de entrada cobre repositórios que você pode não ter aqui: o
 app procura um clone com um remote daquele repositório (o `upstream` de um fork
 vale) entre os abertos, as abas de todos os workspaces e os recentes, e quando não
 há nenhum abre o navegador, dizendo o motivo. Issues, releases e o resto abrem no

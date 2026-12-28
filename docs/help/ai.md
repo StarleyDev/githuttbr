@@ -11,6 +11,33 @@ keywords: ai draft unsaved changes test and save status ready no key not checked
 Every AI feature is **optional** and off until you configure an account.
 Nothing is sent anywhere until you ask for something specific.
 
+## Getting started
+
+You do not need to know what a provider or an endpoint is to begin. In
+**Settings → AI**, **Start** opens a setup that asks one question — *How do you want
+to use AI?* — and each answer asks only for what it needs. If your AI already
+works, you never need it: the page opens on your providers.
+
+| Choose | When | What it asks for | Cost |
+|---|---|---|---|
+| **I have a subscription** | You already pay for Claude, ChatGPT or Gemini | The plan's program, installed and signed in on this computer. No key | Nothing extra, within your plan |
+| **I have an API key** | You have a key from OpenAI, Anthropic, Google, Grok and others | The provider and the key, with a link to get one | You pay for what you use |
+| **I want it on my computer** | Your code must not leave this machine | [Ollama](https://ollama.com), installed and open, and a model | Free |
+
+![The setup behind Start: three ways to use AI](../screenshots/ai-start.webp)
+
+**Test and use** checks the choice before it is put in use, and says what the
+test does: at most one short question, never with your code. Once it works, the
+last step says what is in use and lets you turn the chat and the explanations on
+hover on or off. **Cancel** goes back to the providers and changes nothing.
+
+An AI you already had stays in the list, no longer the one in use.
+
+**The limits:** the setup covers one AI at a time. A custom server, or a different
+AI per profile, is set up on the page itself. For Gemini it only checks that the
+program is installed, not that it is signed in, and a program at a path you typed
+is not tested.
+
 ![AI settings](../screenshots/settings-ai.webp)
 
 ## One AI for every profile

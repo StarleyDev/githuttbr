@@ -4,13 +4,40 @@ category: IA
 order: 80
 summary: Opcionais, agnósticos de provedor, e ancorados no seu código de verdade.
 keywords: limites do plano 5 horas semana ritmo anel pagar com ia ai openai anthropic ollama llm local mensagem de commit explicar revisão wiki ancorado grounded contas conta chave api assinatura cli claude codex gemini modelos lento timeout demorando continuar aguardando cancelar não está respondendo ollama fechado trocar de conta outra conta
-source: 63e4a92e86d19ff58719133c25a8bc46bdb61921
+source: 7dfdf2bdd2597c5be543204b76c047f0b3c0729c
 ---
 
 # Recursos de IA
 
 Todo recurso de IA é **opcional** e fica desligado até você configurar um provedor.
 Nada é enviado para lugar nenhum até você pedir algo específico.
+
+## Primeiros passos
+
+Você não precisa saber o que é um provedor ou um endpoint para começar. Em
+**Configurações → IA**, o botão **Iniciar** abre um passo a passo que faz uma pergunta
+— *Como você quer usar a IA?* — e cada resposta pede só o que precisa. Se a sua IA já
+funciona, você nunca precisa dele: a página abre nos seus provedores.
+
+| Escolha | Quando | O que ela pede | Custo |
+|---|---|---|---|
+| **Já tenho uma assinatura** | Você já paga o Claude, o ChatGPT ou o Gemini | O programa do plano, instalado e com login neste computador. Sem chave | Nada a mais, dentro do plano |
+| **Tenho uma chave de API** | Você tem uma chave da OpenAI, Anthropic, Google, Grok e outros | O provedor e a chave, com um link para conseguir uma | Você paga pelo que usar |
+| **Quero rodar no meu computador** | Seu código não pode sair desta máquina | O [Ollama](https://ollama.com), instalado e aberto, e um modelo | Gratuito |
+
+![O passo a passo do botão Iniciar: três jeitos de usar a IA](../../screenshots/ai-start.webp)
+
+**Testar e usar** confere a escolha antes de colocá-la em uso, e diz o que o
+teste faz: no máximo uma pergunta curta, nunca com o seu código. Quando funciona, o
+último passo diz o que está em uso e deixa ligar ou desligar o chat e as
+explicações ao passar o mouse. **Cancelar** volta aos provedores sem mudar nada.
+
+Uma IA que você já tinha continua na lista, só deixa de ser a que está em uso.
+
+**Os limites:** o passo a passo configura uma IA por vez. Um servidor personalizado,
+ou uma IA diferente por perfil, se configura na própria página. No Gemini ele só
+confere se o programa está instalado, não se o login foi feito, e um programa num
+caminho digitado não é testado.
 
 ![Configurações de IA](../../screenshots/settings-ai.webp)
 

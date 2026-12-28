@@ -13,6 +13,7 @@ import {
   GitPullRequest,
   GitPullRequestArrow,
   CircleDot,
+  CircleHelp,
   Milestone,
   Search,
   RefreshCw,
@@ -267,6 +268,8 @@ interface SectionProps {
    *  expand/collapse choice instead of keeping it in component state. */
   open?: boolean
   onToggle?: (open: boolean) => void
+  /** One line saying what the section is for; the compact spacing leaves it out. */
+  hint?: string
   /** Its share of the pane stack's height while open (`flex-grow`); the splitters move it. */
   grow?: number
 }
@@ -301,6 +304,7 @@ function Section({
   depth = 0,
   open: openProp,
   onToggle,
+  hint,
   grow
 }: SectionProps): React.JSX.Element {
   const [localOpen, setLocalOpen] = useState(defaultOpen)
@@ -357,8 +361,9 @@ function Section({
           <ChevronRight size={13} />
         </motion.span>
         {open && openIcon ? openIcon : icon}
-        <span className="sb-title" title={typeof title === 'string' ? title : undefined}>
+        <span className="sb-title" title={typeof title === 'string' ? [title, hint].filter(Boolean).join('\n') : undefined}>
           {title}
+          {hint && <span className="sb-section-hint">{hint}</span>}
         </span>
         {actions && <span className="sb-actions">{actions}</span>}
         <span className="sb-count">{countLabel ?? count}</span>
@@ -407,6 +412,22 @@ const SECTION_MENU_ICONS: Record<string, { icon: React.JSX.Element; tone: IconTo
   submodules: { icon: <Boxes size={14} />, tone: 'ref' }
 }
 
+/** What each section is for, in one line — the words someone new to git does not know yet. */
+const SECTION_HINT_KEYS: Record<string, TranslationKey> = {
+  local: 'sidebar.hintLocal',
+  remotes: 'sidebar.hintRemotes',
+  prs: 'sidebar.hintPrs',
+  issues: 'sidebar.hintIssues',
+  milestones: 'sidebar.hintMilestones',
+  tags: 'sidebar.hintTags',
+  releases: 'sidebar.hintReleases',
+  todos: 'sidebar.hintTodos',
+  bookmarks: 'sidebar.hintBookmarks',
+  stashes: 'sidebar.hintStashes',
+  worktrees: 'sidebar.hintWorktrees',
+  submodules: 'sidebar.hintSubmodules'
+}
+
 export function Sidebar({ repo }: { repo: RepoData }): React.JSX.Element {
   const { openContextMenu, openModal, setFileView, toast } = useUIStore()
   const refreshPRs = useRepoStore((s) => s.refreshPRs)
@@ -423,6 +444,7 @@ export function Sidebar({ repo }: { repo: RepoData }): React.JSX.Element {
   const sidebarOrder = useMemo(() => repoLayout?.sidebarOrder ?? baseSidebarOrder, [repoLayout, baseSidebarOrder])
   const sidebarHidden = useMemo(() => repoLayout?.sidebarHidden ?? baseSidebarHidden, [repoLayout, baseSidebarHidden])
   const hideEmpty = useSettingsStore((s) => s.settings.sidebarHideEmpty === true)
+  const comfortable = useSettingsStore((s) => s.settings.uiDensity !== 'compact')
   const groupBranches = useSettingsStore((s) => s.settings.groupBranches)
   const profiles = useSettingsStore((s) => s.settings.profiles)
   // A remote on a configured server's hostname that no server claims (ssh to a
@@ -1898,8 +1920,21 @@ export function Sidebar({ repo }: { repo: RepoData }): React.JSX.Element {
       {b.isCurrent && <Check size={12} className="sb-current-mark" />}
       <KindIcon kind="branch" />
       <span className="sb-name">{label}</span>
-      {b.ahead > 0 && <span className="badge ahead">↑{b.ahead}</span>}
-      {b.behind > 0 && <span className="badge behind">↓{b.behind}</span>}
+      {b.ahead > 0 && (
+        <span className="badge ahead" title={interp(t('sidebar.aheadTitle'), { n: b.ahead })}>
+          {comfortable ? interp(t('sidebar.aheadNote'), { n: b.ahead }) : `↑${b.ahead}`}
+        </span>
+      )}
+      {b.behind > 0 && (
+        <span className="badge behind" title={interp(t('sidebar.behindTitle'), { n: b.behind })}>
+          {comfortable ? interp(t('sidebar.behindNote'), { n: b.behind }) : `↓${b.behind}`}
+        </span>
+      )}
+      {comfortable && (!b.upstream || b.upstreamGone) && !branchPresence.get(b.name)?.length && (
+        <span className="sb-local-note" title={t('sidebar.localOnlyTitle')}>
+          {t('sidebar.localOnlyNote')}
+        </span>
+      )}
       {riskDot(b.name)}
       <Presence remoteNames={branchPresence.get(b.name) ?? []} />
       <span
@@ -3316,6 +3351,7 @@ export function Sidebar({ repo }: { repo: RepoData }): React.JSX.Element {
   // How the open sections share the height, dragged by the splitters between them. This machine's.
   const [paneWeights, setPaneWeights] = usePaneWeights('githuttbr.sidebarPaneWeights')
   const resultCount = totalMatches(visibleOrder, tallies)
+  const emptyCount = order.filter((id) => !sidebarHidden.includes(id) && tallies[id]?.total === 0).length
 
   const openSectionsMenu = (x: number, y: number): void => {
     const items: MenuItem[] = order.map((id) => ({
@@ -3437,6 +3473,17 @@ export function Sidebar({ repo }: { repo: RepoData }): React.JSX.Element {
               <ListFilter size={13} />
             </span>
             <span
+              className="icon-btn sb-help-btn"
+              role="button"
+              tabIndex={0}
+              aria-label={t('sidebar.help')}
+              title={t('sidebar.help')}
+              onKeyDown={keyActivate}
+              onClick={() => useSettingsStore.getState().openHelpPage('branching')}
+            >
+              <CircleHelp size={13} />
+            </span>
+            <span
               className="icon-btn sb-sections-btn"
               role="button"
               tabIndex={0}
@@ -3463,7 +3510,10 @@ export function Sidebar({ repo }: { repo: RepoData }): React.JSX.Element {
 
           <div className="sb-panes">
             {shown.map((id, i) => {
-              const el = sections[id]
+              const section = sections[id]
+              const el = isValidElement(section)
+                ? cloneElement(section as React.ReactElement<SectionProps>, { hint: SECTION_HINT_KEYS[id] && t(SECTION_HINT_KEYS[id]) })
+                : section
               const open = isOpenSection(el)
               const prev = i > 0 ? shown[i - 1] : null
               // A splitter between two open neighbours: drag it to move height
@@ -3484,6 +3534,17 @@ export function Sidebar({ repo }: { repo: RepoData }): React.JSX.Element {
               )
             })}
           </div>
+          {!filtering && emptyCount > 0 && (
+            <button
+              type="button"
+              className="sb-empty-toggle"
+              onClick={() => useSettingsStore.getState().update((st) => ({ ...st, sidebarHideEmpty: !hideEmpty }))}
+            >
+              {emptyCount === 1
+                ? t(hideEmpty ? 'sidebar.showEmptyOne' : 'sidebar.hideEmptyOne')
+                : interp(t(hideEmpty ? 'sidebar.showEmptyMany' : 'sidebar.hideEmptyMany'), { n: emptyCount })}
+            </button>
+          )}
           {emptySections.length > 0 && (
             <ul className="sb-nomatch" aria-label={t('sidebar.noMatchSections')}>
               {emptySections.map((id) => (

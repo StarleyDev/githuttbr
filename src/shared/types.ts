@@ -202,6 +202,8 @@ export interface BranchInfo {
   name: string
   sha: string
   upstream: string | null
+  /** It follows a branch that is no longer on the server: ahead/behind say nothing then. */
+  upstreamGone?: true
   ahead: number
   behind: number
   isCurrent: boolean
@@ -5120,6 +5122,9 @@ export interface AppSettings {
   groupTabStyle?: 'default' | 'short' | 'hover'
   /** Under 'hover': how many repositories a group shows before the rest go to its picker. Absent means 3. */
   groupVisibleRepos?: number
+  /** How much room the whole interface gives its rows and text. The commit graph's
+   *  own row height (graphStyle.density) is a separate choice on top of it. */
+  uiDensity: UiDensity
   /** Which side the branches/files sidebar docks on. */
   sidebarSide: 'left' | 'right'
   /** Let the right details panel span the full window height instead of
@@ -5313,6 +5318,8 @@ export function defaultGraphColumns(): GraphColumns {
  * in AppSettings so it persists per-machine and applies to every repo.
  */
 export type GraphEdgeStyle = 'rounded' | 'sharp' | 'curved' | 'straight'
+export type UiDensity = 'comfortable' | 'compact'
+
 export type GraphDensity = 'compact' | 'comfortable' | 'spacious'
 export type GraphLineWidth = 'thin' | 'normal' | 'thick'
 /** How commit nodes are drawn: `normal` shows author avatars; `compact`
@@ -5686,6 +5693,7 @@ export function defaultSettings(): AppSettings {
     terminalShell: 'powershell',
     terminalPoshTheme: '',
     tabSizing: 'fit',
+    uiDensity: 'comfortable',
     sidebarSide: 'left',
     rightPanelFullHeight: false
   }

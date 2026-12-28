@@ -379,7 +379,7 @@ The main column has three sections:
 
 | Section | What it holds |
 |---|---|
-| **Conversation** | The description, comments and inline review threads (`file:line`, with replies). Only the conversation scrolls: the comment box with comment / approve / request changes, and the merge box (merge, squash or rebase), stay fixed at the bottom, so a long pull request never pushes them out of reach |
+| **Conversation** | The description, comments and inline review threads (`file:line`, with replies). The comment box stays fixed at the bottom. Beside it, a column holds [what is left to merge](pull-requests.md#what-is-left-to-merge), the merge itself (merge, squash or rebase) and your review |
 | **Files** | Every changed file, and the selected one's diff beside the list, with syntax highlighting and word-level changes (secret-looking files masked when that setting is on). A ✓ "viewed" checklist remembers your progress. A file the host sends no diff for (a binary, or one too large) links to it on the host |
 | **Checks** | How the head commit's CI went, and why it failed — see [the Checks tab](#the-checks-tab). Every run of the repository — not only this pull request's — is on the [CI runs](ci-runs.md) page |
 
@@ -388,7 +388,7 @@ The sidebar shows:
 | Row | Shows |
 |---|---|
 | **Author** | Who opened it, and when |
-| **Status** | Open, draft, merged (by whom, when) or closed; conflicts with the target |
+| **Status** | Open, draft, merged (by whom, when) or closed |
 | **Reviewers** | Each reviewer's latest decision (approved, changes requested, commented) and who is still awaiting review, teams included |
 | **Assignees, labels, milestone** | As set on the host, labels in their own colours |
 | **Branches** | Source → target, and the fork it comes from |
@@ -461,7 +461,7 @@ close.
 
 **Move to draft** takes an open pull request back to draft — not ready, nobody
 asked to review it — and **Ready for review** takes a draft out again. Each
-undoes the other.
+asks first, and undoes the other.
 
 After a merge, a close or a draft change the page shows the new state at once,
 and its buttons follow. Some hosts answer the next read with the old state for
@@ -996,7 +996,11 @@ One page for everything that wants your attention, whichever host it came
 from, so you do not have to open each integration to find out. Above the list,
 a row of badges — one per integration the profile is connected to, plus any
 that has something to show — counts what each one holds; clicking a badge
-filters the list to it, **Everything** brings the rest back.
+filters the list to it, **All sources** brings the rest back.
+
+The list comes in three groups, the ones that need you first: **Waiting for
+your review**, **Your pull requests** — what changed in the ones you opened —
+and **Other**, which can wait. An empty group is not shown.
 
 | Integration | What lands on the page |
 |-------------|------------------------|
@@ -1004,8 +1008,9 @@ filters the list to it, **Everything** brings the rest back.
 | Forgejo | The active profile's server inbox, marked read on that server |
 | GitLab, Azure DevOps, Bitbucket | Pull requests waiting for your review, and news about the ones you opened — approved, changes requested, merged, closed — across the repositories in your tabs |
 
-Opening a row marks it as read, and so do **Mark all read** and the **✓** of an inbox
-row or a review request (on news about your own pull requests, **✓** removes it); the
+Opening a row marks it as read, and so do **Mark all read** and the row's own
+**Mark as read**. **Remove from the list**, for news about your own pull
+requests, is in the row's **…** menu; the
 **Unread** and **All** filters hold for every host. GitHub and Forgejo keep the mark
 themselves. GitLab, Azure DevOps and Bitbucket have nowhere to keep it, so the app
 does, on this computer (for news, until the app closes): opening the pull request from anywhere in the app counts
@@ -1022,14 +1027,14 @@ CI finishes.
 your open pull requests are compared with the last read: a reviewer who has
 just approved or asked for changes is news, and so is one of yours that left
 the open list — the host is asked once whether it was merged or closed. On
-GitLab, Azure DevOps and Bitbucket that news lands on this page (**✓** removes
-a row once seen); with desktop notifications on, each one also raises a desktop
+GitLab, Azure DevOps and Bitbucket that news lands on this page (**Remove from the
+list** takes a row out once seen); with desktop notifications on, each one also raises a desktop
 notification — on GitHub and Forgejo too, for the repositories you have
 opened, since their inboxes do not announce these.
 
 **Opening one.** Clicking a pull request's row — or its desktop notification —
-opens it [inside the app](pull-requests.md); buttons on the row copy its link or
-open it on the host instead. An inbox covers repositories you may not have here:
+opens it [inside the app](pull-requests.md); the row's **…** menu copies its link
+or opens it on the host instead. An inbox covers repositories you may not have here:
 the app looks for a clone with a remote of that repository (a fork's `upstream`
 counts) among the open ones, the tabs of every workspace and the recent ones, and
 when there is none the browser opens, saying why. Issues, releases and the rest

@@ -966,6 +966,17 @@ export function GraphView({ repo }: { repo: RepoData }): React.JSX.Element {
     return null
   }
 
+  // "More actions" in the commit panel: the menu is this view's, so the panel asks for it here.
+  const commitMenuRequest = useUIStore((s) => s.commitMenuRequest)
+  useEffect(() => {
+    if (!commitMenuRequest) return
+    useUIStore.getState().requestCommitMenu(null)
+    const commit = repo.commits.find((c) => c.hash === commitMenuRequest.hash)
+    if (commit) openCommitMenu(commitMenuRequest.x, commitMenuRequest.y, commit)
+    // openCommitMenu is made anew on every render; the request alone decides when it opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [commitMenuRequest])
+
   // Scroll the graph to a requested commit (e.g. when clicking a branch).
   useEffect(() => {
     if (!scrollToHash) return

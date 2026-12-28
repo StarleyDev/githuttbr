@@ -624,11 +624,30 @@ left out by the host — shows **—** instead of **+0 −0**, which would read 
 and when the host counts the lines anyway (GitHub does, even for a patch it
 leaves out), the counts are shown.
 
+## What is left to merge
+
+Whether a pull request can go in depends on several things a host shows in
+several places: the reviews, the checks, the open conversations, the conflicts.
+**What is left to merge**, at the top of the side column, lists them together, one
+line each: done, still running, or stopping you — with what to do about it.
+
+- **Ask for a new review** appears once a reviewer has asked for changes, on
+  GitHub and Forgejo: it tells them the changes are ready to be looked at again.
+- **Merge** works whenever the host allows it. It always asks first, bypassing the
+  rules included, and the question lists what is still open.
+- **Your review**, the card below, holds **Approve** and **Request changes**. Each asks
+  before it is sent, and says what goes along: your text, your line comments.
+
+**The limit:** the list is what the host reported. bitbucket.org does not say
+whether the branches conflict, so there is no line about it there. A rule the host refuses the
+merge for without naming it shows as just that, and a list with nothing open is
+not a promise that the host will accept.
+
 ## What conflicts with the target branch
 
 A host tells you *that* a pull request conflicts, rarely *where*. When it says
-so, the page works out the rest: under **Has conflicts with the target branch**,
-in the sidebar, it says how many files are in conflict. Click the count and the
+so, the page works out the rest: in **What is left to merge**, beside the
+conversation, it says how many files are in conflict. Click the count and the
 **Files** tab opens narrowed to them, on the first one.
 
 There, a file in conflict wears a red **Conflict** mark in the list (a folded
@@ -737,9 +756,9 @@ files. While any wait:
 
 - The Files tab says how many, with **Finish the review**, which goes to the
   Conversation tab.
-- Under the main comment box, a line says how many go with the review. **Approve**,
-  **Request changes** and **Send review** (the *Comment* button, renamed) send
-  them all, with whatever the box says as the summary.
+- **Your review**, beside the conversation, says how many go with it. **Approve**,
+  **Request changes** and **Send review** send them all, with whatever the main
+  comment box says as the summary.
 
 What each host does with it:
 

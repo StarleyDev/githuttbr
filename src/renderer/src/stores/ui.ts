@@ -610,6 +610,8 @@ interface UIState {
   conflictSessions: Record<string, ConflictSession>
   fileSearch: FileSearchState | null
   scrollToHash: string | null
+  /** The commit panel asking the graph for a commit's full menu, at a point on screen. */
+  commitMenuRequest: { hash: string; x: number; y: number } | null
   layout: PanelLayout
   /** True while the in-app file editor holds unsaved changes — drives the
    *  discard guard before navigating away. */
@@ -683,6 +685,7 @@ interface UIState {
    *  that repository closes first: it covers the graph, so the jump would land
    *  out of sight. */
   requestScrollTo(hash: string | null, repoPath?: string): void
+  requestCommitMenu(request: UIState['commitMenuRequest']): void
   setLayout(partial: Partial<PanelLayout>): void
   /** Reset all persisted panel sizes (widths/heights/collapse) to defaults. */
   resetLayout(): void
@@ -741,6 +744,7 @@ export const useUIStore = create<UIState>((set, get) => ({
   conflictSessions: {},
   fileSearch: null,
   scrollToHash: null,
+  commitMenuRequest: null,
   layout: loadLayout(),
   editorDirty: false,
   cosmos: null,
@@ -888,6 +892,7 @@ export const useUIStore = create<UIState>((set, get) => ({
   setFileSearch: (fileSearch) => set({ fileSearch }),
   // A comparison page steps back to the graph by itself when this is set (BranchComparePage).
   requestScrollTo: (scrollToHash) => set({ scrollToHash }),
+  requestCommitMenu: (commitMenuRequest) => set({ commitMenuRequest }),
   setLayout: (partial) => {
     const layout = { ...get().layout, ...partial }
     set({ layout })

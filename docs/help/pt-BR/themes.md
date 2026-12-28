@@ -4,7 +4,7 @@ category: Deixe do seu jeito
 order: 100
 summary: Temas nativos, claros e escuros, mais os personalizados e os gerados por IA.
 keywords: fonte do sistema fontes instaladas tema temas theme themes escuro dark claro light aparência cores tamanho da fonte grafo graph paleta buscar pesquisar configurações encontrar search settings ícone ícones cores dos ícones icon colors capivara capybara tom monocromático fontes fonte font família jetbrains mono fira code cascadia inter roboto geist saira anaheim kode mono ligaduras
-source: e292edf6d0cfd40305856817d24c913b63a336ad
+source: dda9b845cb3c29da7644e18d0f2406e2f2de2cf7
 ---
 
 # Temas e aparência
@@ -208,6 +208,22 @@ valem para o app inteiro, então o próprio app é a prévia delas.
 Como as Configurações se organizam, e como buscar nelas: [Configurações](settings.md).
 
 ## Layout
+
+O **Espaçamento** decide quanto espaço ocupam a barra de ferramentas, a barra lateral,
+as notificações e um pull request. *Confortável*, o padrão, tem texto maior, linhas
+mais altas e uma frase dizendo para que serve cada seção da barra lateral.
+*Compacta* volta às linhas densas, com a barra de ferramentas na ordem de
+antes. Mude em
+**Configurações → Layout**.
+
+Em *Confortável*, a barra de ferramentas começa pelo que você faz todo dia, e
+**Enviar** diz o que está esperando, na última busca — *Enviar 2 commits*, *Publicar
+branch*, *Tudo enviado*. Refazer, Pop e as configurações do repositório ficam em
+**Mais**.
+
+**O limite:** o grafo e as outras telas mantêm os próprios tamanhos. A densidade das
+linhas do grafo fica em **Configurações → Grafo**, e o zoom da barra de status aumenta
+tudo.
 
 Barra lateral à esquerda ou à direita, painéis redimensionáveis por toda parte — a
 coluna lateral de cada página (as execuções no CI runs, os pares no O que mudou

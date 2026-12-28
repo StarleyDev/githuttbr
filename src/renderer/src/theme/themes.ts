@@ -1,3 +1,4 @@
+import { getReadableText, getTextOnFill } from '../lib/contrast'
 import type { AppTheme, CodeTheme, ThemeMode, AppThemeColors, CodeThemeColors, TerminalTheme } from '../../../shared/types'
 import { PRODUCT_NAME } from '../../../shared/brand'
 
@@ -5,7 +6,7 @@ import { PRODUCT_NAME } from '../../../shared/brand'
 // Every built-in theme ships a light and a dark palette. The active palette is
 // chosen at apply-time from the user's appearance mode (light / dark / auto).
 
-export const APP_THEMES: AppTheme[] = [
+const BUILTIN_APP_THEMES: AppTheme[] = [
   {
     id: 'githuttbr',
     name: PRODUCT_NAME,
@@ -563,6 +564,20 @@ export const APP_THEMES: AppTheme[] = [
     }
   }
 ]
+
+/** The dimmest text, brought up to a readable contrast on the backgrounds it sits on. */
+function withReadableText(c: AppThemeColors): AppThemeColors {
+  const backgrounds = [c.bg0, c.bg1, c.bg2, c.bg3]
+  const text2 = getReadableText(c.text2, c.text0, backgrounds)
+  return { ...c, text1: getReadableText(c.text1, c.text0, backgrounds), text2 }
+}
+
+/** Only the built-in palettes: in a custom theme every colour is the user's own choice. */
+export const APP_THEMES: AppTheme[] = BUILTIN_APP_THEMES.map((theme) => ({
+  ...theme,
+  light: withReadableText(theme.light),
+  dark: withReadableText(theme.dark)
+}))
 
 // ─── Built-in code (syntax) themes ───────────────────────────────────────────
 
@@ -1153,6 +1168,7 @@ export function getAppThemeVars(c: AppThemeColors): Record<string, string> {
     '--text-1': c.text1,
     '--text-2': c.text2,
     '--accent': c.accent,
+    '--on-accent': getTextOnFill(c.accent),
     '--accent-soft': hexToRgba(c.accent, 0.14),
     '--green': c.green,
     '--red': c.red,

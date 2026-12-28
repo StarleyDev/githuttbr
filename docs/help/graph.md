@@ -112,6 +112,13 @@ drop a stash whose parent they drop, as noted above.
 
 ## Commit details
 
+Three buttons say what can be done with the commit, so you do not have to know
+about the right-click menu: **Branch from here**, **Revert this commit** — which adds
+a new commit with the opposite of this one, and erases nothing — and **More
+actions**, the graph's whole menu. That last one needs the graph on screen: it is
+off while a file or an editor covers it, or while the commit is older than the
+history loaded.
+
 Selecting a commit shows its changed files (tree or flat), author, SHA,
 co-authors, and its signature. The header above the file list splits the
 count by kind, coloured like the glyphs on the rows. Hover it for the plain

@@ -1,22 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
-import {
-  Bell,
-  RefreshCw,
-  CheckCheck,
-  Check,
-  GitPullRequest,
-  CircleDot,
-  Tag,
-  GitCommit,
-  MessagesSquare,
-  ExternalLink,
-  Link2,
-  TriangleAlert
-} from 'lucide-react'
-import { hostingApi, shellApi } from '../infrastructure/api'
+import { RefreshCw, CheckCheck, GitPullRequest, ExternalLink, Link2, TriangleAlert, X } from 'lucide-react'
+import { shellApi } from '../infrastructure/api'
 import { useSettingsStore } from '../stores/settings'
-import { useUIStore } from '../stores/ui'
+import { useUIStore, type MenuItem } from '../stores/ui'
 import { useRepoStore } from '../stores/repo'
 import { usePrEventsStore } from '../stores/prEvents'
 import { markPrNotificationsSeen } from '../stores/prSeen'
@@ -31,11 +18,14 @@ import {
   getFeedFailures,
   getFeedItemKey,
   getFeedItemPr,
+  getFeedGroups,
   getFeedRepos,
   getWorkspaceFeedRepos,
   profileHasHost,
+  type FeedGroup,
   type FeedItem
 } from '../lib/notificationFeed'
+import { openSettings } from '../lib/openSettings'
 import { getReviewMarks } from '../lib/reviewSeen'
 import { getPrVisitKey } from '../lib/prVisitKey'
 import { readableError } from '../lib/gitErrorHint'
@@ -45,6 +35,7 @@ import { createGapGuard, INBOX_RETURN_GAP_MS, subscribeWindowReturn } from '../l
 import { HOST_LOGO } from './HostLogos'
 import { MY_PR_EVENT_KEYS } from '../lib/myPrWatch'
 import { PageHead } from './PageHead'
+import { NotificationRow } from './NotificationRow'
 
 /** How long Refresh waits before giving the button back; late answers still land. */
 const REFRESH_PATIENCE_MS = 30_000
@@ -55,34 +46,17 @@ const REASON_KEYS: Record<string, TranslationKey> = {
   assign: 'notif.reason.assign',
   author: 'notif.reason.author',
   comment: 'notif.reason.comment',
-  ci_activity: 'notif.ciActivity',
+  ci_activity: 'notif.reason.ci',
   invitation: 'notif.reason.invitation',
   manual: 'notif.reason.manual',
   mention: 'notif.reason.mention',
   push: 'notif.reason.push',
-  review_requested: 'notif.reviewRequested',
+  review_requested: 'notif.reason.review',
   security_alert: 'notif.reason.security_alert',
   state_change: 'notif.reason.state_change',
   // GitHub's two ways of saying you follow the thread read the same.
   subscribed: 'notif.reason.manual',
   team_mention: 'notif.reason.team_mention'
-}
-
-function typeIcon(type: string): React.JSX.Element {
-  switch (type) {
-    case 'PullRequest':
-      return <GitPullRequest size={15} />
-    case 'Issue':
-      return <CircleDot size={15} />
-    case 'Release':
-      return <Tag size={15} />
-    case 'Commit':
-      return <GitCommit size={15} />
-    case 'Discussion':
-      return <MessagesSquare size={15} />
-    default:
-      return <Bell size={15} />
-  }
 }
 
 function timeLabel(sec: number): string {
@@ -97,54 +71,30 @@ function timeLabel(sec: number): string {
   return new Date(sec * 1000).toLocaleDateString()
 }
 
-/** The same three on every pull request's row: copy its link, see it on the host, open it here. */
-function PrLinkActions({
-  number,
-  url,
-  onOpen,
-  onOpenInBrowser
-}: {
-  number: number
-  /** Empty when the host gave none: there is nothing to copy or to visit then. */
-  url: string
-  onOpen: () => void
-  onOpenInBrowser?: () => void
-}): React.JSX.Element {
-  const t = useT()
+/** What each group holds, and what is expected of the reader. */
+const GROUP_KEYS: Record<FeedGroup, { title: TranslationKey; hint: TranslationKey }> = {
+  review: { title: 'notif.groupReview', hint: 'notif.groupReviewHint' },
+  mine: { title: 'notif.groupMine', hint: 'notif.groupMineHint' },
+  other: { title: 'notif.groupOther', hint: 'notif.groupOtherHint' }
+}
+
+/** The same on every pull request's row: open it here, see it on the host, copy its link. */
+function getPrMenu(number: number, url: string, onOpen: () => void, onOpenInBrowser: () => void): MenuItem[] {
   const copyLink = (): void => {
     const toast = useUIStore.getState().toast
     navigator.clipboard.writeText(url).then(
-      () => toast('success', interp(t('prList.linkCopied'), { id: number })),
-      () => toast('error', t('prList.linkCopyFailed'))
+      () => toast('success', interp(tr('prList.linkCopied'), { id: number })),
+      () => toast('error', tr('prList.linkCopyFailed'))
     )
   }
-  return (
-    <>
-      {url && (
-        <>
-          <button
-            className="notif-action"
-            title={t('prList.copyLink')}
-            aria-label={interp(t('prList.copyLinkTo'), { id: number })}
-            onClick={copyLink}
-          >
-            <Link2 size={14} />
-          </button>
-          <button
-            className="notif-action"
-            title={t('notif.openBrowser')}
-            aria-label={t('notif.openBrowser')}
-            onClick={onOpenInBrowser ?? (() => void shellApi.openExternal(url))}
-          >
-            <ExternalLink size={14} />
-          </button>
-        </>
-      )}
-      <button className="notif-action" title={t('notif.openPr')} aria-label={t('notif.openPr')} onClick={onOpen}>
-        <GitPullRequest size={14} />
-      </button>
-    </>
-  )
+  const open: MenuItem = { label: tr('notif.openPr'), icon: <GitPullRequest size={14} />, onClick: onOpen }
+  // The host may give no address: there is nothing to copy or to visit then.
+  if (!url) return [open]
+  return [
+    open,
+    { label: tr('notif.openBrowser'), icon: <ExternalLink size={14} />, onClick: onOpenInBrowser },
+    { label: tr('prList.copyLink'), icon: <Link2 size={14} />, onClick: copyLink }
+  ]
 }
 
 /**
@@ -309,220 +259,206 @@ export function NotificationsPage(): React.JSX.Element {
   }
 
   const unreadCount = useMemo(() => everything.filter((i) => i.unread).length, [everything])
-  const emptyText = (): string => {
-    if (loading) return t('notif.loading')
-    if (hostFilter) return interp(t('notif.noneHost'), { host: HOST_PRODUCT_NAME[hostFilter] })
-    return showAll ? t('notif.noneAll') : t('notif.noneUnread')
+  const reviewCount = useMemo(
+    () => getFeedGroups(everything.filter((i) => i.unread)).find((g) => g.group === 'review')?.items.length ?? 0,
+    [everything]
+  )
+  const summary = (): string => {
+    if (unreadCount === 0) return loading && everything.length === 0 ? t('notif.loading') : t('notif.summaryNone')
+    const unread = unreadCount === 1 ? t('notif.summaryOne') : interp(t('notif.summaryMany'), { n: unreadCount })
+    if (reviewCount === 0) return unread
+    const review = reviewCount === 1 ? t('notif.summaryReviewOne') : interp(t('notif.summaryReviewMany'), { n: reviewCount })
+    return `${unread} ${review}`
+  }
+  const isConnected = badges.length > 0
+  const groups = useMemo(() => getFeedGroups(shown), [shown])
+
+  const renderEmpty = (): React.JSX.Element => {
+    if (loading) return <p className="notif-empty">{t('notif.loading')}</p>
+    if (hostFilter)
+      return <p className="notif-empty">{interp(t('notif.noneHost'), { host: HOST_PRODUCT_NAME[hostFilter] })}</p>
+    if (!isConnected)
+      return (
+        <div className="notif-empty">
+          <strong>{t('notif.noTokenTitle')}</strong>
+          <p>{t('notif.noToken')}</p>
+          <button className="btn primary" onClick={() => openSettings('integrations')}>
+            {t('notif.connect')}
+          </button>
+        </div>
+      )
+    return (
+      <div className="notif-empty">
+        <strong>{t(showAll ? 'notif.noneAll' : 'notif.noneUnread')}</strong>
+        <p>{t('notif.emptyHint')}</p>
+        {!showAll && (
+          <button className="btn ghost" onClick={() => setShowAll(true)}>
+            {t('notif.showAll')}
+          </button>
+        )}
+      </div>
+    )
+  }
+
+  const renderItem = (item: FeedItem, isReview: boolean): React.JSX.Element => {
+    const when = item.at > 0 ? timeLabel(item.at) : ''
+    const shared = { host: item.host, when, unread: item.unread, isReview, onOpen: () => openItem(item) }
+    if (item.kind === 'inbox') {
+      const { n } = item
+      const isPr = isPrNotification(n)
+      return (
+        <NotificationRow
+          key={n.id}
+          {...shared}
+          title={n.title}
+          sentence={t(REASON_KEYS[n.reason] ?? 'notif.reason.other')}
+          where={`${n.repoFullName}${n.number != null ? ` #${n.number}` : ''}`}
+          onMarkRead={() => void markRead(n)}
+          menu={() =>
+            isPr
+              ? getPrMenu(n.number, n.url, () => open(n), () => openInBrowser(n))
+              : [{ label: tr('notif.openBrowser'), icon: <ExternalLink size={14} />, onClick: () => openInBrowser(n) }]
+          }
+        />
+      )
+    }
+    const { number, repoPath } = getFeedItemPr(item)
+    const { title, url } = item.kind === 'event' ? item.e : item.pr
+    const common = {
+      ...shared,
+      title,
+      where: `${repoPath.split(/[\\/]/).pop() ?? repoPath} #${number}`,
+      onMarkRead: () => markSeen(item)
+    }
+    const menu = (): MenuItem[] => getPrMenu(number, url, () => openItem(item), () => openItemInBrowser(item))
+    if (item.kind === 'review') {
+      const { author } = item.pr
+      return (
+        <NotificationRow
+          key={getFeedItemKey(item)}
+          {...common}
+          sentence={author ? interp(t('notif.reviewBy'), { who: author }) : t('notif.reason.review')}
+          menu={menu}
+        />
+      )
+    }
+    const { e } = item
+    return (
+      <NotificationRow
+        key={e.key}
+        {...common}
+        sentence={interp(t(MY_PR_EVENT_KEYS[e.kind]), { who: e.who ?? '' })}
+        menu={() => [
+          ...menu(),
+          { separator: true },
+          {
+            label: tr('notif.dismiss'),
+            icon: <X size={14} />,
+            onClick: () => usePrEventsStore.getState().dismissPrEvent(e.key)
+          }
+        ]}
+      />
+    )
   }
 
   return (
     <div className="changelog-page">
       <motion.div
-        className="changelog-inner"
+        className="changelog-inner notif-page"
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.2 }}
       >
         <PageHead>
-          <header className="changelog-header">
-            <div className="changelog-title">
-              <Bell size={20} />
-              <div>
-                <h1>{t('notif.title')}</h1>
-                <span className="settings-hint">{t('notif.subtitle')}</span>
-              </div>
+          <header className="notif-head">
+            <div>
+              <h1>{t('notif.title')}</h1>
+              <p role="status">{summary()}</p>
             </div>
+            <button className="btn ghost" onClick={() => void refreshAll()} disabled={refreshing} aria-busy={refreshing}>
+              <RefreshCw size={14} className={refreshing || loading || workspaceBusy ? 'spin' : undefined} />
+              {t('notif.refresh')}
+            </button>
+            <button className="btn ghost" onClick={() => void markAllRead()} disabled={unreadCount === 0}>
+              <CheckCheck size={14} />
+              {t('notif.markAllRead')}
+            </button>
           </header>
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 10 }}>
-            <div className="codesearch-tabs" style={{ margin: 0 }}>
-              <button className={`codesearch-tab ${!showAll ? 'active' : ''}`} onClick={() => setShowAll(false)}>
-                {t('notif.unread')} {unreadCount > 0 ? `(${unreadCount})` : ''}
+          <div className="notif-filters">
+            <div className="choice-row" role="group" aria-label={t('notif.showLabel')}>
+              <button className={`choice-btn ${!showAll ? 'active' : ''}`} aria-pressed={!showAll} onClick={() => setShowAll(false)}>
+                {t('notif.unread')}
               </button>
-              <button className={`codesearch-tab ${showAll ? 'active' : ''}`} onClick={() => setShowAll(true)}>
+              <button className={`choice-btn ${showAll ? 'active' : ''}`} aria-pressed={showAll} onClick={() => setShowAll(true)}>
                 {t('notif.all')}
               </button>
             </div>
-            <button className="btn ghost small" onClick={() => void refreshAll()} disabled={refreshing} aria-busy={refreshing}>
-              <RefreshCw size={13} className={refreshing || loading || workspaceBusy ? 'spin' : undefined} />
-              {t('notif.refresh')}
-            </button>
-            <button
-              className="btn ghost small"
-              onClick={() => void markAllRead()}
-              disabled={unreadCount === 0}
-              style={{ marginLeft: 'auto' }}
-            >
-              <CheckCheck size={13} />
-              {t('notif.markAllRead')}
-            </button>
-          </div>
-          {badges.length > 0 && (
-            <div className="notif-hosts" role="toolbar" aria-label={t('notif.hostsLabel')}>
-              <button
-                className={`notif-host ${hostFilter === null ? 'active' : ''}`}
-                aria-pressed={hostFilter === null}
-                onClick={() => setHostFilter(null)}
-              >
-                {t('notif.hostsAll')}
-                <span className="notif-host-count">{feed.length}</span>
-              </button>
-              {badges.map((b) => {
-                const Logo = HOST_LOGO[b.host]
-                const name = HOST_PRODUCT_NAME[b.host]
-                return (
-                  <button
-                    key={b.host}
-                    className={`notif-host ${hostFilter === b.host ? 'active' : ''}`}
-                    aria-pressed={hostFilter === b.host}
-                    title={interp(t('notif.hostTitle'), { host: name, n: b.count, unread: b.unread })}
-                    onClick={() => setHostFilter(hostFilter === b.host ? null : b.host)}
-                  >
-                    <Logo size={13} />
-                    {name}
-                    <span className={`notif-host-count ${b.unread > 0 ? 'unread' : ''}`}>{b.count}</span>
-                  </button>
-                )
-              })}
-            </div>
-          )}
-          {failures.map((f) => (
-            <p key={`${f.host}|${f.kind}|${f.reason}`} className="notif-failure" role="status">
-              <TriangleAlert size={13} aria-hidden="true" />
-              <span>
-                {interp(t(f.kind === 'identity' ? 'notif.hostIdentity' : 'notif.hostFailed'), {
-                  host: f.repos.length > 0 ? `${HOST_PRODUCT_NAME[f.host]} (${f.repos.join(', ')})` : HOST_PRODUCT_NAME[f.host]
+            <span className="notif-filters-gap" />
+            {badges.length > 0 && (
+              <div className="choice-row" role="group" aria-label={t('notif.hostsLabel')}>
+                <button
+                  className={`choice-btn ${hostFilter === null ? 'active' : ''}`}
+                  aria-pressed={hostFilter === null}
+                  onClick={() => setHostFilter(null)}
+                >
+                  {t('notif.hostsAll')}
+                </button>
+                {badges.map((b) => {
+                  const Logo = HOST_LOGO[b.host]
+                  const name = HOST_PRODUCT_NAME[b.host]
+                  return (
+                    <button
+                      key={b.host}
+                      className={`choice-btn ${hostFilter === b.host ? 'active' : ''}`}
+                      aria-pressed={hostFilter === b.host}
+                      title={interp(t('notif.hostTitle'), { host: name, n: b.count, unread: b.unread })}
+                      onClick={() => setHostFilter(hostFilter === b.host ? null : b.host)}
+                    >
+                      <Logo size={13} />
+                      {name}
+                      {b.count > 0 && <span className="notif-host-count">{b.count}</span>}
+                    </button>
+                  )
                 })}
-                {f.reason && <span className="notif-failure-reason"> {readableError(f.reason, t, interp)}</span>}
-              </span>
-            </p>
-          ))}
+              </div>
+            )}
+          </div>
         </PageHead>
 
-        {/* No integration connected and nothing arrived (not even through the
-            credential helper's github.com fallback): point at Settings. */}
-        {!loading && badges.length === 0 ? (
-          <p className="settings-hint">{t('notif.noToken')}</p>
-        ) : shown.length === 0 ? (
-          <p className="settings-hint">{emptyText()}</p>
-        ) : (
-          <div style={{ border: '1px solid var(--border-soft)', borderRadius: 8, overflow: 'hidden' }}>
-            {shown.map((item, i) => {
-              const Logo = HOST_LOGO[item.host]
-              const border = { borderTop: i === 0 ? 'none' : '1px solid var(--border-soft)' }
-              if (item.kind === 'event') {
-                const { e } = item
-                const repoName = e.repoPath.split(/[\\/]/).pop() ?? e.repoPath
-                return (
-                  <div key={e.key} className={`notif-row ${item.unread ? 'unread' : ''}`} style={border}>
-                    <span className="notif-dot" />
-                    <span className="notif-type" title={HOST_PRODUCT_NAME[item.host]}>
-                      <Logo size={15} />
-                    </span>
-                    <button className="notif-main" onClick={() => openItem(item)}>
-                      <span className="notif-title">{e.title}</span>
-                      <span className="notif-meta">
-                        <span className="notif-reason">{interp(t(MY_PR_EVENT_KEYS[e.kind]), { who: e.who ?? '' })}</span>
-                        {' · '}
-                        {repoName}
-                        {` #${e.number}`}
-                        {' · '}
-                        {timeLabel(e.at)}
-                      </span>
-                    </button>
-                    <button
-                      className="notif-action"
-                      title={t('notif.dismiss')}
-                      onClick={() => usePrEventsStore.getState().dismissPrEvent(e.key)}
-                    >
-                      <Check size={14} />
-                    </button>
-                    <PrLinkActions
-                      number={e.number}
-                      url={e.url}
-                      onOpen={() => openItem(item)}
-                      onOpenInBrowser={() => openItemInBrowser(item)}
-                    />
-                  </div>
-                )
-              }
-              if (item.kind === 'review') {
-                const { pr } = item
-                const repoName = item.repoPath.split(/[\\/]/).pop() ?? item.repoPath
-                return (
-                  <div key={getFeedItemKey(item)} className={`notif-row ${item.unread ? 'unread' : ''}`} style={border}>
-                    <span className="notif-dot" />
-                    <span className="notif-type" title={HOST_PRODUCT_NAME[item.host]}>
-                      <Logo size={15} />
-                    </span>
-                    <button className="notif-main" onClick={() => openItem(item)}>
-                      <span className="notif-title">{pr.title}</span>
-                      <span className="notif-meta">
-                        <span className="notif-reason">{t('notif.reviewRequested')}</span>
-                        {' · '}
-                        {repoName}
-                        {` #${pr.id}`}
-                        {item.at > 0 && <>{' · '}{timeLabel(item.at)}</>}
-                      </span>
-                    </button>
-                    {item.unread && (
-                      <button className="notif-action" title={t('notif.markRead')} onClick={() => markSeen(item)}>
-                        <Check size={14} />
-                      </button>
-                    )}
-                    <PrLinkActions
-                      number={pr.id}
-                      url={pr.url}
-                      onOpen={() => openItem(item)}
-                      onOpenInBrowser={() => openItemInBrowser(item)}
-                    />
-                  </div>
-                )
-              }
-              const { n } = item
-              return (
-                <div key={n.id} className={`notif-row ${n.unread ? 'unread' : ''}`} style={border}>
-                  <span className="notif-dot" />
-                  <span className="notif-type" title={`${HOST_PRODUCT_NAME[item.host]} · ${n.type}`}>
-                    {typeIcon(n.type)}
-                  </span>
-                  <button className="notif-main" onClick={() => open(n)}>
-                    <span className="notif-title">{n.title}</span>
-                    <span className="notif-meta">
-                      <Logo size={11} className="notif-host-mark" />
-                      {REASON_KEYS[n.reason] && (
-                        <>
-                          <span className="notif-reason">{t(REASON_KEYS[n.reason])}</span>
-                          {' · '}
-                        </>
-                      )}
-                      {n.repoFullName}
-                      {n.number != null ? ` #${n.number}` : ''}
-                      {' · '}
-                      {timeLabel(n.updatedAt)}
-                    </span>
-                  </button>
-                  {n.unread && (
-                    <button className="notif-action" title={t('notif.markRead')} onClick={() => void markRead(n)}>
-                      <Check size={14} />
-                    </button>
-                  )}
-                  {isPrNotification(n) ? (
-                    <PrLinkActions number={n.number} url={n.url} onOpen={() => open(n)} onOpenInBrowser={() => openInBrowser(n)} />
-                  ) : (
-                    <button
-                      className="notif-action"
-                      title={t('notif.openBrowser')}
-                      aria-label={t('notif.openBrowser')}
-                      onClick={() => openInBrowser(n)}
-                    >
-                      <ExternalLink size={14} />
-                    </button>
-                  )}
-                </div>
-              )
-            })}
-          </div>
-        )}
+        {failures.map((f) => {
+          const host = HOST_PRODUCT_NAME[f.host]
+          return (
+            <div key={`${f.host}|${f.kind}|${f.reason}`} className="notif-failure" role="status">
+              <TriangleAlert size={18} aria-hidden="true" />
+              <div>
+                <strong>
+                  {f.repos.length > 0
+                    ? interp(t('notif.failedFor'), { host, repos: f.repos.join(', ') })
+                    : interp(t('notif.failed'), { host })}
+                </strong>
+                <p>
+                  {interp(t(f.kind === 'identity' ? 'notif.hostIdentity' : 'notif.hostFailed'), { host })}
+                  {f.reason && ` ${readableError(f.reason, t, interp)}`}
+                </p>
+              </div>
+              <button className="btn ghost" onClick={() => void refreshAll()} disabled={refreshing}>
+                {t('notif.tryAgain')}
+              </button>
+            </div>
+          )
+        })}
+
+        {groups.length === 0
+          ? renderEmpty()
+          : groups.map(({ group, items }) => (
+              <section key={group} className="notif-group" aria-labelledby={`notif-group-${group}`}>
+                <h2 id={`notif-group-${group}`}>
+                  {t(GROUP_KEYS[group].title)} <span>{items.length}</span>
+                </h2>
+                <p>{t(GROUP_KEYS[group].hint)}</p>
+                <ul className="notif-list">{items.map((item) => renderItem(item, group === 'review'))}</ul>
+              </section>
+            ))}
       </motion.div>
     </div>
   )
