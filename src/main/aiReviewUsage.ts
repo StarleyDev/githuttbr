@@ -107,7 +107,7 @@ export async function findUsages(
   const blocks: string[] = []
   let used = 0
   for (const name of names) {
-    const out = await runGit(repoPath, ['grep', '-n', '-I', '-w', '-F', '--full-name', '--no-color', '-z', '-e', name, rev, '--'], signal)
+    const out = await runGit(repoPath, ['grep', '-n', '-I', '-w', '-F', '--full-name', '--no-color', '--no-column', '-z', '-e', name, rev, '--'], signal)
     const places: string[] = []
     for (const raw of out.split('\n')) {
       // `-z`: <rev>:<path> NUL <line> NUL <text>

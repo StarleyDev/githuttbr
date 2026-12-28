@@ -4,7 +4,7 @@ category: IA
 order: 80
 summary: Opcionais, agnósticos de provedor, e ancorados no seu código de verdade.
 keywords: limites do plano 5 horas semana ritmo anel pagar com ia ai openai anthropic ollama llm local mensagem de commit explicar revisão wiki ancorado grounded contas conta chave api assinatura cli claude codex gemini modelos lento timeout demorando continuar aguardando cancelar não está respondendo ollama fechado trocar de conta outra conta
-source: cdf6653af3ef122e4409c8aeca088fee706d6af7
+source: e2508697ef9e1e802e3c2b75c4da1a6375c3b6c4
 ---
 
 # Recursos de IA
@@ -396,9 +396,13 @@ de aprovação configurada.
 commit, na descrição de um pull request, numa mudança explicada ou em commits
 montados pela IA, um `.env` e [parecidos](security.md) aparecem pelo nome, sem o
 conteúdo. O chat recusa um que você fixe à mão e diz por quê. A regra olha o nome
-do arquivo: uma senha escrita num arquivo comum não é percebida. E o que você
-mesmo entrega vai como está: o código que você seleciona para explicar ou editar,
-e um conflito que você pede para a IA resolver.
+do arquivo: uma senha escrita num arquivo comum não é percebida.
+
+O que você mesmo entrega vai como está: o código que você seleciona para editar,
+um conflito que você pede para a IA resolver, e o arquivo ou diff na tela quando
+você clica em **Explicar** sem nada selecionado. Enquanto os valores de um arquivo
+estão mascarados, Explicar e Editar não aparecem nele. E uma conta de linha de
+comando pode abrir arquivos do repositório por conta própria, como dito acima.
 
 O chat e a [wiki](repo-wiki.md) também deixam de fora o que uma regra de ignore
 cobre, mesmo que o git ainda acompanhe o arquivo.

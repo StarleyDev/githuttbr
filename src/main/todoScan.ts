@@ -164,6 +164,7 @@ export async function scanTodos(repoPath: string): Promise<TodoScanResult> {
         '-E',
         '-i',
         '--no-color',
+        '--no-column',
         // Untracked files count — a TODO written five minutes ago is the one
         // that matters most — but anything `.gitignore`d is build output.
         '--untracked',

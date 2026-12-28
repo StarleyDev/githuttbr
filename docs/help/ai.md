@@ -400,9 +400,13 @@ then runs any following Git actions under the configured approval policy.
 message, a pull request description, an explained change or commits put together
 by the AI, a `.env` and [the like](security.md) appear by name with their content
 left out. The chat refuses one you pin by hand and says why. The rule goes by the
-file's name: a password written in an ordinary file is not noticed. And what you
-hand over yourself is sent as it is: code you select to explain or edit, and a
-conflict you ask the AI to resolve.
+file's name: a password written in an ordinary file is not noticed.
+
+What you hand over yourself is sent as it is: code you select to edit, a conflict
+you ask the AI to resolve, and the file or diff on screen when you press
+**Explain** with nothing selected. While a file's values are masked, Explain and
+Edit are not offered on it. And a command-line account may open files in the
+repository by itself, as said above.
 
 The chat and the [wiki](repo-wiki.md) also leave out what an ignore rule covers,
 even when git still tracks it.

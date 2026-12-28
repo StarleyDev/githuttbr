@@ -140,7 +140,7 @@ function runGrep(
   const maxPerFile = opts.maxPerFile ?? 100
   // `--untracked` alone applies the ignore rules to tracked files too, dropping a
   // force-added one; the pathspecs already name exactly the files to search.
-  const args = ['-C', repoPath, '--literal-pathspecs', 'grep', '-z', '-n', '-I', '--no-color']
+  const args = ['-C', repoPath, '--literal-pathspecs', 'grep', '-z', '-n', '-I', '--no-color', '--no-column']
   args.push('--untracked', '--no-exclude-standard', '--full-name', '-F')
   if (maxCount) args.push('-m', String(maxPerFile))
   if (!opts.caseSensitive) args.push('-i')

@@ -772,6 +772,8 @@ export interface ComposeUnit {
   /** A hunk id (`<file>:<hunk>`) or `new:<path>` for an untracked file. */
   id: string
   path: string
+  /** Its name before a rename: the hunk still shows what it held then. */
+  oldPath?: string
   /** The hunk itself (header and lines), cut short for the prompt. */
   text: string
 }
@@ -792,7 +794,7 @@ Reply ONLY with JSON: {"commits": [{"message": "...", "units": ["0:0", "new:path
   let budget = 60000
   const body = units
     .map((u) => {
-      if (isSecretFile(u.path)) return `### unit ${u.id} — ${u.path} (content omitted)`
+      if (isSecretFile(u.path) || (u.oldPath && isSecretFile(u.oldPath))) return `### unit ${u.id} — ${u.path} (content omitted)`
       const text = u.text.length > 2400 ? u.text.slice(0, 2400) + '\n…' : u.text
       budget -= text.length
       return budget > 0 ? `### unit ${u.id} — ${u.path}\n${text}` : `### unit ${u.id} — ${u.path} (content omitted)`

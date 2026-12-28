@@ -5,11 +5,11 @@ import { planSplitCommit } from './splitCommit'
 import { PURGE_TEXT_MASK, commitsTouchingBlobs, findBlobsWithText, gitBytes, rewriteBlobs } from './historyPurgeText'
 import { simpleGit, SimpleGit, type StatusResult } from 'simple-git'
 import { isGuardedEnvKey } from '@simple-git/argv-parser'
-import { basename, dirname, isAbsolute, join, relative, resolve as resolvePath, sep } from 'path'
+import { basename, dirname, isAbsolute, join, posix, relative, resolve as resolvePath, sep } from 'path'
 import { pathToFileURL } from 'url'
 import { readFile, writeFile, unlink, stat, chmod, mkdir, readdir, rename, cp, open, mkdtemp, rm, realpath, lstat, utimes } from 'fs/promises'
 import { tmpdir, homedir } from 'os'
-import { existsSync, accessSync, constants as fsConstants } from 'fs'
+import { existsSync, lstatSync, accessSync, constants as fsConstants } from 'fs'
 import { spawn, spawnSync, execFile } from 'child_process'
 import { promisify } from 'util'
 import { shellPathReady } from './fix-path'
@@ -2041,8 +2041,9 @@ async function probePrRef(repoPath: string, remote: string, candidates: PrRefCan
  * by the app — split into files, its paths parsed, or fed back to `git apply` —
  * assumes them; `diff.noprefix` or `diff.mnemonicPrefix` (`i/`, `w/`, `c/`)
  * would otherwise make added and binary files vanish, or a hunk not apply.
+ * `color.diff=always` or a `diff.external` tool would leave no header to read at all.
  */
-const DIFF_PREFIXES = ['--src-prefix=a/', '--dst-prefix=b/']
+const PARSEABLE_DIFF = ['--no-color', '--no-ext-diff', '--src-prefix=a/', '--dst-prefix=b/']
 
 /** A full object id, sha-1 or sha-256. */
 const GIT_OBJECT_ID = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/
@@ -6700,7 +6701,7 @@ export const gitService = {
       budgetBytes: RANGE_BUDGET_BYTES,
       budgetLines: RANGE_BUDGET_LINES
     })
-    await streamGit(repoPath, ['-c', 'core.quotePath=true', 'diff', ...DIFF_PREFIXES, ...plain, from, to, '--', ...spec], env, splitter)
+    await streamGit(repoPath, ['-c', 'core.quotePath=true', 'diff', ...PARSEABLE_DIFF, ...plain, from, to, '--', ...spec], env, splitter)
     const byPath = new Map(counts.map((c) => [c.path, c]))
     const files: PrFile[] = []
     for (const chunk of splitter.chunks) {
@@ -9125,16 +9126,32 @@ export const gitService = {
    * Tracked paths that are also matched by an ignore rule. Git normally keeps
    * tracking these files, but AI context deliberately honours the rule as a
    * privacy boundary. `--no-index` makes check-ignore consider tracked paths.
+   * A path behind a symbolic link counts as ignored: git refuses to judge it, and
+   * one such path would fail the question for all the others.
    */
   async ignoredTrackedFiles(repoPath: string, paths: string[]): Promise<string[]> {
     if (!paths.length) return []
-    // Names in and out separated by NUL: git leaves them as they are, accents included.
+    const linked = new Map<string, boolean>([['.', false]])
+    const isBehindLink = (dir: string): boolean => {
+      const known = linked.get(dir)
+      if (known !== undefined) return known
+      const info = lstatSync(join(repoPath, dir), { throwIfNoEntry: false })
+      const answer = !!info?.isSymbolicLink() || isBehindLink(posix.dirname(dir))
+      linked.set(dir, answer)
+      return answer
+    }
+    const behind = paths.filter((path) => !posix.isAbsolute(path) && isBehindLink(posix.dirname(path)))
+    const skip = new Set(behind)
+    const asking = paths.filter((path) => !skip.has(path))
+    if (!asking.length) return behind
+    // Names in and out separated by NUL: git leaves them as they are, accents
+    // included. `./` in front, or git reads a name such as `:!a` as a pattern.
     const asked = pexecFile('git', ['-C', repoPath, 'check-ignore', '--no-index', '-z', '--stdin'], {
       env: noPromptEnv(),
       maxBuffer: 64 * 1024 * 1024
     })
     asked.child.stdin?.on('error', () => undefined)
-    asked.child.stdin?.end(paths.join('\0') + '\0')
+    asked.child.stdin?.end(asking.map((path) => `./${path}\0`).join(''))
     // `check-ignore` exits 1 when nothing matched — success, not failure.
     // Any other non-zero code has to propagate: swallowing it would report
     // "nothing is ignored" and hand ignored files to the caller.
@@ -9144,7 +9161,7 @@ export const gitService = {
         if (err.code === 1) return err.stdout ?? ''
         throw new Error(`Could not determine ignored files: ${err.message}`)
       })
-    return stdout.split('\0').filter(Boolean)
+    return [...behind, ...stdout.split('\0').filter(Boolean).map((path) => path.slice(2))]
   },
 
   /** Apply a validated repository-chat file batch under the Git IPC write lock. */
@@ -10049,7 +10066,7 @@ export const gitService = {
         return ''
       }
     }
-    return git.raw(staged ? ['diff', ...DIFF_PREFIXES, '--cached', ...ws, '--', file] : ['diff', ...DIFF_PREFIXES, ...ws, '--', file])
+    return git.raw(staged ? ['diff', ...PARSEABLE_DIFF, '--cached', ...ws, '--', file] : ['diff', ...PARSEABLE_DIFF, ...ws, '--', file])
   },
 
   async commitFiles(repoPath: string, hash: string): Promise<FileEntry[]> {
@@ -10072,7 +10089,7 @@ export const gitService = {
     // that's empty for files which only changed on the merged-in branch — the
     // "No changes to display" bug.
     return memo(commitDiffCache, `f\0${repoPath}\0${hash}\0${ignoreWs ? 1 : 0}\0${file}`, () =>
-      gitFor(repoPath).raw(['show', ...DIFF_PREFIXES, '--format=', '--first-parent', ...(ignoreWs ? ['-w'] : []), hash, '--', file])
+      gitFor(repoPath).raw(['show', ...PARSEABLE_DIFF, '--format=', '--first-parent', ...(ignoreWs ? ['-w'] : []), hash, '--', file])
     )
   },
 
@@ -10299,7 +10316,7 @@ export const gitService = {
     const from = (await runGit(repoPath, ['rev-parse', '--verify', '-q', `${base}^{commit}`]).catch(() => '')).trim() || EMPTY_TREE
     return runGit(
       repoPath,
-      ['-c', 'core.quotePath=false', 'diff', '--no-color', '--no-ext-diff', '--no-textconv', ...DIFF_PREFIXES, from, target, '--', spec],
+      ['-c', 'core.quotePath=false', 'diff', '--no-textconv', ...PARSEABLE_DIFF, from, target, '--', spec],
       { GIT_NO_LAZY_FETCH: '1' },
       64 << 20
     )
@@ -10354,19 +10371,19 @@ export const gitService = {
     const git = gitFor(repoPath)
     const ws = ignoreWs ? ['-w'] : []
     if (untracked) {
-      return git.raw(['diff-tree', ...DIFF_PREFIXES, '--root', '--no-commit-id', '-p', ...ws, `${sha}^3`, '--', file])
+      return git.raw(['diff-tree', ...PARSEABLE_DIFF, '--root', '--no-commit-id', '-p', ...ws, `${sha}^3`, '--', file])
     }
-    return git.raw(['diff', ...DIFF_PREFIXES, ...ws, `${sha}^1`, sha, '--', file])
+    return git.raw(['diff', ...PARSEABLE_DIFF, ...ws, `${sha}^1`, sha, '--', file])
   },
 
   async stagedDiff(repoPath: string): Promise<string> {
-    return gitFor(repoPath).raw(['diff', ...DIFF_PREFIXES, '--cached'])
+    return gitFor(repoPath).raw(['diff', ...PARSEABLE_DIFF, '--cached'])
   },
 
   /** Full patch of a single commit (vs its first parent; root commit shows full tree). */
   async commitDiff(repoPath: string, hash: string): Promise<string> {
     return memo(commitDiffCache, `d\0${repoPath}\0${hash}`, () =>
-      gitFor(repoPath).raw(['show', ...DIFF_PREFIXES, '--format=', '--first-parent', hash])
+      gitFor(repoPath).raw(['show', ...PARSEABLE_DIFF, '--format=', '--first-parent', hash])
     )
   },
 
@@ -10508,7 +10525,7 @@ export const gitService = {
     if (!query.trim()) return []
     const max = opts?.max ?? 2000
     const maxPerFile = opts?.maxPerFile ?? 100
-    const args = ['grep', '-z', '-n', '-I', '--no-color', '--full-name']
+    const args = ['grep', '-z', '-n', '-I', '--no-color', '--no-column', '--full-name']
     if (!opts?.caseSensitive) args.push('-i')
     if (opts?.wholeWord) args.push('-w')
     args.push(opts?.regex ? '-E' : '-F')
@@ -10545,7 +10562,7 @@ export const gitService = {
   ): Promise<CodeSearchHit[]> {
     if (!query.trim()) return []
     const max = opts?.max ?? 500
-    const args = ['grep', '-z', '-n', '-I', '--no-color', '--untracked', '--full-name']
+    const args = ['grep', '-z', '-n', '-I', '--no-color', '--no-column', '--untracked', '--full-name']
     if (!opts?.caseSensitive) args.push('-i')
     if (opts?.wholeWord) args.push('-w')
     args.push(opts?.regex ? '-E' : '-F')
@@ -11396,7 +11413,7 @@ export const gitService = {
     // A rebase/merge/cherry-pick in flight owns the index; stay out of it.
     if (await gitService.mergeState(repoPath)) return empty('in-progress')
 
-    const diff = await runGit(repoPath, ['diff', ...DIFF_PREFIXES, '--cached'])
+    const diff = await runGit(repoPath, ['diff', ...PARSEABLE_DIFF, '--cached'])
     if (!diff.trim()) return empty('no-staged')
 
     const range = await absorbCandidates(repoPath)
@@ -11419,7 +11436,7 @@ export const gitService = {
     if (!plan.targets.length) return { created: 0, rebased: false }
 
     const originalHead = (await runGit(repoPath, ['rev-parse', 'HEAD'])).trim()
-    const originalDiff = await runGit(repoPath, ['diff', ...DIFF_PREFIXES, '--cached'])
+    const originalDiff = await runGit(repoPath, ['diff', ...PARSEABLE_DIFF, '--cached'])
     const files = parsePatch(originalDiff)
 
     // Oldest target first: each fixup shifts the lines below it, and applying in
@@ -11719,7 +11736,7 @@ export const gitService = {
     const [aheadCommits, behindCommits, diff] = await Promise.all([
       parseLog(`${b}..${a}`),
       parseLog(`${a}..${b}`),
-      git.raw(['diff', ...DIFF_PREFIXES, `${b}...${a}`]).catch((err: Error) => {
+      git.raw(['diff', ...PARSEABLE_DIFF, `${b}...${a}`]).catch((err: Error) => {
         diffError = err.message
         return ''
       })
@@ -11782,7 +11799,7 @@ export const gitService = {
         undefined,
         16 << 20
       ).catch(() => ''),
-      runGit(repoPath, ['diff', ...DIFF_PREFIXES, `${base}...${source}`, '--'], undefined, 64 << 20).catch(() => ''),
+      runGit(repoPath, ['diff', ...PARSEABLE_DIFF, `${base}...${source}`, '--'], undefined, 64 << 20).catch(() => ''),
       runGit(repoPath, ['log', '--max-count=5000', '--format=%b', base, '--'], undefined, 32 << 20).catch(() => '')
     ])
     const listed = log
@@ -12188,7 +12205,7 @@ export const gitService = {
 
   /** Everything uncommitted, staged or not, as one diff against HEAD — for composing commits. */
   async workingDiffVsHead(repoPath: string): Promise<string> {
-    return runGit(repoPath, ['-c', 'core.quotePath=false', 'diff', '--no-color', '--no-ext-diff', ...DIFF_PREFIXES, 'HEAD', '--'], undefined, 64 * 1024 * 1024)
+    return runGit(repoPath, ['-c', 'core.quotePath=false', 'diff', ...PARSEABLE_DIFF, 'HEAD', '--'], undefined, 64 * 1024 * 1024)
   },
 
   /**

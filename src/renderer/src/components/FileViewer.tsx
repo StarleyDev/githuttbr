@@ -394,7 +394,8 @@ export function FileViewer({ view }: { view: FileViewState }): React.JSX.Element
   const binaryDoc = !!pvKind && isBinaryKind(pvKind) && !fileIsImage
   // A binary with no preview (a .zip) reads as text full of NULs: nothing to show or edit.
   const binaryContent = content !== null && isBinaryText(content)
-  const canExplain = !fileIsImage && !binaryContent && (mode === 'file' || mode === 'diff') && !!content
+  // Not while its values are masked: Explain sends the text itself, not what is on screen.
+  const canExplain = !maskOn && !fileIsImage && !binaryContent && (mode === 'file' || mode === 'diff') && !!content
   // Host permalink to this file at the viewed commit (commit source + a remote).
   const repoData = useRepoStore((s) => s.repos[repoPath])
   // A WIP deletion is read from the live status, so it follows the file between

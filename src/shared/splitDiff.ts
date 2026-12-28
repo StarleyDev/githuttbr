@@ -70,10 +70,14 @@ export function isSecretChange(file: ReviewFileInput): boolean {
   return isSecretFile(file.path) || (!!file.oldPath && isSecretFile(file.oldPath))
 }
 
-/** A diff as a model may see it: a file that may hold secrets is named, never shown. */
+/**
+ * A diff as a model may see it: a file that may hold secrets is named, never
+ * shown. Text with no file header above it is dropped, since nothing says whose it is.
+ */
 export function hideSecretFiles(diff: string): string {
   return diff
     .split(SECTION_START)
+    .filter((section) => section.startsWith('diff --git '))
     .map((section) => {
       const [file] = splitDiff(section)
       return file && isSecretChange(file)

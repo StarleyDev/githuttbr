@@ -10,6 +10,8 @@ import { buildPartialPatch, parsePatchFiles, type PatchFile } from '../lib/split
 interface Unit {
   id: string
   path: string
+  /** Its name before a rename. */
+  oldPath?: string
   /** The hunk header, or a note for a whole file. */
   label: string
   text: string
@@ -49,7 +51,7 @@ export function ComposeCommitsModal({ repoPath }: { repoPath: string }): React.J
     for (const f of files ?? []) {
       // A binary file has no hunk to cut: it travels whole.
       if (f.binary) out.push({ id: `file:${f.path}`, path: f.path, label: t('compose.wholeFile'), text: '(binary)', whole: true })
-      else for (const h of f.hunks) out.push({ id: h.id, path: f.path, label: h.header, text: [h.header, ...h.lines].join('\n'), whole: false })
+      else for (const h of f.hunks) out.push({ id: h.id, path: f.path, oldPath: f.oldPath, label: h.header, text: [h.header, ...h.lines].join('\n'), whole: false })
     }
     for (const u of status?.unstaged ?? []) {
       if (u.untracked) out.push({ id: `new:${u.path}`, path: u.path, label: t('compose.newFile'), text: '(new file)', whole: true })
@@ -64,7 +66,7 @@ export function ComposeCommitsModal({ repoPath }: { repoPath: string }): React.J
     try {
       const cfg = { ...useSettingsStore.getState().aiFor('commit'), cliCwd: repoPath }
       const res = await aiApi.composeCommits(
-        units.map((u) => ({ id: u.id, path: u.path, text: u.text })),
+        units.map((u) => ({ id: u.id, path: u.path, oldPath: u.oldPath, text: u.text })),
         '',
         cfg
       )

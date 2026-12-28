@@ -993,7 +993,7 @@ export const aiApi = {
     req: { kind: 'commit' | 'branch'; title: string; subjects: string[]; diff: string },
     cfg: AIConfig
   ) => guarded(cfg, (c) => window.api.ai.explainChange(req, c) as Promise<string>),
-  composeCommits: (units: { id: string; path: string; text: string }[], style: string, cfg: AIConfig) =>
+  composeCommits: (units: { id: string; path: string; oldPath?: string; text: string }[], style: string, cfg: AIConfig) =>
     guarded(cfg, (c) => window.api.ai.composeCommits(units, style, c) as Promise<{ commits: { message: string; units: string[] }[] }>),
   editSelection: (req: EditSelectionRequest, cfg: AIConfig) =>
     guarded(cfg, (c) => window.api.ai.editSelection(req, c) as Promise<string>),

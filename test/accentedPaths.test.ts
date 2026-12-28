@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -132,6 +132,31 @@ describe('searches and diffs', () => {
     expect(shown.endsWith(open)).toBe(true)
     expect(splitDiff(env + open).map((f) => f.path)).toEqual(['ç/.env', 'a.ts'])
     expect(hideSecretFiles('')).toBe('')
+    // Not a diff git wrote for reading: nothing says whose lines these are.
+    expect(hideSecretFiles('.env --- Text\nA=hush\n')).toBe('')
+  })
+
+  it('reads diffs and searches the same whatever the git config says', async () => {
+    writeFileSync(join(repo, 'cor.txt'), 'agulha azul\n')
+    git('add', 'cor.txt')
+    for (const [key, value] of [['color.ui', 'always'], ['diff.external', 'echo'], ['grep.column', 'true']]) git('config', key, value)
+    try {
+      expect(splitDiff(await gitService.stagedDiff(repo)).map((f) => f.path)).toEqual(['cor.txt'])
+      expect(await gitService.grepWorkingTree(repo, 'azul')).toEqual([{ file: 'cor.txt', line: 1, text: 'agulha azul' }])
+    } finally {
+      for (const key of ['color.ui', 'diff.external', 'grep.column']) git('config', '--unset', key)
+    }
+  })
+
+  it('knows the old name of a renamed file', () => {
+    const diff = 'diff --git a/.env b/cfg.txt\nsimilarity index 60%\nrename from .env\nrename to cfg.txt\n--- a/.env\n+++ b/cfg.txt\n@@ -1 +1 @@\n-A=hush\n+A=1\n'
+    expect(parsePatchFiles(diff)[0]).toMatchObject({ path: 'cfg.txt', oldPath: '.env' })
+  })
+
+  it('answers for every file when one is behind a link or named like a pattern', async () => {
+    symlinkSync(tmpdir(), join(repo, 'atalho'), 'junction')
+    const asked = ['atalho/x/y.txt', ':!nota.log', ':!nota.txt', SECRET, REPORT]
+    expect((await gitService.ignoredTrackedFiles(repo, asked)).sort()).toEqual(['atalho/x/y.txt', ':!nota.log', SECRET].sort())
   })
 })
 

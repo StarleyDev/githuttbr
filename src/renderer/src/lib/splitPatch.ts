@@ -14,6 +14,8 @@ export interface PatchHunk {
 
 export interface PatchFile {
   path: string
+  /** The name it had before, when the diff renames or copies it. */
+  oldPath?: string
   /** Everything before the first hunk: `diff --git`, modes, `---`/`+++`. */
   head: string[]
   hunks: PatchHunk[]
@@ -44,6 +46,8 @@ export function parsePatchFiles(diff: string): PatchFile[] {
       hunk.lines.push(line)
     } else {
       if (line.startsWith('Binary files ') || line === 'GIT binary patch') file.binary = true
+      const from = /^(?:rename|copy) from (.*)$/.exec(line)
+      if (from) file.oldPath = unquoteGitPath(from[1])
       if (line.startsWith('+++ ')) {
         // A name with a space is followed by a tab here.
         const name = unquoteGitPath(line.slice(4).replace(/\t$/, ''))
