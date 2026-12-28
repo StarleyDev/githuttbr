@@ -222,7 +222,7 @@ describe('how a review is written', () => {
     expect(doc).toContain('**Suggestion:** \n\n```ts\n// note\nconst a = 1\n```\n\n---')
     expect(doc).toContain('  ```ts\n  // note\n  const a = 1\n  ```\n\n---')
     // Whole already: nothing is added.
-    for (const text of ['```x``` is fine', '```\n~~~\n```', '````\n```\n````', '~~~\n```\n~~~'])
+    for (const text of ['```x``` is fine', '```\n~~~\n```', '````\n```\n````', '~~~\n```\n~~~', '```ts\r\na\r\n```'])
       expect(formatReviewDocument(review({ findings: [finding({ suggestion: text })] }))).toContain(`${text}\n\n---`)
   })
 

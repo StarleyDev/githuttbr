@@ -186,7 +186,7 @@ describe('pull requests page — main', () => {
           pullRequestId: 9,
           title: 'x',
           isDraft: false,
-          createdBy: { displayName: 'Starley (Odonto)', id: 'id-me', uniqueName: 'me@example.com' },
+          createdBy: { displayName: 'Sam (Contoso)', id: 'id-me', uniqueName: 'me@example.com' },
           sourceRefName: 'refs/heads/f',
           targetRefName: 'refs/heads/main',
           reviewers: [{ displayName: 'Starley Lima', id: 'id-me', uniqueName: 'me@example.com', vote: 0 }]

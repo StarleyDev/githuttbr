@@ -6,7 +6,7 @@ import { defaultProfile } from '../src/shared/types'
 
 describe('getAzureOrgChoices', () => {
   it("puts the profile's organization first and lists the rest once, ignoring case", () => {
-    expect(getAzureOrgChoices('odonto', ['Alpha', 'Odonto', 'beta'])).toEqual(['odonto', 'Alpha', 'beta'])
+    expect(getAzureOrgChoices('contoso', ['Alpha', 'Contoso', 'beta'])).toEqual(['contoso', 'Alpha', 'beta'])
     expect(getAzureOrgChoices(undefined, ['b', 'a'])).toEqual(['b', 'a'])
     expect(getAzureOrgChoices('  ', [])).toEqual([])
   })
