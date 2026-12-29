@@ -305,6 +305,8 @@ handles it. The dialog can write it for you: once something is linked, **Comment
 on the work item** (or **on the issue**) appears below the field. Tick it and the
 comment is posted on each linked item right after the pull request is created.
 
+![Creating a pull request in two columns: the comment for the linked issue beside the description](../screenshots/create-pr-comment.webp)
+
 The text comes from a template and follows the title and branches as you change
 them, until you edit it by hand; **Back to the template** undoes that. With two or more
 items, **Send to** lets you leave one out.
@@ -323,6 +325,8 @@ repository, and a repository can have its own. It is Markdown, with these fields
 | `{source}` · `{target}` | The two branches |
 | `{author}` | Your name, as your commits carry it |
 | `{commits}` | How many commits it has |
+
+![Settings → Pull request review: the comment's template beside its preview](../screenshots/settings-item-comment.webp)
 
 Their Portuguese names (`{titulo}`, `{origem}`…) work as well. Anything else in
 braces stays as written.

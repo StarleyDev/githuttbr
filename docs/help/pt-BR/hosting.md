@@ -4,7 +4,7 @@ category: Sincronização e vários repositórios
 order: 56
 summary: Crie PRs em qualquer lugar; revise e faça merge deles no GitHub e no GitLab.
 keywords: comentar na atividade comentário no work item comentar na issue modelo de comentário ignorar regras bypass rules contornar proteção de branch merge sem esperar os requisitos sobrepor políticas de branch bypass policy force merge forçar merge merge de admin fechar pull request reabrir abandonar recusar rascunho pronto para revisão marcar como pronto mover para rascunho trocar branch de destino trocar target mudar base retarget destino errado pull request PR merge request revisores responsáveis labels pedir revisão GitHub GitLab Bitbucket Azure DevOps revisão review aprovar merge issues GitHub Enterprise Server GHES self-hosted on-premises self-managed servidores GitLab várias instâncias do GitLab Data Center Stash HTTP access token
-source: f7ee3f5971d15d5494f46b49829efab8b95932dc
+source: 56fff337f795538de35ccf6e055ac6e4bdc14ef4
 ---
 
 # Hosting e pull requests
@@ -308,6 +308,8 @@ request cuida dela. A janela pode escrevê-lo por você: quando há algo vincula
 comentário é publicado em cada item vinculado logo depois que o pull request é
 criado.
 
+![Criando um pull request em duas colunas: o comentário da issue vinculada ao lado da descrição](../../screenshots/create-pr-comment.webp)
+
 O texto vem de um modelo e acompanha o título e as branches enquanto você os muda,
 até você editá-lo à mão; **Voltar ao modelo** desfaz isso. Com dois ou mais itens,
 **Enviar para** permite deixar algum de fora.
@@ -326,6 +328,8 @@ repositórios, e um repositório pode ter o dele. É Markdown, com estes campos:
 | `{origem}` · `{destino}` | As duas branches |
 | `{autor}` | Seu nome, como aparece nos seus commits |
 | `{commits}` | Quantos commits ele tem |
+
+![Configurações → Revisão de pull request: o modelo do comentário ao lado da prévia](../../screenshots/settings-item-comment.webp)
 
 Os nomes em inglês (`{title}`, `{source}`…) também funcionam. Qualquer outra coisa
 entre chaves fica como foi escrita.

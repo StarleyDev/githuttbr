@@ -4,7 +4,7 @@ category: Deixe do seu jeito
 order: 100
 summary: Temas nativos, claros e escuros, mais os personalizados e os gerados por IA.
 keywords: tela de criar pull request duas colunas compacta fonte do sistema fontes instaladas tema temas theme themes escuro dark claro light aparência cores tamanho da fonte grafo graph paleta buscar pesquisar configurações encontrar search settings ícone ícones cores dos ícones icon colors capivara capybara tom monocromático fontes fonte font família jetbrains mono fira code cascadia inter roboto geist saira anaheim kode mono ligaduras
-source: de0f47c0b482c6dd4c609d71446a583e36cd2d4e
+source: b4fb4ece0c8424a798bc21a8ee19fb95a028fcbc
 ---
 
 # Temas e aparência
@@ -204,6 +204,8 @@ como ele é usado:
 Uma descrição longa ainda pode fazer a Compacta rolar; os botões ficam no lugar.
 Duas colunas precisa de uma janela com pelo menos 900 pixels de largura; abaixo
 disso, vira uma coluna só.
+
+![Configurações → Tema: a prévia ao vivo mostrando a janela de criar pull request em duas colunas](../../screenshots/settings-create-pr-layout.webp)
 
 ## Prévia ao vivo
 

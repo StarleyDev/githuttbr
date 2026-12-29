@@ -198,6 +198,8 @@ how it is spent:
 A long description can still make Compact scroll; the buttons stay in place. Two
 columns needs a window at least 900 pixels wide, and is one column under that.
 
+![Settings → Theme: the live preview showing the Create pull request window in two columns](../screenshots/settings-create-pr-layout.webp)
+
 ## Live preview
 
 Beside every Appearance page sits a sample workspace in miniature. It follows

@@ -540,6 +540,85 @@ async function openAIReviewShot(page, app, repoPath, content) {
   await page.waitForTimeout(400)
 }
 
+// The origin is fake: give it the branches as if both were pushed, so the
+// dialog shows a source in step with it and Create enabled, not "push first".
+async function pushReadyBranch({ repoPaths, run }) {
+  const repo = repoPaths['pr-ready-branch']
+  const branch = 'feat/awesome-feature'
+  await run('git', ['-C', repo, 'update-ref', 'refs/remotes/origin/main', 'main'])
+  await run('git', ['-C', repo, 'update-ref', `refs/remotes/origin/${branch}`, branch])
+  await run('git', ['-C', repo, 'config', `branch.${branch}.remote`, 'origin'])
+  await run('git', ['-C', repo, 'config', `branch.${branch}.merge`, `refs/heads/${branch}`])
+}
+
+// Create pull request over that branch: a reviewer, an assignee, two labels and
+// a linked issue picked. The choices are faked — no server.
+async function openCreatePrShot(page, repoPaths, app) {
+  await app.evaluate(({ ipcMain }) => {
+    ipcMain.removeHandler('hosting:prPickerOptions')
+    const people = [
+      { id: 'alex', login: 'alex', name: 'Alex Moreno' },
+      { id: 'sam', login: 'sam', name: 'Sam Lee' },
+      { id: 'riley', login: 'riley', name: 'Riley Chen' }
+    ]
+    ipcMain.handle('hosting:prPickerOptions', () => ({
+      supports: { reviewers: true, assignees: true, labels: true },
+      reviewers: people,
+      assignees: people,
+      labels: [
+        { id: 'bug', name: 'bug', color: '#d73a4a' },
+        { id: 'documentation', name: 'documentation', color: '#0075ca' },
+        { id: 'enhancement', name: 'enhancement', color: '#a2eeef' }
+      ],
+      failed: []
+    }))
+    // The issue picker reads a number through the hover card's summaries.
+    ipcMain.removeHandler('hosting:getReferenceSummaries')
+    ipcMain.handle('hosting:getReferenceSummaries', (_e, _repo, _remote, _tokens, queries) =>
+      queries.map((q) => ({
+        ...q,
+        available: true,
+        kind: 'issue',
+        title: 'awesome() crashes on an empty list',
+        state: 'open'
+      }))
+    )
+  })
+  const repo = repoPaths['pr-ready-branch']
+  await page.evaluate((p) => {
+    const s = window.__shot
+    const r = s.repo.getState().repos[p]
+    const origin = r.remotes.find((x) => x.name === 'origin') ?? r.remotes[0]
+    s.ui.getState().openModal({
+      kind: 'create-pr',
+      repoPath: p,
+      remoteUrl: origin && origin.url,
+      source: 'feat/awesome-feature',
+      target: 'main',
+      defaultTitle: 'feat: add awesome feature',
+      defaultBody: '- add awesome() helper\n- wire awesome() into app\n- document awesome feature'
+    })
+  }, repo)
+  const pick = async (field, typed) => {
+    // Focus, not click: the previous field's list stays open over the next one.
+    const input = page.locator('.prmeta-field').nth(field).locator('input')
+    await input.focus()
+    await input.fill(typed)
+    await input.press('Enter')
+  }
+  await page.locator('.prmeta-field').first().waitFor()
+  await pick(0, 'sam')
+  await pick(1, 'alex')
+  await pick(2, 'enh')
+  await pick(2, 'doc')
+  await pick(3, '42')
+  await page.locator('.wip-chip').first().waitFor()
+  // Close the last list by pressing outside it, not Escape (which would close the dialog).
+  // Inside the dialog: a press on the backdrop would close it.
+  await page.locator('.modal h3').first().click()
+  await page.waitForTimeout(400)
+}
+
 const PR_UPDATES_REMOTE = 'https://dev.azure.com/example/studio/_git/catalog'
 const PR_UPDATES_FAKE = (() => {
   const sha = (tag) => tag.padEnd(40, '0')
@@ -1850,6 +1929,7 @@ export const shots = [
       await page.evaluate(() => window.__shot.settings.getState().openPageTab({ type: 'settings', page: 'graph' }))
       await page.locator('.graph-style-controls').waitFor()
       await page.evaluate(() => document.querySelector('.graph-style-controls')?.scrollIntoView({ block: 'start' }))
+      await page.mouse.move(8, 500)
       await page.waitForTimeout(400)
     }
   },
@@ -3450,85 +3530,55 @@ export const shots = [
     }
   },
   {
-    // Create-PR form, prefilled from a branch's commits, with a reviewer, an
-    // assignee, two labels and a linked issue picked. The choices are faked — no server.
+    // Create-PR form, prefilled from a branch's commits.
     out: 'create-pr',
     repos: ['pr-ready-branch'],
     themes: ['light'],
-    // The origin is fake: give it the branches as if both were pushed, so the
-    // dialog shows a source in step with it and Create enabled, not "push first".
-    prepare: async ({ repoPaths, run }) => {
-      const repo = repoPaths['pr-ready-branch']
-      const branch = 'feat/awesome-feature'
-      await run('git', ['-C', repo, 'update-ref', 'refs/remotes/origin/main', 'main'])
-      await run('git', ['-C', repo, 'update-ref', `refs/remotes/origin/${branch}`, branch])
-      await run('git', ['-C', repo, 'config', `branch.${branch}.remote`, 'origin'])
-      await run('git', ['-C', repo, 'config', `branch.${branch}.merge`, `refs/heads/${branch}`])
-    },
+    prepare: pushReadyBranch,
+    drive: openCreatePrShot
+  },
+  {
+    // The same form in two columns, with the comment for the linked issue beside the description.
+    out: 'create-pr-comment',
+    repos: ['pr-ready-branch'],
+    themes: ['light'],
+    prepare: pushReadyBranch,
     drive: async (page, repoPaths, app) => {
-      await app.evaluate(({ ipcMain }) => {
-        ipcMain.removeHandler('hosting:prPickerOptions')
-        const people = [
-          { id: 'alex', login: 'alex', name: 'Alex Moreno' },
-          { id: 'sam', login: 'sam', name: 'Sam Lee' },
-          { id: 'riley', login: 'riley', name: 'Riley Chen' }
-        ]
-        ipcMain.handle('hosting:prPickerOptions', () => ({
-          supports: { reviewers: true, assignees: true, labels: true },
-          reviewers: people,
-          assignees: people,
-          labels: [
-            { id: 'bug', name: 'bug', color: '#d73a4a' },
-            { id: 'documentation', name: 'documentation', color: '#0075ca' },
-            { id: 'enhancement', name: 'enhancement', color: '#a2eeef' }
-          ],
-          failed: []
-        }))
-        // The issue picker reads a number through the hover card's summaries.
-        ipcMain.removeHandler('hosting:getReferenceSummaries')
-        ipcMain.handle('hosting:getReferenceSummaries', (_e, _repo, _remote, _tokens, queries) =>
-          queries.map((q) => ({
-            ...q,
-            available: true,
-            kind: 'issue',
-            title: 'awesome() crashes on an empty list',
-            state: 'open'
-          }))
-        )
-      })
-      const repo = repoPaths['pr-ready-branch']
-      await page.evaluate((p) => {
-        const s = window.__shot
-        const r = s.repo.getState().repos[p]
-        const origin = r.remotes.find((x) => x.name === 'origin') ?? r.remotes[0]
-        s.ui.getState().openModal({
-          kind: 'create-pr',
-          repoPath: p,
-          remoteUrl: origin && origin.url,
-          source: 'feat/awesome-feature',
-          target: 'main',
-          defaultTitle: 'feat: add awesome feature',
-          defaultBody: '- add awesome() helper\n- wire awesome() into app\n- document awesome feature'
-        })
-      }, repo)
-      const pick = async (field, typed) => {
-        // Focus, not click: the previous field's list stays open over the next one.
-        const input = page.locator('.prmeta-field').nth(field).locator('input')
-        await input.focus()
-        await input.fill(typed)
-        await input.press('Enter')
-      }
-      await page.locator('.prmeta-field').first().waitFor()
-      await pick(0, 'sam')
-      await pick(1, 'alex')
-      await pick(2, 'enh')
-      await pick(2, 'doc')
-      await pick(3, '42')
-      await page.locator('.wip-chip').first().waitFor()
-      // Close the last list by pressing outside it, not Escape (which would close the dialog).
-      // Inside the dialog: a press on the backdrop would close it.
-      await page.locator('.modal h3').first().click()
+      await page.evaluate(() => window.__shot.settings.getState().update((s) => ({ ...s, createPrLayout: 'columns' })))
+      await openCreatePrShot(page, repoPaths, app)
+      await page.locator('.cpr-item-comment input[type="checkbox"]').first().check()
+      await page.locator('.cpr-main.columns').waitFor()
       await page.waitForTimeout(400)
+    }
+  },
+  {
+    // Settings → Git & sync → Pull request review: the comment's template beside its preview.
+    out: 'settings-item-comment',
+    repos: ['octopus-merge'],
+    themes: ['light'],
+    drive: async (page) => {
+      await page.evaluate(() => window.__shot.settings.getState().openPageTab({ type: 'settings', page: 'review' }))
+      await page.locator('.item-comment-template').waitFor()
+      await page.evaluate(() => document.querySelector('[data-setting="itemComment.template"]')?.scrollIntoView({ block: 'end' }))
+      await page.mouse.move(8, 500)
+      await page.waitForTimeout(400)
+    }
+  },
+  {
+    // Settings → Theme: the Create pull request window in the live preview, for the layout rested on.
+    out: 'settings-create-pr-layout',
+    repos: ['octopus-merge'],
+    themes: ['light'],
+    drive: async (page) => {
+      await page.evaluate(() => window.__shot.settings.getState().openPageTab({ type: 'settings', page: 'themes' }))
+      const columns = page.locator('.cpr-layout-drawing.columns')
+      await columns.scrollIntoViewIfNeeded()
+      // Off the theme cards, which would show their own theme.
+      await page.mouse.move(8, 500)
+      // By focus: taking the picture moves the pointer away.
+      await page.locator('.layout-seg-btn', { has: columns }).focus()
+      await page.locator('.ap-create-pr.columns').waitFor()
+      await page.waitForTimeout(500)
     }
   },
   {

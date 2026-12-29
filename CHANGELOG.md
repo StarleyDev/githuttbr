@@ -1,5 +1,22 @@
 
 
+## Unreleased
+
+### Features
+
+* **pr:** comment on the linked work item or issue when a pull request is created
+  - Works for work items on Azure DevOps and for issues on GitHub, GitLab and Forgejo. It is off until you tick it, or turn it on in Settings → Git & sync → Pull request review.
+  - The text comes from a template with fields such as the link, the title and the branches. A repository can have its own.
+  - A comment the host refuses never costs the pull request: the text waits on its page, to send again, copy or discard.
+* **pr:** choose a compact or a two-column create pull request window
+  - The window is tighter: the description starts small and grows with its text.
+  - Settings → Appearance → Theme offers one column, or the comment beside the description.
+* **settings:** show every appearance choice in the live preview
+  - The sample now has the tab strip, the sidebar's sections, an open file, commit dates, author pictures and the icon colors.
+  - An option that matters only in some situation sets it up: many tabs, a commit being split, the release notes in Mission control.
+* **settings:** show any appearance choice in the preview on hover
+  - Rest the pointer on spacing, tabs, panels, switches or fonts, or reach them with the keyboard, to see them before picking. Nothing is saved until you click.
+
 ## [4.104.0](https://github.com/StarleyDev/githuttbr/compare/v4.103.0...v4.104.0) (2026-12-28)
 
 ### Features
