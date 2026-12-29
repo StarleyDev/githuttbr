@@ -4,7 +4,7 @@ category: Deixe do seu jeito
 order: 100
 summary: Temas nativos, claros e escuros, mais os personalizados e os gerados por IA.
 keywords: tela de criar pull request duas colunas compacta fonte do sistema fontes instaladas tema temas theme themes escuro dark claro light aparência cores tamanho da fonte grafo graph paleta buscar pesquisar configurações encontrar search settings ícone ícones cores dos ícones icon colors capivara capybara tom monocromático fontes fonte font família jetbrains mono fira code cascadia inter roboto geist saira anaheim kode mono ligaduras
-source: c6ccda2650064429d831bc2c549b1bb1b66c213b
+source: f700ce6af44b141cbe03e3d538a08db074841ea2
 ---
 
 # Temas e aparência
@@ -207,18 +207,31 @@ disso, vira uma coluna só.
 
 ## Prévia ao vivo
 
-Ao lado de cada página de Aparência fica o workspace em miniatura: barra lateral,
-grafo de commits, um diff e o terminal, desenhados com o tema, a paleta, a densidade
-e o layout atuais. **Passe o mouse sobre um cartão de tema**, ou chegue nele pelo
-teclado, e a prévia veste aquele tema antes de você escolher; saia dele e ela volta.
-Mudar uma opção de layout ou do grafo move a prévia na hora, já que essas valem ao
-clicar.
+Ao lado de cada página de Aparência fica um workspace de exemplo em miniatura. Ele
+acompanha cada escolha dessas páginas que muda o visual do app:
+
+| Página | O que o exemplo mostra |
+|---|---|
+| **Tema** | O tema, as cores da nota de release num Mission control pequeno e a [tela de criar pull request](#a-tela-de-criar-pull-request) em cada modelo |
+| **Layout** | As abas, com um grupo e uma worktree dentro dele, as seções da barra lateral, as branches em pastas, as tarefas e o lugar dos painéis |
+| **Código** | Um arquivo aberto, com as marcas de alteração, o minimapa e o tamanho da fonte |
+| **Grafo** | O grafo e a paleta dele, as datas e as fotos dos autores |
+| **Terminal** | O tema, a fonte e o lugar do terminal; no Windows, também o tema do prompt |
+| **Fontes e ícones** | As cores dos ícones e a paleta delas |
+
+**Passe o mouse sobre um tema, uma paleta ou um modelo da tela de pull request**, ou
+chegue nele pelo teclado, e a prévia o veste antes de você escolher; saia dele e ela
+volta. Algumas opções só fazem diferença em certa situação, então passar o mouse
+sobre elas a monta: muitas abas para **Tamanho das abas**, um commit sendo dividido
+para a opção que esconde o painel lateral.
 
 ![Configurações → Tema com a prévia ao vivo ao lado dos cartões](../../screenshots/settings-preview.webp)
 
-É um exemplo, não o seu repositório, e precisa de espaço: com a tela das
-Configurações estreita, a prévia dá lugar às próprias opções. As fontes da interface
-valem para o app inteiro, então o próprio app é a prévia delas.
+É um exemplo, não o seu repositório, e as fotos dos autores são desenhos. Ele precisa
+de espaço: com a tela das Configurações estreita, a prévia dá lugar às próprias
+opções. A fonte e o tamanho da interface valem para o app inteiro, então o próprio app
+é a prévia deles. Opções sem nada para ver, como quantos commits carregar ou qual
+shell abrir, não mudam o exemplo.
 
 Como as Configurações se organizam, e como buscar nelas: [Configurações](settings.md).
 

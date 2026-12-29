@@ -175,6 +175,8 @@ import { USAGE_GROUP_KEYS, formatTokens, formatUsd, getLifetimeUsageByFeature } 
 import { AppThemeSwatch, CodePreview, CodeThemeSwatch, TerminalThemeSwatch } from './ThemeSwatches'
 import { GraphMiniPreview } from './GraphMiniPreview'
 import { AppearancePreview, ThemeHoverContext, type ThemeHover } from './AppearancePreview'
+import { PreviewOnRest } from './PreviewOnRest'
+import { SIDEBAR_SECTIONS } from '../lib/sidebarSections'
 import { AIUsagePage } from './AIUsagePage'
 import { AIStart } from './AIStart'
 import { SshKeysPage } from './SshKeysPage'
@@ -1448,6 +1450,7 @@ function PaletteSwatch({ colors }: { colors: string[] }): React.JSX.Element {
 }
 
 function GraphStyleSection(): React.JSX.Element {
+  const previewTheme = useContext(ThemeHoverContext)
   const settings = useSettingsStore((s) => s.settings)
   const activeAI = useSettingsStore((s) => s.activeAI())
   const update = useSettingsStore((s) => s.update)
@@ -1549,6 +1552,10 @@ function GraphStyleSection(): React.JSX.Element {
                   tabIndex={0}
                   className={`theme-card ${p.id === style.paletteId ? 'selected' : ''}`}
                   onClick={() => selectPalette(p.id)}
+                  onMouseEnter={() => previewTheme({ graphPalette: p })}
+                  onMouseLeave={() => previewTheme(null)}
+                  onFocus={() => previewTheme({ graphPalette: p })}
+                  onBlur={() => previewTheme(null)}
                   onKeyDown={(e) => e.key === 'Enter' && selectPalette(p.id)}
                 >
                   <PaletteSwatch colors={p.colors} />
@@ -1987,7 +1994,9 @@ function ThemesPage(): React.JSX.Element {
         )}
       </SettingsCard>
 
-      <ReleaseTierSettings />
+      <PreviewOnRest hover={{ scene: 'release' }}>
+        <ReleaseTierSettings />
+      </PreviewOnRest>
 
       <CreatePrLayoutSettings />
     </>
@@ -2426,6 +2435,7 @@ function TerminalPage(): React.JSX.Element {
 function FontsPage(): React.JSX.Element {
   const settings = useSettingsStore((s) => s.settings)
   const update = useSettingsStore((s) => s.update)
+  const previewTheme = useContext(ThemeHoverContext)
   const t = useT()
 
   const ICON_COLOR_OPTIONS: { id: IconColorMode; key: TranslationKey }[] = [
@@ -2495,6 +2505,10 @@ function FontsPage(): React.JSX.Element {
                 // The custom one has no rule to read from: its colours ride on the button.
                 style={o.id === 'custom' ? customPaletteVars : undefined}
                 onClick={() => update((s) => ({ ...s, iconPalette: o.id }))}
+                onMouseEnter={() => previewTheme({ iconPalette: { id: o.id, name: t(o.key) } })}
+                onMouseLeave={() => previewTheme(null)}
+                onFocus={() => previewTheme({ iconPalette: { id: o.id, name: t(o.key) } })}
+                onBlur={() => previewTheme(null)}
               >
                 <span className="icon-palette-dots" aria-hidden="true">
                   {ICON_PALETTE_ROLES.map((role) => (
@@ -2691,6 +2705,8 @@ function PoshThemeCard({
   fontSize: number
   onSelect: () => void
 }): React.JSX.Element {
+  const previewTheme = useContext(ThemeHoverContext)
+  const showPrompt = (): void => previewTheme({ prompt: { name: label, ansi: ansi ?? null } })
   const spans = useMemo(() => (ansi ? ansiToSpans(ansi) : null), [ansi])
   return (
     <div
@@ -2699,6 +2715,10 @@ function PoshThemeCard({
       className={`theme-card ${selected ? 'selected' : ''}`}
       onClick={onSelect}
       onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onSelect()}
+      onMouseEnter={showPrompt}
+      onMouseLeave={() => previewTheme(null)}
+      onFocus={showPrompt}
+      onBlur={() => previewTheme(null)}
     >
       <div
         className="theme-swatch posh-swatch"
@@ -3029,25 +3049,6 @@ const TERMINAL_SHELL_OPTIONS: { id: string; label: string }[] = [
   { id: 'system', label: 'System default' } // i18n-ignore platform term
 ]
 
-/** Sidebar sections a repo can hide — ids must match the `sections` record in
- *  Sidebar.tsx. Visibility picked here is the global default; a repo's own
- *  sections menu can still override it per repository. */
-const SIDEBAR_SECTIONS: { id: string; labelKey: TranslationKey }[] = [
-  { id: 'local', labelKey: 'sidebar.local' },
-  { id: 'remotes', labelKey: 'sidebar.remotes' },
-  { id: 'prs', labelKey: 'sidebar.pullRequests' },
-  { id: 'ai-reviews', labelKey: 'sidebar.aiReviews' },
-  { id: 'issues', labelKey: 'sidebar.issues' },
-  { id: 'milestones', labelKey: 'sidebar.milestones' },
-  { id: 'tags', labelKey: 'sidebar.tags' },
-  { id: 'releases', labelKey: 'sidebar.releases' },
-  { id: 'stashes', labelKey: 'sidebar.stashes' },
-  { id: 'todos', labelKey: 'sidebar.todos' },
-  { id: 'bookmarks', labelKey: 'sidebar.bookmarks' },
-  { id: 'worktrees', labelKey: 'sidebar.worktrees' },
-  { id: 'submodules', labelKey: 'sidebar.submodules' }
-]
-
 /** How a tab group's repositories show in the strip. Keys, so a language switch repaints them. */
 const GROUP_TAB_STYLE_OPTIONS: { id: GroupTabStyle; label: TranslationKey; hint: TranslationKey }[] = [
   { id: 'default', label: 'settings.groupTabDefault', hint: 'settings.groupTabDefaultHint' },
@@ -3106,38 +3107,42 @@ function LayoutPage(): React.JSX.Element {
           </div>
         </label>
 
-        <label className="settings-toggle-card compact">
-          <input
-            type="checkbox"
-            checked={settings.hideDetailsWhileEditing !== false}
-            onChange={(e) => update((s) => ({ ...s, hideDetailsWhileEditing: e.target.checked }))}
-          />
-          <span className="settings-toggle-control" aria-hidden="true">
-            <span className="settings-toggle-thumb" />
-          </span>
-          <span className="settings-toggle-copy">
-            <strong>{t('settings.hideDetailsWhileEditing')}</strong>
-            <span className="settings-hint">{t('settings.hideDetailsWhileEditingHint')}</span>
-          </span>
-        </label>
+        <PreviewOnRest hover={{ scene: 'editing' }}>
+          <label className="settings-toggle-card compact">
+            <input
+              type="checkbox"
+              checked={settings.hideDetailsWhileEditing !== false}
+              onChange={(e) => update((s) => ({ ...s, hideDetailsWhileEditing: e.target.checked }))}
+            />
+            <span className="settings-toggle-control" aria-hidden="true">
+              <span className="settings-toggle-thumb" />
+            </span>
+            <span className="settings-toggle-copy">
+              <strong>{t('settings.hideDetailsWhileEditing')}</strong>
+              <span className="settings-hint">{t('settings.hideDetailsWhileEditingHint')}</span>
+            </span>
+          </label>
+        </PreviewOnRest>
 
-        <label className="settings-field">
-          <span className="settings-field-label">{t('settings.tabSizing')}</span>
-          <span className="settings-hint">{t('settings.tabSizingHint')}</span>
-          <div className="layout-segmented two">
-            {(['fit', 'fixed'] as const).map((mode) => (
-              <button
-                key={mode}
-                type="button"
-                className={`layout-seg-btn ${settings.tabSizing === mode ? 'active' : ''}`}
-                onClick={() => update((s) => ({ ...s, tabSizing: mode }))}
-              >
-                <strong>{t(mode === 'fit' ? 'settings.tabSizingFit' : 'settings.tabSizingFixed')}</strong>
-                <span>{t(mode === 'fit' ? 'settings.tabSizingFitHint' : 'settings.tabSizingFixedHint')}</span>
-              </button>
-            ))}
-          </div>
-        </label>
+        <PreviewOnRest hover={{ scene: 'manyTabs' }}>
+          <label className="settings-field">
+            <span className="settings-field-label">{t('settings.tabSizing')}</span>
+            <span className="settings-hint">{t('settings.tabSizingHint')}</span>
+            <div className="layout-segmented two">
+              {(['fit', 'fixed'] as const).map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  className={`layout-seg-btn ${settings.tabSizing === mode ? 'active' : ''}`}
+                  onClick={() => update((s) => ({ ...s, tabSizing: mode }))}
+                >
+                  <strong>{t(mode === 'fit' ? 'settings.tabSizingFit' : 'settings.tabSizingFixed')}</strong>
+                  <span>{t(mode === 'fit' ? 'settings.tabSizingFitHint' : 'settings.tabSizingFixedHint')}</span>
+                </button>
+              ))}
+            </div>
+          </label>
+        </PreviewOnRest>
 
         <label className="settings-field">
           <span className="settings-field-label">{t('settings.groupTabStyle')}</span>
@@ -5170,7 +5175,7 @@ export function SettingsPage({ tabId, page: route }: { tabId: string; page?: str
               </div>
             </div>
             {area.id === 'appearance' && !search.active && (
-              <AppearancePreview hover={themeHover} tallGraph={page === 'graph'} />
+              <AppearancePreview hover={themeHover} page={page} />
             )}
           </div>
         </div>

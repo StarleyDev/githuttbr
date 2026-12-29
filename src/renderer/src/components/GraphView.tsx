@@ -12,10 +12,11 @@ import { useRepoStore, repoActions, type RepoData } from '../stores/repo'
 import { draggingCommit, draggingRef, useUIStore, type MenuItem } from '../stores/ui'
 import { openCommitEdit } from './CommitEditView'
 import { getWipMenu } from './wipMenu'
+import { formatCommitDate } from '../lib/commitDate'
 import { commitDropActions } from '../lib/commitDrop'
 import { openCommitDropMenu } from '../lib/commitDropMenu'
 import { useSettingsStore } from '../stores/settings'
-import { useT, t as tr, interp, type TranslationKey } from '../i18n'
+import { useT, interp, type TranslationKey } from '../i18n'
 import { Avatar } from './Avatar'
 import { RemoteIcon } from './RemoteIcon'
 import { SignatureBadge } from './SignatureBadge'
@@ -174,16 +175,6 @@ function contrastText(hex: string): string {
   // Perceived luminance (sRGB weights). Bright lanes → dark text.
   const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255
   return lum > 0.6 ? '#10121a' : '#fff'
-}
-
-function timeAgo(unixSeconds: number): string {
-  const diff = Date.now() / 1000 - unixSeconds
-  // The compact forms: this is a narrow column, where "5m ago" would not fit.
-  if (diff < 60) return tr('time.nowShort')
-  if (diff < 3600) return interp(tr('time.minutesShort'), { n: Math.floor(diff / 60) })
-  if (diff < 86400) return interp(tr('time.hoursShort'), { n: Math.floor(diff / 3600) })
-  if (diff < 86400 * 30) return interp(tr('time.daysShort'), { n: Math.floor(diff / 86400) })
-  return new Date(unixSeconds * 1000).toLocaleDateString()
 }
 
 function CiBadge({ status, onClick }: { status: CiStatus; onClick: () => void }): React.JSX.Element {
@@ -671,16 +662,7 @@ export function GraphView({ repo }: { repo: RepoData }): React.JSX.Element {
   }
   const scrollRef = useRef<HTMLDivElement>(null)
 
-  const fmtDate = (unix: number): string =>
-    relativeDates
-      ? timeAgo(unix)
-      : new Date(unix * 1000).toLocaleString(undefined, {
-          year: 'numeric',
-          month: '2-digit',
-          day: '2-digit',
-          hour: '2-digit',
-          minute: '2-digit',
-        })
+  const fmtDate = (unix: number): string => formatCommitDate(unix, relativeDates)
 
   const hasWip =
     (repo.status?.staged.length ?? 0) + (repo.status?.unstaged.length ?? 0) + (repo.status?.conflicted.length ?? 0) > 0

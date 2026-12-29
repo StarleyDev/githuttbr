@@ -2723,6 +2723,8 @@ export const ptBR: Dict = {
   'settings.pageTerminal': 'Terminal',
   'settings.pageFonts': 'Fontes e ícones',
   'settings.pageTools': 'Ferramentas',
+  'settings.previewTodoOpen': 'Revisar o carrinho',
+  'settings.previewTodoDone': 'Corrigir o login',
   'settings.previewHint': 'Um exemplo, não o seu repositório. Ele acompanha cada escolha destas páginas.',
   'settings.aiOffHere': 'A IA está desligada aqui, então nada nesta página tem efeito.',
   'settings.aiOpenProviders': 'Abrir Provedores',

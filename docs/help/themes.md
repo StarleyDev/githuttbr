@@ -200,18 +200,31 @@ columns needs a window at least 900 pixels wide, and is one column under that.
 
 ## Live preview
 
-Beside every Appearance page sits the workspace in miniature: sidebar, commit
-graph, a diff and the terminal, drawn with your current theme, palette, density
-and layout. **Rest the pointer on a theme card**, or reach it with the keyboard,
-and the preview wears that theme before you pick it; move away and it goes back.
-Changing a layout or graph option moves the preview at once, since those apply
-as you click.
+Beside every Appearance page sits a sample workspace in miniature. It follows
+every choice on these pages that changes how the app looks:
+
+| Page | What the sample shows |
+|---|---|
+| **Theme** | The theme, the release note colors in a small Mission control, and [the Create pull request window](#the-create-pull-request-window) in each layout |
+| **Layout** | The tabs, with a group and a worktree in it, the sidebar's sections, folded branches, to-dos and the panels' places |
+| **Code** | An open file, with its change marks, minimap and font size |
+| **Graph** | The graph and its palette, dates and author pictures |
+| **Terminal** | The terminal's theme, font and place; on Windows, the prompt theme too |
+| **Fonts & icons** | The icon colors and their palette |
+
+**Rest the pointer on a theme, a palette or a layout of the pull request window**,
+or reach it with the keyboard, and the preview wears it before you pick it; move
+away and it goes back. A few options only matter in some situation, so resting on
+them sets it up: many tabs for **Tab sizing**, a commit being split for the option
+that hides the side panel.
 
 ![Settings → Theme with the live preview beside the theme cards](../screenshots/settings-preview.webp)
 
-It is a sample, not your repository, and it needs room: when the Settings pane is
-narrow the preview steps aside for the options themselves. Interface fonts apply
-to the whole app, so the app is their preview.
+It is a sample, not your repository, and its author pictures are drawings. It
+needs room: when the Settings pane is narrow the preview steps aside for the
+options themselves. Interface fonts and size apply to the whole app, so the app is
+their preview. Options with nothing to see, such as how many commits to load or
+which shell to open, leave it as it is.
 
 How Settings itself is laid out, and how to search it: [Settings](settings.md).
 

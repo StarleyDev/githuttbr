@@ -1,3 +1,24 @@
+import type { TranslationKey } from '../i18n'
+
+/** Every section of the sidebar, in its default order: what Settings → Layout can hide, and what the preview draws.
+ *  Ids must match the `sections` record in Sidebar.tsx. What Settings hides is the global default;
+ *  a repository's own sections menu can still override it. */
+export const SIDEBAR_SECTIONS: { id: string; labelKey: TranslationKey }[] = [
+  { id: 'local', labelKey: 'sidebar.local' },
+  { id: 'remotes', labelKey: 'sidebar.remotes' },
+  { id: 'prs', labelKey: 'sidebar.pullRequests' },
+  { id: 'ai-reviews', labelKey: 'sidebar.aiReviews' },
+  { id: 'issues', labelKey: 'sidebar.issues' },
+  { id: 'milestones', labelKey: 'sidebar.milestones' },
+  { id: 'tags', labelKey: 'sidebar.tags' },
+  { id: 'releases', labelKey: 'sidebar.releases' },
+  { id: 'stashes', labelKey: 'sidebar.stashes' },
+  { id: 'todos', labelKey: 'sidebar.todos' },
+  { id: 'bookmarks', labelKey: 'sidebar.bookmarks' },
+  { id: 'worktrees', labelKey: 'sidebar.worktrees' },
+  { id: 'submodules', labelKey: 'sidebar.submodules' }
+]
+
 /**
  * How many refs a sidebar section can hold before it is treated as "huge".
  *

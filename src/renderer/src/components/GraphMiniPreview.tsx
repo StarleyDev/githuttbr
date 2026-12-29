@@ -98,6 +98,16 @@ function StashHatchBox({ cx, cy, color, idSuffix }: { cx: number; cy: number; co
   )
 }
 
+/** Stands for a photo looked up online: the sample addresses belong to nobody, so none would ever be found. */
+function SamplePicture({ size, tint }: { size: number; tint: string }): React.JSX.Element {
+  return (
+    <svg viewBox="0 0 20 20" style={{ flex: 'none', width: size, height: size, borderRadius: '50%', background: tint }}>
+      <circle cx="10" cy="8" r="3.6" fill="#f3d3b8" />
+      <path d="M2.5 20a7.5 7.5 0 0 1 15 0Z" fill="#26364d" />
+    </svg>
+  )
+}
+
 export function GraphMiniPreview({
   colors,
   edgeStyle,
@@ -105,7 +115,8 @@ export function GraphMiniPreview({
   lineW,
   nodeStyle,
   topology,
-  focus
+  focus,
+  pictures
 }: {
   colors: string[]
   edgeStyle: GraphEdgeStyle
@@ -114,6 +125,8 @@ export function GraphMiniPreview({
   nodeStyle: GraphNodeStyle
   topology: GraphTopology
   focus: GraphFocus
+  /** Which lookups are on: one sample author has a Gravatar, another only a GitHub picture. */
+  pictures?: { gravatar: boolean; github: boolean }
 }): React.JSX.Element {
   const laneW = 22
   const leftPad = 16
@@ -190,14 +203,19 @@ export function GraphMiniPreview({
           const cx = x(n.lane)
           const cy = y(n.row)
           const col = cf(n.color)
-          const email = PREVIEW_EMAILS[avaIdx++ % PREVIEW_EMAILS.length]
+          const author = avaIdx++ % PREVIEW_EMAILS.length
+          const hasPicture = (author === 0 && pictures?.gravatar) || (author === 1 && pictures?.github)
           return (
             <div
               key={i}
               className="node-ava"
               style={{ left: cx, top: cy, boxShadow: `0 0 0 2px ${col}` }}
             >
-              <Avatar email={email} size={avaSize} />
+              {hasPicture ? (
+                <SamplePicture size={avaSize} tint={author === 0 ? '#7fb2d9' : '#d9b27f'} />
+              ) : (
+                <Avatar email={PREVIEW_EMAILS[author]} size={avaSize} />
+              )}
             </div>
           )
         })}

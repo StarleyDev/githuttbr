@@ -2719,6 +2719,8 @@ export const en = {
   'settings.pageTerminal': 'Terminal',
   'settings.pageFonts': 'Fonts & icons',
   'settings.pageTools': 'Tools',
+  'settings.previewTodoOpen': 'Review the cart',
+  'settings.previewTodoDone': 'Fix the login',
   'settings.previewHint': 'A sample, not your repository. It follows every choice on these pages.',
   'settings.aiOffHere': 'AI is off here, so nothing on this page has an effect.',
   'settings.aiOpenProviders': 'Open Providers',
