@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { getPreviewBranches, getPreviewGroup, getReleaseSamples } from '../src/renderer/src/lib/appearancePreview'
+import { toggleSection } from '../src/renderer/src/lib/sidebarSections'
 import { releaseTone } from '../src/renderer/src/lib/missionControl'
 import { DEFAULT_RELEASE_TIERS } from '../src/shared/types'
 
@@ -17,6 +18,11 @@ describe('the live preview sample', () => {
   it('folds the branches that share a prefix', () => {
     expect(getPreviewBranches(false).map((b) => b.name)).toContain('feature/login')
     expect(getPreviewBranches(true).filter((b) => b.kind === 'nested').map((b) => b.name)).toEqual(['login', 'cart'])
+  })
+
+  it('turns a sidebar section the other way, and back', () => {
+    expect(toggleSection(undefined, 'tags')).toEqual(['tags'])
+    expect(toggleSection(['tags', 'issues'], 'tags')).toEqual(['issues'])
   })
 
   it('has one repository in each release range', () => {

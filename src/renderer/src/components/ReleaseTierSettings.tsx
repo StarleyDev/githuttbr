@@ -1,6 +1,7 @@
 import { RELEASE_TONES, isCustomReleaseTone, type ReleaseNoteTiers, type ReleaseTone, type ReleaseToneName } from '../../../shared/types'
 import { useSettingsStore } from '../stores/settings'
 import { useT, type TranslationKey } from '../i18n'
+import { usePreviewRest } from './PreviewOnRest'
 import { SettingsCard } from './SettingsCard'
 import { normalizeReleaseTiers } from '../lib/missionControl'
 import { NumberField } from './NumberField'
@@ -31,6 +32,7 @@ const CUSTOM_START = '#4f8cff'
  * colour of one's own, which stays as picked in every theme.
  */
 export function ReleaseTierSettings(): React.JSX.Element {
+  const getRestProps = usePreviewRest()
   const t = useT()
   const raw = useSettingsStore((s) => s.settings.missionReleaseTiers)
   const update = useSettingsStore((s) => s.update)
@@ -55,11 +57,11 @@ export function ReleaseTierSettings(): React.JSX.Element {
     { labelKey: 'settings.releaseTierOverdue' }
   ]
 
-  const pick = (tier: number, tone: ReleaseTone): void => {
-    const tones = [...tiers.tones]
-    tones[tier] = tone
-    save({ ...tiers, tones })
-  }
+  const withTone = (tier: number, tone: ReleaseTone): ReleaseNoteTiers => ({
+    ...tiers,
+    tones: tiers.tones.map((other, i) => (i === tier ? tone : other))
+  })
+  const pick = (tier: number, tone: ReleaseTone): void => save(withTone(tier, tone))
 
   return (
     <div className="release-tiers-section" data-setting="settings.missionReleaseTiers">
@@ -94,6 +96,7 @@ export function ReleaseTierSettings(): React.JSX.Element {
                     className={`release-tone${tiers.tones[tier] === tone ? ' on' : ''}`}
                     data-tone={tone}
                     onClick={() => pick(tier, tone)}
+                    {...getRestProps({ missionReleaseTiers: withTone(tier, tone) })}
                   />
                 ))}
                 {/* A colour of one's own: the native picker behind a swatch. */}

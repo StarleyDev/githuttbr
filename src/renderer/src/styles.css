@@ -9111,13 +9111,15 @@ body.col-resizing .node-ava {
 .ap-section > .current { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--text-0); }
 .ap-window.comfortable .ap-sidebar { flex-basis: 122px; }
 .ap-window.comfortable .ap-section > span { padding-block: 4px; font-size: 11px; }
-:root[data-icon-colors='soft'] .ap-window [data-tone] > svg { color: color-mix(in srgb, var(--tone) 72%, currentColor); }
-:root[data-icon-colors='full'] .ap-window [data-tone] > svg {
+.ap-window[data-icon-colors='soft'] [data-tone] > svg { color: color-mix(in srgb, var(--tone) 72%, currentColor); }
+.ap-window[data-icon-colors='full'] [data-tone] > svg {
   color: var(--tone); background: color-mix(in srgb, var(--tone) 14%, transparent);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--tone) 14%, transparent); border-radius: 3px;
 }
 /* The spaced toolbar's first button is filled: its icon goes with its label. */
-:root[data-icon-colors] .ap-window.comfortable .ap-toolbar span:first-child > svg { color: inherit; background: none; box-shadow: none; }
+.ap-window.comfortable[data-icon-colors] .ap-toolbar span:first-child > svg { color: inherit; background: none; box-shadow: none; }
+.ap-window .hljs { font-variant-ligatures: normal; }
+.ap-window.no-ligatures .hljs { font-variant-ligatures: none; }
 .ap-file { flex: 1; min-height: 0; display: flex; overflow: hidden; background: var(--bg-0); }
 .ap-file-lines { flex: 1; min-width: 0; padding: 8px 0; overflow: hidden; background: none; font-family: var(--mono); font-size: var(--code-font-size, 12px); line-height: 1.55; }
 .ap-file-line { display: flex; white-space: pre; }

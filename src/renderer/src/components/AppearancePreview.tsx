@@ -1,7 +1,8 @@
-import { createContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { createContext, useEffect, useMemo, useState, useSyncExternalStore, type Dispatch, type SetStateAction } from 'react'
 import { Archive, ArrowDownToLine, ArrowUpFromLine, GitBranchPlus } from 'lucide-react'
 import { useT, type TranslationKey } from '../i18n'
 import { useSettingsStore } from '../stores/settings'
+import { CODE_FONTS, UI_FONTS, getFontStack, getSelectedFont } from '../lib/appFonts'
 import { CreatePrMiniature } from './CreatePrMiniature'
 import { PreviewFile } from './PreviewFile'
 import { PreviewReleaseNotes, PreviewSplitCommit } from './PreviewScenes'
@@ -37,10 +38,12 @@ export interface ThemeHover {
   /** A prompt theme, as the terminal prints it; null when it could not be drawn. */
   prompt?: { name: string; ansi: string | null }
   scene?: PreviewScene
+  /** What picking the option rested on would set. */
+  settings?: Partial<AppSettings>
 }
 
 /** Set by the Settings page around the Appearance pages; outside it, resting on a theme does nothing. */
-export const ThemeHoverContext = createContext<(hover: ThemeHover | null) => void>(() => undefined)
+export const ThemeHoverContext = createContext<Dispatch<SetStateAction<ThemeHover | null>>>(() => undefined)
 
 const systemDark = (): MediaQueryList => window.matchMedia('(prefers-color-scheme: dark)')
 
@@ -106,7 +109,9 @@ export function AppearancePreview({
   page: string
 }): React.JSX.Element {
   const t = useT()
-  const settings = useSettingsStore((s) => s.settings)
+  const stored = useSettingsStore((s) => s.settings)
+  const patch = hover?.settings
+  const settings = useMemo(() => (patch ? { ...stored, ...patch } : stored), [stored, patch])
   const mode = settings.themeMode
   const app = hover?.app ?? findAppTheme(settings.appThemeId, settings.customAppThemes)
   const code = hover?.code ?? findCodeTheme(settings.codeThemeId, settings.customCodeThemes)
@@ -133,10 +138,20 @@ export function AppearancePreview({
     iconPalette === 'custom'
       ? (Object.fromEntries(Object.entries(customIcons).map(([role, color]) => [`--tone-${role}`, color])) as React.CSSProperties)
       : undefined
+  // The app sets these on its root; here again, for a font only rested on.
+  const uiFont = getSelectedFont(UI_FONTS, settings.uiFont, settings.uiFontInstalled)
+  const codeFont = getSelectedFont(CODE_FONTS, settings.codeFont, settings.codeFontInstalled)
+  const fontVars = {
+    '--font': getFontStack(uiFont, settings.uiFontWeight),
+    '--mono': getFontStack(codeFont, settings.codeFontWeight),
+    fontFamily: 'var(--font)'
+  } as React.CSSProperties
   const chosenPrompt = usePromptLine(settings.terminalPoshTheme ?? '')
   const promptAnsi = hover?.prompt ? hover.prompt.ansi : chosenPrompt
   const prompt = useMemo(() => (promptAnsi ? ansiToSpans(promptAnsi) : null), [promptAnsi])
   const [openedAt] = useState(() => Date.now() / 1000)
+  // Reading code is how a code font is chosen, too.
+  const showsFile = page === 'code' || page === 'fonts'
   const isEditing = hover?.scene === 'editing'
 
   const sidebar = <PreviewSidebar settings={settings} />
@@ -221,15 +236,16 @@ export function AppearancePreview({
       </div>
       {/* A picture of the app: nothing in it can be pressed, and the page's own controls say it all. */}
       <div
-        className={`ap-window ${settings.uiDensity} ${page === 'layout' ? 'tall' : ''}`}
-        style={{ ...vars, ...iconVars }}
+        className={`ap-window ${settings.uiDensity} ${page === 'layout' ? 'tall' : ''} ${codeFont.ligatures ? '' : 'no-ligatures'}`}
+        style={{ ...vars, ...iconVars, ...fontVars }}
+        data-icon-colors={settings.iconColors ?? 'soft'}
         data-icon-palette={iconPalette}
         aria-hidden="true"
       >
         <div className="ap-titlebar">
           {!verticalTabs && tabs}
           <span className="ap-accent" />
-          <Avatar email="ana@example.com" size={20} mood="happy" animate={settings.avatarMotion ?? true} />
+          <Avatar email="" name="Ana" size={20} mood="happy" animate={settings.avatarMotion ?? true} />
         </div>
         <div className="ap-row">
           {verticalTabs && tabs}
@@ -250,17 +266,17 @@ export function AppearancePreview({
                   <div className="ap-row">
                     {sidebarLeft && sidebar}
                     <div className="ap-column">
-                      {page === 'code' ? <PreviewFile settings={settings} /> : centre}
+                      {showsFile ? <PreviewFile settings={settings} /> : centre}
                       {placement === 'center' && terminalPane}
                     </div>
                     {!sidebarLeft && fullHeight && sidebar}
-                    {!fullHeight && page !== 'code' && details}
+                    {!fullHeight && !showsFile && details}
                     {placement === 'right' && terminalPane}
                     {!sidebarLeft && !fullHeight && sidebar}
                   </div>
                   {placement === 'bottom' && terminalPane}
                 </div>
-                {fullHeight && page !== 'code' && details}
+                {fullHeight && !showsFile && details}
               </div>
             </div>
           )}

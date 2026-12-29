@@ -175,8 +175,8 @@ import { USAGE_GROUP_KEYS, formatTokens, formatUsd, getLifetimeUsageByFeature } 
 import { AppThemeSwatch, CodePreview, CodeThemeSwatch, TerminalThemeSwatch } from './ThemeSwatches'
 import { GraphMiniPreview } from './GraphMiniPreview'
 import { AppearancePreview, ThemeHoverContext, type ThemeHover } from './AppearancePreview'
-import { PreviewOnRest } from './PreviewOnRest'
-import { SIDEBAR_SECTIONS } from '../lib/sidebarSections'
+import { PreviewOnRest, usePreviewRest } from './PreviewOnRest'
+import { SIDEBAR_SECTIONS, toggleSection } from '../lib/sidebarSections'
 import { AIUsagePage } from './AIUsagePage'
 import { AIStart } from './AIStart'
 import { SshKeysPage } from './SshKeysPage'
@@ -1450,6 +1450,7 @@ function PaletteSwatch({ colors }: { colors: string[] }): React.JSX.Element {
 }
 
 function GraphStyleSection(): React.JSX.Element {
+  const getRestProps = usePreviewRest()
   const previewTheme = useContext(ThemeHoverContext)
   const settings = useSettingsStore((s) => s.settings)
   const activeAI = useSettingsStore((s) => s.activeAI())
@@ -1586,6 +1587,7 @@ function GraphStyleSection(): React.JSX.Element {
                     type="button"
                     className={`theme-mode-btn ${style.edgeStyle === o.id ? 'active' : ''}`}
                     onClick={() => setStyle({ edgeStyle: o.id })}
+                    {...getRestProps({ graphStyle: { ...style, edgeStyle: o.id } })}
                   >
                     <span>{t(o.labelKey)}</span>
                   </button>
@@ -1600,6 +1602,7 @@ function GraphStyleSection(): React.JSX.Element {
                     type="button"
                     className={`theme-mode-btn ${style.density === o.id ? 'active' : ''}`}
                     onClick={() => setStyle({ density: o.id })}
+                    {...getRestProps({ graphStyle: { ...style, density: o.id } })}
                   >
                     <span>{t(o.labelKey)}</span>
                   </button>
@@ -1614,6 +1617,7 @@ function GraphStyleSection(): React.JSX.Element {
                     type="button"
                     className={`theme-mode-btn ${style.nodeStyle === o.id ? 'active' : ''}`}
                     onClick={() => setStyle({ nodeStyle: o.id })}
+                    {...getRestProps({ graphStyle: { ...style, nodeStyle: o.id } })}
                   >
                     <span>{t(o.key)}</span>
                   </button>
@@ -1628,6 +1632,7 @@ function GraphStyleSection(): React.JSX.Element {
                     type="button"
                     className={`theme-mode-btn ${style.lineWidth === o.id ? 'active' : ''}`}
                     onClick={() => setStyle({ lineWidth: o.id })}
+                    {...getRestProps({ graphStyle: { ...style, lineWidth: o.id } })}
                   >
                     <span>{t(o.labelKey)}</span>
                   </button>
@@ -1662,6 +1667,7 @@ function GraphStyleSection(): React.JSX.Element {
                     type="button"
                     className={`theme-mode-btn ${(style.topology ?? 'full') === o.id ? 'active' : ''}`}
                     onClick={() => setStyle({ topology: o.id })}
+                    {...getRestProps({ graphStyle: { ...style, topology: o.id } })}
                   >
                     <span>{t(o.key)}</span>
                   </button>
@@ -1736,6 +1742,7 @@ function GraphStyleSection(): React.JSX.Element {
 
 /** Appearance → Theme: light or dark, and the app theme — picked, edited, or described to the AI. */
 function ThemesPage(): React.JSX.Element {
+  const getRestProps = usePreviewRest()
   const settings = useSettingsStore((s) => s.settings)
   const update = useSettingsStore((s) => s.update)
   const t = useT()
@@ -1846,6 +1853,7 @@ function ThemesPage(): React.JSX.Element {
               type="button"
               className={`theme-mode-btn ${mode === m.id ? 'active' : ''}`}
               onClick={() => setMode(m.id)}
+              {...getRestProps({ themeMode: m.id })}
             >
               {m.icon}
               <span>{t(m.key)}</span>
@@ -2005,6 +2013,7 @@ function ThemesPage(): React.JSX.Element {
 
 /** Appearance → Code: the colours and size of code, and what the file viewer adds around it. */
 function CodeAppearancePage(): React.JSX.Element {
+  const getRestProps = usePreviewRest()
   const settings = useSettingsStore((s) => s.settings)
   const update = useSettingsStore((s) => s.update)
   const t = useT()
@@ -2249,7 +2258,7 @@ function CodeAppearancePage(): React.JSX.Element {
         description={t('settings.fileViewerIntro')}
       >
         <div className="settings-toggle-list">
-          <label className="settings-toggle-card">
+          <label className="settings-toggle-card" {...getRestProps({ showChangeGutter: !settings.showChangeGutter })}>
             <input
               type="checkbox"
               checked={settings.showChangeGutter}
@@ -2264,7 +2273,7 @@ function CodeAppearancePage(): React.JSX.Element {
             </span>
           </label>
 
-          <label className="settings-toggle-card">
+          <label className="settings-toggle-card" {...getRestProps({ showMinimap: !settings.showMinimap })}>
             <input
               type="checkbox"
               checked={settings.showMinimap}
@@ -2287,6 +2296,7 @@ function CodeAppearancePage(): React.JSX.Element {
 
 /** Appearance → Terminal: its colours and font, where it docks and which shell it runs. */
 function TerminalPage(): React.JSX.Element {
+  const getRestProps = usePreviewRest()
   const settings = useSettingsStore((s) => s.settings)
   const update = useSettingsStore((s) => s.update)
   const t = useT()
@@ -2366,6 +2376,7 @@ function TerminalPage(): React.JSX.Element {
                 type="button"
                 className={`layout-seg-btn ${placement === p.id ? 'active' : ''}`}
                 onClick={() => update((s) => ({ ...s, terminalPlacement: p.id }))}
+                {...getRestProps({ terminalPlacement: p.id })}
               >
                 <strong>{t(p.label)}</strong>
                 <span>{t(p.hint)}</span>
@@ -2433,6 +2444,7 @@ function TerminalPage(): React.JSX.Element {
 
 /** Appearance → Fonts & icons. */
 function FontsPage(): React.JSX.Element {
+  const getRestProps = usePreviewRest()
   const settings = useSettingsStore((s) => s.settings)
   const update = useSettingsStore((s) => s.update)
   const previewTheme = useContext(ThemeHoverContext)
@@ -2477,6 +2489,7 @@ function FontsPage(): React.JSX.Element {
               className={`theme-mode-btn ${(settings.iconColors ?? 'soft') === o.id ? 'active' : ''}`}
               aria-pressed={(settings.iconColors ?? 'soft') === o.id}
               onClick={() => update((s) => ({ ...s, iconColors: o.id }))}
+              {...getRestProps({ iconColors: o.id })}
             >
               {/* The same three roles the toolbar shows, drawn in this option's style. */}
               <span className="icon-color-preview" data-preview={o.id} aria-hidden="true">
@@ -2531,6 +2544,7 @@ function FontsPage(): React.JSX.Element {
 /** Appearance → Fonts & icons → Fonts: the interface font and the code font, each
  *  button drawn in its own font so the choice is made by looking. */
 function FontSettings(): React.JSX.Element {
+  const getRestProps = usePreviewRest()
   const t = useT()
   const settings = useSettingsStore((s) => s.settings)
   const update = useSettingsStore((s) => s.update)
@@ -2570,9 +2584,10 @@ function FontSettings(): React.JSX.Element {
     onPick: (id: string) => void,
     onPickInstalled: (family: string) => void,
     onWeight: (w: FontWeight) => void,
-    setting: string
+    setting: 'settings.uiFont' | 'settings.codeFont'
   ): React.JSX.Element => {
     const font = getSelectedFont(fonts, current, family)
+    const isUi = setting === 'settings.uiFont'
     // The stored choice survives a font without a light cut; the switch shows what is drawn.
     const drawn: FontWeight = weight === 'light' && font.lightStack ? 'light' : 'regular'
     return (
@@ -2592,6 +2607,7 @@ function FontSettings(): React.JSX.Element {
                     disabled={unavailable}
                     title={unavailable ? interp(t('settings.fontWeightNoLight'), { font: label(font) }) : undefined}
                     onClick={() => onWeight(w)}
+                    {...getRestProps(isUi ? { uiFontWeight: w } : { codeFontWeight: w })}
                   >
                     {t(w === 'light' ? 'settings.fontWeightLight' : 'settings.fontWeightRegular')}
                   </button>
@@ -2610,6 +2626,7 @@ function FontSettings(): React.JSX.Element {
                   className={`theme-mode-btn ${active ? 'active' : ''}`}
                   aria-pressed={active}
                   onClick={() => onPick(f.id)}
+                  {...getRestProps(isUi ? { uiFont: f.id } : { codeFont: f.id })}
                 >
                   <span
                     className="font-option-sample"
@@ -3057,6 +3074,7 @@ const GROUP_TAB_STYLE_OPTIONS: { id: GroupTabStyle; label: TranslationKey; hint:
 ]
 
 function LayoutPage(): React.JSX.Element {
+  const getRestProps = usePreviewRest()
   const settings = useSettingsStore((s) => s.settings)
   const update = useSettingsStore((s) => s.update)
   const t = useT()
@@ -3081,6 +3099,7 @@ function LayoutPage(): React.JSX.Element {
                 type="button"
                 className={`layout-seg-btn ${settings.uiDensity === density ? 'active' : ''}`}
                 onClick={() => update((s) => ({ ...s, uiDensity: density }))}
+                {...getRestProps({ uiDensity: density })}
               >
                 <strong>{t(density === 'compact' ? 'density.compact' : 'density.comfortable')}</strong>
                 <span>{t(density === 'compact' ? 'density.compactHint' : 'density.comfortableHint')}</span>
@@ -3099,6 +3118,7 @@ function LayoutPage(): React.JSX.Element {
                 type="button"
                 className={`layout-seg-btn ${(settings.tabsPosition ?? 'top') === pos ? 'active' : ''}`}
                 onClick={() => update((s) => ({ ...s, tabsPosition: pos }))}
+                {...getRestProps({ tabsPosition: pos })}
               >
                 <strong>{t(pos === 'top' ? 'settings.tabsPositionTop' : 'settings.tabsPositionLeft')}</strong>
                 <span>{t(pos === 'top' ? 'settings.tabsPositionTopHint' : 'settings.tabsPositionLeftHint')}</span>
@@ -3108,7 +3128,7 @@ function LayoutPage(): React.JSX.Element {
         </label>
 
         <PreviewOnRest hover={{ scene: 'editing' }}>
-          <label className="settings-toggle-card compact">
+          <label className="settings-toggle-card compact" {...getRestProps({ hideDetailsWhileEditing: settings.hideDetailsWhileEditing === false })}>
             <input
               type="checkbox"
               checked={settings.hideDetailsWhileEditing !== false}
@@ -3135,6 +3155,7 @@ function LayoutPage(): React.JSX.Element {
                   type="button"
                   className={`layout-seg-btn ${settings.tabSizing === mode ? 'active' : ''}`}
                   onClick={() => update((s) => ({ ...s, tabSizing: mode }))}
+                  {...getRestProps({ tabSizing: mode })}
                 >
                   <strong>{t(mode === 'fit' ? 'settings.tabSizingFit' : 'settings.tabSizingFixed')}</strong>
                   <span>{t(mode === 'fit' ? 'settings.tabSizingFitHint' : 'settings.tabSizingFixedHint')}</span>
@@ -3154,6 +3175,7 @@ function LayoutPage(): React.JSX.Element {
                 type="button"
                 className={`layout-seg-btn ${getGroupTabStyle(settings.groupTabStyle) === o.id ? 'active' : ''}`}
                 onClick={() => update((s) => ({ ...s, groupTabStyle: o.id }))}
+                {...getRestProps({ groupTabStyle: o.id })}
               >
                 <strong>{t(o.label)}</strong>
                 <span>{t(o.hint)}</span>
@@ -3191,6 +3213,7 @@ function LayoutPage(): React.JSX.Element {
                 type="button"
                 className={`layout-seg-btn ${sbSide === side ? 'active' : ''}`}
                 onClick={() => update((s) => ({ ...s, sidebarSide: side }))}
+                {...getRestProps({ sidebarSide: side })}
               >
                 <strong>{t(side === 'left' ? 'settings.sidebarLeft' : 'settings.sidebarRight')}</strong>
               </button>
@@ -3204,21 +3227,15 @@ function LayoutPage(): React.JSX.Element {
           {/* Thirteen one-word switches: two columns halve the scroll. */}
           <div className="settings-toggle-list two">
             {SIDEBAR_SECTIONS.map((sec) => (
-              <label key={sec.id} className="settings-toggle-card">
+              <label
+                key={sec.id}
+                className="settings-toggle-card"
+                {...getRestProps({ sidebarHidden: toggleSection(settings.sidebarHidden, sec.id) })}
+              >
                 <input
                   type="checkbox"
                   checked={!settings.sidebarHidden?.includes(sec.id)}
-                  onChange={(e) =>
-                    update((s) => {
-                      const hidden = s.sidebarHidden ?? []
-                      return {
-                        ...s,
-                        sidebarHidden: e.target.checked
-                          ? hidden.filter((id) => id !== sec.id)
-                          : [...hidden, sec.id]
-                      }
-                    })
-                  }
+                  onChange={() => update((s) => ({ ...s, sidebarHidden: toggleSection(s.sidebarHidden, sec.id) }))}
                 />
                 <span className="settings-toggle-control" aria-hidden="true">
                   <span className="settings-toggle-thumb" />
@@ -3232,7 +3249,7 @@ function LayoutPage(): React.JSX.Element {
         </label>
 
         <div className="settings-toggle-list">
-          <label className="settings-toggle-card">
+          <label className="settings-toggle-card" {...getRestProps({ worktreeShortLabels: settings.worktreeShortLabels === false })}>
             <input
               type="checkbox"
               checked={settings.worktreeShortLabels !== false}
@@ -3246,7 +3263,7 @@ function LayoutPage(): React.JSX.Element {
               <span className="settings-hint">{t('settings.worktreeShortLabelsHint')}</span>
             </span>
           </label>
-          <label className={`settings-toggle-card ${placement !== 'bottom' ? 'disabled' : ''}`}>
+          <label className={`settings-toggle-card ${placement !== 'bottom' ? 'disabled' : ''}`} {...getRestProps(placement === 'bottom' ? { rightPanelFullHeight: !rpFull } : null)}>
             <input
               type="checkbox"
               checked={rpFull}
@@ -3266,7 +3283,7 @@ function LayoutPage(): React.JSX.Element {
 
       <SettingsCard icon={<PanelTop size={14} />} title={t('settings.layoutChrome')}>
         <div className="settings-toggle-list">
-          <label className="settings-toggle-card">
+          <label className="settings-toggle-card" {...getRestProps({ avatarMotion: !settings.avatarMotion })}>
             <input
               type="checkbox"
               checked={settings.avatarMotion}
@@ -3280,7 +3297,7 @@ function LayoutPage(): React.JSX.Element {
               <span className="settings-hint">{t('settings.avatarMotionHint')}</span>
             </span>
           </label>
-          <label className="settings-toggle-card">
+          <label className="settings-toggle-card" {...getRestProps({ todosHideDone: !settings.todosHideDone })}>
             <input
               type="checkbox"
               checked={settings.todosHideDone}
@@ -3294,7 +3311,7 @@ function LayoutPage(): React.JSX.Element {
               <span className="settings-hint">{t('settings.todosHideDoneHint')}</span>
             </span>
           </label>
-          <label className="settings-toggle-card">
+          <label className="settings-toggle-card" {...getRestProps({ groupBranches: !settings.groupBranches })}>
             <input
               type="checkbox"
               checked={settings.groupBranches}
@@ -3424,6 +3441,7 @@ function GeneralPage(): React.JSX.Element {
  * prefix folds the sidebar's lists, not the graph, so it went to Layout.
  */
 function GraphPage(): React.JSX.Element {
+  const getRestProps = usePreviewRest()
   const settings = useSettingsStore((s) => s.settings)
   const update = useSettingsStore((s) => s.update)
   const t = useT()
@@ -3481,7 +3499,7 @@ function GraphPage(): React.JSX.Element {
 
       <SettingsCard icon={<Rows3 size={14} />} title={t('settings.graphRows')}>
         <div className="settings-toggle-list">
-          <label className="settings-toggle-card">
+          <label className="settings-toggle-card" {...getRestProps({ relativeDates: !settings.relativeDates })}>
             <input
               type="checkbox"
               checked={settings.relativeDates}
@@ -3496,7 +3514,7 @@ function GraphPage(): React.JSX.Element {
             </span>
           </label>
 
-          <label className="settings-toggle-card">
+          <label className="settings-toggle-card" {...getRestProps({ commitAvatars: !settings.commitAvatars })}>
             <input
               type="checkbox"
               checked={settings.commitAvatars}
@@ -3511,7 +3529,7 @@ function GraphPage(): React.JSX.Element {
             </span>
           </label>
 
-          <label className="settings-toggle-card">
+          <label className="settings-toggle-card" {...getRestProps(settings.commitAvatars ? { githubAvatars: !settings.githubAvatars } : null)}>
             <input
               type="checkbox"
               // Show avatars is the master switch: off, nothing is looked up anywhere.
@@ -4905,6 +4923,12 @@ export function SettingsPage({ tabId, page: route }: { tabId: string; page?: str
     formRef.current?.scrollTo({ top: 0 })
     setThemeHover(null)
   }, [page])
+
+  // Once something is really changed, the preview shows what is set: a switch
+  // turned twice from the keyboard would otherwise keep the first turn's look.
+  useEffect(() => {
+    setThemeHover((hover) => (hover?.settings ? { ...hover, settings: undefined } : hover))
+  }, [settings])
 
   // Sent to a page from outside (the palette, a menu): search results would cover it.
   // The visit counts too, since that page may be the one already shown.

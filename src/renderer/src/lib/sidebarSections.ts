@@ -19,6 +19,12 @@ export const SIDEBAR_SECTIONS: { id: string; labelKey: TranslationKey }[] = [
   { id: 'submodules', labelKey: 'sidebar.submodules' }
 ]
 
+/** The hidden sections with `id` turned the other way. */
+export function toggleSection(hidden: string[] | undefined, id: string): string[] {
+  const current = hidden ?? []
+  return current.includes(id) ? current.filter((other) => other !== id) : [...current, id]
+}
+
 /**
  * How many refs a sidebar section can hold before it is treated as "huge".
  *

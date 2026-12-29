@@ -214,7 +214,8 @@ export function GraphMiniPreview({
               {hasPicture ? (
                 <SamplePicture size={avaSize} tint={author === 0 ? '#7fb2d9' : '#d9b27f'} />
               ) : (
-                <Avatar email={PREVIEW_EMAILS[author]} size={avaSize} />
+                // The live preview redraws on every hover: by name, the avatar is drawn and nothing is looked up.
+                <Avatar email={pictures ? '' : PREVIEW_EMAILS[author]} name={PREVIEW_EMAILS[author]} size={avaSize} />
               )}
             </div>
           )

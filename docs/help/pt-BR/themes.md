@@ -4,7 +4,7 @@ category: Deixe do seu jeito
 order: 100
 summary: Temas nativos, claros e escuros, mais os personalizados e os gerados por IA.
 keywords: tela de criar pull request duas colunas compacta fonte do sistema fontes instaladas tema temas theme themes escuro dark claro light aparência cores tamanho da fonte grafo graph paleta buscar pesquisar configurações encontrar search settings ícone ícones cores dos ícones icon colors capivara capybara tom monocromático fontes fonte font família jetbrains mono fira code cascadia inter roboto geist saira anaheim kode mono ligaduras
-source: f700ce6af44b141cbe03e3d538a08db074841ea2
+source: de0f47c0b482c6dd4c609d71446a583e36cd2d4e
 ---
 
 # Temas e aparência
@@ -217,11 +217,12 @@ acompanha cada escolha dessas páginas que muda o visual do app:
 | **Código** | Um arquivo aberto, com as marcas de alteração, o minimapa e o tamanho da fonte |
 | **Grafo** | O grafo e a paleta dele, as datas e as fotos dos autores |
 | **Terminal** | O tema, a fonte e o lugar do terminal; no Windows, também o tema do prompt |
-| **Fontes e ícones** | As cores dos ícones e a paleta delas |
+| **Fontes e ícones** | Um arquivo aberto, para as fontes, e as cores dos ícones com a paleta delas |
 
-**Passe o mouse sobre um tema, uma paleta ou um modelo da tela de pull request**, ou
-chegue nele pelo teclado, e a prévia o veste antes de você escolher; saia dele e ela
-volta. Algumas opções só fazem diferença em certa situação, então passar o mouse
+**Passe o mouse sobre qualquer opção**, ou chegue nela pelo teclado, e a prévia a
+mostra antes de você escolher; saia dela e a prévia volta. Uma chave de ligar e
+desligar mostra o outro estado dela. Nada é salvo até você clicar. Listas que abrem,
+controles deslizantes e campos de número aparecem na prévia conforme você os muda. Algumas opções só fazem diferença em certa situação, então passar o mouse
 sobre elas a monta: muitas abas para **Tamanho das abas**, um commit sendo dividido
 para a opção que esconde o painel lateral.
 
@@ -229,8 +230,8 @@ para a opção que esconde o painel lateral.
 
 É um exemplo, não o seu repositório, e as fotos dos autores são desenhos. Ele precisa
 de espaço: com a tela das Configurações estreita, a prévia dá lugar às próprias
-opções. A fonte e o tamanho da interface valem para o app inteiro, então o próprio app
-é a prévia deles. Opções sem nada para ver, como quantos commits carregar ou qual
+opções. O tamanho da interface vale para o app inteiro, então o próprio app é a
+prévia dele. Opções sem nada para ver, como quantos commits carregar ou qual
 shell abrir, não mudam o exemplo.
 
 Como as Configurações se organizam, e como buscar nelas: [Configurações](settings.md).

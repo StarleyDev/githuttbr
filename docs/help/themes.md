@@ -210,11 +210,12 @@ every choice on these pages that changes how the app looks:
 | **Code** | An open file, with its change marks, minimap and font size |
 | **Graph** | The graph and its palette, dates and author pictures |
 | **Terminal** | The terminal's theme, font and place; on Windows, the prompt theme too |
-| **Fonts & icons** | The icon colors and their palette |
+| **Fonts & icons** | An open file, for the fonts, and the icon colors with their palette |
 
-**Rest the pointer on a theme, a palette or a layout of the pull request window**,
-or reach it with the keyboard, and the preview wears it before you pick it; move
-away and it goes back. A few options only matter in some situation, so resting on
+**Rest the pointer on any choice**, or reach it with the keyboard, and the preview
+shows it before you pick it; move away and it goes back. A switch shows its other
+state. Nothing is saved until you click. Lists that open, sliders and number fields
+show in the preview as you change them. A few options only matter in some situation, so resting on
 them sets it up: many tabs for **Tab sizing**, a commit being split for the option
 that hides the side panel.
 
@@ -222,8 +223,8 @@ that hides the side panel.
 
 It is a sample, not your repository, and its author pictures are drawings. It
 needs room: when the Settings pane is narrow the preview steps aside for the
-options themselves. Interface fonts and size apply to the whole app, so the app is
-their preview. Options with nothing to see, such as how many commits to load or
+options themselves. The interface size applies to the whole app, so the app is its
+preview. Options with nothing to see, such as how many commits to load or
 which shell to open, leave it as it is.
 
 How Settings itself is laid out, and how to search it: [Settings](settings.md).
