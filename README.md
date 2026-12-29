@@ -164,7 +164,7 @@ More in [the command line](docs/help/cli.md). Coming from a version before 4.59?
 |---|:---:|:---:|:---:|---|
 | **GitHub** | ✓ | ✓ | ✓ | The most used path |
 | **GitLab** | ✓ | ✓ | — | [Self-managed](docs/help/hosting.md#self-managed-gitlab) servers are beta |
-| **Azure DevOps** | ✓ | ✓ | — | [Work items](docs/help/hosting.md#work-items--azure-devops) can be linked |
+| **Azure DevOps** | ✓ | ✓ | — | [Work items](docs/help/hosting.md#work-items--azure-devops) can be linked, and [commented on](docs/help/hosting.md#comment-on-the-linked-item) |
 | **Forgejo**, Gitea, Codeberg | ✓ | ✓ | ✓ | [Your own server](docs/help/hosting.md#forgejo) |
 | **bitbucket.org** | ✓ | ✓ | — | [What its API leaves out](docs/help/pull-requests.md#on-bitbucketorg) |
 | **Bitbucket Data Center** | ✓ | ✓ | — | [Beta](docs/help/hosting.md#bitbucket-data-center) |

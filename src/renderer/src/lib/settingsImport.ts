@@ -87,6 +87,7 @@ const PART_OF_KEY: Record<keyof AppSettings, ImportPart> = {
   repoProfiles: 'repos',
   repoIdentities: 'repos',
   repoCleanupBase: 'repos',
+  repoItemCommentTemplates: 'repos',
   repoAliases: 'repos',
   repoImages: 'repos',
   tabs: 'repos',
@@ -155,6 +156,8 @@ const PART_OF_KEY: Record<keyof AppSettings, ImportPart> = {
   prMarkViewedOnNext: 'prefs',
   prAutoMarkViewed: 'prefs',
   prAutoMarkViewedSeconds: 'prefs',
+  prItemComment: 'prefs',
+  prItemCommentTemplate: 'prefs',
   missionReleaseTiers: 'prefs',
   desktopNotifications: 'prefs',
   confirmForcePush: 'prefs',
@@ -333,7 +336,7 @@ export function suggestRemap(paths: string[], home: string): { from: string; to:
  *  the lookups (`todosFor`, `repoImageFor`) miss it. */
 const CANONICAL_RECORDS = ['repoAliases', 'repoImages', 'repoTodos', 'repoBookmarks'] as const
 /** Path-keyed maps keyed by the path as the tab holds it. */
-const RAW_RECORDS = ['repoProfiles', 'repoLayouts', 'repoIdentities', 'repoCleanupBase'] as const
+const RAW_RECORDS = ['repoProfiles', 'repoLayouts', 'repoIdentities', 'repoCleanupBase', 'repoItemCommentTemplates'] as const
 type PathRecordKey = (typeof CANONICAL_RECORDS)[number] | (typeof RAW_RECORDS)[number]
 
 function mapRecordKeys<V>(

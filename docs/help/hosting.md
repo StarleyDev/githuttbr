@@ -3,7 +3,7 @@ title: Hosting & pull requests
 category: Sync & many repos
 order: 56
 summary: Create PRs anywhere; review and merge them on GitHub and GitLab.
-keywords: bypass rules bypass branch protection merge without waiting for requirements override branch policies bypass policy force merge admin merge close pull request reopen abandon decline draft ready for review mark ready move to draft change target branch retarget change base branch edit base wrong target branch pull request PR merge request reviewers assignees labels request review GitHub GitLab Bitbucket Azure DevOps review approve merge issues GitHub Enterprise Server GHES self-hosted on-premises self-managed GitLab servers several GitLab instances Data Center Stash HTTP access token
+keywords: comment on work item comment on issue comment template bypass rules bypass branch protection merge without waiting for requirements override branch policies bypass policy force merge admin merge close pull request reopen abandon decline draft ready for review mark ready move to draft change target branch retarget change base branch edit base wrong target branch pull request PR merge request reviewers assignees labels request review GitHub GitLab Bitbucket Azure DevOps review approve merge issues GitHub Enterprise Server GHES self-hosted on-premises self-managed GitLab servers several GitLab instances Data Center Stash HTTP access token
 ---
 
 # Hosting & pull requests
@@ -297,6 +297,48 @@ already, under the same word.
   app does not read.
 
 The issues can also be [linked and unlinked on the pull request's page](pull-requests.md#linking-issues).
+
+### Comment on the linked item
+
+Some teams ask for a comment on the work item or issue saying which pull request
+handles it. The dialog can write it for you: once something is linked, **Comment
+on the work item** (or **on the issue**) appears below the field. Tick it and the
+comment is posted on each linked item right after the pull request is created.
+
+The text comes from a template and follows the title and branches as you change
+them, until you edit it by hand; **Back to the template** undoes that. **Send
+to** lets you leave an item out.
+
+The template lives in **Settings › Git & sync › Pull request review**, and
+**Edit template** opens it inside the dialog too. There is one for every
+repository, and a repository can have its own. It is Markdown, with these fields:
+
+| Field | Becomes |
+|---|---|
+| `{link}` · `{number}` | The pull request's address and number, once it exists |
+| `{title}` · `{description}` | What you typed in the dialog |
+| `{source}` · `{target}` | The two branches |
+| `{author}` | Your name, as your commits carry it |
+| `{commits}` | How many commits it has |
+
+Their Portuguese names (`{titulo}`, `{origem}`…) work as well. Anything else in
+braces stays as written.
+
+If the host refuses the comment, the pull request is still created. The text
+waits on its page with the reason, and you can **Try again**, copy or discard it.
+
+*Limits:*
+
+- **It is off at first**, since it writes where others read. **Start ticked** in
+  Settings turns it on for every new pull request.
+- **The token must be allowed to write there**: *Work Items: Read & write* on
+  Azure DevOps, *Issues: write* on GitHub and Forgejo, the `api` scope on GitLab.
+- **Trying again can comment twice** when the first attempt timed out after the
+  host had taken it. Look at the item first.
+- **GitLab obeys commands in a comment**: a line such as `/close` runs there.
+- **An unsent comment is kept on this computer only**, for the last 50 pull
+  requests.
+- **Bitbucket is not covered**, for the same reason its issues are not.
 
 Works on **GitHub, GitLab, Bitbucket and Azure DevOps**. Open PRs/MRs for all
 four are listed in the sidebar.

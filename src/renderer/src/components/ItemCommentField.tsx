@@ -1,0 +1,108 @@
+import { useState } from 'react'
+import { FileCog, RotateCcw } from 'lucide-react'
+import { interp, useT } from '../i18n'
+import { fillItemComment, getRepoItemCommentTemplate, type LinkedItem } from '../lib/itemComment'
+import { useSettingsStore } from '../stores/settings'
+import { ItemCommentTemplateEditor } from './ItemCommentTemplateEditor'
+import { MarkdownEditor, type MarkdownEditorProps } from './MarkdownEditor'
+
+/** Create pull request: the comment to leave on each linked work item or issue once the pull request exists. */
+export function ItemCommentField({
+  repoPath,
+  isAzure,
+  items,
+  skipped,
+  onSkippedChange,
+  isOn,
+  onToggle,
+  text,
+  isEdited,
+  onTextChange,
+  mentions,
+  getReferences,
+  disabled
+}: {
+  repoPath: string
+  /** Azure DevOps links work items; the other hosts, issues. */
+  isAzure: boolean
+  items: readonly LinkedItem[]
+  /** The items unticked here: linked, but left without the comment. */
+  skipped: readonly number[]
+  onSkippedChange: (next: number[]) => void
+  isOn: boolean
+  onToggle: (on: boolean) => void
+  text: string
+  /** The text was changed here, so it no longer follows the template. */
+  isEdited: boolean
+  /** Null puts the template back. */
+  onTextChange: (text: string | null) => void
+  mentions: MarkdownEditorProps['mentions']
+  getReferences: MarkdownEditorProps['getReferences']
+  disabled: boolean
+}): React.JSX.Element {
+  const t = useT()
+  const [isEditingTemplate, setIsEditingTemplate] = useState(false)
+  const hasOwnTemplate = useSettingsStore((s) => getRepoItemCommentTemplate(s.settings, repoPath) !== null)
+  const repoName = repoPath.split(/[\\/]/).pop() ?? repoPath
+  return (
+    <section className={`cpr-card cpr-item-comment ${isOn ? 'on' : ''}`}>
+      <label className="pr-draft">
+        <input type="checkbox" checked={isOn} disabled={disabled} onChange={(e) => onToggle(e.target.checked)} />
+        <span>{t(isAzure ? 'itemComment.onWorkItem' : 'itemComment.onIssue')}</span>
+      </label>
+      {isOn && (
+        <>
+          <div className="cpr-item-comment-actions">
+            {isEdited && !isEditingTemplate && (
+              <button type="button" className="btn ghost small" disabled={disabled} onClick={() => onTextChange(null)}>
+                <RotateCcw size={12} aria-hidden="true" /> {t('itemComment.backToTemplate')}
+              </button>
+            )}
+            <button type="button" className="btn ghost small" aria-expanded={isEditingTemplate} onClick={() => setIsEditingTemplate((v) => !v)}>
+              <FileCog size={12} aria-hidden="true" /> {t(isEditingTemplate ? 'itemComment.templateDone' : 'itemComment.editTemplate')}
+            </button>
+          </div>
+          {isEditingTemplate ? (
+            <>
+              <ItemCommentTemplateEditor repoPath={hasOwnTemplate ? repoPath : null} />
+              <p className="prmeta-hint">
+                {hasOwnTemplate ? interp(t('itemComment.templateOfRepo'), { name: repoName }) : t('itemComment.templateOfAll')}
+              </p>
+            </>
+          ) : (
+            <>
+              <MarkdownEditor
+                inputClassName="pr-item-comment"
+                value={text}
+                onChange={onTextChange}
+                ariaLabel={t('itemComment.label')}
+                mentions={mentions}
+                getReferences={getReferences}
+                getPreviewText={(v) => fillItemComment(v, { link: t('itemComment.linkLater'), number: t('itemComment.numberLater') })}
+                // A dialog would cover the handbook page the full guide opens.
+                helpLink={false}
+              />
+              <p className="prmeta-hint">{interp(t('itemComment.linkNote'), { field: `{${t('itemComment.fieldLink')}}` })}</p>
+            </>
+          )}
+          {items.length > 0 && (
+            <fieldset className="cpr-item-comment-targets">
+              <legend>{t('itemComment.sendTo')}</legend>
+              {items.map((i) => (
+                <label key={i.id} className="pr-draft">
+                  <input
+                    type="checkbox"
+                    checked={!skipped.includes(i.id)}
+                    disabled={disabled}
+                    onChange={(e) => onSkippedChange(e.target.checked ? skipped.filter((id) => id !== i.id) : [...skipped, i.id])}
+                  />
+                  <span>{`#${i.id} ${i.title}`}</span>
+                </label>
+              ))}
+            </fieldset>
+          )}
+        </>
+      )}
+    </section>
+  )
+}

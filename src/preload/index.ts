@@ -394,6 +394,8 @@ const api = {
       ipcRenderer.invoke('hosting:workItem', repoPath, remoteUrl, tokens, id),
     editPrWorkItems: (repoPath: string, remoteUrl: string, tokens: unknown, number: number, change: unknown): Promise<unknown> =>
       ipcRenderer.invoke('hosting:editPrWorkItems', repoPath, remoteUrl, tokens, number, change),
+    commentOnLinkedItems: (repoPath: string, remoteUrl: string, tokens: unknown, ids: unknown, body: unknown): Promise<unknown> =>
+      ipcRenderer.invoke('hosting:commentOnLinkedItems', repoPath, remoteUrl, tokens, ids, body),
     editPrIssueLinks: (repoPath: string, remoteUrl: string, tokens: unknown, number: number, change: unknown, keyword: unknown): Promise<unknown> =>
       ipcRenderer.invoke('hosting:editPrIssueLinks', repoPath, remoteUrl, tokens, number, change, keyword),
     getReferenceSummaries: (repoPath: string, remoteUrl: string, tokens: unknown, queries: unknown): Promise<unknown> =>

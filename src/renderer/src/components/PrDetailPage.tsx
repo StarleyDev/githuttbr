@@ -117,6 +117,7 @@ import {
 } from '../lib/prViewState'
 import '../stores/prView'
 import { PrOrphanDrafts } from './PrOrphanDrafts'
+import { PrUnsentItemComment } from './PrUnsentItemComment'
 import { copyPrPath, openPrPathMenu } from './prFileActions'
 import { getImageMime, isPreviewableImage, type PrDiffCommits } from '../../../shared/prImage'
 import { getThreadCountsByPath } from '../lib/prFileThreads'
@@ -1504,6 +1505,7 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
               if (restoreScroll.current === null) view.scroll[section] = e.currentTarget.scrollTop
             }}
           >
+            <PrUnsentItemComment repoPath={repoPath} remoteUrl={remoteUrl} tokens={tokens} number={number} title={pr?.title ?? page.title} />
             {orphans.length > 0 && (
               <PrOrphanDrafts
                 orphans={orphans}

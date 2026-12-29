@@ -264,6 +264,7 @@ import type {
   PrMergeMethod,
   PrMergeOptions,
   PrMetaField,
+  ItemCommentFailure,
   PrPickerOptions,
   ReferenceQuery,
   ReferenceSummary,
@@ -298,6 +299,7 @@ import {
   azurePrRevision,
   azureRepoApi,
   azureReview,
+  azureCommentOnWorkItem,
   azureWorkItem,
   type Ado,
   type AdoBytes,
@@ -4295,6 +4297,56 @@ async function editPrIssueLinks(
   if (body !== null) await ghJson(`${api}/pulls/${number}`, token, { method: 'PATCH', body: JSON.stringify({ body }) })
 }
 
+/** How this remote's host takes a comment on one of its work items or issues. */
+async function getItemCommenter(remoteUrl: string, tokens: HostTokens): Promise<(id: number, body: string) => Promise<unknown>> {
+  const provider = parseRemoteUrl(remoteUrl)?.provider ?? null
+  if (provider === 'azure') {
+    const a = await azRepoOf(remoteUrl, tokens.azure)
+    // `optional`: a token without Work Items (Read & write) is refused here, and
+    // that must not evict the git credential pushes rely on.
+    return (id, body) => azureCommentOnWorkItem(a.optional, a.repo.org, id, body)
+  }
+  if (!hasIssueLinks(provider)) throw new Error("This host's pull requests link no work items or issues.")
+  if (provider === 'gitlab') {
+    const { base, auth } = await glProjectOf(remoteUrl, tokens.gitlab)
+    return (id, body) => glJson(`${base}/issues/${id}/notes`, auth, { method: 'POST', body: JSON.stringify({ body }) })
+  }
+  if (provider === 'forgejo') {
+    const f = await fjRepoOf(remoteUrl, tokens.forgejo)
+    return (id, body) => forgejoComment(f.base, f.owner, f.repo, f.token, id, body)
+  }
+  const { token, api } = await ghRepoOf(remoteUrl, tokens.github)
+  return (id, body) => ghJson(`${api}/issues/${id}/comments`, token, { method: 'POST', body: JSON.stringify({ body }) })
+}
+
+/**
+ * Posts one comment on each linked work item or issue, one call each, and
+ * answers with the ones that did not get it. Never retried here: a comment
+ * sent twice stays twice.
+ */
+async function commentOnLinkedItems(
+  remoteUrl: string,
+  tokens: HostTokens,
+  list: unknown,
+  body: unknown
+): Promise<ItemCommentFailure[]> {
+  const ids = readLinkedIds(list)
+  if (!ids.length || typeof body !== 'string' || !body.trim()) throw new Error('Nothing to comment.')
+  const commentOnItem = await getItemCommenter(remoteUrl, tokens)
+  const failed: ItemCommentFailure[] = []
+  for (const id of ids) {
+    try {
+      await commentOnItem(id, body)
+    } catch (err) {
+      const { status, rateLimited } = (err ?? {}) as { status?: unknown; rateLimited?: unknown }
+      // A spent rate limit is a 403 too, and says when to try again.
+      const isRefused = (status === 401 || status === 403) && rateLimited !== true
+      failed.push({ id, error: err instanceof Error ? err.message : String(err), ...(isRefused ? { isRefused } : {}) })
+    }
+  }
+  return failed
+}
+
 async function listIssues(
   remoteUrl: string,
   tokens: { github?: string }
@@ -5985,6 +6037,10 @@ export function registerHostingHandlers(): void {
     const artifactId = await getAzurePrArtifactId(a.optional, a.repo, number)
     return linkAzurePrWorkItems(a.optional, a.repo.org, artifactId, edit)
   })
+  // The comment a new pull request leaves on what it links. Returns the ones that did not get it.
+  handleForRepo('hosting:commentOnLinkedItems', (remoteUrl: string, tokens: HostTokens, ids: unknown, body: unknown) =>
+    commentOnLinkedItems(remoteUrl, tokens, ids, body)
+  )
   handleForRepo(
     'hosting:editPrIssueLinks',
     (remoteUrl: string, tokens: HostTokens, number: unknown, change: unknown, keyword: unknown) =>

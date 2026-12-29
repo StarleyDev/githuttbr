@@ -28,6 +28,10 @@ import { RefPicker, type RefOption } from './RefPicker'
 import { PrMetaPicker } from './PrMetaPicker'
 import { WorkItemPicker } from './WorkItemPicker'
 import { IssuePicker, lookUpIssue } from './IssuePicker'
+import { ItemCommentField } from './ItemCommentField'
+import { fillItemComment, getItemCommentTemplate, getItemsToComment, type LinkedItem } from '../lib/itemComment'
+import { getCommitIdentity } from '../lib/repoProfile'
+import { sendItemComment } from '../stores/itemComments'
 import { parseIssueNumber, type IssueItem } from '../lib/issueLink'
 import { addIssueLinks, getIssueLinkLine, hasIssueLinks } from '../../../shared/issueLinks'
 import { getWorkItemIdOfBranch, parseWorkItemId, type WorkItem } from '../lib/workItem'
@@ -116,6 +120,11 @@ export function CreatePRModal({ spec }: { spec: Extract<ModalSpec, { kind: 'crea
   const [issues, setIssues] = useState<IssueItem[]>(spec.linkIssues ?? [])
   const [issueText, setIssueText] = useState('')
   const issueKeyword = useRepoStore((s) => s.repos[spec.repoPath]?.config?.config?.pr?.issueKeyword) ?? 'refs'
+  // The comment left on each of those once the pull request exists. Null text follows the template.
+  const settings = useSettingsStore((s) => s.settings)
+  const [isCommenting, setIsCommenting] = useState(settings.prItemComment === true)
+  const [commentDraft, setCommentDraft] = useState<string | null>(null)
+  const [uncommented, setUncommented] = useState<number[]>([])
   const [meta, setMeta] = useState<PrPickerOptions | null>(null)
   const [metaState, setMetaState] = useState<'loading' | 'ready' | 'failed'>('loading')
   const [baseHint, setBaseHint] = useState<TranslationKey | null>(null)
@@ -337,6 +346,23 @@ export function CreatePRModal({ spec }: { spec: Extract<ModalSpec, { kind: 'crea
   )
   const getReferences = useRepoReferenceGetter(spec.repoPath)
 
+  // What the comment goes to: the linked items, and a number typed but not added yet, which Create adds.
+  const linkedItems: readonly LinkedItem[] = provider === 'azure' ? workItems : hasIssueLinks(provider) ? issues : []
+  const typedItem = provider === 'azure' ? parseWorkItemId(workItemText) : hasIssueLinks(provider) ? parseIssueNumber(issueText) : null
+  const hasNewTypedItem = typedItem !== null && !linkedItems.some((i) => i.id === typedItem)
+  const commentText =
+    commentDraft ??
+    fillItemComment(getItemCommentTemplate(settings, spec.repoPath, t), {
+      title: title.trim(),
+      description: body.trim(),
+      source,
+      target,
+      author: getCommitIdentity(settings, spec.repoPath, remoteUrl)?.name ?? profile.name,
+      commits: summary ? String(summary.commits) : ''
+    })
+  const commentCount =
+    isCommenting && commentText.trim() ? getItemsToComment(linkedItems, uncommented).length + (hasNewTypedItem ? 1 : 0) : 0
+
   const submit = async (): Promise<void> => {
     if (!valid) return
     setBusy(true)
@@ -394,6 +420,19 @@ export function CreatePRModal({ spec }: { spec: Extract<ModalSpec, { kind: 'crea
       })
       closeModal()
       void announcePrCreated(res, { repoPath: spec.repoPath, remoteUrl, title: title.trim(), openInBrowser: openAfter })
+      // Only now is there a link to give, so a refused comment never costs the pull request.
+      if (isCommenting && commentText.trim()) {
+        void sendItemComment({
+          repoPath: spec.repoPath,
+          remoteUrl,
+          tokens,
+          number: res.number,
+          prTitle: title.trim(),
+          prUrl: res.url,
+          text: fillItemComment(commentText, { link: res.url, number: String(res.number) }),
+          items: getItemsToComment(provider === 'azure' ? linked : hasIssueLinks(provider) ? linkedIssues : [], uncommented)
+        })
+      }
     } catch (err) {
       toast('error', err instanceof Error ? err.message : String(err))
       setBusy(false)
@@ -695,6 +734,24 @@ export function CreatePRModal({ spec }: { spec: Extract<ModalSpec, { kind: 'crea
           </section>
         )}
 
+        {remoteUrl && (linkedItems.length > 0 || hasNewTypedItem) && (
+          <ItemCommentField
+            repoPath={spec.repoPath}
+            isAzure={provider === 'azure'}
+            items={linkedItems}
+            skipped={uncommented}
+            onSkippedChange={setUncommented}
+            isOn={isCommenting}
+            onToggle={setIsCommenting}
+            text={commentText}
+            isEdited={commentDraft !== null}
+            onTextChange={setCommentDraft}
+            mentions={mentions}
+            getReferences={getReferences}
+            disabled={busy}
+          />
+        )}
+
         <div className="cpr-options">
           <label className="pr-draft">
             <input type="checkbox" checked={draft} onChange={(e) => setDraft(e.target.checked)} />
@@ -729,7 +786,11 @@ export function CreatePRModal({ spec }: { spec: Extract<ModalSpec, { kind: 'crea
           {t('bisect.cancel')}
         </button>
         <button className="btn primary" onClick={() => void submit()} disabled={!valid}>
-          {busy ? <Loader2 size={13} className="spin" /> : null} {t('createPR.createButton')}
+          {busy ? <Loader2 size={13} className="spin" /> : null} {commentCount === 0
+            ? t('createPR.createButton')
+            : commentCount === 1
+              ? t('itemComment.createOne')
+              : interp(t('itemComment.createMany'), { n: commentCount })}
         </button>
       </div>
     </>

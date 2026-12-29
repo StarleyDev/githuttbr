@@ -962,6 +962,22 @@ export async function azureWorkItem(
   }
 }
 
+/**
+ * Comments on a work item, in Markdown. The call names the item's own project,
+ * which need not be the repository's: a pull request links any item of the
+ * organization. Markdown is only in the preview version of this API.
+ */
+export async function azureCommentOnWorkItem(ado: Ado, org: string, id: number, text: string): Promise<void> {
+  const base = `https://dev.azure.com/${encodeURIComponent(org)}`
+  const wi = await ado<{ fields?: Record<string, unknown> }>(`${base}/_apis/wit/workitems/${id}?fields=System.TeamProject&${V}`)
+  const project = wi.fields?.['System.TeamProject']
+  if (typeof project !== 'string' || !project) throw new Error('Azure DevOps did not say which project this work item is in.')
+  await ado(
+    `${base}/${encodeURIComponent(project)}/_apis/wit/workItems/${id}/comments?format=markdown&api-version=7.1-preview.4`,
+    { method: 'POST', body: JSON.stringify({ text }) }
+  )
+}
+
 interface AzCommitRef {
   commitId?: string
   comment?: string

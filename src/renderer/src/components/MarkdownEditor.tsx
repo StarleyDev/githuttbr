@@ -222,6 +222,8 @@ export interface MarkdownEditorProps {
    */
   hasUnsentText?: () => boolean
   spellCheck?: boolean
+  /** What Preview draws, when the text holds parts that are filled in on sending. */
+  getPreviewText?: (value: string) => string
 }
 
 /**
@@ -249,7 +251,8 @@ export function MarkdownEditor({
   compact = false,
   helpLink = true,
   hasUnsentText,
-  spellCheck = true
+  spellCheck = true,
+  getPreviewText = (v) => v
 }: MarkdownEditorProps): React.JSX.Element {
   const t = useT()
   const id = useId()
@@ -759,9 +762,9 @@ export function MarkdownEditor({
         {mode === 'preview' &&
           (value.trim() ? (
             remotePreview ? (
-              <RemoteMarkdown body={value} repoWebUrl={remotePreview.repoWebUrl} linkOptions={remotePreview.linkOptions} />
+              <RemoteMarkdown body={getPreviewText(value)} repoWebUrl={remotePreview.repoWebUrl} linkOptions={remotePreview.linkOptions} />
             ) : (
-              <MarkdownHtml className="md-preview" markdown={value} />
+              <MarkdownHtml className="md-preview" markdown={getPreviewText(value)} />
             )
           ) : (
             <span className="mde-preview-empty">{t('mdEditor.previewEmpty')}</span>

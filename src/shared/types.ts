@@ -1913,6 +1913,15 @@ export interface PrLinkChange {
   remove: number[]
 }
 
+/** A linked work item or issue that did not get the comment about its new pull request. */
+export interface ItemCommentFailure {
+  id: number
+  /** The host's words, or the app's when it never answered. */
+  error: string
+  /** The account or token was turned down, not the comment. */
+  isRefused?: boolean
+}
+
 /** Result of a created PR/MR. */
 export interface CreatePrResult {
   url: string
@@ -4987,6 +4996,12 @@ export interface AppSettings {
   prAutoMarkViewed?: boolean
   /** How long a file stays open before prAutoMarkViewed marks it, in seconds (3–300, 5 by default). */
   prAutoMarkViewedSeconds?: number
+  /** Create pull request: "Comment on the linked item" starts ticked. Off unless turned on, since it writes on the host. */
+  prItemComment?: boolean
+  /** The comment that field starts with, with `{fields}` (lib/itemComment.ts). Absent = the app's own. */
+  prItemCommentTemplate?: string
+  /** A repository's own comment in place of it. Keyed by the trimmed repository path. */
+  repoItemCommentTemplates?: Record<string, string>
   /** How Mission Control colours "N commits since the tag", by range. */
   missionReleaseTiers?: ReleaseNoteTiers
   /** Raise an OS notification for new review-requested / CI inbox items. */

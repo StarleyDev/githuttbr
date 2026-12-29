@@ -299,6 +299,7 @@ interface PreloadApi {
     prDetail(repoPath: string, remoteUrl: string, tokens: unknown, number: number): Promise<unknown>
     workItem(repoPath: string, remoteUrl: string, tokens: unknown, id: number): Promise<unknown>
     editPrWorkItems(repoPath: string, remoteUrl: string, tokens: unknown, number: number, change: unknown): Promise<unknown>
+    commentOnLinkedItems(repoPath: string, remoteUrl: string, tokens: unknown, ids: unknown, body: unknown): Promise<unknown>
     editPrIssueLinks(repoPath: string, remoteUrl: string, tokens: unknown, number: number, change: unknown, keyword: unknown): Promise<unknown>
     getReferenceSummaries(repoPath: string, remoteUrl: string, tokens: unknown, queries: unknown): Promise<unknown>
     prComment(repoPath: string, remoteUrl: string, tokens: unknown, number: number, body: string): Promise<unknown>

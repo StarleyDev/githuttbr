@@ -3,8 +3,8 @@ title: Hosting e pull requests
 category: Sincronização e vários repositórios
 order: 56
 summary: Crie PRs em qualquer lugar; revise e faça merge deles no GitHub e no GitLab.
-keywords: ignorar regras bypass rules contornar proteção de branch merge sem esperar os requisitos sobrepor políticas de branch bypass policy force merge forçar merge merge de admin fechar pull request reabrir abandonar recusar rascunho pronto para revisão marcar como pronto mover para rascunho trocar branch de destino trocar target mudar base retarget destino errado pull request PR merge request revisores responsáveis labels pedir revisão GitHub GitLab Bitbucket Azure DevOps revisão review aprovar merge issues GitHub Enterprise Server GHES self-hosted on-premises self-managed servidores GitLab várias instâncias do GitLab Data Center Stash HTTP access token
-source: 835738148d4c5ea7bc3e6ef457e01c32fa1e9c92
+keywords: comentar na atividade comentário no work item comentar na issue modelo de comentário ignorar regras bypass rules contornar proteção de branch merge sem esperar os requisitos sobrepor políticas de branch bypass policy force merge forçar merge merge de admin fechar pull request reabrir abandonar recusar rascunho pronto para revisão marcar como pronto mover para rascunho trocar branch de destino trocar target mudar base retarget destino errado pull request PR merge request revisores responsáveis labels pedir revisão GitHub GitLab Bitbucket Azure DevOps revisão review aprovar merge issues GitHub Enterprise Server GHES self-hosted on-premises self-managed servidores GitLab várias instâncias do GitLab Data Center Stash HTTP access token
+source: 00d4a28f66d7ef21c682243d4740e1c6930b95bc
 ---
 
 # Hosting e pull requests
@@ -299,6 +299,50 @@ mesma palavra.
   que este app não lê.
 
 As issues também podem ser [vinculadas e desvinculadas na página do pull request](pull-requests.md#vinculando-issues).
+
+### Comentar no item vinculado
+
+Alguns times pedem um comentário na atividade ou na issue dizendo qual pull
+request cuida dela. A janela pode escrevê-lo por você: quando há algo vinculado,
+**Comentar na atividade** (ou **na issue**) aparece abaixo do campo. Marque, e o
+comentário é publicado em cada item vinculado logo depois que o pull request é
+criado.
+
+O texto vem de um modelo e acompanha o título e as branches enquanto você os muda,
+até você editá-lo à mão; **Voltar ao modelo** desfaz isso. Em **Enviar para** você
+pode deixar um item de fora.
+
+O modelo fica em **Configurações › Git e sincronização › Revisão de pull
+requests**, e **Editar modelo** também o abre dentro da janela. Há um para todos os
+repositórios, e um repositório pode ter o dele. É Markdown, com estes campos:
+
+| Campo | Vira |
+|---|---|
+| `{link}` · `{numero}` | O endereço e o número do pull request, quando ele existir |
+| `{titulo}` · `{descricao}` | O que você digitou na janela |
+| `{origem}` · `{destino}` | As duas branches |
+| `{autor}` | Seu nome, como aparece nos seus commits |
+| `{commits}` | Quantos commits ele tem |
+
+Os nomes em inglês (`{title}`, `{source}`…) também funcionam. Qualquer outra coisa
+entre chaves fica como foi escrita.
+
+Se o host recusar o comentário, o pull request é criado mesmo assim. O texto espera
+na página dele com o motivo, e você pode **Tentar de novo**, copiar ou descartar.
+
+*Limites:*
+
+- **Vem desligado**, porque escreve onde outras pessoas leem. **Já vir marcado**,
+  nas Configurações, liga para todo pull request novo.
+- **O token precisa poder escrever lá**: *Work Items: Read & write* no Azure
+  DevOps, *Issues: write* no GitHub e no Forgejo, o escopo `api` no GitLab.
+- **Tentar de novo pode comentar duas vezes** quando a primeira tentativa expirou
+  depois de o host já ter recebido o comentário. Olhe o item antes.
+- **O GitLab obedece a comandos em um comentário**: uma linha como `/close` é
+  executada lá.
+- **Um comentário não enviado fica só neste computador**, para os últimos 50 pull
+  requests.
+- **O Bitbucket não é atendido**, pelo mesmo motivo das issues dele.
 
 Funciona no **GitHub, GitLab, Bitbucket e Azure DevOps**. PRs/MRs abertos dos
 quatro são listados na barra lateral.

@@ -26581,11 +26581,11 @@ button.pck-chip:hover { color: var(--text-0); }
 }
 
 /* Unsent text whose place is gone (PrOrphanDrafts): copy it or discard it. */
-.prp-orphans { border-color: var(--warning, #d29922); }
+.prp-orphans { padding: 12px 14px; border-color: var(--warning, #d29922); }
 .prp-orphans-title { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; font-size: 13px; }
 .prp-orphan + .prp-orphan { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
 .prp-orphan-text { margin: 4px 0 6px; max-height: 160px; overflow: auto; white-space: pre-wrap; font-size: 12px; }
-.prp-orphan-actions { display: flex; gap: 6px; }
+.prp-orphan-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .prp-file-diff-head .icon-btn { flex: none; }
 /* An SVG shows its picture above its text diff: the picture gets a share, the diff scrolls. */
 .prp-file-diff > .image-diff:not(:last-child) { flex: none; max-height: 45%; overflow: auto; }
@@ -28018,3 +28018,27 @@ button.teamradar-person-head:hover { background: var(--bg-3); }
   .scan-roots-actions
 ) { justify-content: flex-end; }
 .settings-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-2); }
+
+/* The comment a new pull request leaves on what it links: Create PR, Settings, and the pull request's page when it was not sent. */
+.cpr-item-comment { display: flex; flex-direction: column; gap: 10px; padding: 10px 12px; }
+.cpr-item-comment.on { border-color: var(--accent); }
+.cpr-item-comment .pr-draft { margin: 0; gap: 8px; }
+.cpr-item-comment > .pr-draft { font-weight: 600; color: var(--text-0); }
+.cpr-item-comment .prmeta-hint { margin: 0; }
+.cpr-item-comment .mde-open { margin-bottom: 0; }
+.cpr-item-comment-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.modal-create-pr .mde.mde-open :is(.mde-input, .mde-preview).pr-item-comment { min-height: 120px; max-height: 320px; }
+.modal-create-pr .mde.mde-open .mde-input.pr-item-comment { resize: vertical; }
+.cpr-item-comment-targets { display: flex; flex-wrap: wrap; gap: 4px 16px; min-width: 0; margin: 0; padding: 0; border: none; }
+.cpr-item-comment-targets legend { padding: 0 0 4px; font-size: 12px; color: var(--text-2); }
+.item-comment-template { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.item-comment-template > .btn-text { align-self: flex-end; }
+.item-comment-template textarea { width: 100%; min-height: 150px; resize: vertical; font-family: var(--mono); font-size: 12px; line-height: 1.5; }
+.item-comment-fields { display: flex; flex-wrap: wrap; gap: 4px; }
+.settings-card.settings-card .settings-field.wide.item-comment-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 16px; align-items: start; }
+.settings-card .settings-field.item-comment-columns > * { grid-column: auto; grid-row: auto; }
+.item-comment-sample { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.item-comment-preview { padding: 10px 12px; border: 1px solid var(--card-line); border-radius: 8px; overflow-wrap: anywhere; }
+.prp-unsent-items { margin: 0 0 8px; padding: 0; list-style: none; }
+.prp-unsent-items li + li { margin-top: 6px; }
+.prp-unsent-items .prp-side-note { margin: 2px 0 0; }

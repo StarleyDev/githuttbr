@@ -125,6 +125,7 @@ import type {
   CreatePrOpts,
   CreatePrResult,
   PrMetaChange,
+  ItemCommentFailure,
   PrLinkChange,
   IssueKeyword,
   PrMetaPicks,
@@ -1406,6 +1407,9 @@ export const hostingApi = {
   /** Links and unlinks Azure Boards work items on an open pull request; the ids Azure refused. */
   editPrWorkItems: (repoPath: string, remoteUrl: string, tokens: { azure?: string }, number: number, change: PrLinkChange) =>
     window.api.hosting.editPrWorkItems(repoPath, remoteUrl, tokens, number, change) as Promise<number[]>,
+  /** Posts one comment on each linked work item (Azure DevOps) or issue; the ones that did not get it. */
+  commentOnLinkedItems: (repoPath: string, remoteUrl: string, tokens: PrTokens, ids: number[], body: string) =>
+    window.api.hosting.commentOnLinkedItems(repoPath, remoteUrl, tokens, ids, body) as Promise<ItemCommentFailure[]>,
   /** Links and unlinks issues through the lines of an open pull request's description (GitHub, GitLab, Forgejo). */
   editPrIssueLinks: (repoPath: string, remoteUrl: string, tokens: PrTokens, number: number, change: PrLinkChange, keyword: IssueKeyword) =>
     window.api.hosting.editPrIssueLinks(repoPath, remoteUrl, tokens, number, change, keyword) as Promise<void>,

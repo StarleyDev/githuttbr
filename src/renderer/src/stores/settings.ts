@@ -437,6 +437,8 @@ interface SettingsState {
   setRepoIdentity(path: string, identity: { name: string; email: string } | null, active?: boolean): void
   /** The branch the branch cleanup measures against for this repository; null = the default branch. */
   setRepoCleanupBase(path: string, base: string | null): void
+  /** The comment a new pull request leaves on what it links: a repository's own, or everyone's (null path). Null text = back to the default. */
+  setItemCommentTemplate(path: string | null, template: string | null): void
   /** Patch a repo's per-repo layout override (graph columns + sidebar sections),
    *  keyed by repo path. */
   updateRepoLayout(path: string, mut: (layout: RepoLayout) => RepoLayout): void
@@ -1031,6 +1033,17 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       if (value) repoCleanupBase[key] = value
       else delete repoCleanupBase[key]
       return { ...s, repoCleanupBase }
+    }),
+
+  setItemCommentTemplate: (path, template) =>
+    get().update((s) => {
+      const text = template?.trim() ? template : null
+      if (path === null) return { ...s, prItemCommentTemplate: text ?? undefined }
+      const key = trimRepoPath(path)
+      const repoItemCommentTemplates = { ...(s.repoItemCommentTemplates ?? {}) }
+      if (text) repoItemCommentTemplates[key] = text
+      else delete repoItemCommentTemplates[key]
+      return { ...s, repoItemCommentTemplates }
     }),
 
   updateRepoLayout: (path, mut) =>

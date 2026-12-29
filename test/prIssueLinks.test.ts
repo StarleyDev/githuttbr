@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { defaultSettings, type CreatePrResult } from '../src/shared/types'
+import { defaultSettings, type CreatePrResult, type ItemCommentFailure } from '../src/shared/types'
 import { addIssueLinks, applyIssueLinkChange, getIssueLinkLine, getLinkedIssues, hasIssueLinks, removeIssueLinks } from '../src/shared/issueLinks'
 import { parseIssueNumber } from '../src/renderer/src/lib/issueLink'
 import { validateRepoConfig } from '../src/shared/repoConfig'
@@ -39,6 +39,8 @@ const REMOTE = {
 }
 
 const calls: Array<{ method: string; path: string; body?: unknown }> = []
+/** The queries of the same calls, in order. */
+const searches: string[] = []
 let route: (method: string, path: string, body: unknown) => unknown = () => undefined
 const refusal = (status: number, body: unknown = {}): Response => new Response(JSON.stringify(body), { status })
 
@@ -79,12 +81,14 @@ beforeAll(async () => {
     const method = init?.method ?? 'GET'
     const body = init?.body ? (JSON.parse(String(init.body)) as unknown) : undefined
     calls.push({ method, path: url.pathname, ...(body !== undefined ? { body } : {}) })
+    searches.push(url.search)
     const r = route(method, url.pathname, body)
     return r instanceof Response ? r : new Response(JSON.stringify(r ?? {}), { status: 200 })
   })
 })
 beforeEach(() => {
   calls.length = 0
+  searches.length = 0
   route = () => undefined
 })
 afterAll(() => {
@@ -211,5 +215,49 @@ describe('creating a pull request with issues', () => {
     expect(res.number).toBe(3)
     const post = calls.find((c) => c.method === 'POST')!
     expect((post.body as { body?: string }).body).toBe('B\n\nRefs #9')
+  })
+})
+
+describe('a comment on each linked item', () => {
+  const comment = (remote: string, ids: unknown, body: unknown = 'PR: https://x/57'): Promise<ItemCommentFailure[]> =>
+    call('hosting:commentOnLinkedItems', remote, ids, body)
+
+  it.each([
+    ['github', '/repos/team/app/issues/12/comments'],
+    ['gitlab', '/api/v4/projects/group%2Fapp/issues/12/notes'],
+    ['forgejo', '/api/v1/repos/team/app/issues/12/comments']
+  ] as const)('%s: posts it on the issue', async (host, path) => {
+    expect(await comment(REMOTE[host], [12, 12, -1, 'x'])).toEqual([])
+    expect(writes()).toEqual([`POST ${path} ${JSON.stringify({ body: 'PR: https://x/57' })}`])
+  })
+
+  it("azure: posts Markdown in the work item's own project, not the repository's", async () => {
+    route = (method) => (method === 'GET' ? { fields: { 'System.TeamProject': 'Other Team' } } : {})
+    expect(await comment(REMOTE.azure, [12])).toEqual([])
+    expect(writes()).toEqual([
+      `POST /acme/Other%20Team/_apis/wit/workItems/12/comments ${JSON.stringify({ text: 'PR: https://x/57' })}`
+    ])
+    expect(searches.at(-1)).toBe('?format=markdown&api-version=7.1-preview.4')
+  })
+
+  it('goes on after a refusal, and says which one and why, once each', async () => {
+    route = (_m, path) => (path.includes('/12/') ? refusal(403, { message: 'Resource not accessible by personal access token' }) : {})
+    const failed = await comment(REMOTE.github, [12, 13])
+    expect(failed).toHaveLength(1)
+    expect(failed[0]).toMatchObject({ id: 12, isRefused: true })
+    expect(failed[0].error).toContain('Resource not accessible')
+    expect(writes()).toHaveLength(2)
+  })
+
+  it('a missing issue is not told as a permission problem', async () => {
+    route = () => refusal(404, { message: 'Not Found' })
+    expect((await comment(REMOTE.gitlab, [12]))[0].isRefused).toBeUndefined()
+  })
+
+  it('refuses a host without them, an empty text and an empty list', async () => {
+    await expect(comment(REMOTE.bitbucket, [12])).rejects.toThrow(/link no work items/)
+    await expect(comment(REMOTE.github, [12], '  ')).rejects.toThrow(/Nothing to comment/)
+    await expect(comment(REMOTE.github, [])).rejects.toThrow(/Nothing to comment/)
+    expect(writes()).toEqual([])
   })
 })
