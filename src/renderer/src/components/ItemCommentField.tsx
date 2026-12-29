@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { FileCog, RotateCcw } from 'lucide-react'
 import { interp, useT } from '../i18n'
-import { fillItemComment, getRepoItemCommentTemplate, type LinkedItem } from '../lib/itemComment'
+import { fillItemComment, getRepoItemCommentTemplate, hasItemCommentField, type LinkedItem } from '../lib/itemComment'
 import { useSettingsStore } from '../stores/settings'
 import { ItemCommentTemplateEditor } from './ItemCommentTemplateEditor'
 import { MarkdownEditor, type MarkdownEditorProps } from './MarkdownEditor'
@@ -46,22 +46,26 @@ export function ItemCommentField({
   const repoName = repoPath.split(/[\\/]/).pop() ?? repoPath
   return (
     <section className={`cpr-card cpr-item-comment ${isOn ? 'on' : ''}`}>
-      <label className="pr-draft">
-        <input type="checkbox" checked={isOn} disabled={disabled} onChange={(e) => onToggle(e.target.checked)} />
-        <span>{t(isAzure ? 'itemComment.onWorkItem' : 'itemComment.onIssue')}</span>
-      </label>
-      {isOn && (
-        <>
+      <div className="cpr-item-comment-head">
+        <label className="pr-draft">
+          <input type="checkbox" checked={isOn} disabled={disabled} onChange={(e) => onToggle(e.target.checked)} />
+          <span>{t(isAzure ? 'itemComment.onWorkItem' : 'itemComment.onIssue')}</span>
+        </label>
+        {isOn && (
           <div className="cpr-item-comment-actions">
             {isEdited && !isEditingTemplate && (
-              <button type="button" className="btn ghost small" disabled={disabled} onClick={() => onTextChange(null)}>
+              <button type="button" className="btn-text" disabled={disabled} onClick={() => onTextChange(null)}>
                 <RotateCcw size={12} aria-hidden="true" /> {t('itemComment.backToTemplate')}
               </button>
             )}
-            <button type="button" className="btn ghost small" aria-expanded={isEditingTemplate} onClick={() => setIsEditingTemplate((v) => !v)}>
+            <button type="button" className="btn-text" aria-expanded={isEditingTemplate} onClick={() => setIsEditingTemplate((v) => !v)}>
               <FileCog size={12} aria-hidden="true" /> {t(isEditingTemplate ? 'itemComment.templateDone' : 'itemComment.editTemplate')}
             </button>
           </div>
+        )}
+      </div>
+      {isOn && (
+        <>
           {isEditingTemplate ? (
             <>
               <ItemCommentTemplateEditor repoPath={hasOwnTemplate ? repoPath : null} />
@@ -82,10 +86,13 @@ export function ItemCommentField({
                 // A dialog would cover the handbook page the full guide opens.
                 helpLink={false}
               />
-              <p className="prmeta-hint">{interp(t('itemComment.linkNote'), { field: `{${t('itemComment.fieldLink')}}` })}</p>
+              {hasItemCommentField(text, 'link') && (
+                <p className="prmeta-hint">{interp(t('itemComment.linkNote'), { field: `{${t('itemComment.fieldLink')}}` })}</p>
+              )}
             </>
           )}
-          {items.length > 0 && (
+          {/* One item needs no list: the box above is its choice. One left unticked still shows. */}
+          {(items.length > 1 || items.some((i) => skipped.includes(i.id))) && (
             <fieldset className="cpr-item-comment-targets">
               <legend>{t('itemComment.sendTo')}</legend>
               {items.map((i) => (

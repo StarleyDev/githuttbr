@@ -4996,6 +4996,8 @@ export interface AppSettings {
   prAutoMarkViewed?: boolean
   /** How long a file stays open before prAutoMarkViewed marks it, in seconds (3–300, 5 by default). */
   prAutoMarkViewedSeconds?: number
+  /** Create pull request: one narrow column (the default), or the comment beside the description. */
+  createPrLayout?: 'compact' | 'columns'
   /** Create pull request: "Comment on the linked item" starts ticked. Off unless turned on, since it writes on the host. */
   prItemComment?: boolean
   /** The comment that field starts with, with `{fields}` (lib/itemComment.ts). Absent = the app's own. */

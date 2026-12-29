@@ -61,6 +61,11 @@ export function fillItemComment(template: string, values: Partial<Record<ItemCom
   })
 }
 
+/** Whether a text still holds `field`, under any of its names. */
+export function hasItemCommentField(text: string, field: ItemCommentField): boolean {
+  return fillItemComment(text, { [field]: '' }) !== text
+}
+
 type Translate = (key: TranslationKey) => string
 
 /** The app's own template, its fields named in the app's language. */

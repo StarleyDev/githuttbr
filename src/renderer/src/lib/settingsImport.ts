@@ -156,6 +156,7 @@ const PART_OF_KEY: Record<keyof AppSettings, ImportPart> = {
   prMarkViewedOnNext: 'prefs',
   prAutoMarkViewed: 'prefs',
   prAutoMarkViewedSeconds: 'prefs',
+  createPrLayout: 'prefs',
   prItemComment: 'prefs',
   prItemCommentTemplate: 'prefs',
   missionReleaseTiers: 'prefs',

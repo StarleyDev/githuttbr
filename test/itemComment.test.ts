@@ -9,6 +9,7 @@ import {
   getItemCommentTemplate,
   getItemsToComment,
   getLinkedItemUrl,
+  hasItemCommentField,
   ITEM_COMMENT_FIELDS,
   parseUnsentItemComments,
   setUnsentItemComment,
@@ -46,6 +47,11 @@ describe('the template of the comment on linked items', () => {
   it('fills the fields it has a value for and leaves the rest as written', () => {
     expect(fillItemComment('{titulo} by {author}: {link} {ticket}', { title: 'T', author: 'Ana' })).toBe('T by Ana: {link} {ticket}')
     expect(fillItemComment('[{commits}]', { commits: '' })).toBe('[]')
+  })
+
+  it('tells whether a field is still in the text, by any of its names', () => {
+    expect(hasItemCommentField('n. {Número}', 'number')).toBe(true)
+    expect(hasItemCommentField('{title} link', 'link')).toBe(false)
   })
 
   it('does not fill a field that a value brings, nor read $ in one', () => {

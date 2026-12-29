@@ -209,6 +209,7 @@ export const SETTINGS_INDEX: readonly SettingsEntry[] = [
   e('fonts', 'settings.iconPalette', 'settings.iconPaletteHint', 'themes'),
   e('themes', 'settings.missionReleaseTiers', 'settings.missionReleaseTiersHint'),
   e('themes', 'settings.appTheme'),
+  e('themes', 'createPrLayout.title', 'createPrLayout.hint'),
   e('code', 'settings.codeTheme', undefined, 'themes'),
   e('code', 'settings.codeFontSize', undefined, 'themes'),
   e('fonts', 'settings.fonts', 'settings.fontsHint', 'themes'),

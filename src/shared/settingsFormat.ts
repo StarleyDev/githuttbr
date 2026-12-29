@@ -112,6 +112,7 @@ const KNOWN_SETTINGS: { [K in keyof Required<AppSettings>]: true } = {
   prMarkViewedOnNext: true,
   prAutoMarkViewed: true,
   prAutoMarkViewedSeconds: true,
+  createPrLayout: true,
   prItemComment: true,
   prItemCommentTemplate: true,
   repoItemCommentTemplates: true,

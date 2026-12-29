@@ -3,7 +3,7 @@ title: Themes & appearance
 category: Make it yours
 order: 100
 summary: Built-in themes, light and dark, plus custom and AI-generated ones, and colored icons.
-keywords: system font installed fonts theme themes dark light appearance colors colours font size graph palette search settings find preference filter icon icons icon colors capivara capybara tint monochrome menu groups moved general where fonts font family typeface jetbrains mono fira code cascadia inter roboto geist saira anaheim kode mono ligatures
+keywords: create pull request window two columns compact system font installed fonts theme themes dark light appearance colors colours font size graph palette search settings find preference filter icon icons icon colors capivara capybara tint monochrome menu groups moved general where fonts font family typeface jetbrains mono fira code cascadia inter roboto geist saira anaheim kode mono ligatures
 ---
 
 # Themes & appearance
@@ -183,6 +183,20 @@ A theme color follows the theme, in light and dark. A custom color stays exactly
 as picked in every theme, so pick one that reads on both backgrounds.
 
 ![Settings → Theme: the four release note ranges, each with its colors and a custom swatch](../screenshots/settings-release-colors.webp)
+
+## The Create pull request window
+
+Writing the description and [the comment for the linked item](hosting.md#comment-on-the-linked-item)
+in one window takes room. **Create pull request window**, on the Theme page, says
+how it is spent:
+
+| Layout | How it behaves |
+|---|---|
+| **Compact** (the default) | One column, always the same width. The description starts at a few lines and grows with the text, up to a point; past it, drag its bottom edge |
+| **Two columns** | The window widens when you tick the comment, which goes beside the description. Without a comment it looks like Compact |
+
+A long description can still make Compact scroll; the buttons stay in place. Two
+columns needs a window at least 900 pixels wide, and is one column under that.
 
 ## Live preview
 

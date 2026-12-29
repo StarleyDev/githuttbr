@@ -350,6 +350,8 @@ export function CreatePRModal({ spec }: { spec: Extract<ModalSpec, { kind: 'crea
   const linkedItems: readonly LinkedItem[] = provider === 'azure' ? workItems : hasIssueLinks(provider) ? issues : []
   const typedItem = provider === 'azure' ? parseWorkItemId(workItemText) : hasIssueLinks(provider) ? parseIssueNumber(issueText) : null
   const hasNewTypedItem = typedItem !== null && !linkedItems.some((i) => i.id === typedItem)
+  const canComment = !!remoteUrl && (linkedItems.length > 0 || hasNewTypedItem)
+  const isBesideDescription = settings.createPrLayout === 'columns' && canComment && isCommenting
   const commentText =
     commentDraft ??
     fillItemComment(getItemCommentTemplate(settings, spec.repoPath, t), {
@@ -508,6 +510,16 @@ export function CreatePRModal({ spec }: { spec: Extract<ModalSpec, { kind: 'crea
                   {outlook.outlook === 'merged' && (
                     <span className="cpr-outlook">{interp(t('createPR.alreadyIn'), { target })}</span>
                   )}
+                  {sourceState.state === 'synced' && remoteUrl && (
+                    <span
+                      className="cpr-stat cpr-quiet"
+                      role="img"
+                      title={interp(t('createPR.sourceSynced'), { remote: prRemote })}
+                      aria-label={interp(t('createPR.sourceSynced'), { remote: prRemote })}
+                    >
+                      <CloudCheck size={14} aria-hidden="true" />
+                    </span>
+                  )}
                   <span className="cpr-gap" />
                   {summary.commits > 0 && (
                     <button
@@ -544,12 +556,6 @@ export function CreatePRModal({ spec }: { spec: Extract<ModalSpec, { kind: 'crea
             </ul>
           )}
 
-          {differs && sourceState.state === 'synced' && remoteUrl && (
-            <p className="pr-source-note cpr-quiet">
-              <CloudCheck size={13} aria-hidden="true" />
-              <span>{interp(t('createPR.sourceSynced'), { remote: prRemote })}</span>
-            </p>
-          )}
           {differs && sourceState.state === 'remoteOnly' && (
             <p className="pr-source-note">
               <Cloud size={13} aria-hidden="true" />
@@ -608,149 +614,154 @@ export function CreatePRModal({ spec }: { spec: Extract<ModalSpec, { kind: 'crea
           </div>
         </div>
 
-        <div className="cpr-field">
-          <div className="cpr-label-row">
-            <label className="modal-label">{t('createPR.descriptionLabel')}</label>
-            {aiEnabled && (
-              <button
-                className="btn ghost small cpr-ai"
-                onClick={() => void aiDraft()}
-                disabled={aiBusy || !remoteUrl || !differs}
-                title={t('createPR.aiDraftTitle')}
-              >
-                {aiBusy ? <Loader2 size={12} className="spin" /> : <Sparkles size={12} />} {t('createPR.aiDraft')}
-              </button>
-            )}
-          </div>
-          {/* Commits the target already carries under another hash (a squash, a
-              cherry-pick) are not listed: say how many, so none goes missing silently. */}
-          {!!cmp?.alreadyInBase && (
-            <p className="settings-hint">
-              {interp(t(cmp.alreadyInBase === 1 ? 'createPR.alreadyInBaseOne' : 'createPR.alreadyInBase'), {
-                n: cmp.alreadyInBase,
-                target
-              })}
-            </p>
-          )}
-          <MarkdownEditor
-            inputClassName="pr-body"
-            value={body}
-            onChange={(v) => {
-              bodyTouched.current = true
-              setBody(v)
-            }}
-            placeholder={t('createPR.descriptionPlaceholder')}
-            ariaLabel={t('createPR.descriptionLabel')}
-            mentions={mentions}
-            getReferences={getReferences}
-            // A dialog would cover the handbook page the full guide opens.
-            helpLink={false}
-          />
-        </div>
+        {/* Side by side only while there is a comment to write: with nothing beside it, the description keeps one column. */}
+        <div className={`cpr-main ${isBesideDescription ? 'columns' : ''}`}>
+          <div className="cpr-main-col">
+            <div className="cpr-field">
+              <div className="cpr-label-row">
+                <label className="modal-label">{t('createPR.descriptionLabel')}</label>
+                {aiEnabled && (
+                  <button
+                    className="btn ghost small cpr-ai"
+                    onClick={() => void aiDraft()}
+                    disabled={aiBusy || !remoteUrl || !differs}
+                    title={t('createPR.aiDraftTitle')}
+                  >
+                    {aiBusy ? <Loader2 size={12} className="spin" /> : <Sparkles size={12} />} {t('createPR.aiDraft')}
+                  </button>
+                )}
+              </div>
+              {/* Commits the target already carries under another hash (a squash, a
+                  cherry-pick) are not listed: say how many, so none goes missing silently. */}
+              {!!cmp?.alreadyInBase && (
+                <p className="settings-hint">
+                  {interp(t(cmp.alreadyInBase === 1 ? 'createPR.alreadyInBaseOne' : 'createPR.alreadyInBase'), {
+                    n: cmp.alreadyInBase,
+                    target
+                  })}
+                </p>
+              )}
+              <MarkdownEditor
+                inputClassName="pr-body"
+                value={body}
+                onChange={(v) => {
+                  bodyTouched.current = true
+                  setBody(v)
+                }}
+                placeholder={t('createPR.descriptionPlaceholder')}
+                ariaLabel={t('createPR.descriptionLabel')}
+                mentions={mentions}
+                getReferences={getReferences}
+                // A dialog would cover the handbook page the full guide opens.
+                helpLink={false}
+              />
+            </div>
 
-        {remoteUrl && metaState === 'loading' && (
-          <p className="prmeta-status">
-            <Loader2 size={12} className="spin" /> {t('createPR.metaLoading')}
-          </p>
-        )}
-        {remoteUrl && metaState === 'failed' && <p className="prmeta-hint">{t('createPR.metaLoadFailed')}</p>}
-        {fields.length > 0 && (
-          <section className="cpr-card cpr-meta">
-            {fields.map((f) => {
-              const Icon = FIELD_ICON[f]
-              return (
-                <div key={f} className="prmeta-field cpr-meta-row">
+            {remoteUrl && metaState === 'loading' && (
+              <p className="prmeta-status">
+                <Loader2 size={12} className="spin" /> {t('createPR.metaLoading')}
+              </p>
+            )}
+            {remoteUrl && metaState === 'failed' && <p className="prmeta-hint">{t('createPR.metaLoadFailed')}</p>}
+            {fields.length > 0 && (
+              <section className="cpr-card cpr-meta">
+                {fields.map((f) => {
+                  const Icon = FIELD_ICON[f]
+                  return (
+                    <div key={f} className="prmeta-field cpr-meta-row">
+                      <span className="cpr-meta-label">
+                        <Icon size={13} aria-hidden="true" />
+                        {t(FIELD_LABEL[f])}
+                      </span>
+                      <PrMetaPicker
+                        label={t(FIELD_LABEL[f])}
+                        items={f === 'labels' ? labelRows : people[f]}
+                        value={picked[f]}
+                        onChange={(next) => setPicked((p) => ({ ...p, [f]: next }))}
+                        placeholder={t(getPickerPlaceholder(meta, f))}
+                        placeholderAlways
+                        failed={!!meta?.failed.includes(f)}
+                        partial={!!meta?.partial?.includes(f)}
+                        allowFree={freeEntry(meta, f)}
+                        people={f !== 'labels'}
+                        text={pending[f] ?? ''}
+                        onTextChange={(text) => setPending((p) => ({ ...p, [f]: text }))}
+                      />
+                    </div>
+                  )
+                })}
+              </section>
+            )}
+
+            {remoteUrl && hasIssueLinks(provider) && (
+              <section className="cpr-card cpr-meta">
+                <div className="prmeta-field cpr-meta-row">
                   <span className="cpr-meta-label">
-                    <Icon size={13} aria-hidden="true" />
-                    {t(FIELD_LABEL[f])}
+                    <CircleDot size={13} aria-hidden="true" />
+                    {t('issuePicker.label')}
                   </span>
-                  <PrMetaPicker
-                    label={t(FIELD_LABEL[f])}
-                    items={f === 'labels' ? labelRows : people[f]}
-                    value={picked[f]}
-                    onChange={(next) => setPicked((p) => ({ ...p, [f]: next }))}
-                    placeholder={t(getPickerPlaceholder(meta, f))}
-                    placeholderAlways
-                    failed={!!meta?.failed.includes(f)}
-                    partial={!!meta?.partial?.includes(f)}
-                    allowFree={freeEntry(meta, f)}
-                    people={f !== 'labels'}
-                    text={pending[f] ?? ''}
-                    onTextChange={(text) => setPending((p) => ({ ...p, [f]: text }))}
+                  <IssuePicker
+                    repoPath={spec.repoPath}
+                    remoteUrl={remoteUrl}
+                    tokens={tokens}
+                    value={issues}
+                    onChange={setIssues}
+                    text={issueText}
+                    onTextChange={setIssueText}
+                    disabled={busy}
+                  />
+                  <p className="prmeta-hint">
+                    {interp(t(issueKeyword === 'closes' ? 'issuePicker.hintCloses' : 'issuePicker.hintRefs'), {
+                      line: issues[0] ? getIssueLinkLine(provider, issueKeyword, issues[0].id) : getIssueLinkLine(provider, issueKeyword, 12)
+                    })}
+                  </p>
+                </div>
+              </section>
+            )}
+
+            {remoteUrl && provider === 'azure' && (
+              <section className="cpr-card cpr-meta">
+                <div className="prmeta-field cpr-meta-row">
+                  <span className="cpr-meta-label">
+                    <ClipboardList size={13} aria-hidden="true" />
+                    {t('workItemPicker.label')}
+                  </span>
+                  <WorkItemPicker
+                    repoPath={spec.repoPath}
+                    remoteUrl={remoteUrl}
+                    azureToken={tokens.azure}
+                    value={workItems}
+                    onChange={(next) => {
+                      workItemsTouched.current = true
+                      setWorkItems(next)
+                    }}
+                    text={workItemText}
+                    onTextChange={setWorkItemText}
+                    disabled={busy}
                   />
                 </div>
-              )
-            })}
-          </section>
-        )}
+              </section>
+            )}
+          </div>
 
-        {remoteUrl && hasIssueLinks(provider) && (
-          <section className="cpr-card cpr-meta">
-            <div className="prmeta-field cpr-meta-row">
-              <span className="cpr-meta-label">
-                <CircleDot size={13} aria-hidden="true" />
-                {t('issuePicker.label')}
-              </span>
-              <IssuePicker
-                repoPath={spec.repoPath}
-                remoteUrl={remoteUrl}
-                tokens={tokens}
-                value={issues}
-                onChange={setIssues}
-                text={issueText}
-                onTextChange={setIssueText}
-                disabled={busy}
-              />
-              <p className="prmeta-hint">
-                {interp(t(issueKeyword === 'closes' ? 'issuePicker.hintCloses' : 'issuePicker.hintRefs'), {
-                  line: issues[0] ? getIssueLinkLine(provider, issueKeyword, issues[0].id) : getIssueLinkLine(provider, issueKeyword, 12)
-                })}
-              </p>
-            </div>
-          </section>
-        )}
-
-        {remoteUrl && provider === 'azure' && (
-          <section className="cpr-card cpr-meta">
-            <div className="prmeta-field cpr-meta-row">
-              <span className="cpr-meta-label">
-                <ClipboardList size={13} aria-hidden="true" />
-                {t('workItemPicker.label')}
-              </span>
-              <WorkItemPicker
-                repoPath={spec.repoPath}
-                remoteUrl={remoteUrl}
-                azureToken={tokens.azure}
-                value={workItems}
-                onChange={(next) => {
-                  workItemsTouched.current = true
-                  setWorkItems(next)
-                }}
-                text={workItemText}
-                onTextChange={setWorkItemText}
-                disabled={busy}
-              />
-            </div>
-          </section>
-        )}
-
-        {remoteUrl && (linkedItems.length > 0 || hasNewTypedItem) && (
-          <ItemCommentField
-            repoPath={spec.repoPath}
-            isAzure={provider === 'azure'}
-            items={linkedItems}
-            skipped={uncommented}
-            onSkippedChange={setUncommented}
-            isOn={isCommenting}
-            onToggle={setIsCommenting}
-            text={commentText}
-            isEdited={commentDraft !== null}
-            onTextChange={setCommentDraft}
-            mentions={mentions}
-            getReferences={getReferences}
-            disabled={busy}
-          />
-        )}
+          {canComment && (
+            <ItemCommentField
+              repoPath={spec.repoPath}
+              isAzure={provider === 'azure'}
+              items={linkedItems}
+              skipped={uncommented}
+              onSkippedChange={setUncommented}
+              isOn={isCommenting}
+              onToggle={setIsCommenting}
+              text={commentText}
+              isEdited={commentDraft !== null}
+              onTextChange={setCommentDraft}
+              mentions={mentions}
+              getReferences={getReferences}
+              disabled={busy}
+            />
+          )}
+        </div>
 
         <div className="cpr-options">
           <label className="pr-draft">

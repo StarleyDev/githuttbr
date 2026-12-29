@@ -4,7 +4,7 @@ category: Sincronização e vários repositórios
 order: 56
 summary: Crie PRs em qualquer lugar; revise e faça merge deles no GitHub e no GitLab.
 keywords: comentar na atividade comentário no work item comentar na issue modelo de comentário ignorar regras bypass rules contornar proteção de branch merge sem esperar os requisitos sobrepor políticas de branch bypass policy force merge forçar merge merge de admin fechar pull request reabrir abandonar recusar rascunho pronto para revisão marcar como pronto mover para rascunho trocar branch de destino trocar target mudar base retarget destino errado pull request PR merge request revisores responsáveis labels pedir revisão GitHub GitLab Bitbucket Azure DevOps revisão review aprovar merge issues GitHub Enterprise Server GHES self-hosted on-premises self-managed servidores GitLab várias instâncias do GitLab Data Center Stash HTTP access token
-source: 00d4a28f66d7ef21c682243d4740e1c6930b95bc
+source: f7ee3f5971d15d5494f46b49829efab8b95932dc
 ---
 
 # Hosting e pull requests
@@ -309,8 +309,11 @@ comentário é publicado em cada item vinculado logo depois que o pull request �
 criado.
 
 O texto vem de um modelo e acompanha o título e as branches enquanto você os muda,
-até você editá-lo à mão; **Voltar ao modelo** desfaz isso. Em **Enviar para** você
-pode deixar um item de fora.
+até você editá-lo à mão; **Voltar ao modelo** desfaz isso. Com dois ou mais itens,
+**Enviar para** permite deixar algum de fora.
+
+A janela pode ter uma coluna só, ou deixar o comentário ao lado da descrição: veja
+[a tela de criar pull request](themes.md#a-tela-de-criar-pull-request).
 
 O modelo fica em **Configurações › Git e sincronização › Revisão de pull
 requests**, e **Editar modelo** também o abre dentro da janela. Há um para todos os

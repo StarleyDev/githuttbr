@@ -3,8 +3,8 @@ title: Temas e aparência
 category: Deixe do seu jeito
 order: 100
 summary: Temas nativos, claros e escuros, mais os personalizados e os gerados por IA.
-keywords: fonte do sistema fontes instaladas tema temas theme themes escuro dark claro light aparência cores tamanho da fonte grafo graph paleta buscar pesquisar configurações encontrar search settings ícone ícones cores dos ícones icon colors capivara capybara tom monocromático fontes fonte font família jetbrains mono fira code cascadia inter roboto geist saira anaheim kode mono ligaduras
-source: 5739c65da0755b0907a7fe48298884f2340eda62
+keywords: tela de criar pull request duas colunas compacta fonte do sistema fontes instaladas tema temas theme themes escuro dark claro light aparência cores tamanho da fonte grafo graph paleta buscar pesquisar configurações encontrar search settings ícone ícones cores dos ícones icon colors capivara capybara tom monocromático fontes fonte font família jetbrains mono fira code cascadia inter roboto geist saira anaheim kode mono ligaduras
+source: c6ccda2650064429d831bc2c549b1bb1b66c213b
 ---
 
 # Temas e aparência
@@ -189,6 +189,21 @@ fica exatamente como foi escolhida em qualquer tema, então escolha uma que se l
 nos dois fundos.
 
 ![Configurações → Tema: as quatro faixas da nota de release, cada uma com as cores e a bolinha personalizada](../../screenshots/settings-release-colors.webp)
+
+## A tela de criar pull request
+
+Escrever a descrição e [o comentário do item vinculado](hosting.md#comentar-no-item-vinculado)
+na mesma janela ocupa espaço. **Tela de criar pull request**, na página Tema, define
+como ele é usado:
+
+| Modelo | Como se comporta |
+|---|---|
+| **Compacta** (o padrão) | Uma coluna, sempre com a mesma largura. A descrição começa com poucas linhas e cresce com o texto, até um limite; depois dele, arraste a borda de baixo |
+| **Duas colunas** | A janela alarga quando você marca o comentário, que fica ao lado da descrição. Sem comentário, ela fica igual à Compacta |
+
+Uma descrição longa ainda pode fazer a Compacta rolar; os botões ficam no lugar.
+Duas colunas precisa de uma janela com pelo menos 900 pixels de largura; abaixo
+disso, vira uma coluna só.
 
 ## Prévia ao vivo
 

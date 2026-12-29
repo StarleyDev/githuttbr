@@ -146,6 +146,7 @@ import { repoActions, useRepoStore } from '../stores/repo'
 import { effectiveProfileId } from '../lib/repoProfile'
 import { trimRepoPath } from '../../../shared/repoPathKey'
 import { useT, interp, loadLocale, type TranslationKey } from '../i18n'
+import { CreatePrLayoutSettings } from './CreatePrLayoutSettings'
 import { ItemCommentSettings } from './ItemCommentSettings'
 import { SettingsCard, SettingsRow } from './SettingsCard'
 import { accountLabel, resolveAI } from '../../../shared/aiAccounts'
@@ -1987,6 +1988,8 @@ function ThemesPage(): React.JSX.Element {
       </SettingsCard>
 
       <ReleaseTierSettings />
+
+      <CreatePrLayoutSettings />
     </>
   )
 }

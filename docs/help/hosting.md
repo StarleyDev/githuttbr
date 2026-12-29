@@ -306,8 +306,11 @@ on the work item** (or **on the issue**) appears below the field. Tick it and th
 comment is posted on each linked item right after the pull request is created.
 
 The text comes from a template and follows the title and branches as you change
-them, until you edit it by hand; **Back to the template** undoes that. **Send
-to** lets you leave an item out.
+them, until you edit it by hand; **Back to the template** undoes that. With two or more
+items, **Send to** lets you leave one out.
+
+The window can be one narrow column, or put the comment beside the description:
+see [the Create pull request window](themes.md#the-create-pull-request-window).
 
 The template lives in **Settings › Git & sync › Pull request review**, and
 **Edit template** opens it inside the dialog too. There is one for every
