@@ -1,21 +1,21 @@
 
 
-## Unreleased
+## [4.105.0](https://github.com/StarleyDev/githuttbr/compare/v4.104.0...v4.105.0) (2026-12-29)
 
 ### Features
 
-* **pr:** comment on the linked work item or issue when a pull request is created
+* **pr:** choose a compact or a two-column create pull request window ([0a1a5bb](https://github.com/StarleyDev/githuttbr/commit/0a1a5bbf9c2a012fc5b01e6b0d4ede27df8fd85a))
+  - The window is tighter: the description starts small and grows with its text.
+  - Settings → Appearance → Theme offers one column, or the comment beside the description.
+* **pr:** comment on the linked work item or issue when a pull request is created ([83fafd7](https://github.com/StarleyDev/githuttbr/commit/83fafd729cc00cfc4d6979943fa2ad21bf1f524e))
   - Works for work items on Azure DevOps and for issues on GitHub, GitLab and Forgejo. It is off until you tick it, or turn it on in Settings → Git & sync → Pull request review.
   - The text comes from a template with fields such as the link, the title and the branches. A repository can have its own.
   - A comment the host refuses never costs the pull request: the text waits on its page, to send again, copy or discard.
-* **pr:** choose a compact or a two-column create pull request window
-  - The window is tighter: the description starts small and grows with its text.
-  - Settings → Appearance → Theme offers one column, or the comment beside the description.
-* **settings:** show every appearance choice in the live preview
+* **settings:** show any appearance choice in the preview on hover ([bee73ba](https://github.com/StarleyDev/githuttbr/commit/bee73ba25cda8104403272e1be6cf929707f274b))
+  - Rest the pointer on spacing, tabs, panels, switches or fonts, or reach them with the keyboard, to see them before picking. Nothing is saved until you click.
+* **settings:** show every appearance choice in the live preview ([6859cfb](https://github.com/StarleyDev/githuttbr/commit/6859cfb9060871793e94e22632db9094bf2db2c8))
   - The sample now has the tab strip, the sidebar's sections, an open file, commit dates, author pictures and the icon colors.
   - An option that matters only in some situation sets it up: many tabs, a commit being split, the release notes in Mission control.
-* **settings:** show any appearance choice in the preview on hover
-  - Rest the pointer on spacing, tabs, panels, switches or fonts, or reach them with the keyboard, to see them before picking. Nothing is saved until you click.
 
 ## [4.104.0](https://github.com/StarleyDev/githuttbr/compare/v4.103.0...v4.104.0) (2026-12-28)
 
