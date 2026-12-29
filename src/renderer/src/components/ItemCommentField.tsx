@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { FileCog, RotateCcw } from 'lucide-react'
 import { interp, useT } from '../i18n'
-import { fillItemComment, getRepoItemCommentTemplate, hasItemCommentField, type LinkedItem } from '../lib/itemComment'
+import { getRepoItemCommentTemplate, hasItemCommentField, type LinkedItem } from '../lib/itemComment'
 import { useSettingsStore } from '../stores/settings'
 import { ItemCommentTemplateEditor } from './ItemCommentTemplateEditor'
 import { MarkdownEditor, type MarkdownEditorProps } from './MarkdownEditor'
@@ -16,6 +16,7 @@ export function ItemCommentField({
   isOn,
   onToggle,
   text,
+  getFilledText,
   isEdited,
   onTextChange,
   mentions,
@@ -32,6 +33,8 @@ export function ItemCommentField({
   isOn: boolean
   onToggle: (on: boolean) => void
   text: string
+  /** The text as it goes out, given what only exists once the pull request does. */
+  getFilledText: (created: { link: string; number: string }) => string
   /** The text was changed here, so it no longer follows the template. */
   isEdited: boolean
   /** Null puts the template back. */
@@ -82,7 +85,7 @@ export function ItemCommentField({
                 ariaLabel={t('itemComment.label')}
                 mentions={mentions}
                 getReferences={getReferences}
-                getPreviewText={(v) => fillItemComment(v, { link: t('itemComment.linkLater'), number: t('itemComment.numberLater') })}
+                getPreviewText={() => getFilledText({ link: t('itemComment.linkLater'), number: t('itemComment.numberLater') })}
                 // A dialog would cover the handbook page the full guide opens.
                 helpLink={false}
               />

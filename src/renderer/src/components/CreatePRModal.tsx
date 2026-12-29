@@ -352,16 +352,21 @@ export function CreatePRModal({ spec }: { spec: Extract<ModalSpec, { kind: 'crea
   const hasNewTypedItem = typedItem !== null && !linkedItems.some((i) => i.id === typedItem)
   const canComment = !!remoteUrl && (linkedItems.length > 0 || hasNewTypedItem)
   const isBesideDescription = settings.createPrLayout === 'columns' && canComment && isCommenting
-  const commentText =
-    commentDraft ??
-    fillItemComment(getItemCommentTemplate(settings, spec.repoPath, t), {
-      title: title.trim(),
-      description: body.trim(),
-      source,
-      target,
-      author: getCommitIdentity(settings, spec.repoPath, remoteUrl)?.name ?? profile.name,
-      commits: summary ? String(summary.commits) : ''
-    })
+  // The template takes every value in one pass: filled again later, a `{link}`
+  // that is only text in the description would become the address too.
+  const getCommentText = (created: { link?: string; number?: string }): string =>
+    commentDraft !== null
+      ? fillItemComment(commentDraft, created)
+      : fillItemComment(getItemCommentTemplate(settings, spec.repoPath, t), {
+          title: title.trim(),
+          description: body.trim(),
+          source,
+          target,
+          author: getCommitIdentity(settings, spec.repoPath, remoteUrl)?.name ?? profile.name,
+          commits: summary ? String(summary.commits) : '',
+          ...created
+        })
+  const commentText = getCommentText({})
   const commentCount =
     isCommenting && commentText.trim() ? getItemsToComment(linkedItems, uncommented).length + (hasNewTypedItem ? 1 : 0) : 0
 
@@ -431,7 +436,7 @@ export function CreatePRModal({ spec }: { spec: Extract<ModalSpec, { kind: 'crea
           number: res.number,
           prTitle: title.trim(),
           prUrl: res.url,
-          text: fillItemComment(commentText, { link: res.url, number: String(res.number) }),
+          text: getCommentText({ link: res.url, number: String(res.number) }),
           items: getItemsToComment(provider === 'azure' ? linked : hasIssueLinks(provider) ? linkedIssues : [], uncommented)
         })
       }
@@ -754,6 +759,7 @@ export function CreatePRModal({ spec }: { spec: Extract<ModalSpec, { kind: 'crea
               isOn={isCommenting}
               onToggle={setIsCommenting}
               text={commentText}
+              getFilledText={getCommentText}
               isEdited={commentDraft !== null}
               onTextChange={setCommentDraft}
               mentions={mentions}
