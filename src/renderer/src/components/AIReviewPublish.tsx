@@ -13,6 +13,7 @@ import { getHeldFindingIds, getHeldInText, isGeneralHeld } from '../lib/aiReview
 import { getFindingOnLine, locateFindings, setMentionInText, type LocatedFinding } from '../lib/aiReviewView'
 import { isWrittenByViewer } from '../lib/commentEdit'
 import { readableError } from '../lib/gitErrorHint'
+import { encodeAuthorMention } from '../lib/prMentions'
 import { createPendingComment } from '../lib/prPendingReview'
 import { getPrViewKey, prViewStates } from '../lib/prViewState'
 import { getActivePrTokens, publishReview, useAIReviewsStore, type PublishDraft } from '../stores/aiReviews'
@@ -158,13 +159,19 @@ export function AIReviewPublish({
     () => review.findings.filter((f) => !excluded.includes(f.id) && !review.publishedIds?.includes(f.id) && !held.ids.has(f.id)),
     [review.findings, review.publishedIds, excluded, held]
   )
-  const { located, loose } = useMemo(() => locateFindings(picked, data?.list.files ?? []), [picked, data])
+  // The minor ones go together in the general comment, whatever line they are on.
+  const minor = useMemo(() => picked.filter((f) => f.severity === 'minor'), [picked])
+  const { located, loose } = useMemo(
+    () => locateFindings(picked.filter((f) => f.severity !== 'minor'), data?.list.files ?? []),
+    [picked, data]
+  )
 
   const { pr: target, repoPath } = review.target
   if (!target) return null
 
   const author = data?.pr.author ?? target.author
-  const mention = data?.pr.authorMention ?? (author ? `@${author}` : '')
+  // By name, as it is read; the host's own tag is written as it leaves.
+  const mention = author ? `@${author}` : ''
   const isOwn = !!data && isWrittenByViewer(data.pr, data.pr)
   const event = !isOwn && isRequesting ? 'REQUEST_CHANGES' : 'COMMENT'
   const written = formatGeneralComment(review, picked, {
@@ -208,7 +215,7 @@ export function AIReviewPublish({
     ]
     // One whose text was taken out of the box is not there any more.
     const stillHeld = getHeldInText(state.heldReviews, state.comment)
-    const told = mode === 'single' ? picked : loose
+    const told = mode === 'single' ? picked : [...loose, ...minor]
     state.comment = [state.comment.trim(), general].filter(Boolean).join('\n\n')
     state.heldReviews = [...stillHeld, { reviewId: review.id, text: general, findingIds: told.map((f) => f.id) }]
     toast('success', t('aiReviews.heldInReview'), { repoPath })
@@ -219,8 +226,8 @@ export function AIReviewPublish({
     if (!data) return
     const isSent = await publishReview(review, {
       event,
-      general,
-      lines: lines.map((l) => ({ findingId: l.finding.id, anchor: l.anchor, body: getBody(l) })),
+      general: encodeAuthorMention(general, data.pr),
+      lines: lines.map((l) => ({ findingId: l.finding.id, anchor: l.anchor, body: encodeAuthorMention(getBody(l), data.pr) })),
       findingIds: picked.map((f) => f.id),
       revision: data.list.revision
     })
@@ -333,18 +340,18 @@ export function AIReviewPublish({
             <p className="air-note">{interp(t(loose.length === 1 ? 'aiReviews.looseOne' : 'aiReviews.loose'), { n: loose.length })}</p>
           )}
           {lines.map((l) => (
-              <CommentPreview
-                key={l.finding.id}
-                heading={
-                  <code>
-                    {interp(t('aiReviews.fileLine'), { path: l.anchor.path, line: l.anchor.newLine ?? l.anchor.oldLine ?? l.finding.line })}
-                  </code>
-                }
-                aside={<SeverityPill severity={l.finding.severity} />}
-                text={getBody(l)}
-                onChange={(text) => saveDraft({ findings: { ...draft.findings, [l.finding.id]: text } })}
-              />
-            ))}
+            <CommentPreview
+              key={l.finding.id}
+              heading={
+                <code>
+                  {interp(t('aiReviews.fileLine'), { path: l.anchor.path, line: l.anchor.newLine ?? l.anchor.oldLine ?? l.finding.line })}
+                </code>
+              }
+              aside={<SeverityPill severity={l.finding.severity} />}
+              text={getBody(l)}
+              onChange={(text) => saveDraft({ findings: { ...draft.findings, [l.finding.id]: text } })}
+            />
+          ))}
         </>
       )}
       <div className="air-bar">

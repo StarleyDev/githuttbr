@@ -466,7 +466,7 @@ function aiReviewFakes(repoPath) {
     verdictFix: 'Fix before merging', verdictAdjust: 'Worth adjusting before merging', verdictReady: 'Ready to merge',
     blocking: 'Blocking', important: 'Important', minor: 'Minor', fixed: 'Fixed', open: 'Still open', unknown: 'Not checked',
     previousHeading: 'From the previous round', positivesHeading: 'Done well', skippedHeading: 'Not reviewed',
-    generalFormat: '{author}\n\n{overview}\n\n{files}\n\n{previous}\n\n{positives}\n\n{skipped}\n\n{blocks}',
+    generalFormat: '# Review - {summary}\n\n## {verdict}\n\n{author}\n\n{overview}\n\n{files}\n\n{previous}\n\n{positives}\n\n{skipped}\n\n{blocks}',
     findingFormat: '## {number}. {mark} `{path}` — {lines}\n\n**Problem:** {problem}\n\n**Scenario:** {scenario}\n\n**Suggestion:** {suggestion}\n\n**To confirm:** {confirm}\n\n{elsewhere}',
     document: {
       overviewHeading: 'Changes overview', scope: 'Scope', files: '{n} files', filesOne: '{n} file', checks: 'Checks',

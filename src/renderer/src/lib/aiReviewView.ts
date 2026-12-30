@@ -1,6 +1,7 @@
 import {
   countBySeverity,
   countDoneParts,
+  getFindingNumber,
   getReviewBlocks,
   isReviewActive,
   isSameReviewTarget,
@@ -106,11 +107,8 @@ export interface ReviewPoint {
 }
 
 export function getReviewPoints(review: Pick<AIReview, 'findings'>): ReviewPoint[] {
-  const { numbered, minor, minorNumber } = getReviewBlocks(review)
-  return [
-    ...numbered.map(({ number, finding }) => ({ label: String(number), finding })),
-    ...minor.map((finding, i) => ({ label: `${minorNumber}.${i + 1}`, finding }))
-  ]
+  const { numbered, minor } = getReviewBlocks(review)
+  return [...numbered.map((b) => b.finding), ...minor].map((finding) => ({ label: getFindingNumber(review, finding), finding }))
 }
 
 /** What narrows the findings on screen. Empty fields narrow nothing. */

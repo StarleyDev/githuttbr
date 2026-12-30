@@ -228,7 +228,7 @@ describe('how a review is written', () => {
     expect(formatFinding(r, r.findings[0])).toBe(
       '## 1. 🔴 `src/a.ts` — line 3\n\n**Problem:** No limit.\n\n**Scenario:** A user with 10k rows.\n\n**Suggestion:** Page it.'
     )
-    expect(formatFinding(r, r.findings[1])).toContain('## 2. 🟡 ')
+    expect(formatFinding(r, r.findings[1])).toContain('## 2.1. 🟡 ')
   })
 
   it('leaves the place out of the user\'s own format on a line, and its heading out of the document', () => {
@@ -248,11 +248,12 @@ describe('how a review is written', () => {
   it('tags the author, lists the findings and gives the verdict of what is sent', () => {
     const r = review({ findings: [finding(), finding({ id: '1.2', severity: 'minor', title: 'Small' })] })
     const all = formatGeneralComment(r, r.findings, { mention: '@ana', detail: 'list' })
-    expect(all.startsWith('@ana\n\n- **Scope:** ')).toBe(true)
-    expect(all).toContain('🔴 fix before merging.')
+    expect(all.startsWith('# Review - Adds search\n\n## 🔴 Fix before merging\n\n@ana\n\n- **Scope:** ')).toBe(true)
+    // Told by the two headings: not again under them.
+    expect(all).not.toMatch(/Verdict|files?\. Adds search/)
     expect(all).toContain('1. 🔴 Reads everything')
     const some = formatGeneralComment(r, [r.findings[1]], { detail: 'list' })
-    expect(some).toContain('✅ ready to merge.')
+    expect(some).toContain('## ✅ Ready to merge')
     expect(some).toContain('🟡 item 2.')
     expect(some).not.toContain('Reads everything')
   })
@@ -265,11 +266,13 @@ describe('how a review is written', () => {
     })
     const whole = formatGeneralComment(r, r.findings, { detail: 'full' })
     const doc = formatReviewDocument(r).replace(/\[(`[^`]*`)\]\([^)]*\)/g, '$1').replaceAll('`a.ts', '`src/a.ts')
-    expect(doc.endsWith(`${whole}\n`)).toBe(true)
+    // Past the overview, whose summary and verdict are the comment's headings.
+    const said = whole.slice(whole.indexOf('**Blocking**'))
+    expect(doc.endsWith(`${said}\n`)).toBe(true)
     // On the lines, only what has no line is told whole.
     const list = formatGeneralComment(r, r.findings, { detail: 'list', loose: [r.findings[0]] })
     expect(list).toContain('---\n\n## 1. 🔴 `src/a.ts` — line 3')
-    expect(list).not.toContain('## 2.')
+    expect(list).toContain('## 2. 🟡 Minor')
   })
 
   it('keeps each number when a finding is left out, and does not tell it through its file', () => {
@@ -286,8 +289,29 @@ describe('how a review is written', () => {
   it('keeps the verdict of the whole when part of it already went', () => {
     const r = review({ findings: [finding(), finding({ id: '1.2', severity: 'minor', title: 'Small' })] })
     const rest = formatGeneralComment(r, [r.findings[1]], { detail: 'list', judged: r.findings })
-    expect(rest).toContain('🔴 fix before merging.')
+    expect(rest).toContain('## 🔴 Fix before merging')
     expect(rest).not.toContain('Reads everything')
+  })
+
+  it('tells the minor findings together, each with its own number', () => {
+    const small = ['b', 'c', 'd'].map((id, i) => finding({ id, line: i + 5, severity: 'minor', problem: `Small ${id}.`, suggestion: '' }))
+    const r = review({ findings: [finding(), ...small] })
+    for (const detail of ['list', 'full'] as const) {
+      const text = formatGeneralComment(r, [r.findings[0], small[0], small[2]], { detail })
+      expect(text.match(/^## 2\. 🟡/gm)).toHaveLength(1)
+      // Numbers stay when one is left out.
+      expect(text).toContain('- **2.1** `src/a.ts:5` — Small b.\n- **2.3** `src/a.ts:7` — Small d.')
+    }
+    // A format with no place for them still says what no line comment does.
+    const own = { ...BUILTIN_REVIEW_TEMPLATES[0], generalFormat: '{verdict}' }
+    expect(formatGeneralComment({ ...r, template: own }, small, { detail: 'list' })).toContain('- **2.2** ')
+  })
+
+  it('titles the comment with one short line, and with the pull request when there is no summary', () => {
+    const r = review({ findings: [], summary: 'Adds search. It also\nrenames a file.' })
+    expect(formatGeneralComment(r, [], { detail: 'full' }).split('\n')[0]).toBe('# Review - Adds search')
+    const none = review({ findings: [], summary: '' })
+    expect(formatGeneralComment(none, [], { detail: 'full' }).split('\n')[0]).toBe(`# Review - ${none.target.title}`)
   })
 
   it('keeps a general format of the user\'s own', () => {
@@ -337,7 +361,7 @@ describe('how a review is written', () => {
     expect(doc).toContain('- ✅ Clear names.')
     expect(doc).toContain('**Scenario:** A user with 10k rows.')
     expect(doc).toContain('**To confirm:** Does the API page?\n\nThe same happens in `src/c.ts`.')
-    expect(doc).toContain('- [`a.ts:3`](/src/a.ts#L3) — Say it right.')
+    expect(doc).toContain('- **3.1** [`a.ts:3`](/src/a.ts#L3) — Say it right.')
     expect(doc).toContain('it ran no build, tests or type check')
   })
 

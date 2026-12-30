@@ -1636,6 +1636,8 @@ export interface PrDetail {
   authorUniqueName?: string
   /** How a comment tags the author, on the hosts where `@name` does not (Azure DevOps, bitbucket.org). */
   authorMention?: string
+  /** Who each such tag stands for, to show a name where the text has an id (Azure DevOps). */
+  mentionNames?: Record<string, string>
 }
 
 /** A work item a pull request is linked to. */

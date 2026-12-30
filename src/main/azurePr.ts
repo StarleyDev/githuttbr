@@ -170,6 +170,7 @@ export function mapAzurePr(r: AzureRepo, pr: AzPr, threads: AzThread[]): PrDetai
   comments.sort((a, b) => a.createdAt.localeCompare(b.createdAt))
   const reviewers = pr.reviewers ?? []
   const completed = pr.status === 'completed'
+  const people = [pr.createdBy, ...reviewers, ...threads.flatMap((th) => (th.comments ?? []).map((c) => c.author))]
   return {
     number: pr.pullRequestId,
     title: pr.title,
@@ -177,6 +178,7 @@ export function mapAzurePr(r: AzureRepo, pr: AzPr, threads: AzThread[]): PrDetai
     author: nameOf(pr.createdBy),
     // Azure tags people by identity id; a display name stays plain text.
     ...(pr.createdBy?.id ? { authorMention: `@<${pr.createdBy.id}>`, authorId: pr.createdBy.id } : {}),
+    mentionNames: Object.fromEntries(people.flatMap((who) => (who?.id ? [[`@<${who.id}>`, nameOf(who)]] : []))),
     ...(pr.createdBy?.uniqueName ? { authorUniqueName: pr.createdBy.uniqueName } : {}),
     source: branchOf(pr.sourceRefName),
     target: branchOf(pr.targetRefName),

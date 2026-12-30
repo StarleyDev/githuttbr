@@ -161,6 +161,7 @@ import { stripOuterNewlines } from '../../../shared/prCommentHandle'
 import { SidePaneHandle, useSidePaneWidth } from './SidePaneHandle'
 import { openPrPreview } from '../lib/prPreviewPage'
 import { countBySeverity, isReviewActive } from '../../../shared/aiReview'
+import { encodeAuthorMention, showMentionNames } from '../lib/prMentions'
 import { findPrFile, getPrReviews, sortReviews } from '../lib/aiReviewView'
 import { getReviewStartKey, markHeldSent, startAIReview, useAIReviewsStore, type ReviewStart } from '../stores/aiReviews'
 import { PrAIReviewBadge, PrAIReviews } from './PrAIReviews'
@@ -565,12 +566,14 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
       for (const tell of [...view.sendListeners]) tell()
     }
   }
+  /** The boxes say `@Name`; the host may tag the author by an id. */
+  const toHostText = (text: string): string => (pr ? encodeAuthorMention(text, pr) : text)
   const submitComment = (): void => {
     if (pending.length) return askToReview('COMMENT')
     const text = comment.trim()
     if (!text) return
     void act(
-      () => sendDrafts(() => hostingApi.prComment(repoPath, remoteUrl, tokens, number, text).then(() => recordSent([], text))),
+      () => sendDrafts(() => hostingApi.prComment(repoPath, remoteUrl, tokens, number, toHostText(text)).then(() => recordSent([], text))),
       t('prDetail.commentPosted')
     )
   }
@@ -579,7 +582,7 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
     pending.length
       ? submitReview(event)
       : void act(
-          () => sendDrafts(() => hostingApi.prReview(repoPath, remoteUrl, tokens, number, event, comment.trim()).then(() => recordSent([], comment.trim()))),
+          () => sendDrafts(() => hostingApi.prReview(repoPath, remoteUrl, tokens, number, event, toHostText(comment.trim())).then(() => recordSent([], comment.trim()))),
           t('prDetail.reviewSubmitted')
         )
   /**
@@ -596,8 +599,8 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
         tokens,
         number,
         event,
-        text,
-        sent.map((c) => ({ anchor: c.anchor, body: c.body })),
+        toHostText(text),
+        sent.map((c) => ({ anchor: c.anchor, body: toHostText(c.body) })),
         filesRevision
       )
       const left = getPendingAfterSubmit(sent, res)
@@ -1581,7 +1584,7 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
                 commits={commits.list?.commits ?? null}
                 lastVisit={lastVisit}
                 renderMarkdown={(body, bodyHtml) => (
-                  <RemoteMarkdown body={body} bodyHtml={bodyHtml} repoWebUrl={web} linkOptions={linkOptions} />
+                  <RemoteMarkdown body={showMentionNames(body, pr)} bodyHtml={bodyHtml} repoWebUrl={web} linkOptions={linkOptions} />
                 )}
                 renderComment={(c, head) => (
                   <EditableComment
@@ -1592,7 +1595,7 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
                     headClassName="prp-card-head prt-head"
                     bodyClassName="prp-card-body"
                     head={head}
-                    rendered={<RemoteMarkdown body={c.body} bodyHtml={c.bodyHtml} repoWebUrl={web} linkOptions={linkOptions} />}
+                    rendered={<RemoteMarkdown body={showMentionNames(c.body, pr)} bodyHtml={c.bodyHtml} repoWebUrl={web} linkOptions={linkOptions} />}
                     drafts={editDrafts}
                     busy={busy}
                     mentions={mentions}
@@ -2343,7 +2346,7 @@ function ReviewThreadCard({
                 <TimeAgoLabel iso={c.createdAt} />
               </>
             }
-            rendered={<RemoteMarkdown body={c.body} bodyHtml={c.bodyHtml} repoWebUrl={web} linkOptions={linkOptions} />}
+            rendered={<RemoteMarkdown body={showMentionNames(c.body, pr)} bodyHtml={c.bodyHtml} repoWebUrl={web} linkOptions={linkOptions} />}
             drafts={editDrafts}
             busy={busy}
             mentions={mentions}

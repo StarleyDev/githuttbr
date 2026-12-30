@@ -4,7 +4,7 @@ category: IA
 order: 83
 summary: Peça para a IA revisar um pull request, uma branch ou alterações não commitadas, guarde cada revisão e publique só o que você concorda.
 keywords: ia revisão code review pull request branch alterações não commitadas histórico segundo plano rodadas publicar comentários marcar autor menção pedir mudanças modelo regras importar markdown .reviews veredito bloqueante apontamentos sino
-source: f427648a3f40771570b05179986151b58932093d
+source: cfffb6379ae3cc559f7297a5746363b55d3f73db
 ---
 
 # Revisões com IA
@@ -118,7 +118,7 @@ a revisão inteira num documento, feito para ler ou colar sem o app:
 | **Arquivos conferidos** | Cada arquivo lido e o resultado. Com mais de 10 arquivos sem nada a apontar, esses são só contados |
 | **A rodada anterior e os pontos positivos** | A situação de cada ponto anterior, e o que foi bem feito ✅ |
 | **Um bloco por apontamento** | O arquivo e as linhas, e depois **Problema**, **Cenário** e **Sugestão**, o bastante para ser lido sozinho. Quando há, também o que falta confirmar e onde mais acontece |
-| **Menores** | Os pontos pequenos juntos, um por linha. O código e as tabelas deles ficam na tela |
+| **Menores** | Os pontos pequenos juntos, um por linha, numerados dentro do grupo: 10.1, 10.2, 10.3. O código e as tabelas deles ficam na tela |
 
 No arquivo, cada lugar é um link que abre na linha, num editor que esteja com a pasta do
 repositório aberta. Os outros lugares citados num apontamento só viram link quando o app
@@ -152,17 +152,18 @@ como publicar e mostra os comentários como vão aparecer:
 | Como | O que vai | Bom para |
 |---|---|---|
 | **Revisão completa** | Um comentário na conversa, com tudo | Ler de uma vez ou deixar registrado |
-| **Comentários separados** | Um resumo na conversa e um comentário na linha de cada apontamento | Corrigir: cada um é respondido e resolvido sozinho |
+| **Comentários separados** | Um resumo na conversa com os menores juntos, e um comentário na linha de cada bloqueante ou importante | Corrigir: cada um é respondido e resolvido sozinho |
 
 O pé da tela conta o que vai. **Editar** muda qualquer texto antes disso. Trocar o jeito de
 publicar escreve o comentário geral de novo, e pergunta antes se você tinha editado.
-Depois de publicar, o pull request abre na conversa. Eles saem como a revisão copiada: a visão geral no comentário geral, e o bloco de cada
-apontamento na linha dele. Cada um mantém o próprio número quando outros ficam de fora. Os
+Depois de publicar, o pull request abre na conversa. O comentário geral
+tem como título o que a mudança faz, e depois o veredito; o bloco de cada apontamento sai
+como na revisão copiada. Cada um mantém o próprio número quando outros ficam de fora. Os
 arquivos aparecem sem link, porque os links da cópia abrem num editor, não no host.
 
 | Opção | O que faz |
 |---|---|
-| **Marcar quem abriu o PR** | Coloca o @nome da pessoa no comentário geral, para o host avisar |
+| **Marcar quem abriu o PR** | Coloca o @nome da pessoa no comentário geral, para o host avisar. O Azure DevOps e o bitbucket.org marcam por um id interno: o app mostra o nome e escreve o id ao enviar |
 | **Enviar como "Pedir mudanças"** | Já vem marcado quando há algo bloqueante. Fica desativado no seu próprio pull request |
 | **Mais ações → Guardar na minha revisão** | Não envia nada: o que você escolheu se junta aos seus comentários pendentes, para enviar depois. Vale até fechar o app |
 
@@ -200,7 +201,8 @@ original** desfaz o que você mudou num modelo pronto. Em cada modelo você defi
 - **Como a IA deve devolver**: o texto do **Comentário geral** e o de **Cada
   apontamento**, um por vez, quando você quer outro que não o da própria revisão. Clique
   num campo, como `{veredito}`, para colocá-lo onde está o cursor; os marcados já estão
-  no texto. A prévia ao lado mostra uma revisão inventada com o seu texto. O app tira a
+  no texto. Num título, `{resumo}` é só a primeira frase e `{veredito}` vem com a marca de
+  cor; o que o título diz sai de `{visao}`. A prévia ao lado mostra uma revisão inventada com o seu texto. O app tira a
   linha em que os campos ficaram vazios e avisa quando não conhece um nome. Os campos
   valem com o nome em português ou em inglês, em qualquer idioma do app. O comentário geral só é usado em pull request, ao
   publicar; o documento mantém sempre a própria visão geral.

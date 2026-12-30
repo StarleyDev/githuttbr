@@ -52,7 +52,7 @@ export function getWrittenLanguage(review: Pick<AIReview, 'labels'>): Language {
 
 /** False on a review an older version of the app made: its words miss some of what the document says now. */
 export function hasCurrentLabels(review: Pick<AIReview, 'labels'>): boolean {
-  return !!(review.labels.document as { otherFiles?: string } | undefined)?.otherFiles && review.labels.generalFormat.includes('{overview}')
+  return !!(review.labels.document as { otherFiles?: string } | undefined)?.otherFiles && review.labels.generalFormat.includes('{summary}')
 }
 
 export function getReviewLabels(lang: Language): ReviewLabels {

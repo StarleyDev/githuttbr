@@ -118,7 +118,7 @@ the whole review as a document, made to be read or pasted without the app:
 | **Files checked** | Each file that was read and how it came out. With more than 10 files that have nothing to point out, those are only counted |
 | **The round before and Done well** | How each earlier point stands, and what was done well ✅ |
 | **One block per finding** | The file and lines, then **Problem**, **Scenario** and **Suggestion**, enough to be read alone. When there is some, also what is left to confirm and where else it happens |
-| **Minor** | The small points together, one line each. Their code and tables stay on the screen |
+| **Minor** | The small points together, one line each, numbered inside their group: 10.1, 10.2, 10.3. Their code and tables stay on the screen |
 
 In the file, a place is a link that opens it at the line, in an editor that has the
 repository as its folder. Other places a finding names become links only when the app
@@ -152,18 +152,19 @@ It asks how to publish and shows the comments as they will read:
 | How | What goes | Good for |
 |---|---|---|
 | **Whole review** | One comment in the conversation, with everything | Reading it in one go, or keeping it on record |
-| **Separate comments** | A summary in the conversation, and a comment on the line of each finding | Fixing: each one is answered and resolved on its own |
+| **Separate comments** | A summary in the conversation with the minor findings together, and a comment on the line of each blocking or important one | Fixing: each one is answered and resolved on its own |
 
 The foot of the page counts what goes. **Edit** changes any text before that. Changing
 how to publish writes the general comment again, and asks first if you had edited it.
-Once published, the pull request opens on its conversation. They read as the copied
-review does: the overview in the general comment, and each finding's block on its line.
+Once published, the pull request opens on its conversation. The general
+comment is titled with what the change does, then the verdict; each finding's block reads
+as in the copied review.
 Each keeps its number when others are left out. Files are named without a link, as the
 copy's links open in an editor, not on the host.
 
 | Option | What it does |
 |---|---|
-| **Tag who opened the PR** | Puts their @name in the general comment, so the host notifies them |
+| **Tag who opened the PR** | Puts their @name in the general comment, so the host notifies them. Azure DevOps and bitbucket.org tag by an internal id: the app shows the name and writes the id as it sends |
 | **Send as "Request changes"** | Ticked when something is blocking. Not offered on your own pull request |
 | **More actions → Keep in my review** | Sends nothing: what you chose joins your own pending comments, to send together later. It stays until the app closes |
 
@@ -201,7 +202,8 @@ original** undoes your changes to a ready-made one. In each model you set:
 - **How the AI should answer**: the text of the **General comment** and of **Each
   finding**, one at a time, when you want another than the review's own. Click a field,
   such as `{verdict}`, to put it where the cursor is; the marked ones are in the text
-  already. The preview beside it shows a made-up review with your text. The app leaves
+  already. In a heading, `{summary}` is only its first sentence and `{verdict}` comes with
+  its colour mark; what a heading says is left out of `{overview}`. The preview beside it shows a made-up review with your text. The app leaves
   out a line whose fields are empty, and warns of a name it does not know. Fields work
   under their English and Portuguese names, whatever the app's language. The general comment is used only for a pull
   request, when you publish; the document always keeps its own overview.

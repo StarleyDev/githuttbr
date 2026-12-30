@@ -1,5 +1,14 @@
 
 
+## Unreleased
+
+### Bug Fixes
+
+* **ai:** title the published review, tag its author and group the minor findings
+  - The general comment opens with what the change does and the verdict, as headings.
+  - The author shows by name instead of an id on Azure DevOps and bitbucket.org, also in the comments of the pull request.
+  - The minor findings go together in the general comment, numbered 10.1, 10.2 and so on, instead of one comment each.
+
 ## [4.106.0](https://github.com/StarleyDev/githuttbr/compare/v4.105.0...v4.106.0) (2026-12-30)
 
 ### Features

@@ -494,7 +494,7 @@ export const REFERENCE_RE = /(?<![[`])`([^`\s:]+):(\d+)(?:-(\d+))?`(?!`)/g
 export function formatFinding(review: AIReview, f: ReviewFinding, options: { isOnLine?: boolean } = {}): string {
   const format = review.template.findingFormat.trim() || review.labels.findingFormat
   return fillReviewFormat(format, {
-    number: `${getFindingNumber(review, f)}`,
+    number: getFindingNumber(review, f),
     mark: SEVERITY_MARK[f.severity],
     severity: review.labels[f.severity],
     title: f.title,
@@ -580,10 +580,11 @@ export function getReviewBlocks(review: Pick<AIReview, 'findings'>): ReviewBlock
   return { numbered, minor: sorted.filter((f) => f.severity === 'minor'), minorNumber: numbered.length + 1 }
 }
 
-/** The number of a finding's block; the minor ones share the last. It never changes, whatever is left out of a comment. */
-export function getFindingNumber(review: Pick<AIReview, 'findings'>, f: Pick<ReviewFinding, 'id'>): number {
-  const { numbered, minorNumber } = getReviewBlocks(review)
-  return numbered.find((b) => b.finding.id === f.id)?.number ?? minorNumber
+/** The number of a finding's block; the minor ones share the last, as 10.1, 10.2. It never changes, whatever is left out of a comment. */
+export function getFindingNumber(review: Pick<AIReview, 'findings'>, f: Pick<ReviewFinding, 'id'>): string {
+  const { numbered, minor, minorNumber } = getReviewBlocks(review)
+  const own = numbered.find((b) => b.finding.id === f.id)?.number
+  return own ? `${own}` : `${minorNumber}.${minor.findIndex((m) => m.id === f.id) + 1}`
 }
 
 export const getSeverityMark = (severity: ReviewSeverity): string => SEVERITY_MARK[severity]
@@ -672,6 +673,9 @@ interface ReviewShare {
   told?: readonly ReviewFinding[]
   /** What the verdict counts, when some of it is on the pull request already. */
   judged?: readonly ReviewFinding[]
+  /** Already said above it, by the title of the comment. */
+  hasSummaryAbove?: boolean
+  hasVerdictAbove?: boolean
 }
 
 /** The review's blocks under their own numbers, only with the findings given. */
@@ -682,7 +686,10 @@ function pickBlocks(review: AIReview, findings: readonly ReviewFinding[] = revie
 }
 
 /** Scope, checks, verdict, and the findings by name with the number of their block. */
-export function formatReviewOverview(review: AIReview, { told, judged = review.findings }: ReviewShare = {}): string {
+export function formatReviewOverview(
+  review: AIReview,
+  { told, judged = review.findings, hasSummaryAbove, hasVerdictAbove }: ReviewShare = {}
+): string {
   const doc = review.labels.document
   const verdict = getVerdictLabel(review, judged)
   const { numbered, minor, minorNumber } = pickBlocks(review, told)
@@ -700,10 +707,12 @@ export function formatReviewOverview(review: AIReview, { told, judged = review.f
   ].filter(Boolean)
   return [
     [
-      `- **${doc.scope}:** ${getScopeText(review)}.${review.summary ? ` ${getFirstSentence(review.summary)}` : ''}`,
+      `- **${doc.scope}:** ${getScopeText(review)}.${review.summary && !hasSummaryAbove ? ` ${getFirstSentence(review.summary)}` : ''}`,
       `- **${doc.checks}:** ${doc.checksText}`,
-      `- **${doc.verdict}:** ${getVerdictMark({ findings: [...judged] })} ${verdict[0].toLowerCase()}${verdict.slice(1)}.`
-    ].join('\n'),
+      !hasVerdictAbove && `- **${doc.verdict}:** ${getVerdictMark({ findings: [...judged] })} ${verdict[0].toLowerCase()}${verdict.slice(1)}.`
+    ]
+      .filter(Boolean)
+      .join('\n'),
     blocking.length &&
       `**${doc.blockingList}**\n${blocking.map((b) => `${isCounted ? `${b.number}.` : `- **${b.number}.**`} ${SEVERITY_MARK.blocking} ${toOneLine(b.finding.title)}`).join('\n')}`,
     others.join(' ')
@@ -761,17 +770,18 @@ export function formatFindingBlock(review: AIReview, f: ReviewFinding): string {
 /** What the document and the general comment say alike, each part with its heading and empty when there is nothing. */
 function formatReviewParts(
   review: AIReview,
-  { hasLinks, told, judged }: ReviewTextOptions & ReviewShare
+  { hasLinks, ...share }: ReviewTextOptions & ReviewShare
 ): Record<'overview' | 'files' | 'previous' | 'positives' | 'skipped' | 'minor', string> {
   const { labels } = review
   const doc = labels.document
+  const { told, judged } = share
   const { minor, minorNumber } = pickBlocks(review, told)
   const getName = getFileNamer(review)
   const files = formatReadFiles(review, { hasLinks, isShort: true, judged })
   const toPlace = (f: ReviewFinding): string =>
     hasLinks ? getFindingLink(f, formatFindingPlace({ ...f, path: getName(f.path) })) : `\`${formatFindingPlace(f)}\``
   return {
-    overview: formatReviewOverview(review, { told, judged }),
+    overview: formatReviewOverview(review, share),
     files: files && `**${doc.readHeading}**\n\n${files}`,
     previous: review.previous.length
       ? `**${labels.previousHeading}**\n\n${toTable(
@@ -785,7 +795,7 @@ function formatReviewParts(
     skipped: review.skipped.length ? `**${labels.skippedHeading}:** ${review.skipped.map((s) => `\`${s.path}\``).join(', ')}` : '',
     minor: minor.length
       ? `## ${minorNumber}. ${SEVERITY_MARK.minor} ${doc.minorList}\n\n${minor
-          .map((f) => `- ${toPlace(f)} — ${formatMinorText(review, f, { hasLinks })}`)
+          .map((f) => `- **${getFindingNumber(review, f)}** ${toPlace(f)} — ${formatMinorText(review, f, { hasLinks })}`)
           .join('\n')}`
       : ''
   }
@@ -794,7 +804,8 @@ function formatReviewParts(
 /**
  * The general comment, in the document's own form unless the user wrote another.
  * `detail: 'list'` names the findings (their text goes on the lines themselves);
- * `'full'` carries them whole. No links: the document's open files in an editor,
+ * `'full'` carries them whole. The minor ones are always told here, together: a
+ * comment each would bury the others. No links: the document's open files in an editor,
  * and lead nowhere on a host.
  */
 export function formatGeneralComment(
@@ -810,39 +821,61 @@ export function formatGeneralComment(
   }
 ): string {
   const judged = options.judged ?? findings
-  const sorted = sortFindings(findings)
+  const main = sortFindings(findings).filter((f) => f.severity !== 'minor')
   const loose = new Set((options.loose ?? []).map((f) => f.id))
-  const parts = formatReviewParts(review, { hasLinks: false, told: findings, judged })
   const isFull = options.detail === 'full'
-  const whole = sorted.filter((f) => (isFull ? f.severity !== 'minor' : loose.has(f.id))).map((f) => formatFinding(review, f))
+  const own = review.template.generalFormat.trim() || review.labels.generalFormat
+  const fields = new Set([...own.matchAll(REVIEW_FORMAT_FIELD_RE)].map((m) => getReviewFormatField(m[1])))
+  const parts = formatReviewParts(review, {
+    hasLinks: false,
+    told: findings,
+    judged,
+    hasSummaryAbove: fields.has('summary'),
+    hasVerdictAbove: fields.has('verdict')
+  })
+  const whole = main.filter((f) => isFull || loose.has(f.id)).map((f) => formatFinding(review, f))
   // Of the user's own format: the findings alone, wherever it puts them.
-  const told = isFull
-    ? sorted.map((f) => formatFinding(review, f)).join('\n\n---\n\n')
-    : [
-        sorted
-          .filter((f) => !loose.has(f.id))
-          .map((f) => `- ${SEVERITY_MARK[f.severity]} ${f.title} (\`${formatFindingPlace(f)}\`)`)
-          .join('\n'),
-        ...whole
-      ]
-        .filter(Boolean)
-        .join('\n\n')
-  return fillReviewFormat(review.template.generalFormat.trim() || review.labels.generalFormat, {
+  const told = [
+    main
+      .filter((f) => !isFull && !loose.has(f.id))
+      .map((f) => `- ${SEVERITY_MARK[f.severity]} ${f.title} (\`${formatFindingPlace(f)}\`)`)
+      .join('\n'),
+    ...(isFull ? [[...whole, parts.minor].filter(Boolean).join('\n\n---\n\n')] : [...whole, parts.minor])
+  ]
+    .filter(Boolean)
+    .join('\n\n')
+  const blocks = [...whole, parts.minor]
+    .filter(Boolean)
+    .map((b) => `---\n\n${b}`)
+    .join('\n\n')
+  const verdict = getVerdictLabel(review, judged)
+  const text = fillReviewFormat(nameHeadingFields(own), {
     author: options.mention ?? '',
     // Of what goes with it: a finding the user left out must not hold the merge.
-    verdict: getVerdictLabel(review, judged),
+    verdict,
+    headingVerdict: `${getVerdictMark({ findings: [...judged] })} ${verdict}`,
     summary: review.summary,
+    headingSummary: getFirstSentence(review.summary).replace(/\.$/, '') || toOneLine(review.target.title),
     findings: told,
     overview: parts.overview,
     files: parts.files,
     previous: parts.previous,
     positives: parts.positives,
     skipped: parts.skipped,
-    blocks: [...whole, isFull ? parts.minor : '']
-      .filter(Boolean)
-      .map((b) => `---\n\n${b}`)
-      .join('\n\n')
+    blocks
   })
+  // No line comment tells these: a format with no place for them must not lose them.
+  return isFull || fields.has('blocks') || fields.has('findings') ? text : [text, blocks].filter(Boolean).join('\n\n')
+}
+
+/** A heading is one short line: there, the summary is its first sentence and the verdict has its mark. */
+function nameHeadingFields(format: string): string {
+  return format.replace(/^#{1,6} .*$/gm, (line) =>
+    line.replace(REVIEW_FORMAT_FIELD_RE, (all, name: string) => {
+      const field = getReviewFormatField(name)
+      return field === 'summary' ? '{headingSummary}' : field === 'verdict' ? '{headingVerdict}' : all
+    })
+  )
 }
 
 /**
