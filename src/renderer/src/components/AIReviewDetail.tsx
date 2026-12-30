@@ -1,9 +1,16 @@
-import { useState } from 'react'
 import { Copy, FileDown, Loader2, MessageSquare, Play, RefreshCw, Trash2, TriangleAlert, X } from 'lucide-react'
 import {
   countDoneParts,
+  formatFindingBody,
+  formatFindingPlace,
+  formatMinorText,
+  formatReadFiles,
   formatReviewDocument,
+  formatReviewOverview,
+  getLinesText,
+  getReviewBlocks,
   getReviewVerdict,
+  getSeverityMark,
   isReviewActive,
   type AIReview,
   type ReviewFinding,
@@ -24,7 +31,7 @@ import {
 } from '../stores/aiReviews'
 import { useSettingsStore } from '../stores/settings'
 import { useUIStore } from '../stores/ui'
-import { ReviewProgress, SeverityPill, useReviewAge, useReviewOnScreen, useSeverityCounts } from './AIReviewParts'
+import { ReviewProgress, useReviewAge, useReviewOnScreen, useSeverityCounts } from './AIReviewParts'
 import { MarkdownHtml } from './MarkdownHtml'
 
 const NO_IDS: string[] = []
@@ -85,51 +92,78 @@ export function ReviewPreviousTable({ review }: { review: AIReview }): React.JSX
   )
 }
 
-function FindingCard({ review, finding, isPublishable }: { review: AIReview; finding: ReviewFinding; isPublishable: boolean }): React.JSX.Element {
+/** The checkbox that takes a finding along to the pull request, or the note that it is there already. */
+function FindingPick({ review, finding }: { review: AIReview; finding: ReviewFinding }): React.JSX.Element | null {
   const t = useT()
-  const [isOpen, setIsOpen] = useState(finding.severity === 'blocking')
   const isExcluded = useAIReviewsStore((s) => !!s.excluded[review.id]?.includes(finding.id))
   const toggleFinding = useAIReviewsStore((s) => s.toggleFinding)
-  const isPublished = !!review.publishedIds?.includes(finding.id)
-  const bodyId = `air-${review.id}-${finding.id}`
+  if (!review.target.pr) return null
+  if (review.publishedIds?.includes(finding.id)) return <span className="air-note">{t('aiReviews.findingPublished')}</span>
   return (
-    <article className="air-finding">
-      <header>
-        {isPublishable && !isPublished && (
-          <input
-            type="checkbox"
-            checked={!isExcluded}
-            aria-label={interp(t('aiReviews.includeFinding'), { title: finding.title })}
-            onChange={() => toggleFinding(review.id, finding.id)}
-          />
-        )}
-        <SeverityPill severity={finding.severity} />
-        <strong className="air-finding-title">{finding.title}</strong>
-        {isPublished && <span className="air-note">{t('aiReviews.findingPublished')}</span>}
-        <code>{`${finding.path}:${finding.line}`}</code>
-        <button type="button" className="btn ghost small" aria-expanded={isOpen} aria-controls={bodyId} onClick={() => setIsOpen(!isOpen)}>
-          {t(isOpen ? 'common.close' : 'aiReviews.showFinding')}
-        </button>
-      </header>
-      {isOpen && (
-        <div className="air-finding-body" id={bodyId}>
-          <h5>{t('aiReviews.problem')}</h5>
-          <MarkdownHtml className="md-preview" markdown={finding.problem} />
-          {finding.scenario && (
-            <>
-              <h5>{t('aiReviews.scenario')}</h5>
-              <MarkdownHtml className="md-preview" markdown={finding.scenario} />
-            </>
-          )}
-          {finding.suggestion && (
-            <>
-              <h5>{t('aiReviews.suggestion')}</h5>
-              <MarkdownHtml className="md-preview" markdown={finding.suggestion} />
-            </>
-          )}
-        </div>
+    <input
+      type="checkbox"
+      checked={!isExcluded}
+      aria-label={interp(t('aiReviews.includeFinding'), { title: finding.title })}
+      onChange={() => toggleFinding(review.id, finding.id)}
+    />
+  )
+}
+
+/** The findings as the document writes them: a numbered block each, and the minor ones in one list. */
+function FindingBlocks({ review }: { review: AIReview }): React.JSX.Element {
+  const { numbered, minor, minorNumber } = getReviewBlocks(review)
+  return (
+    <>
+      {numbered.map(({ number, finding }) => (
+        <article key={finding.id} className={`air-block is-${finding.severity}`}>
+          <header>
+            <FindingPick review={review} finding={finding} />
+            <h3>
+              {number}. <span role="img" aria-label={review.labels[finding.severity]}>{getSeverityMark(finding.severity)}</span>{' '}
+              <code>{finding.path}</code> — {getLinesText(review, finding)}
+            </h3>
+          </header>
+          <MarkdownHtml className="md-preview" markdown={formatFindingBody(review, finding, { hasLinks: false })} />
+        </article>
+      ))}
+      {minor.length > 0 && (
+        <article className="air-block is-minor">
+          <header>
+            <h3>
+              {minorNumber}. <span aria-hidden="true">{getSeverityMark('minor')}</span> {review.labels.document.minorList}
+            </h3>
+          </header>
+          <ul className="air-minor">
+            {minor.map((f) => (
+              <li key={f.id}>
+                <FindingPick review={review} finding={f} />
+                <div>
+                  <code>{formatFindingPlace(f)}</code>
+                  <MarkdownHtml className="md-preview" markdown={formatMinorText(f, { hasLinks: false })} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </article>
       )}
-    </article>
+    </>
+  )
+}
+
+/** Past this many the table of files starts closed: the findings come after it. */
+const OPEN_FILES = 12
+
+function ReadFiles({ review }: { review: AIReview }): React.JSX.Element | null {
+  const table = formatReadFiles(review, { hasLinks: false })
+  if (!table) return null
+  const count = review.readFiles?.length ?? 0
+  return (
+    <details className="air-read-files" open={count <= OPEN_FILES}>
+      <summary>
+        {review.labels.document.readHeading} ({count})
+      </summary>
+      <MarkdownHtml className="md-preview" markdown={table} />
+    </details>
   )
 }
 
@@ -260,24 +294,29 @@ function DoneReview({ review }: { review: AIReview }): React.JSX.Element {
 
   return (
     <>
-      <ReviewVerdictLine review={review} />
-      {review.summary && <MarkdownHtml className="md-preview air-summary" markdown={review.summary} />}
-      <p className="air-note">
-        {interp(t(review.files === 1 ? 'aiReviews.readFilesOne' : 'aiReviews.readFiles'), { n: review.files })}
-        {review.listTruncated && ` ${t('aiReviews.listTruncated')}`}
-        {review.savedFile && ` ${interp(t('aiReviews.savedInRepo'), { path: review.savedFile })}`}
-        {review.saveFailed && ` ${t('aiReviews.saveInRepoFailed')}`}
-      </p>
-      {review.findings.map((f) => (
-        <FindingCard key={f.id} review={review} finding={f} isPublishable={!!pr} />
-      ))}
+      <section className="air-overview">
+        <h3>{review.labels.document.overviewHeading}</h3>
+        <MarkdownHtml className="md-preview" markdown={formatReviewOverview(review)} />
+        <ReadFiles review={review} />
+      </section>
+      {(review.listTruncated || review.savedFile || review.saveFailed) && (
+        <p className="air-note">
+          {[
+            review.listTruncated && t('aiReviews.listTruncated'),
+            review.savedFile && interp(t('aiReviews.savedInRepo'), { path: review.savedFile }),
+            review.saveFailed && t('aiReviews.saveInRepoFailed')
+          ]
+            .filter(Boolean)
+            .join(' ')}
+        </p>
+      )}
       <ReviewPreviousTable review={review} />
       {review.positives.length > 0 && (
         <section className="air-positives">
-          <h4>{t('aiReviews.positivesHeading')}</h4>
+          <h4>{review.labels.positivesHeading}</h4>
           <ul>
             {review.positives.map((p, i) => (
-              <li key={i}>{p}</li>
+              <li key={i}>✅ {p}</li>
             ))}
           </ul>
         </section>
@@ -294,6 +333,7 @@ function DoneReview({ review }: { review: AIReview }): React.JSX.Element {
           </ul>
         </details>
       )}
+      <FindingBlocks review={review} />
       {!pr && <p className="air-note">{t('aiReviews.noPrHint')}</p>}
       <div className="air-actions">
         <button type="button" className="btn ghost danger" onClick={() => askToDeleteReview(review, t)}>

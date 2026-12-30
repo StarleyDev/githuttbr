@@ -54,7 +54,9 @@ const FINDING_TOKENS: { token: string; key: TranslationKey }[] = [
   { token: 'location', key: 'aiReviews.tokenLocation' },
   { token: 'problem', key: 'aiReviews.tokenProblem' },
   { token: 'scenario', key: 'aiReviews.tokenScenario' },
-  { token: 'suggestion', key: 'aiReviews.tokenSuggestion' }
+  { token: 'suggestion', key: 'aiReviews.tokenSuggestion' },
+  { token: 'confirm', key: 'aiReviews.tokenConfirm' },
+  { token: 'elsewhere', key: 'aiReviews.tokenElsewhere' }
 ]
 
 const LANGUAGES: { id: ReviewLanguage; key: TranslationKey }[] = [
@@ -358,6 +360,28 @@ export function AIReviewSettings({ ai, onChange }: { ai: AIConfig; onChange: (ne
             ))}
           </select>
         </div>
+      </SettingsCard>
+
+      <SettingsCard title={t('aiReviews.ownRules')}>
+        <label className="air-choice" data-setting="aiReviews.useOwnRules">
+          <input type="checkbox" checked={settings.useOwnRules} onChange={(e) => saveSettings({ useOwnRules: e.target.checked })} />
+          <span>
+            <strong>{t('aiReviews.useOwnRules')}</strong>
+            <span>{t('aiReviews.useOwnRulesHint')}</span>
+          </span>
+        </label>
+        <label className="settings-field" data-setting="aiReviews.ownRules">
+          <span className="settings-hint">{t('aiReviews.ownRulesHint')}</span>
+          <textarea
+            aria-label={t('aiReviews.ownRules')}
+            rows={8}
+            maxLength={MAX_RULES_CHARS}
+            value={settings.ownRules}
+            disabled={!settings.useOwnRules}
+            placeholder={t('aiReviews.ownRulesPlaceholder')}
+            onChange={(e) => saveSettings({ ownRules: e.target.value })}
+          />
+        </label>
       </SettingsCard>
 
       <SettingsCard title={t('aiReviews.settingsAll')}>

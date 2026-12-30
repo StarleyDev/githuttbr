@@ -18,7 +18,8 @@ vi.stubGlobal('window', { api: {} })
 import { cancelReview, continueReview, deleteReview, listReviews, startReview } from '../src/main/aiReviews'
 import type { ReviewPartInput } from '../src/main/aiReviewParts'
 import { getChangedNames, readRepoRules, readReviewCommits } from '../src/main/aiReviewUsage'
-import { BUILTIN_REVIEW_TEMPLATES, type AIReview, type ReviewRequest } from '../src/shared/aiReview'
+import { checkReferences } from '../src/main/aiReviewReferences'
+import { BUILTIN_REVIEW_TEMPLATES, type AIReview, type ReviewFinding, type ReviewRequest } from '../src/shared/aiReview'
 import { newAccount, resolveAI } from '../src/shared/aiAccounts'
 import { defaultAIConfig, type AIConfig } from '../src/shared/types'
 
@@ -38,6 +39,7 @@ const reply = (body: string): unknown => {
     return {
       summary: 'Changes a value.',
       findings: [{ severity: 'blocking', evidenceId: 'E1', line: 'N1', title: 'Too big', problem: 'No limit.', scenario: '', suggestion: '' }],
+      files: [{ evidenceId: 'E1', result: 'Read' }],
       positives: [],
       previous: [...new Set([...body.matchAll(/- (P\d+) /g)].map((m) => m[1]))].map((id) => ({ id, status: 'open' }))
     }
@@ -106,6 +108,7 @@ describe('the review engine', () => {
     const done = await waitFor(started.id, 'done')
     expect(done.findings).toHaveLength(done.parts.length)
     expect(done.summary).toBe('All of it.')
+    expect(done.readFiles?.map((f) => [f.path, f.from, f.note])).toEqual([['src/a.ts', 1, 'Read'], ['src/b.ts', 1, 'Read']])
     expect(done.savedFile && existsSync(join(repo, done.savedFile))).toBe(true)
     expect(execFileSync('git', ['-C', repo, 'status', '--porcelain']).toString()).toBe('')
     const dir = join(dirs.userData, 'ai-reviews')
@@ -124,10 +127,25 @@ describe('the review engine', () => {
     const stopped = await waitFor(first.id, 'stopped')
     expect([stopped.stopReason, stopped.seen]).toEqual(['cancelled', true])
     isHolding = false
-    await continueReview(first.id, cfg, 'Other')
+    await continueReview(first.id, cfg, 'Other', { ...getReviewLabels('en'), blocking: 'Must fix' })
     const done = await waitFor(first.id, 'done')
+    expect(done.labels.blocking).toBe('Must fix')
     expect(done.accountLabel).toBe('Other')
     expect(done.findings).toHaveLength(done.parts.length)
+  })
+
+  it('goes on with the own rules as they are now, not as they were at the start', async () => {
+    isHolding = true
+    const r = await startReview(request('rules', { ownRules: 'No commented code.' }), cfg)
+    await vi.waitFor(() => expect(asked.length).toBe(1))
+    expect(asked[0]).toContain('No commented code.')
+    await cancelReview(r.id)
+    await waitFor(r.id, 'stopped')
+    isHolding = false
+    asked = []
+    await continueReview(r.id, cfg, 'Fake')
+    await waitFor(r.id, 'done')
+    expect(asked.join('')).not.toContain('No commented code.')
   })
 
   it('says the plan ran out, and finishes once it is back', async () => {
@@ -231,6 +249,19 @@ describe('the review engine', () => {
     const names = getChangedNames({ chunks: [{ path: 'src/a.ts', lines: many }] } as unknown as ReviewPartInput)
     expect(names).toHaveLength(12)
     expect(names).toContain('current_user')
+  })
+
+  it('looks up the places a finding names', async () => {
+    writeFileSync(join(repo, 'places.ts'), 'one\ntwo\n')
+    const f = { id: '1.1', part: 0, severity: 'minor', path: 'a', line: 1, side: 'new', code: '', title: 'T', scenario: '', suggestion: '',
+      problem: '`places.ts:1-2`, `places.ts:3`, `gone.ts:1`, `../places.ts:1`' } as ReviewFinding
+    const signal = new AbortController().signal
+    const target = { repoPath: repo, title: 't', source: 'topic', target: 'HEAD' }
+    const [local] = await checkReferences([f], { ...target, uncommitted: true }, signal)
+    expect(local.problem).toBe('`places.ts:1-2`, `places.ts`, `gone.ts:1`, `../places.ts:1`')
+    expect(local.references).toEqual(['places.ts:1-2'])
+    // Not in the branch's last commit.
+    expect((await checkReferences([f], target, signal))[0].references).toBeUndefined()
   })
 
   it('refuses a change with nothing to read', async () => {

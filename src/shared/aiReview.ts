@@ -82,6 +82,10 @@ export interface AIReviewSettings {
   repoLanguages: Record<string, Language>
   /** Also write each finished review to the repository's `.reviews/`. */
   saveToRepo: boolean
+  /** The user's own rules, for every model. Only what they typed here is sent. */
+  ownRules: string
+  /** Off keeps the text and sends none of it. */
+  useOwnRules: boolean
 }
 
 export const DEFAULT_REVIEW_SETTINGS: AIReviewSettings = {
@@ -90,11 +94,18 @@ export const DEFAULT_REVIEW_SETTINGS: AIReviewSettings = {
   repoTemplates: {},
   language: 'app',
   repoLanguages: {},
-  saveToRepo: true
+  saveToRepo: true,
+  ownRules: '',
+  useOwnRules: true
 }
 
 export function getReviewSettings(saved: Partial<AIReviewSettings> | undefined): AIReviewSettings {
   return { ...DEFAULT_REVIEW_SETTINGS, ...(saved ?? {}) }
+}
+
+/** The user's own rules as a review takes them: none while they are off. */
+export function getOwnRules(settings: AIReviewSettings): string {
+  return settings.useOwnRules ? settings.ownRules.trim() : ''
 }
 
 /** Every model on offer: the built-in ones (as the user left them), then the user's own. */
@@ -147,6 +158,8 @@ export interface ReviewFinding {
   severity: ReviewSeverity
   path: string
   line: number
+  /** The last line, when it spans more than one. */
+  endLine?: number
   /** `old` for a removed line, whose number counts in the old file. */
   side: 'new' | 'old'
   /** The line's text, to find it again when the pull request moved since. */
@@ -156,6 +169,21 @@ export interface ReviewFinding {
   /** When it goes wrong, concretely. May be empty. */
   scenario: string
   suggestion: string
+  /** What only a person can answer, such as a contract with another system. */
+  confirm?: string
+  /** Where else the same problem is. */
+  elsewhere?: string
+  /** The `path:line` places in the texts that were looked up and exist. */
+  references?: string[]
+}
+
+/** A file the AI read, and how it came out. */
+export interface ReviewReadFile {
+  path: string
+  /** The lines the change touched, first and last. Absent when it only removed. */
+  from?: number
+  to?: number
+  note: string
 }
 
 /** What the "New review" form opens filled with. */
@@ -209,8 +237,7 @@ export interface ReviewLabels {
   skippedHeading: string
   generalFormat: string
   findingFormat: string
-  /** Absent on a review made before the document had sections. */
-  document?: ReviewDocumentLabels
+  document: ReviewDocumentLabels
 }
 
 /** The headings and fixed sentences of the whole document. */
@@ -221,27 +248,44 @@ export interface ReviewDocumentLabels {
   generalHeading: string
   overviewHeading: string
   scope: string
-  /** With `{files}` and `{parts}`. */
-  scopeText: string
+  /** With `{n}`. */
+  files: string
+  filesOne: string
+  uncommitted: string
+  /** The branch's name in the title, when what is reviewed is not committed. */
+  localChanges: string
   /** With `{n}`. */
   commits: string
   /** With `{list}`. */
   commitsInBase: string
   verdict: string
+  /** The verdicts for changes not committed yet. */
+  localFix: string
+  localAdjust: string
+  localReady: string
   checks: string
   checksText: string
+  blockingList: string
+  importantList: string
+  minorList: string
+  /** With `{n}`: the number of a block. */
+  item: string
   /** With `{list}`: the numbers of the blocks. */
-  seeBlocks: string
-  /** With `{n}`: the number of the last block. */
-  seeLast: string
+  items: string
+  readHeading: string
+  result: string
+  nothing: string
+  /** With `{n}`. */
+  line: string
+  /** With `{from}` and `{to}`. */
+  lines: string
   status: string
   finding: string
-  severity: string
   file: string
   problem: string
   scenario: string
   suggestion: string
-  summaryHeading: string
+  confirm: string
 }
 
 /** A local branch's commits, told apart from those the base already has under another hash (a cherry-pick). */
@@ -271,6 +315,10 @@ export interface AIReview {
   files: number
   /** Only for a local branch. */
   commits?: ReviewCommits
+  /** The commit uncommitted changes sit on. */
+  headCommit?: string
+  /** Absent on a review made before it was kept. */
+  readFiles?: ReviewReadFile[]
   parts: ReviewPart[]
   skipped: ReviewSkippedFile[]
   /** The host listed only some of the pull request's files. */
@@ -305,6 +353,8 @@ export interface ReviewRequest {
   /** The language's English name, for the model. */
   languageName: string
   saveToRepo: boolean
+  /** `getOwnRules` of the settings. */
+  ownRules?: string
 }
 
 export type ReviewEvent = { type: 'changed'; review: AIReview } | { type: 'deleted'; id: string }
@@ -374,15 +424,18 @@ export function fillReviewFormat(format: string, values: Record<string, string>)
       line.replace(/\{(\w+)\}/g, (all, k: string, at: number) => {
         if (!Object.hasOwn(values, k)) return all
         const value = closeCodeBlock(values[k])
-        // A code block only opens at the start of a line.
-        return at > 0 && /^\s*(?:`{3}|~{3})/.test(value) ? `\n\n${value.trimStart()}` : value
+        // A code block or a table only opens at the start of a line.
+        return at > 0 && /^\s*(?:`{3}|~{3}|\|)/.test(value) ? `\n\n${value.trimStart()}` : value
       })
     ]
   })
   return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim()
 }
 
-const location = (f: Pick<ReviewFinding, 'path' | 'line'>): string => `${f.path}:${f.line}`
+export const formatFindingPlace = (f: Pick<ReviewFinding, 'path' | 'line' | 'endLine'>): string => `${f.path}:${f.line}${f.endLine ? `-${f.endLine}` : ''}`
+
+/** A place named in a finding's text: `src/a.ts:42` or `src/a.ts:42-51`, as inline code. Not one that is a link already. */
+export const REFERENCE_RE = /(?<![[`])`([^`\s:]+):(\d+)(?:-(\d+))?`(?!`)/g
 
 /** One finding, whole: a line comment (which needs no location: it sits on it), or a block of the general one. */
 export function formatFinding(review: AIReview, f: ReviewFinding, options: { isOnLine?: boolean } = {}): string {
@@ -391,15 +444,19 @@ export function formatFinding(review: AIReview, f: ReviewFinding, options: { isO
     mark: SEVERITY_MARK[f.severity],
     severity: review.labels[f.severity],
     title: f.title,
-    location: options.isOnLine ? '' : location(f),
+    location: options.isOnLine ? '' : formatFindingPlace(f),
     problem: f.problem,
     scenario: f.scenario,
-    suggestion: f.suggestion
+    suggestion: f.suggestion,
+    confirm: f.confirm ?? '',
+    elsewhere: f.elsewhere ?? ''
   })
 }
 
 export function getVerdictLabel(review: AIReview, findings: readonly ReviewFinding[] = review.findings): string {
-  const { verdictFix, verdictAdjust, verdictReady } = review.labels
+  const { verdictFix, verdictAdjust, verdictReady, document } = review.labels
+  if (review.target.uncommitted)
+    return { fix: document.localFix, adjust: document.localAdjust, ready: document.localReady }[getReviewVerdict(findings)]
   return { fix: verdictFix, adjust: verdictAdjust, ready: verdictReady }[getReviewVerdict(findings)]
 }
 
@@ -428,7 +485,7 @@ export function formatGeneralComment(
     options.detail === 'full'
       ? sorted.map((f) => formatFinding(review, f)).join('\n\n---\n\n')
       : [
-          list(sorted.filter((f) => !loose.has(f.id)).map((f) => `${SEVERITY_MARK[f.severity]} ${f.title} (\`${location(f)}\`)`)),
+          list(sorted.filter((f) => !loose.has(f.id)).map((f) => `${SEVERITY_MARK[f.severity]} ${f.title} (\`${formatFindingPlace(f)}\`)`)),
           ...sorted.filter((f) => loose.has(f.id)).map((f) => formatFinding(review, f))
         ]
           .filter(Boolean)
@@ -447,12 +504,30 @@ export function formatGeneralComment(
 }
 
 /** A link the editor opens at the line: `/` is the root of the open folder. */
-function getLocationLink(f: ReviewFinding): string {
-  // A removed line's number counts in a file that is not there any more.
-  if (f.side === 'old') return `\`${location(f)}\``
+function getFileLink(text: string, path: string, from?: number, to?: number): string {
   // `encodeURIComponent` leaves parentheses, and one would end the Markdown link early.
-  const path = f.path.split('/').map(encodeURIComponent).join('/').replace(/[()]/g, (c) => (c === '(' ? '%28' : '%29'))
-  return `[\`${location(f)}\`](/${path}#L${f.line})`
+  const url = path.split('/').map(encodeURIComponent).join('/').replace(/[()]/g, (c) => (c === '(' ? '%28' : '%29'))
+  return `[\`${text}\`](/${url}${from ? `#L${from}${to && to > from ? `-L${to}` : ''}` : ''})`
+}
+
+/** The place of a finding. A removed line's number counts in a file that is not there any more: no link. */
+function getFindingLink(f: ReviewFinding, text: string): string {
+  return f.side === 'old' ? `\`${text}\`` : getFileLink(text, f.path, f.line, f.endLine)
+}
+
+/** Links the places that were looked up, leaving code blocks as they are. */
+function linkReferences(text: string, references: readonly string[] | undefined): string {
+  if (!references?.length) return text
+  return text
+    .split(/(^\s*`{3}[\s\S]*?^\s*`{3}[^\n]*$)/m)
+    .map((piece, i) =>
+      i % 2
+        ? piece
+        : piece.replace(REFERENCE_RE, (all, path: string, from: string, to?: string) =>
+            references.includes(all.slice(1, -1)) ? getFileLink(all.slice(1, -1), path, Number(from), to ? Number(to) : undefined) : all
+          )
+    )
+    .join('')
 }
 
 const toOneLine = (text: string): string => text.replace(/\s*\n\s*/g, ' ').trim()
@@ -465,88 +540,153 @@ function toTable(header: string[], rows: string[][]): string {
   return [line(header), line(header.map(() => '---')), ...rows.map(line)].join('\n')
 }
 
+/** The document's blocks: one per blocking or important finding, then all the minor ones under the last number. */
+export interface ReviewBlocks {
+  numbered: { number: number; finding: ReviewFinding }[]
+  minor: ReviewFinding[]
+  minorNumber: number
+}
+
+export function getReviewBlocks(review: Pick<AIReview, 'findings'>): ReviewBlocks {
+  const sorted = sortFindings(review.findings)
+  const numbered = sorted.filter((f) => f.severity !== 'minor').map((finding, i) => ({ number: i + 1, finding }))
+  return { numbered, minor: sorted.filter((f) => f.severity === 'minor'), minorNumber: numbered.length + 1 }
+}
+
+export const getSeverityMark = (severity: ReviewSeverity): string => SEVERITY_MARK[severity]
+
+/** "lines 536–547", as a block's heading says it. */
+export function getLinesText(review: AIReview, f: ReviewFinding): string {
+  const { line, lines } = review.labels.document
+  return f.endLine ? fill(lines, { from: f.line, to: f.endLine }) : fill(line, { n: f.line })
+}
+
+/** How a text is written for where it is read: the app's screen has no use for the editor's links. */
+export interface ReviewTextOptions {
+  hasLinks: boolean
+}
+
+/** The text under a block's heading: problem, scenario, suggestion, and what is left to confirm. */
+export function formatFindingBody(review: AIReview, finding: ReviewFinding, { hasLinks }: ReviewTextOptions): string {
+  const link = (text = ''): string => (hasLinks ? linkReferences(text, finding.references) : text)
+  const f = {
+    ...finding,
+    problem: link(finding.problem),
+    scenario: link(finding.scenario),
+    suggestion: link(finding.suggestion),
+    confirm: link(finding.confirm),
+    elsewhere: link(finding.elsewhere)
+  }
+  if (review.template.findingFormat.trim()) return formatFinding(review, f)
+  const { problem, scenario, suggestion, confirm } = review.labels.document
+  return fillReviewFormat(
+    `**${problem}:** {problem}\n\n**${scenario}:** {scenario}\n\n**${suggestion}:** {suggestion}\n\n**${confirm}:** {confirm}\n\n{elsewhere}`,
+    { problem: f.problem, scenario: f.scenario, suggestion: f.suggestion, confirm: f.confirm, elsewhere: f.elsewhere }
+  )
+}
+
+/** A minor finding's text, for its place in the last list. */
+export function formatMinorText(finding: ReviewFinding, { hasLinks }: ReviewTextOptions): string {
+  const texts = [finding.problem, finding.suggestion, finding.confirm ?? '', finding.elsewhere ?? ''].filter((x) => x.trim())
+  // With a code block or a table the lines stay.
+  const isBlock = texts.some((x) => /^\s*(?:`{3}|~{3}|\|)/m.test(x))
+  const text = isBlock ? texts.map((x) => closeCodeBlock(x).trim()).join('\n\n') : texts.map(toOneLine).join(' ')
+  return hasLinks ? linkReferences(text, finding.references) : text
+}
+
+/** Scope, checks, verdict, and the findings by name with the number of their block. */
+export function formatReviewOverview(review: AIReview): string {
+  const { target, labels, commits } = review
+  const doc = labels.document
+  const { numbered, minor, minorNumber } = getReviewBlocks(review)
+  const blocking = numbered.filter((b) => b.finding.severity === 'blocking')
+  const important = numbered.filter((b) => b.finding.severity === 'important')
+  const more = commits ? commits.inBaseCount - commits.inBase.length : 0
+  const inBase = commits?.inBase.length
+    ? ` (${fill(doc.commitsInBase, { list: `${commits.inBase.map(toOneLine).join('; ')}${more > 0 ? `; +${more}` : ''}` })})`
+    : ''
+  const scope = [
+    fill(review.files === 1 ? doc.filesOne : doc.files, { n: review.files }),
+    target.uncommitted && doc.uncommitted,
+    commits && `${fill(doc.commits, { n: commits.own })}${inBase}`
+  ].filter(Boolean)
+  const mark = { fix: SEVERITY_MARK.blocking, adjust: SEVERITY_MARK.important, ready: '✅' }[getReviewVerdict(review.findings)]
+  const others = [
+    important.length &&
+      `**${doc.importantList}:** ${SEVERITY_MARK.important} ${important
+        .map((b) => `${fill(doc.item, { n: b.number })} (${toOneLine(b.finding.title)})`)
+        .join(', ')}.`,
+    minor.length && `**${doc.minorList}:** ${SEVERITY_MARK.minor} ${fill(doc.item, { n: minorNumber })}.`
+  ].filter(Boolean)
+  return [
+    [
+      `- **${doc.scope}:** ${scope.join(', ')}.${review.summary ? ` ${toOneLine(review.summary)}` : ''}`,
+      `- **${doc.checks}:** ${doc.checksText}`,
+      `- **${doc.verdict}:** ${mark} ${getVerdictLabel(review)}.`
+    ].join('\n'),
+    blocking.length &&
+      `**${doc.blockingList}**\n${blocking.map((b) => `${b.number}. ${SEVERITY_MARK.blocking} ${toOneLine(b.finding.title)}`).join('\n')}`,
+    others.join(' ')
+  ]
+    .filter(Boolean)
+    .join('\n\n')
+}
+
+/** Every file that was read and how it came out. Empty on a review made before that was kept. */
+export function formatReadFiles(review: AIReview, { hasLinks }: ReviewTextOptions): string {
+  const doc = review.labels.document
+  const { numbered, minor, minorNumber } = getReviewBlocks(review)
+  if (!review.readFiles?.length) return ''
+  const rows = review.readFiles.map(({ path, from, to, note }) => {
+    const numbers = [
+      ...numbered.filter((b) => b.finding.path === path).map((b) => b.number),
+      ...(minor.some((f) => f.path === path) ? [minorNumber] : [])
+    ]
+    const items = numbers.length === 1 ? fill(doc.item, { n: numbers[0] }) : numbers.length ? fill(doc.items, { list: numbers.join(', ') }) : ''
+    const result = note && items ? `${note} (${items})` : note || (items ? `${items[0].toUpperCase()}${items.slice(1)}` : doc.nothing)
+    return [hasLinks && from ? getFileLink(path, path, from, to).replace(/\|/g, '\\|') : `\`${toCell(path)}\``, toCell(result)]
+  })
+  return toTable([doc.file, doc.result], rows)
+}
+
 /**
- * The whole review as one Markdown document: what Copy and the saved file use.
- * The general comment comes first, ready to paste; then the overview, one block
- * per finding that makes sense on its own, the minor ones together, and a table.
+ * The whole review as one Markdown document: what Copy and the saved file use,
+ * and what the review's screen shows. The overview, then one block per finding
+ * that makes sense on its own, and the minor ones together. With a pull request
+ * its general comment comes first, ready to paste.
  */
 export function formatReviewDocument(review: AIReview): string {
   const { target, labels } = review
-  const name = target.pr ? `#${target.pr.number} ${target.title}` : target.title
   const doc = labels.document
-  if (!doc)
-    return `# ${name}: ${target.source} → ${target.target} (R${review.round})\n\n${formatGeneralComment(review, review.findings, { detail: 'full' })}\n`
-
-  const sorted = sortFindings(review.findings)
-  const blocks = sorted.filter((f) => f.severity !== 'minor')
-  const minor = sorted.filter((f) => f.severity === 'minor')
-  const lastNumber = blocks.length + 1
-  const getNumber = (f: ReviewFinding): number => (f.severity === 'minor' ? lastNumber : blocks.indexOf(f) + 1)
-  const blocking = blocks.filter((f) => f.severity === 'blocking')
-  const important = blocks.filter((f) => f.severity === 'important')
-  const { commits } = review
-  const more = commits ? commits.inBaseCount - commits.inBase.length : 0
-
-  const overview = [
-    `- **${doc.scope}:** ${target.pr || target.uncommitted ? `${toOneLine(name)} · ` : ''}${fill(doc.scopeText, { files: review.files, parts: review.parts.length })}${
-      commits
-        ? ` · ${fill(doc.commits, { n: commits.own })}${
-            commits.inBase.length ? ` (${fill(doc.commitsInBase, { list: `${commits.inBase.map(toOneLine).join('; ')}${more > 0 ? `; +${more}` : ''}` })})` : ''
-          }`
-        : ''
-    }`,
-    `- **${doc.verdict}:** ${getVerdictLabel(review)}`,
-    `- **${doc.checks}:** ${doc.checksText}`,
-    blocking.length && `- ${SEVERITY_MARK.blocking} **${labels.blocking}:**\n${blocking.map((f) => `  ${getNumber(f)}. ${toOneLine(f.title)}`).join('\n')}`,
-    important.length &&
-      `- ${SEVERITY_MARK.important} **${labels.important}:** ${fill(doc.seeBlocks, { list: important.map((f) => `#${getNumber(f)}`).join(', ') })}`,
-    minor.length && `- ${SEVERITY_MARK.minor} **${labels.minor}:** ${fill(doc.seeLast, { n: lastNumber })}`,
-    review.positives.length && `- ✅ **${labels.positivesHeading}:**\n${review.positives.map((p) => `  - ${toOneLine(p)}`).join('\n')}`,
-    review.skipped.length && `- **${labels.skippedHeading}:** ${review.skipped.map((s) => `\`${s.path}\``).join(', ')}`
-  ].filter(Boolean)
-
-  const hasOwnFormat = !!review.template.findingFormat.trim()
+  const { numbered, minor, minorNumber } = getReviewBlocks(review)
+  const files = formatReadFiles(review, { hasLinks: true })
+  const round = review.round > 1 ? ` (${fill(doc.round, { n: review.round })})` : ''
+  const source = target.uncommitted ? `${target.source} (${doc.localChanges})` : target.source
+  const base = target.uncommitted && review.headCommit ? `${target.target} \`${review.headCommit}\`` : target.target
   const sections = [
-    `# ${doc.title} — ${target.source} → ${target.target}${review.round > 1 ? ` — ${fill(doc.round, { n: review.round })}` : ''}`,
-    // Without a pull request there is nowhere to paste it: its summary opens the overview.
-    target.pr && `## ${doc.generalHeading}\n\n${formatGeneralComment(review, sorted, { detail: 'list' })}`,
-    [
-      `## ${doc.overviewHeading}`,
-      !target.pr && review.summary,
-      overview.join('\n'),
-      review.previous.length &&
-        `**${labels.previousHeading}**\n\n${toTable(
-          ['#', doc.finding, doc.status],
-          review.previous.map((p, i) => [`${i + 1}`, `${SEVERITY_MARK[p.severity]} ${toCell(p.title)}`, `${PREVIOUS_MARK[p.status]} ${labels[p.status]}`])
-        )}`
-    ]
-      .filter(Boolean)
-      .join('\n\n'),
-    ...blocks.map((f) => {
-      const body = hasOwnFormat
-        ? formatFinding(review, f)
-        : fillReviewFormat(`**${doc.problem}:** {problem}\n\n**${doc.scenario}:** {scenario}\n\n**${doc.suggestion}:** {suggestion}`, {
-            problem: f.problem,
-            scenario: f.scenario,
-            suggestion: f.suggestion
-          })
-      return `---\n\n## ${getNumber(f)}. ${SEVERITY_MARK[f.severity]} ${toOneLine(f.title)} — ${getLocationLink(f)}\n\n${body}`
-    }),
+    `# ${doc.title}${round} — ${source} → ${base}`,
+    target.pr && `## ${doc.generalHeading}\n\n${formatGeneralComment(review, review.findings, { detail: 'list' })}`,
+    `## ${doc.overviewHeading}\n\n${formatReviewOverview(review)}`,
+    files && `**${doc.readHeading}**\n\n${files}`,
+    review.previous.length &&
+      `**${labels.previousHeading}**\n\n${toTable(
+        ['#', doc.finding, doc.status],
+        review.previous.map((p, i) => [`${i + 1}`, `${SEVERITY_MARK[p.severity]} ${toCell(p.title)}`, `${PREVIOUS_MARK[p.status]} ${labels[p.status]}`])
+      )}`,
+    review.positives.length && `**${labels.positivesHeading}**\n${review.positives.map((p) => `- ✅ ${toOneLine(p)}`).join('\n')}`,
+    review.skipped.length && `**${labels.skippedHeading}:** ${review.skipped.map((s) => `\`${s.path}\``).join(', ')}`,
+    ...numbered.map(
+      ({ number, finding: f }) =>
+        `---\n\n## ${number}. ${SEVERITY_MARK[f.severity]} ${getFindingLink(f, f.path)} — ${getLinesText(review, f)}\n\n${formatFindingBody(review, f, { hasLinks: true })}`
+    ),
     minor.length &&
-      `---\n\n## ${lastNumber}. ${SEVERITY_MARK.minor} ${labels.minor}\n\n${minor
+      `---\n\n## ${minorNumber}. ${SEVERITY_MARK.minor} ${doc.minorList}\n\n${minor
         .map((f) => {
-          const texts = [f.problem, f.suggestion].filter((x) => x.trim())
-          const head = `- ${getLocationLink(f)} — **${toOneLine(f.title)}**:`
-          if (!texts.some((x) => /^\s*(?:`{3}|~{3})/m.test(x))) return `${head} ${texts.map(toOneLine).join(' ')}`
-          // With a code block the lines stay, under the item.
-          return [head, ...texts.map((x) => closeCodeBlock(x).trim().replace(/^(?=.)/gm, '  '))].join('\n\n')
+          const text = formatMinorText(f, { hasLinks: true })
+          const head = `- ${getFindingLink(f, formatFindingPlace(f))} —`
+          return text.includes('\n') ? `${head}\n\n${text.replace(/^(?=.)/gm, '  ')}` : `${head} ${text}`
         })
-        .join('\n')}`,
-    sorted.length &&
-      `---\n\n## ${doc.summaryHeading}\n\n${toTable(
-        ['#', doc.severity, doc.file, doc.finding],
-        sorted.map((f) => [`${getNumber(f)}`, `${SEVERITY_MARK[f.severity]} ${labels[f.severity]}`, getLocationLink(f).replace(/\|/g, '\\|'), toCell(f.title)])
-      )}`
+        .join('\n')}`
   ]
   return `${sections.filter(Boolean).join('\n\n')}\n`
 }

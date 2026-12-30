@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import {
+  getOwnRules,
   getReviewSettings,
   getReviewTemplateFor,
   isReviewActive,
@@ -13,7 +14,14 @@ import { splitDiff } from '../../../shared/splitDiff'
 import type { PrDiffRevision, PrFile, PrLineAnchor, PrPendingComment, PrReviewEvent } from '../../../shared/types'
 import { interp, loadLocale, t } from '../i18n'
 import { aiReviewApi, gitApi, hostingApi, type PrTokens } from '../infrastructure/api'
-import { getReviewLabels, getReviewLanguageFor, getReviewTemplateName, REVIEW_LANGUAGE_NAMES } from '../lib/aiReviewLabels'
+import {
+  getReviewLabels,
+  getReviewLanguageFor,
+  getReviewTemplateName,
+  getWrittenLanguage,
+  hasCurrentLabels,
+  REVIEW_LANGUAGE_NAMES
+} from '../lib/aiReviewLabels'
 import { getSentFindings } from '../lib/aiReviewHold'
 import { getReviewShortName, getSeverityCounts, isReviewUnseen, STOP_KEYS } from '../lib/aiReviewView'
 import { configLabel } from '../lib/commitGeneration'
@@ -91,6 +99,14 @@ function announceReviewEnd(review: AIReview): void {
   toast('success', interp(t('aiReviews.toastDone'), { name, counts: said }), opts)
 }
 
+/** A review an older version of the app made, with today's words in its own language: it reads in today's format. */
+async function updateReviewLabels(review: AIReview): Promise<AIReview> {
+  if (hasCurrentLabels(review)) return review
+  const language = getWrittenLanguage(review)
+  await loadLocale(language)
+  return { ...review, labels: getReviewLabels(language) }
+}
+
 function applyReviewEvent(event: ReviewEvent): void {
   if (event.type === 'deleted') {
     useAIReviewsStore.setState((s) => {
@@ -109,8 +125,11 @@ function applyReviewEvent(event: ReviewEvent): void {
 
 /** Reads the history and follows it for the app's life. Returns the unsubscribe. */
 export function watchReviews(): () => void {
-  const off = aiReviewApi.onReviewEvent(applyReviewEvent)
-  void aiReviewApi.listReviews().then(
+  const off = aiReviewApi.onReviewEvent((event) => {
+    if (event.type === 'deleted' || hasCurrentLabels(event.review)) return applyReviewEvent(event)
+    void updateReviewLabels(event.review).then((review) => applyReviewEvent({ ...event, review }))
+  })
+  void aiReviewApi.listReviews().then((list) => Promise.all(list.map(updateReviewLabels))).then(
     (list) =>
       // An event that came first is newer than the list.
       useAIReviewsStore.setState((s) => ({ reviews: { ...Object.fromEntries(list.map((r) => [r.id, r])), ...s.reviews } })),
@@ -246,7 +265,8 @@ export async function startAIReview(start: ReviewStart, templateId?: string): Pr
         labels: getReviewLabels(language),
         accountLabel: configLabel(cfg),
         languageName: REVIEW_LANGUAGE_NAMES[language],
-        saveToRepo: review.saveToRepo
+        saveToRepo: review.saveToRepo,
+        ownRules: getOwnRules(review)
       },
       { ...cfg, cliCwd: start.repoPath }
     )
@@ -273,8 +293,10 @@ export function getReviewStart(target: ReviewTarget): ReviewStart {
 
 /** Goes on with the account the review task has now: the one that stopped may be out of plan. */
 export async function continueAIReview(review: AIReview): Promise<void> {
-  const cfg = useSettingsStore.getState().aiFor('review')
-  await aiReviewApi.continueReview(review.id, { ...cfg, cliCwd: review.target.repoPath }, configLabel(cfg))
+  const { activeAI, aiFor } = useSettingsStore.getState()
+  const cfg = aiFor('review')
+  const ownRules = getOwnRules(getReviewSettings(activeAI().review))
+  await aiReviewApi.continueReview(review.id, { ...cfg, cliCwd: review.target.repoPath }, configLabel(cfg), review.labels, ownRules)
 }
 
 /** Records on each AI review what the user's own pull request review just took to the host. */

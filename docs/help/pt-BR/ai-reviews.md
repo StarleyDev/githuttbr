@@ -4,7 +4,7 @@ category: IA
 order: 83
 summary: Peça para a IA revisar um pull request, uma branch ou alterações não commitadas, guarde cada revisão e publique só o que você concorda.
 keywords: ia revisão code review pull request branch alterações não commitadas histórico segundo plano rodadas publicar comentários marcar autor menção pedir mudanças modelo regras importar markdown .reviews veredito bloqueante apontamentos sino
-source: 5514c72b6a5141ca08be7a4d54753edc7a2186c4
+source: bee574f9367bed12749c2f659327823cea5a0e80
 ---
 
 # Revisões com IA
@@ -86,20 +86,30 @@ anterior e diz se foi corrigido ou continua em aberto.
 
 ### A revisão inteira num documento
 
-**Copiar em Markdown**, **Salvar como arquivo** e a pasta `.reviews` dão o mesmo
-documento, feito para ler ou colar sem o app:
+**Copiar em Markdown**, **Salvar como arquivo** e a pasta `.reviews` dão o documento
+que a tela mostra, feito para ler ou colar sem o app:
 
 | Parte | O que traz |
 |---|---|
-| **Comentário geral do PR** | Pronto para colar. Só quando há um pull request |
-| **Visão geral das alterações** | Quanto foi lido, o veredito, os bloqueantes pelo nome, os pontos positivos e uma tabela com a situação de cada ponto da rodada anterior |
-| **Um bloco por apontamento** | O problema, quando falha e uma sugestão, o bastante para ser lido sozinho. O link abre o arquivo na linha num editor que esteja com a pasta do repositório aberta |
-| **Menor** | Os pontos pequenos juntos, numa lista |
-| **Resumo** | Todos os apontamentos numa tabela |
+| **Comentário geral do PR** | Pronto para colar. Só quando há um pull request, e só no arquivo: na tela ele fica em **Publicar no PR** |
+| **Visão geral das alterações** | Quanto foi lido e o que a mudança faz, o veredito, e os pontos bloqueantes 🔴, importantes 🟠 e menores 🟡 pelo nome |
+| **Arquivos conferidos** | Cada arquivo lido e o resultado |
+| **A rodada anterior e os pontos positivos** | A situação de cada ponto anterior, e o que foi bem feito ✅ |
+| **Um bloco por apontamento** | O arquivo e as linhas, e depois **Problema**, **Cenário** e **Sugestão**, o bastante para ser lido sozinho. Quando há, também o que falta confirmar e onde mais acontece |
+| **Menores** | Os pontos pequenos juntos, numa lista |
+
+No arquivo, cada lugar é um link que abre na linha, num editor que esteja com a pasta do
+repositório aberta. Os outros lugares citados num apontamento só viram link quando o app
+os encontra; uma linha além do fim do arquivo perde o número.
 
 Ele sempre diz que nenhum build ou teste rodou. Numa branch local, conta os commits e
 cita os que a base já tem com outro hash, como num cherry-pick. A IA fica sabendo
-deles e pode deixar os problemas deles de lado.
+deles e pode deixar os problemas deles de lado. Nas alterações ainda sem commit, o
+veredito fala do commit, não do merge.
+
+Uma revisão feita por uma versão mais antiga também aparece neste formato, sem as partes
+que ela não guardou, como os arquivos conferidos. **Continuar** traz essas partes para o
+que ainda falta ler.
 
 O veredito é **só um aviso**. Ele aparece junto do checklist de merge e não libera nem
 impede o merge.
@@ -155,6 +165,11 @@ original** desfaz o que você mudou num modelo pronto. Em cada modelo você defi
   partes ficaram vazias. O comentário geral só é usado em pull request; a visão geral do
   documento mantém sempre a própria forma.
 - **Onde usar**: em todos os repositórios ou só em alguns.
+
+**Minhas regras** são as suas, para todos os modelos e todos os repositórios, além das
+de cima. Elas vão exatamente como você digitou, e nada é tirado dos seus outros
+arquivos: não escreva nomes que você não enviaria. Desmarque **Usar minhas regras nas
+revisões** para guardar o texto sem enviar nada, também quando uma revisão parada continua.
 
 Para todos os modelos, você escolhe o **idioma quando o projeto não diz um** e se cada uma também é
 salva na pasta `.reviews` do repositório, um arquivo por rodada. Já vem ligado; desmarque

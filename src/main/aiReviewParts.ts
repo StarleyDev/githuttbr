@@ -10,6 +10,7 @@ import { isSecretFile } from '../shared/secretFiles'
 import type {
   ReviewFileInput,
   ReviewFinding,
+  ReviewReadFile,
   ReviewSeverity,
   ReviewSkippedFile
 } from '../shared/aiReview'
@@ -196,10 +197,13 @@ export interface RawReviewFinding {
   severity?: unknown
   evidenceId?: unknown
   line?: unknown
+  endLine?: unknown
   title?: unknown
   problem?: unknown
   scenario?: unknown
   suggestion?: unknown
+  confirm?: unknown
+  elsewhere?: unknown
 }
 
 const SEVERITIES = new Set<unknown>(['blocking', 'important', 'minor'])
@@ -248,19 +252,53 @@ export function groundReviewFindings(
     if (!f || !chunk || !text(f.title) || !text(f.problem)) continue
     const line = chunk.lines.find((l) => getLineLabel(l) === f.line)
     if (!line) continue
+    const numberOf = (l: ReviewLine): number => (line.kind === 'del' ? l.oldLine : l.newLine)
+    const last = chunk.lines.find((l) => getLineLabel(l) === f.endLine && (l.kind === 'del') === (line.kind === 'del'))
     out.push({
       id: `${partIndex + 1}.${out.length + 1}`,
       part: partIndex,
       severity: SEVERITIES.has(f.severity) ? (f.severity as ReviewSeverity) : 'important',
       path: line.kind === 'del' && chunk.oldPath ? chunk.oldPath : chunk.path,
-      line: line.kind === 'del' ? line.oldLine : line.newLine,
+      line: numberOf(line),
+      ...(last && numberOf(last) > numberOf(line) ? { endLine: numberOf(last) } : {}),
       side: line.kind === 'del' ? 'old' : 'new',
       code: line.text,
       title: text(f.title),
       problem: text(f.problem),
       scenario: text(f.scenario),
-      suggestion: text(f.suggestion)
+      suggestion: text(f.suggestion),
+      ...(text(f.confirm) ? { confirm: text(f.confirm) } : {}),
+      ...(text(f.elsewhere) ? { elsewhere: text(f.elsewhere) } : {})
     })
   }
   return out
+}
+
+/** The files of a part, each with what the model said of it. Its silence leaves the note empty. */
+export function getReadFiles(raw: unknown, part: ReviewPartInput): ReviewReadFile[] {
+  const notes = new Map<string, string>()
+  for (const f of Array.isArray(raw) ? (raw as ({ evidenceId?: unknown; result?: unknown } | null)[]) : []) {
+    const path = getChunk(part, f?.evidenceId)?.path
+    if (path && !notes.has(path)) notes.set(path, text(f?.result))
+  }
+  return [...new Set(part.chunks.map((c) => c.path))].map((path) => {
+    const added = part.chunks.flatMap((c) => (c.path === path ? c.lines.filter((l) => l.kind === 'add').map((l) => l.newLine) : []))
+    const lines = added.length ? { from: Math.min(...added), to: Math.max(...added) } : {}
+    return { path, ...lines, note: notes.get(path) ?? '' }
+  })
+}
+
+/** Adds a part's files to those read before: one cut in two parts stays one row. */
+export function mergeReadFiles(before: readonly ReviewReadFile[], added: readonly ReviewReadFile[]): ReviewReadFile[] {
+  const out = new Map(before.map((f) => [f.path, f]))
+  for (const f of added) {
+    const seen = out.get(f.path)
+    const lines = [seen?.from, seen?.to, f.from, f.to].filter((n) => n !== undefined)
+    out.set(f.path, {
+      path: f.path,
+      ...(lines.length ? { from: Math.min(...lines), to: Math.max(...lines) } : {}),
+      note: [...new Set([seen?.note, f.note])].filter(Boolean).join('; ')
+    })
+  }
+  return [...out.values()]
 }

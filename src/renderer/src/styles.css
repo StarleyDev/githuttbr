@@ -27816,17 +27816,29 @@ button.teamradar-person-head:hover { background: var(--bg-3); }
 .air-pill.is-blocking { background: color-mix(in srgb, var(--red) 18%, transparent); color: var(--red); }
 .air-pill.is-important { background: color-mix(in srgb, var(--yellow) 18%, transparent); color: var(--yellow); }
 
-.air-finding, .air-comment, .air-round, .air-running, .air-previous {
+.air-block, .air-overview, .air-comment, .air-round, .air-running, .air-previous {
   border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-2);
 }
-.air-finding > header, .air-comment > header { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); }
-.air-finding-title { flex: 1; min-width: 0; font-size: var(--fs-md); overflow-wrap: anywhere; }
-.air-finding code, .air-comment > header code {
+.air-comment > header { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); }
+.air-comment > header code {
   max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; color: var(--text-2);
 }
-.air-finding-body { padding: 0 var(--sp-3) var(--sp-3); border-top: 1px solid var(--border-soft); font-size: var(--fs-md); }
-.air-finding-body h5 { margin: var(--sp-3) 0 2px; font-size: var(--fs-xs); color: var(--text-2); }
-.air-finding-body code { max-width: none; white-space: normal; }
+.air-overview { padding: var(--sp-3); font-size: var(--fs-md); }
+.air-overview h3, .air-block h3 { margin: 0; font-size: var(--fs-md); overflow-wrap: anywhere; }
+.air-overview h3 { margin-bottom: var(--sp-2); }
+.air-block { border-inline-start: 3px solid var(--tone, var(--border)); font-size: var(--fs-md); }
+.air-block.is-blocking { --tone: var(--red); }
+.air-block.is-important, .air-block.is-minor { --tone: var(--yellow); }
+.air-block > header { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--border-soft); }
+.air-block > .md-preview { padding: var(--sp-2) var(--sp-3); }
+.air-minor { list-style: none; margin: 0; padding: 0 var(--sp-3); }
+.air-minor > li { display: flex; align-items: flex-start; gap: var(--sp-2); padding: var(--sp-2) 0; }
+.air-minor > li + li { border-top: 1px solid var(--border-soft); }
+.air-minor > li > div { flex: 1; min-width: 0; }
+.air-minor > li > div > code { font-size: 11.5px; overflow-wrap: anywhere; color: var(--text-2); }
+.air-read-files { margin-top: var(--sp-2); }
+.air-read-files > summary { font-weight: 600; cursor: pointer; }
+.air-read-files td { overflow-wrap: anywhere; }
 
 .air-previous { padding: var(--sp-3); }
 .air-previous h4, .air-positives h4 { margin: 0 0 var(--sp-2); font-size: var(--fs-md); }
@@ -27837,6 +27849,7 @@ button.teamradar-person-head:hover { background: var(--bg-3); }
 .air-previous-fixed { color: var(--green); }
 .air-previous-open { color: var(--yellow); }
 .air-previous-unknown { color: var(--text-2); }
+.air-positives ul { list-style: none; }
 .air-positives ul, .air-skipped ul { margin: 0; padding-inline-start: 18px; font-size: var(--fs-sm); line-height: 1.6; color: var(--text-1); }
 .air-skipped summary { font-size: var(--fs-sm); color: var(--text-2); cursor: pointer; }
 .air-skipped ul { margin-top: var(--sp-2); }

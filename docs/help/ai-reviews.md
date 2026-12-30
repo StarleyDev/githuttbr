@@ -86,20 +86,29 @@ point of the last one and says whether it was fixed or is still open.
 
 ### The whole review as one document
 
-**Copy as Markdown**, **Save as a file** and the `.reviews` folder give the same
-document, made to be read or pasted without the app:
+**Copy as Markdown**, **Save as a file** and the `.reviews` folder give the
+document the screen shows, made to be read or pasted without the app:
 
 | Part | What it holds |
 |---|---|
-| **PR general comment** | Ready to paste. Only when there is a pull request |
-| **Changes overview** | How much was read, the verdict, the blocking points by name, what was done well, and a table with how each point of the last round stands |
-| **One block per finding** | The problem, when it fails and a suggestion, enough to be read alone. The link opens the file at the line in an editor that has the repository as its folder |
+| **PR general comment** | Ready to paste. Only when there is a pull request, and only in the file: on the screen it is in **Publish to the PR** |
+| **Changes overview** | How much was read and what the change does, the verdict, and the blocking 🔴, important 🟠 and minor 🟡 points by name |
+| **Files checked** | Each file that was read and how it came out |
+| **The round before and Done well** | How each earlier point stands, and what was done well ✅ |
+| **One block per finding** | The file and lines, then **Problem**, **Scenario** and **Suggestion**, enough to be read alone. When there is some, also what is left to confirm and where else it happens |
 | **Minor** | The small points together, in one list |
-| **Summary** | Every finding in a table |
+
+In the file, a place is a link that opens it at the line, in an editor that has the
+repository as its folder. Other places a finding names become links only when the app
+found them; a line past the end of its file loses its number.
 
 It always says that no build or test was run. For a local branch it counts the
 commits and names those the base already has under another hash, such as a
 cherry-pick. The AI is told about them, so it can leave their problems aside.
+Changes not committed yet get a verdict about the commit, not the merge.
+
+A review made by an older version shows in this format too, without the parts it did
+not keep, such as the files checked. **Continue** adds them for the parts still to read.
 
 The verdict is **only a notice**. It shows beside the merge checklist, and
 neither allows nor stops the merge.
@@ -155,6 +164,11 @@ original** undoes your changes to a ready-made one. In each model you set:
   leaves out a line whose parts are empty. The general comment is used only for a pull
   request; the overview of the document always keeps its own form.
 - **Where to use it**: every repository, or only some.
+
+**My rules** are your own, for every model and every repository, on top of the ones
+above. They are sent exactly as you typed them, and nothing is taken from your other
+files, so leave out names you would not send. Untick **Use my rules in reviews** to
+keep the text and send none of it, also when a stopped review goes on.
 
 For every model, you choose the **language when the project does not say one** and whether each one is
 also saved in the repository's `.reviews` folder, one file per round. Saving is on

@@ -182,7 +182,7 @@ interface PreloadApi {
   aiReviews: {
     list(): Promise<unknown>
     start(request: unknown, cfg: unknown): Promise<unknown>
-    continue(id: string, cfg: unknown, accountLabel: string): Promise<unknown>
+    continue(id: string, cfg: unknown, accountLabel: string, labels: unknown, ownRules: string): Promise<unknown>
     cancel(id: string): Promise<unknown>
     delete(id: string): Promise<unknown>
     mark(id: string, patch: unknown): Promise<unknown>

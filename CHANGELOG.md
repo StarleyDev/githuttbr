@@ -1,5 +1,16 @@
 
 
+## Unreleased
+
+### Features
+
+* **ai:** write AI reviews as one report, the same on the screen and in the file
+  - The overview has the verdict, the points by severity and a table of the files checked. Each point says its lines, the problem, the scenario and the suggestion.
+  - Other places a point names are looked up before they become links.
+  - Reviews made before show in this format too.
+* **ai:** add your own rules to every AI review
+  - Settings → AI → Review → My rules. Only the text typed there is sent, and one switch turns it off.
+
 ## [4.105.0](https://github.com/StarleyDev/githuttbr/compare/v4.104.0...v4.105.0) (2026-12-29)
 
 ### Features

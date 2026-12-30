@@ -4,14 +4,16 @@ vi.mock('electron', () => ({ app: { getPath: () => '', on: () => undefined }, Br
 
 import { getStopReason, assignPreviousPoints } from '../src/main/aiReviews'
 import { getReviewFileName } from '../src/main/aiReviewFile'
-import { groundReviewFindings, parsePatch, planReview, renderPart, validatePartReview } from '../src/main/aiReviewParts'
+import { getReadFiles, groundReviewFindings, mergeReadFiles, parsePatch, planReview, renderPart, validatePartReview } from '../src/main/aiReviewParts'
 import { buildPartSystemPrompt } from '../src/main/aiReviewPrompt'
 import {
   BUILTIN_REVIEW_TEMPLATES,
   fillReviewFormat,
   formatFinding,
+  formatFindingBody,
   formatGeneralComment,
   formatReviewDocument,
+  getOwnRules,
   getReviewSettings,
   getReviewTemplateFor,
   getReviewVerdict,
@@ -27,7 +29,7 @@ import { createPrViewState, removeSentDrafts } from '../src/renderer/src/lib/prV
 import { filterReviews, getLatestReviews, getNextPart, getSeverityCounts, isReviewUnseen, locateFindings, setMentionInText, sortReviews } from '../src/renderer/src/lib/aiReviewView'
 // api.ts reads window.api while it loads.
 vi.stubGlobal('window', { api: {} })
-const { getReviewLabels } = await import('../src/renderer/src/lib/aiReviewLabels')
+const { getReviewLabels, getWrittenLanguage, hasCurrentLabels } = await import('../src/renderer/src/lib/aiReviewLabels')
 import { runPool } from '../src/renderer/src/lib/runPool'
 import { mergeSectionOrder } from '../src/renderer/src/lib/sidebarFilter'
 import type { PrFile } from '../src/shared/types'
@@ -122,6 +124,19 @@ describe('what the model answers', () => {
     expect(out.map((f) => [f.path, f.line, f.side, f.code])).toEqual([['src/a.ts', 2, 'old', 'const b = 2']])
   })
 
+  it('takes a last line only from the same side, after the first', () => {
+    const at = (line: string, endLine: string): number | undefined =>
+      groundReviewFindings([{ severity: 'minor', evidenceId: 'E1', line, endLine, title: 'T', problem: 'P' }], part, 0)[0].endLine
+    expect([at('N2', 'N3'), at('N3', 'N3'), at('N3', 'N2'), at('N2', 'O2'), at('N2', 'N99')]).toEqual([3, undefined, undefined, undefined, undefined])
+  })
+
+  it('lists every file it read, with a note or without, once', () => {
+    const first = getReadFiles([{ evidenceId: 'E1', result: 'Fine' }, null], part)
+    expect(first).toEqual([{ path: 'src/a.ts', from: 2, to: 3, note: 'Fine' }])
+    expect(getReadFiles(undefined, part)[0].note).toBe('')
+    expect(mergeReadFiles(first, [{ path: 'src/a.ts', from: 40, to: 44, note: 'Slow' }])).toEqual([{ path: 'src/a.ts', from: 2, to: 44, note: 'Fine; Slow' }])
+  })
+
   it('gives each earlier point to the part that has its file', () => {
     const points = assignPreviousPoints([finding(), finding({ path: 'gone.ts' })], [part])
     expect(points.map((p) => p.part)).toEqual([0, -1])
@@ -131,6 +146,16 @@ describe('what the model answers', () => {
     const input = { target: review().target, languageName: 'English', part, index: 0, total: 1, previous: [], usages: '', repoRules: '', canReadRepo: false }
     expect(buildPartSystemPrompt({ ...input, template: { ...BUILTIN_REVIEW_TEMPLATES[0], rules: 'One style file.' } })).toContain('One style file.')
     expect(buildPartSystemPrompt({ ...input, template: BUILTIN_REVIEW_TEMPLATES[0] })).not.toContain("The team's own rules")
+  })
+
+  it('sends the user\'s own rules with any model, and none while they are off', () => {
+    const settings = getReviewSettings({ ownRules: ' No commented code. ' })
+    const input = { target: review().target, languageName: 'English', part, index: 0, total: 1, previous: [], usages: '', repoRules: '', canReadRepo: false }
+    for (const template of BUILTIN_REVIEW_TEMPLATES)
+      expect(buildPartSystemPrompt({ ...input, template, ownRules: getOwnRules(settings) })).toContain('No commented code.')
+    const off = getOwnRules({ ...settings, useOwnRules: false })
+    expect(off).toBe('')
+    expect(buildPartSystemPrompt({ ...input, template: BUILTIN_REVIEW_TEMPLATES[0], ownRules: off })).not.toContain("The reviewer's own rules")
   })
 
   it('tells the ways a review stops apart', () => {
@@ -175,33 +200,43 @@ describe('how a review is written', () => {
     expect([[finding()], [finding({ severity: 'important' })], [finding({ severity: 'minor' })], []].map(getReviewVerdict)).toEqual(['fix', 'adjust', 'ready', 'ready'])
   })
 
-  it('writes the document in sections: general comment, overview, a block each, the minor ones together, a table', () => {
+  it('writes the document in sections: general comment, overview, a block each, the minor ones together', () => {
     const r = review({
       round: 2,
       findings: [
         finding({ id: '1.3', severity: 'minor', title: 'Typo', problem: 'Say it right.', suggestion: '' }),
-        finding(),
-        finding({ id: '1.2', severity: 'important', title: 'No | test', path: 'app/(a) b.ts' })
+        finding({ endLine: 9, confirm: 'Does the API page?', elsewhere: 'The same happens in `src/c.ts`.' }),
+        finding({ id: '1.2', severity: 'important', title: 'No test', path: 'app/(a) b.ts' })
+      ],
+      readFiles: [
+        { path: 'src/a.ts', from: 3, to: 9, note: 'Reads with no | limit' },
+        { path: 'app/(a) b.ts', from: 3, to: 3, note: '' },
+        { path: 'src/ok.ts', note: '' }
       ],
       positives: ['Clear names.'],
       previous: [{ title: 'Old one', severity: 'blocking', path: 'src/a.ts', status: 'fixed' }]
     })
     const doc = formatReviewDocument(r)
     expect([...doc.matchAll(/^#+ .*$/gm)].map((m) => m[0])).toEqual([
-      '# Review — feat/search → main — round 2',
+      '# Review (round 2) — feat/search → main',
       '## PR general comment',
       '## Changes overview',
-      '## 1. 🔴 Reads everything — [`src/a.ts:3`](/src/a.ts#L3)',
-      '## 2. 🟠 No | test — [`app/(a) b.ts:3`](/app/%28a%29%20b.ts#L3)',
-      '## 3. 🟡 Minor',
-      '## Summary'
+      '## 1. 🔴 [`src/a.ts`](/src/a.ts#L3-L9) — lines 3–9',
+      '## 2. 🟠 [`app/(a) b.ts`](/app/%28a%29%20b.ts#L3) — line 3',
+      '## 3. 🟡 Minor'
     ])
-    expect(doc).toContain('- 🔴 **Blocking:**\n  1. Reads everything')
-    expect(doc).toContain('- 🟠 **Important:** see #2')
-    expect(doc).toContain('- 🟡 **Minor:** see the final list (#3)')
+    expect(doc).toContain('- **Scope:** 1 file. Adds search.')
+    expect(doc).toContain('- **Verdict:** 🔴 Fix before merging.')
+    expect(doc).toContain('**Blocking**\n1. 🔴 Reads everything')
+    expect(doc).toContain('**Important:** 🟠 item 2 (No test). **Minor:** 🟡 item 3.')
+    expect(doc).toContain('| [`src/a.ts`](/src/a.ts#L3-L9) | Reads with no \\| limit (items 1, 3) |')
+    expect(doc).toContain('| [`app/(a) b.ts`](/app/%28a%29%20b.ts#L3) | Item 2 |')
+    expect(doc).toContain('| `src/ok.ts` | Nothing to point out |')
     expect(doc).toContain('| 1 | 🔴 Old one | ✅ Fixed |')
-    expect(doc).toContain('**Failure scenario:** A user with 10k rows.')
-    expect(doc).toContain('| 2 | 🟠 Important | [`app/(a) b.ts:3`](/app/%28a%29%20b.ts#L3) | No \\| test |')
+    expect(doc).toContain('- ✅ Clear names.')
+    expect(doc).toContain('**Scenario:** A user with 10k rows.')
+    expect(doc).toContain('**To confirm:** Does the API page?\n\nThe same happens in `src/c.ts`.')
+    expect(doc).toContain('- [`src/a.ts:3`](/src/a.ts#L3) — Say it right.')
     expect(doc).toContain('it ran no build, tests or type check')
   })
 
@@ -209,33 +244,52 @@ describe('how a review is written', () => {
     const target = { repoPath: '/r', title: 'feat/search', source: 'feat/search', target: 'main' }
     const doc = formatReviewDocument(review({ target, commits: { own: 2, inBase: ['fix: a'], inBaseCount: 3 } }))
     expect(doc).not.toContain('PR general comment')
-    expect(doc).toContain('## Changes overview\n\nAdds search.')
     expect(doc).toContain('commits: 2 (already in the base under another hash: fix: a; +2)')
-    expect(doc).not.toContain('## Summary')
+    expect(doc).toContain('- **Verdict:** ✅ Ready to merge.')
   })
 
-  it('keeps a code block from swallowing what comes after it', () => {
+  it('speaks of a commit, not a merge, for local changes', () => {
+    const target = { repoPath: '/r', title: 'x', source: 'feat/search', target: 'HEAD', uncommitted: true }
+    const doc = formatReviewDocument(review({ target, headCommit: 'abc12345', findings: [finding()] }))
+    expect(doc).toContain('# Review — feat/search (local changes) → HEAD `abc12345`')
+    expect(doc).toContain('1 file, not committed.')
+    expect(doc).toContain('🔴 do not commit yet.')
+  })
+
+  it('links only the places that were looked up, and none on the screen or in code', () => {
+    const f = finding({ problem: 'See `src/b.ts:7` and `src/no.ts:1`.\n\n```ts\n// `src/b.ts:7`\n```', references: ['src/b.ts:7'] })
+    const text = formatFindingBody(review(), f, { hasLinks: true })
+    expect(text).toContain('See [`src/b.ts:7`](/src/b.ts#L7) and `src/no.ts:1`.')
+    expect(text).toContain('// `src/b.ts:7`')
+    expect(formatFindingBody(review(), f, { hasLinks: false })).not.toContain('](/')
+  })
+
+  it('keeps a code block from swallowing what comes after it, and a table on lines of its own', () => {
     const code = '```ts\n// note\nconst a = 1'
     const doc = formatReviewDocument(
       review({ findings: [finding({ suggestion: code }), finding({ id: '1.2', severity: 'minor', suggestion: `${code}\n\`\`\`` })] })
     )
     expect(doc).toContain('**Suggestion:** \n\n```ts\n// note\nconst a = 1\n```\n\n---')
-    expect(doc).toContain('  ```ts\n  // note\n  const a = 1\n  ```\n\n---')
+    expect(doc).toContain('  ```ts\n  // note\n  const a = 1\n  ```\n')
     // Whole already: nothing is added.
     for (const text of ['```x``` is fine', '```\n~~~\n```', '````\n```\n````', '~~~\n```\n~~~', '```ts\r\na\r\n```'])
-      expect(formatReviewDocument(review({ findings: [finding({ suggestion: text })] }))).toContain(`${text}\n\n---`)
+      expect(formatReviewDocument(review({ findings: [finding({ suggestion: text })] }))).toContain(`${text}\n`)
+    expect(formatReviewDocument(review({ findings: [finding({ problem: '| a |\n| --- |' })] }))).toContain('**Problem:** \n\n| a |')
   })
 
   it('gives a removed line no link, and keeps a finding format of the user\'s own', () => {
     const own = { ...BUILTIN_REVIEW_TEMPLATES[0], findingFormat: 'Mine: {problem}' }
     const doc = formatReviewDocument(review({ template: own, findings: [finding({ side: 'old' })] }))
-    expect(doc).toContain('Reads everything — `src/a.ts:3`')
+    expect(doc).toContain('## 1. 🔴 `src/a.ts` — line 3')
     expect(doc).toContain('Mine: No limit.')
   })
 
-  it('still writes a review kept before the document had sections', () => {
-    const labels = { ...getReviewLabels('en'), document: undefined }
-    expect(formatReviewDocument(review({ labels, findings: [finding()] }))).toMatch(/^# #7 Search: feat\/search → main \(R1\)/)
+  it('knows a review an older version wrote, and its language', () => {
+    const { readHeading: _new, ...document } = getReviewLabels('en').document
+    const old = review({ labels: { ...getReviewLabels('en'), document } as AIReview['labels'] })
+    expect([hasCurrentLabels(old), hasCurrentLabels(review())]).toEqual([false, true])
+    expect(getWrittenLanguage(old)).toBe('en')
+    expect(getWrittenLanguage(review({ labels: { ...old.labels, blocking: 'Bloqueante' } }))).toBe('pt-BR')
   })
 
   it('names the file after the day, the branch and the round', () => {

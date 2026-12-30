@@ -7,6 +7,7 @@ import {
   sortFindings,
   type AIReview,
   type ReviewEvent,
+  type ReviewLabels,
   type ReviewPrevious,
   type ReviewRequest,
   type ReviewStopReason
@@ -16,7 +17,8 @@ import type { AIConfig } from '../shared/types'
 import { chatCompleteJson, InvalidAIResponse } from './ai'
 import { AI_CANCELLED, AI_LIMIT, AI_UNREACHABLE, cancelAIRequestsByTag, runWithAIRequestTag } from './aiRequests'
 import { saveReviewToRepo } from './aiReviewFile'
-import { groundReviewFindings, planReview, validatePartReview, type RawReviewFinding, type ReviewPartInput } from './aiReviewParts'
+import { checkReferences, readHeadCommit } from './aiReviewReferences'
+import { getReadFiles, groundReviewFindings, mergeReadFiles, planReview, validatePartReview, type RawReviewFinding, type ReviewPartInput } from './aiReviewParts'
 import {
   buildPartSystemPrompt,
   buildPartUserPrompt,
@@ -125,6 +127,7 @@ export function getStopReason(message: string): ReviewStopReason {
 interface PartReply {
   summary: string
   findings: RawReviewFinding[]
+  files?: unknown
   positives?: unknown
   previous?: unknown
 }
@@ -187,11 +190,14 @@ async function reviewPart(id: string, index: number, job: Job): Promise<void> {
       usages,
       commitsInBase: review.commits?.inBase,
       repoRules,
+      ownRules: work.ownRules,
       canReadRepo
     },
     job.cfg,
     signal
   )
+  if (signal.aborted) throw signal.reason
+  const found = await checkReferences(groundReviewFindings(reply.findings, part, index), review.target, signal)
   if (signal.aborted) throw signal.reason
   const now = reviews.get(id)?.review
   if (!now) return
@@ -209,7 +215,8 @@ async function reviewPart(id: string, index: number, job: Job): Promise<void> {
     : []
   await updateReview(id, {
     parts: setPart({ status: 'done', summary: reply.summary.trim() }),
-    findings: sortFindings([...now.findings, ...groundReviewFindings(reply.findings, part, index)]),
+    findings: sortFindings([...now.findings, ...found]),
+    readFiles: mergeReadFiles(now.readFiles ?? [], getReadFiles(reply.files, part)),
     positives: [...now.positives, ...positives],
     previous: now.previous.map((p, i) => ({ ...p, status: statusOf.get(work.previous[i]?.id) ?? p.status }))
   })
@@ -337,6 +344,7 @@ export async function startReview(request: ReviewRequest, cfg: AIConfig): Promis
   // Before the look for a review of the same thing: no wait may come between that and the new record.
   const commits =
     target.pr || target.uncommitted ? undefined : await readReviewCommits(target.repoPath, target.target, target.source)
+  const headCommit = target.uncommitted ? await readHeadCommit(target.repoPath) : undefined
   const same = [...reviews.values()].map((s) => s.review).filter((r) => isSameReviewTarget(r.target, target))
   // Two clicks are one review.
   const active = same.find(isReviewActive)
@@ -360,6 +368,8 @@ export async function startReview(request: ReviewRequest, cfg: AIConfig): Promis
     status: 'queued',
     files: plan.files,
     ...(commits ? { commits } : {}),
+    ...(headCommit ? { headCommit } : {}),
+    readFiles: [],
     parts: plan.parts.map((p) => ({ label: p.label, files: p.files, status: 'pending' })),
     skipped: plan.skipped,
     ...(request.listTruncated ? { listTruncated: true } : {}),
@@ -370,7 +380,13 @@ export async function startReview(request: ReviewRequest, cfg: AIConfig): Promis
   }
   reviews.set(review.id, {
     review,
-    work: { parts: plan.parts, languageName: request.languageName, saveToRepo: request.saveToRepo, previous }
+    work: {
+      parts: plan.parts,
+      languageName: request.languageName,
+      saveToRepo: request.saveToRepo,
+      ...(request.ownRules ? { ownRules: request.ownRules } : {}),
+      previous
+    }
   })
   createJob(review.id, cfg)
   await updateReview(review.id, {})
@@ -378,14 +394,22 @@ export async function startReview(request: ReviewRequest, cfg: AIConfig): Promis
   return reviews.get(review.id)?.review ?? review
 }
 
-export async function continueReview(id: string, cfg: AIConfig, accountLabel: string): Promise<void> {
+/**
+ * `labels`: the words of this version of the app, for a review an older one began.
+ * `ownRules`: the user's rules as they are now, so turning them off holds for a review that goes on.
+ */
+export async function continueReview(
+  id: string, cfg: AIConfig, accountLabel: string, labels?: ReviewLabels, ownRules = ''
+): Promise<void> {
   await loadReviews()
   const stored = reviews.get(id)
   if (!stored?.work || stored.review.status !== 'stopped' || jobs.has(id)) return
+  stored.work.ownRules = ownRules || undefined
   createJob(id, cfg)
   await updateReview(id, {
     status: 'queued',
     accountLabel,
+    ...(labels ? { labels } : {}),
     stopReason: undefined,
     error: undefined,
     finishedAt: undefined,
@@ -441,8 +465,9 @@ export async function listReviews(): Promise<AIReview[]> {
 export function registerAiReviewHandlers(): void {
   ipcMain.handle('aiReviews:list', () => listReviews())
   ipcMain.handle('aiReviews:start', (_e, request: ReviewRequest, cfg: AIConfig) => startReview(request, cfg))
-  ipcMain.handle('aiReviews:continue', async (_e, id: unknown, cfg: AIConfig, accountLabel: unknown) => {
-    if (isReviewId(id)) await continueReview(id, cfg, typeof accountLabel === 'string' ? accountLabel : '')
+  ipcMain.handle('aiReviews:continue', async (_e, id: unknown, cfg: AIConfig, accountLabel: unknown, labels: ReviewLabels, ownRules: unknown) => {
+    if (!isReviewId(id)) return
+    await continueReview(id, cfg, typeof accountLabel === 'string' ? accountLabel : '', labels, typeof ownRules === 'string' ? ownRules : '')
   })
   ipcMain.handle('aiReviews:cancel', async (_e, id: unknown) => {
     if (isReviewId(id)) await cancelReview(id)

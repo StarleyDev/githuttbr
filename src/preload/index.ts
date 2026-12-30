@@ -227,8 +227,8 @@ const api = {
   aiReviews: {
     list: (): Promise<unknown> => ipcRenderer.invoke('aiReviews:list'),
     start: (request: unknown, cfg: unknown): Promise<unknown> => ipcRenderer.invoke('aiReviews:start', request, cfg),
-    continue: (id: string, cfg: unknown, accountLabel: string): Promise<unknown> =>
-      ipcRenderer.invoke('aiReviews:continue', id, cfg, accountLabel),
+    continue: (id: string, cfg: unknown, accountLabel: string, labels: unknown, ownRules: string): Promise<unknown> =>
+      ipcRenderer.invoke('aiReviews:continue', id, cfg, accountLabel, labels, ownRules),
     cancel: (id: string): Promise<unknown> => ipcRenderer.invoke('aiReviews:cancel', id),
     delete: (id: string): Promise<unknown> => ipcRenderer.invoke('aiReviews:delete', id),
     mark: (id: string, patch: unknown): Promise<unknown> => ipcRenderer.invoke('aiReviews:mark', id, patch),

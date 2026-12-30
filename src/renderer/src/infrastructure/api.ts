@@ -1,4 +1,4 @@
-import type { AIReview, ProjectLanguage, ReviewEvent, ReviewRequest } from '../../../shared/aiReview'
+import type { AIReview, ProjectLanguage, ReviewEvent, ReviewLabels, ReviewRequest } from '../../../shared/aiReview'
 import type { SettingsDecryptResult } from '../../../shared/settingsEncryption'
 import type { TokenCheckResult } from '../../../shared/tokenCheck'
 import type { IconPaletteColors, UnpushedCommit } from '../../../shared/types'
@@ -1046,8 +1046,8 @@ export const aiReviewApi = {
   listReviews: () => window.api.aiReviews.list() as Promise<AIReview[]>,
   startReview: (request: ReviewRequest, cfg: AIConfig) => window.api.aiReviews.start(request, cfg) as Promise<AIReview>,
   /** Goes on from the part it stopped at, with whatever account `cfg` names now. */
-  continueReview: (id: string, cfg: AIConfig, accountLabel: string) =>
-    window.api.aiReviews.continue(id, cfg, accountLabel) as Promise<void>,
+  continueReview: (id: string, cfg: AIConfig, accountLabel: string, labels: ReviewLabels, ownRules: string) =>
+    window.api.aiReviews.continue(id, cfg, accountLabel, labels, ownRules) as Promise<void>,
   cancelReview: (id: string) => window.api.aiReviews.cancel(id) as Promise<void>,
   deleteReview: (id: string) => window.api.aiReviews.delete(id) as Promise<void>,
   markReview: (id: string, patch: { seen?: true; publishedIds?: string[]; publishedAt?: number; publishStartedAt?: number | null }) =>

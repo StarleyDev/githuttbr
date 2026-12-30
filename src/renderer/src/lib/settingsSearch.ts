@@ -188,6 +188,8 @@ export const SETTINGS_INDEX: readonly SettingsEntry[] = [
   e('ai-review', 'aiReviews.useEverywhere', 'aiReviews.useEverywhereHint'),
   e('ai-review', 'aiReviews.useInRepos'),
   e('ai-review', 'aiReviews.settingsLanguage'),
+  e('ai-review', 'aiReviews.ownRules', 'aiReviews.ownRulesHint'),
+  e('ai-review', 'aiReviews.useOwnRules', 'aiReviews.useOwnRulesHint'),
   e('ai-review', 'aiReviews.settingsSave', 'aiReviews.settingsSaveHint'),
   e('ai-chat', 'settings.repoChat'),
   e('ai-chat', 'settings.repoChatEnable', 'settings.repoChatEnableHint'),

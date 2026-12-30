@@ -1,5 +1,6 @@
 import {
   isBuiltinReviewId,
+  type AIReview,
   type AIReviewSettings,
   type BuiltinReviewId,
   type ProjectLanguage,
@@ -44,6 +45,16 @@ export const REVIEW_LANGUAGE_KEYS: Record<Language, TranslationKey> = {
 /** The language as the model is told it. */
 export const REVIEW_LANGUAGE_NAMES: Record<Language, string> = { en: 'English', 'pt-BR': 'Brazilian Portuguese' }
 
+/** The language a review was written in, read off its own words: English is the only dictionary always loaded. */
+export function getWrittenLanguage(review: Pick<AIReview, 'labels'>): Language {
+  return review.labels.blocking === translate('en', 'aiReviews.severityBlocking') ? 'en' : 'pt-BR'
+}
+
+/** False on a review an older version of the app made: its words miss some of what the document says now. */
+export function hasCurrentLabels(review: Pick<AIReview, 'labels'>): boolean {
+  return !!(review.labels.document as { readHeading?: string } | undefined)?.readHeading
+}
+
 export function getReviewLabels(lang: Language): ReviewLabels {
   const say = (key: TranslationKey): string => translate(lang, key)
   return {
@@ -67,22 +78,35 @@ export function getReviewLabels(lang: Language): ReviewLabels {
       generalHeading: say('aiReviews.docGeneral'),
       overviewHeading: say('aiReviews.docOverview'),
       scope: say('aiReviews.docScope'),
-      scopeText: say('aiReviews.docScopeText'),
       commits: say('aiReviews.docCommits'),
       commitsInBase: say('aiReviews.docCommitsInBase'),
       verdict: say('aiReviews.docVerdict'),
       checks: say('aiReviews.docChecks'),
       checksText: say('aiReviews.docChecksText'),
-      seeBlocks: say('aiReviews.docSeeBlocks'),
-      seeLast: say('aiReviews.docSeeLast'),
       status: say('aiReviews.docStatus'),
       finding: say('aiReviews.docFinding'),
-      severity: say('aiReviews.docSeverity'),
       file: say('aiReviews.docFile'),
       problem: say('aiReviews.docProblem'),
       scenario: say('aiReviews.docScenario'),
       suggestion: say('aiReviews.docSuggestion'),
-      summaryHeading: say('aiReviews.docSummary')
+      files: say('aiReviews.docFiles'),
+      filesOne: say('aiReviews.docFilesOne'),
+      uncommitted: say('aiReviews.docUncommitted'),
+      localChanges: say('aiReviews.docLocalChanges'),
+      localFix: say('aiReviews.docLocalFix'),
+      localAdjust: say('aiReviews.docLocalAdjust'),
+      localReady: say('aiReviews.docLocalReady'),
+      blockingList: say('aiReviews.docBlockingList'),
+      importantList: say('aiReviews.docImportantList'),
+      minorList: say('aiReviews.docMinorList'),
+      item: say('aiReviews.docItem'),
+      items: say('aiReviews.docItems'),
+      readHeading: say('aiReviews.docReadHeading'),
+      result: say('aiReviews.docResult'),
+      nothing: say('aiReviews.docNothing'),
+      line: say('aiReviews.docLine'),
+      lines: say('aiReviews.docLines'),
+      confirm: say('aiReviews.docConfirm')
     }
   }
 }

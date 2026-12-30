@@ -16,6 +16,8 @@ export interface ReviewWork {
   parts: ReviewPartInput[]
   languageName: string
   saveToRepo: boolean
+  /** The user's own rules. Here and not in the review, so they leave the disk with the diff. */
+  ownRules?: string
   /** Points of the round before, each with the part that checks it (-1: its file left the diff). */
   previous: (PreviousPoint & { part: number })[]
 }

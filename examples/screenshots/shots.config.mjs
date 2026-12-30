@@ -467,7 +467,14 @@ function aiReviewFakes(repoPath) {
     blocking: 'Blocking', important: 'Important', minor: 'Minor', fixed: 'Fixed', open: 'Still open', unknown: 'Not checked',
     previousHeading: 'From the previous round', positivesHeading: 'Done well', skippedHeading: 'Not reviewed',
     generalFormat: '{author} **{verdict}**\n\n{summary}\n\n{findings}\n\n{previous}\n\n{positives}\n\n{skipped}',
-    findingFormat: '{mark} **{severity}: {title}**\n\n`{location}`\n\n**Problem:** {problem}\n\n**Failure scenario:** {scenario}\n\n**Suggestion:** {suggestion}'
+    findingFormat: '{mark} **{severity}: {title}**\n\n`{location}`\n\n**Problem:** {problem}\n\n**Scenario:** {scenario}\n\n**Suggestion:** {suggestion}\n\n**To confirm:** {confirm}\n\n{elsewhere}',
+    document: {
+      overviewHeading: 'Changes overview', scope: 'Scope', files: '{n} files', filesOne: '{n} file', checks: 'Checks',
+      checksText: 'none. The AI read the changes; it ran no build, tests or type check.', verdict: 'Verdict', blockingList: 'Blocking',
+      importantList: 'Important', minorList: 'Minor', item: 'item {n}', items: 'items {list}', readHeading: 'Files checked', file: 'File',
+      result: 'Result', nothing: 'Nothing to point out', line: 'line {n}', lines: 'lines {from}–{to}', problem: 'Problem',
+      scenario: 'Scenario', suggestion: 'Suggestion', confirm: 'To confirm'
+    }
   }
   const template = { id: 'full', name: '', steps: [], focus: [], rules: '', generalFormat: '', findingFormat: '' }
   const pr = (number, author) => ({ number, remoteUrl: PR_TIMELINE_REMOTE, author, url: '' })
@@ -482,7 +489,12 @@ function aiReviewFakes(repoPath) {
   })
   const done = base('demo2-00000002', 12, search, {
     round: 2,
-    files: 18,
+    files: 3,
+    readFiles: [
+      { path: 'src/search/index.ts', from: 11, to: 16, note: 'The index has no cache' },
+      { path: 'src/palette.ts', from: 40, to: 58, note: '' },
+      { path: 'test/search.test.ts', from: 1, to: 34, note: 'Covers names, not capital letters' }
+    ],
     summary: 'Adds a filename index per open repository and a search box in the command palette. The index is built on the main thread, which is what matters most here.',
     findings: [
       finding('1.1', 'blocking', 'src/search/index.ts', 12, '  const files = readAll(repo)', 'The index is read whole on every keystroke', 'The list of files is read again each time the query changes, with no limit.', 'In a repository with 90,000 files, typing freezes the window for seconds.', 'Build the index once per repository and reuse it until the file list changes.'),
