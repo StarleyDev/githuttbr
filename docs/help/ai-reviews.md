@@ -55,7 +55,8 @@ when it ends. Two reviews run at a time; the others wait in line.
 
 Each part is saved as it is answered. If a review stops — you cancel it, your
 plan runs out, the AI does not answer, the app closes — **Continue** goes on from
-the part it was on, with the account chosen for reviews at that moment.
+the part it was on, with the account chosen for reviews at that moment. The review says
+why it stopped; when a Claude plan ran out, also when its limit resets, if Claude says it.
 
 ## Where the reviews are
 

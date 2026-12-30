@@ -4,7 +4,7 @@ category: IA
 order: 83
 summary: Peça para a IA revisar um pull request, uma branch ou alterações não commitadas, guarde cada revisão e publique só o que você concorda.
 keywords: ia revisão code review pull request branch alterações não commitadas histórico segundo plano rodadas publicar comentários marcar autor menção pedir mudanças modelo regras importar markdown .reviews veredito bloqueante apontamentos sino
-source: cfffb6379ae3cc559f7297a5746363b55d3f73db
+source: e57b9263f28ab1e102275831c0256016b416cf86
 ---
 
 # Revisões com IA
@@ -55,7 +55,8 @@ Duas revisões rodam ao mesmo tempo; as outras esperam na fila.
 
 Cada parte é guardada assim que é respondida. Se a revisão parar (você cancelou, o
 plano acabou, a IA não respondeu, o app fechou), **Continuar** segue da parte em que
-ela estava, com a conta escolhida para revisões naquele momento.
+ela estava, com a conta escolhida para revisões naquele momento. A revisão diz por que
+parou; quando o plano do Claude acaba, também quando o limite volta, se o Claude informar.
 
 ## Onde ficam as revisões
 

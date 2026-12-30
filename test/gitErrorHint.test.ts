@@ -272,3 +272,28 @@ describe('Bitbucket Data Center errors raised in main', () => {
     })
   })
 })
+
+describe('what an AI provider answers', () => {
+  it('says which limit ran out, and when it comes back', () => {
+    expect(explainGitError("You've hit your 5-hour limit · resets 2:30pm (America/Sao_Paulo)")).toEqual({ key: 'aiError.limitSessionResets', vars: { time: '14:30' } })
+    expect(explainGitError("You've hit your weekly limit · resets Jan 3, 12am (America/Sao_Paulo)")).toEqual({ key: 'aiError.limitWeekResets', vars: { time: 'Jan 3, 00:00' } })
+    expect(explainGitError("You've hit your limit")).toEqual({ key: 'aiError.limit' })
+    // Codex, not Claude: its own words are kept, with the time in them.
+    expect(explainGitError("`codex` exited with code 1: You've hit your usage limit. Try again at 3:05 PM.")).toBeNull()
+  })
+
+  it('explains an account, a provider and a command that failed', () => {
+    const keyOf = (text: string): string | undefined => explainGitError(text)?.key
+    expect(keyOf('Invalid API key · Please run /login')).toBe('aiError.claudeSignedOut')
+    expect(keyOf('Credit balance is too low')).toBe('aiError.noCredit')
+    expect(keyOf('API Error: 529 {"type":"error"}')).toBe('aiError.overloaded')
+    expect(keyOf('`claude` was not found. Install it, or set an explicit path on the account.')).toBe('aiError.cliMissing')
+    expect(explainGitError('`claude` did not answer within 900s.')).toEqual({ key: 'aiError.cliTimeout', vars: { cli: 'claude', minutes: '15' } })
+  })
+
+  it('hides the counters a review stopped by an older version kept', () => {
+    expect(explainGitError('`claude` exited with code 1: {"duration_api_ms":4115,"usage":{"input')).toEqual({ key: 'aiError.cliStopped', vars: { cli: 'claude', code: '1' } })
+    // One that gave a reason keeps it.
+    expect(explainGitError('`codex` exited with code 1: no network')).toBeNull()
+  })
+})

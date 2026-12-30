@@ -234,8 +234,60 @@ const RULES: Rule[] = [
   {
     test: /Bitbucket Data Center: this repository does not allow (\w+) merges/,
     hint: (m) => ({ key: 'gitError.bbsMethodNotAllowed', vars: { method: m[1] } })
+  },
+  {
+    // Claude Code: "You've hit your 5-hour limit · resets 2:30pm (America/Sao_Paulo)".
+    // "hit your usage limit" is Codex, whose own text says when to try again: it stays.
+    test: /hit your (?!usage limit)((?:[\w-]+ ){0,3})limit(?:\s*[·∙|-]\s*resets\s+(?:at\s+)?([^\n(]+))?/i,
+    hint: (m) => {
+      const window = /5-hour|session/i.test(m[1]) ? 'Session' : /week/i.test(m[1]) ? 'Week' : 'Other'
+      const time = m[2]?.trim()
+      return time
+        ? { key: LIMIT_KEYS[window].resets, vars: { time: toDayTime(time) } }
+        : { key: LIMIT_KEYS[window].plain }
+    }
+  },
+  {
+    test: /Please run \/login|Invalid API key · |OAuth token has expired|Sign in with your subscription using claude/i,
+    hint: () => ({ key: 'aiError.claudeSignedOut' })
+  },
+  {
+    test: /Credit balance is too low/i,
+    hint: () => ({ key: 'aiError.noCredit' })
+  },
+  {
+    test: /API Error: (?:5\d\d|Overloaded)|overloaded_error/i,
+    hint: () => ({ key: 'aiError.overloaded' })
+  },
+  {
+    // aiCli.ts, the four CLIs it runs.
+    test: /`([^`]*(?:claude|codex|gemini|devin)[^`]*)` was not found\. Install it/i,
+    hint: (m) => ({ key: 'aiError.cliMissing', vars: { cli: m[1] } })
+  },
+  {
+    test: /`([^`]*(?:claude|codex|gemini|devin)[^`]*)` did not answer within (\d+)s/i,
+    hint: (m) => ({ key: 'aiError.cliTimeout', vars: { cli: m[1], minutes: String(Math.round(Number(m[2]) / 60)) } })
+  },
+  {
+    // It gave no reason. The `{` is of a review stopped by an older version, which kept the CLI's raw counters.
+    test: /`(claude|codex|gemini|devin)` exited with code (\d+)(?:: \{[\s\S]*)?$/,
+    hint: (m) => ({ key: 'aiError.cliStopped', vars: { cli: m[1], code: m[2] } })
   }
 ]
+
+const LIMIT_KEYS = {
+  Session: { resets: 'aiError.limitSessionResets', plain: 'aiError.limitSession' },
+  Week: { resets: 'aiError.limitWeekResets', plain: 'aiError.limitWeek' },
+  Other: { resets: 'aiError.limitResets', plain: 'aiError.limit' }
+} as const satisfies Record<string, Record<'resets' | 'plain', TranslationKey>>
+
+/** "2:30pm" as 14:30, which reads the same in every language. The rest of the text stays ("Jan 3, 14:00"). */
+function toDayTime(text: string): string {
+  return text.replace(/\b(\d{1,2})(?::(\d\d))?\s?(am|pm)\b/gi, (_all, hour: string, minute: string | undefined, half: string) => {
+    const h = (Number(hour) % 12) + (half.toLowerCase() === 'pm' ? 12 : 0)
+    return `${String(h).padStart(2, '0')}:${minute ?? '00'}`
+  })
+}
 
 const GITHUB_CLI_STATE_KEYS: Record<string, TranslationKey> = {
   'GitHub CLI (gh) is not installed': 'gitError.githubNoCredentialGhMissing',

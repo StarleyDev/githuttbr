@@ -127,10 +127,8 @@ function StoppedReview({ review }: { review: AIReview }): React.JSX.Element {
         <TriangleAlert size={18} aria-hidden="true" />
         <div>
           <strong>{t(STOP_KEYS[review.stopReason ?? 'error'])}</strong>
-          <p>
-            {interp(t('aiReviews.stoppedHint'), { done: countDoneParts(review), total: review.parts.length })}
-            {review.error && ` ${readableError(review.error, t, interp)}`}
-          </p>
+          {review.error && <p>{readableError(review.error, t, interp)}</p>}
+          <p>{interp(t('aiReviews.stoppedHint'), { done: countDoneParts(review), total: review.parts.length })}</p>
         </div>
       </div>
       <PartList review={review} />

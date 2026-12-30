@@ -29,7 +29,7 @@ import {
 } from './aiReviewPrompt'
 import { isReviewId, MAX_REVIEWS, readReviews, removeReview, writeReview, type ReviewWork, type StoredReview } from './aiReviewStore'
 import { findUsages, readRepoRules, readReviewCommits } from './aiReviewUsage'
-import { canCliReadRepo } from './aiCli'
+import { canCliReadRepo, isPlanLimitMessage } from './aiCli'
 import { transportOf } from './aiTransport'
 import { parseLooseJson } from './grounding'
 import { readProjectLanguage } from './projectLanguage'
@@ -120,7 +120,7 @@ export function getStopReason(message: string): ReviewStopReason {
   if (message.startsWith(AI_CANCELLED)) return 'cancelled'
   if (message.startsWith(AI_LIMIT)) return 'spendingLimit'
   if (message.startsWith(AI_UNREACHABLE)) return 'unreachable'
-  if (/quota|usage.limit|rate.?limit|hit your limit|too many requests|\b429\b/i.test(message)) return 'planLimit'
+  if (isPlanLimitMessage(message)) return 'planLimit'
   return 'error'
 }
 

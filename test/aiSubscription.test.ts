@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { chatCompleteJson } from '../src/main/ai'
-import { parseCliVersion, runCliModel, signInSubscription, testSubscription } from '../src/main/aiCli'
+import { getCliFailure, parseCliVersion, runCliModel, signInSubscription, testSubscription } from '../src/main/aiCli'
 import { migrateAIConfig, newAccount, resolveAI } from '../src/shared/aiAccounts'
 import { defaultAIConfig } from '../src/shared/types'
 
@@ -65,6 +65,21 @@ read answer`)
       controller.abort()
     }
     expect(await result).toBe('failed')
+  })
+
+  it('says what Claude Code says when it fails, never its counters', async () => {
+    const counters = { duration_api_ms: 4115, usage: { input_tokens: 2 }, session_id: 'x'.repeat(300) }
+    const said = "You've hit your 5-hour limit · resets 2:30pm (America/Sao_Paulo)"
+    const out = join(root, 'limit.json')
+    await writeFile(out, JSON.stringify({ ...counters, is_error: true, result: said }))
+    const file = await cli('failing', `cat '${out}'; exit 1`)
+    const ai = defaultAIConfig()
+    const account = { ...newAccount(ai.accounts, 'cli'), cliPath: file }
+    const cfg = resolveAI({ ...ai, accounts: [account], defaultAccountId: account.id })
+    await expect(runCliModel(cfg, [{ role: 'user', content: 'x' }])).rejects.toThrow(new Error(said))
+    expect(getCliFailure('claude', 1, JSON.stringify({ ...counters, subtype: 'error_max_turns' }), '')).toBe('`claude` exited with code 1: error_max_turns')
+    expect(getCliFailure('claude', 1, JSON.stringify(counters).slice(0, 99), '')).toBe('`claude` exited with code 1')
+    expect(getCliFailure('codex', 2, 'out', 'no network')).toBe('`codex` exited with code 2: no network')
   })
 
   it('reports missing executables, expired sessions and exhausted plans', async () => {

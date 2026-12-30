@@ -218,6 +218,36 @@ function parseClaudeReply(stdout: string): ModelReply | null {
   }
 }
 
+/** Whether a provider's words mean the plan or its rate ran out: "hit your 5-hour limit", "usage limit reached", a 429. */
+export function isPlanLimitMessage(text: string): boolean {
+  return /quota|usage.limit|rate.?limit|hit your (?:[\w-]+ ){0,3}limit|too many requests|\b429\b/i.test(text)
+}
+
+/**
+ * What a CLI that failed has to say. Claude Code explains itself inside the
+ * same JSON envelope a reply comes in ("You've hit your 5-hour limit · resets
+ * 2:30pm"), after hundreds of characters of counters: the words are taken out,
+ * and the JSON itself is never shown.
+ */
+export function getCliFailure(bin: string, code: number, stdout: string, stderr: string): string {
+  const exited = `\`${bin}\` exited with code ${code}`
+  const out = stdout.trim()
+  if (out.startsWith('{')) {
+    try {
+      const json = JSON.parse(out) as { result?: unknown; errors?: unknown; subtype?: unknown }
+      const errors = Array.isArray(json.errors) ? json.errors.filter((e) => typeof e === 'string') : []
+      const said = [typeof json.result === 'string' ? json.result : '', errors.join('; ')].find((x) => x.trim())
+      if (said) return said.trim().slice(0, 300)
+      // "success" is what it calls any run that got to its end.
+      if (typeof json.subtype === 'string' && json.subtype !== 'success') return `${exited}: ${json.subtype}`
+    } catch {
+      // Cut short: nothing in it to read.
+    }
+  }
+  const detail = stderr.trim() || (out.startsWith('{') ? '' : out)
+  return `${exited}${detail ? `: ${detail.slice(0, 300)}` : ''}`
+}
+
 const NO_USAGE: TokenUsage = { promptTokens: 0, completionTokens: 0, totalTokens: 0 }
 
 /** One answer from a locally installed, already signed-in agent CLI. */
@@ -277,8 +307,7 @@ async function invokeCli(
     ;({ code, stdout, stderr } = await run(file, args, prompt, timeout, cwd, env, signal))
   }
   if (code !== 0) {
-    const detail = (stderr || stdout).trim().slice(0, 300)
-    throw new Error(`\`${spec.bin}\` exited with code ${code}${detail ? `: ${detail}` : ''}`)
+    throw new Error(getCliFailure(spec.bin, code, stdout, stderr))
   }
 
   if (binary === 'claude') {
@@ -374,7 +403,7 @@ export async function testSubscription(binary: SubscriptionCli, path: string): P
       : ['-p', '--tools', '', '--no-session-persistence']
     const { code, stdout, stderr } = await run(file, args, 'Reply with exactly OK.', undefined, directory, env)
     if (code === 0 && stdout.trim().toUpperCase() === 'OK') return 'connected'
-    if (/quota|usage.limit|rate.limit|hit your limit|429/i.test(stdout + stderr)) return 'limit'
+    if (isPlanLimitMessage(stdout + stderr)) return 'limit'
     if (/log.?in|sign.?in|unauthoriz|401|expired/i.test(stdout + stderr)) return 'login'
     return 'failed'
   } catch (error) {

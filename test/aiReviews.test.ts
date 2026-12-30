@@ -183,6 +183,7 @@ describe('what the model answers', () => {
 
   it('tells the ways a review stops apart', () => {
     expect(getStopReason("You've hit your limit")).toBe('planLimit')
+    expect(getStopReason("You've hit your 5-hour limit · resets 2:30pm (America/Sao_Paulo)")).toBe('planLimit')
     expect(getStopReason('Error 429')).toBe('planLimit')
     expect(getStopReason('Boom')).toBe('error')
   })

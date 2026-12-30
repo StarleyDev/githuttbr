@@ -8,6 +8,9 @@
   - The general comment opens with what the change does and the verdict, as headings.
   - The author shows by name instead of an id on Azure DevOps and bitbucket.org, also in the comments of the pull request.
   - The minor findings go together in the general comment, numbered 10.1, 10.2 and so on, instead of one comment each.
+* **ai:** say why the AI stopped instead of showing raw data
+  - A used-up plan says so, and when it resets. A signed-out account, no credit, an overloaded provider and a missing or slow command have their own message.
+  - An AI review stopped by the 5-hour or weekly limit is marked as a plan limit, not as an error.
 
 ## [4.106.0](https://github.com/StarleyDev/githuttbr/compare/v4.105.0...v4.106.0) (2026-12-30)
 
