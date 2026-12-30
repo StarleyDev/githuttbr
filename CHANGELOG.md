@@ -1,16 +1,10 @@
 
 
-## Unreleased
+## [4.106.0](https://github.com/StarleyDev/githuttbr/compare/v4.105.0...v4.106.0) (2026-12-30)
 
 ### Features
 
-* **ai:** write reviews as one report and add your own rules
-  - One overview, ready for the pull request's general comment, has the verdict, the points by severity and a table of the files checked. Each point says its lines, the problem, the scenario and the suggestion.
-  - Other places a point names are looked up before they become links.
-  - Publish to the PR sends the same text: the overview as the general comment, and each point's block on its line.
-  - Reviews made before show in this format too.
-  - Add your own rules to every AI review, in Settings → AI → Review → My rules. Only the text typed there is sent, and one switch turns it off.
-* **ai:** read, publish and delete AI reviews inside the pull request
+* **ai:** read, publish and delete AI reviews inside the pull request ([ea6ff54](https://github.com/StarleyDev/githuttbr/commit/ea6ff543015ba16d44a11a70792ee2d55c412df7))
   - The AI reviews tab shows each round whole, with its findings, filters and actions.
   - Publish the whole review as one comment, or a summary with a separate comment on each line.
   - The notice beside the merge checklist leads to the blocking points.
@@ -18,6 +12,12 @@
   - See in the diff opens the pull request on the finding's line. Each finding can be copied and folded.
   - Settings → AI → Review: write the general comment and each finding by clicking their fields, with a preview beside the text. Formats written before still work.
   - The app adds the `.reviews` folder to the project's `.gitignore` when no rule there decides it.
+* **ai:** write reviews as one report and add your own rules ([d79765a](https://github.com/StarleyDev/githuttbr/commit/d79765a6893d2301fc06e01b2d2a8e7b2242c1d6))
+  - One overview, ready for the pull request's general comment, has the verdict, the points by severity and a table of the files checked. Each point says its lines, the problem, the scenario and the suggestion.
+  - Other places a point names are looked up before they become links.
+  - Publish to the PR sends the same text: the overview as the general comment, and each point's block on its line.
+  - Reviews made before show in this format too.
+  - Add your own rules to every AI review, in Settings → AI → Review → My rules. Only the text typed there is sent, and one switch turns it off.
 
 ## [4.105.0](https://github.com/StarleyDev/githuttbr/compare/v4.104.0...v4.105.0) (2026-12-29)
 
