@@ -4,7 +4,7 @@ category: IA
 order: 83
 summary: Peça para a IA revisar um pull request, uma branch ou alterações não commitadas, guarde cada revisão e publique só o que você concorda.
 keywords: ia revisão code review pull request branch alterações não commitadas histórico segundo plano rodadas publicar comentários marcar autor menção pedir mudanças modelo regras importar markdown .reviews veredito bloqueante apontamentos sino
-source: bee574f9367bed12749c2f659327823cea5a0e80
+source: f427648a3f40771570b05179986151b58932093d
 ---
 
 # Revisões com IA
@@ -62,11 +62,12 @@ ela estava, com a conta escolhida para revisões naquele momento.
 ![A aba Revisões com IA de um pull request, com as rodadas](../../screenshots/pr-ai-reviews.webp)
 
 - **Na aba Revisões com IA do pull request**, ao lado de Conversa e Verificações.
-  Ela ganha um destaque enquanto uma revisão roda e quando uma fica pronta, e guarda
-  todas as rodadas daquele pull request.
+  Ela ganha um destaque enquanto uma revisão roda e quando uma fica pronta. Cada rodada
+  tem o seu botão, e é lida, publicada, copiada ou excluída ali mesmo.
 - **Na seção Revisões com IA da barra lateral**, depois de Pull requests: a revisão
   mais recente de cada pull request ou branch.
-- **Na página Revisões com IA**, com o histórico inteiro do repositório.
+- **Na página Revisões com IA**, com o histórico inteiro do repositório. Busque por
+  pull request, branch ou autor, ou mostre só as prontas ou as pendentes.
 
 As últimas 200 revisões ficam guardadas, só neste computador. O seu time não vê, e
 outro computador não tem.
@@ -84,23 +85,49 @@ sem eles é *Pode entrar*.
 Revisar de novo o mesmo pull request cria outra **rodada**, que confere cada ponto da
 anterior e diz se foi corrigido ou continua em aberto.
 
+**Excluir** tira uma rodada do app, depois de perguntar. Não dá para desfazer. O arquivo
+dela em `.reviews`, quando existe, continua lá.
+Os comentários já publicados continuam no pull request.
+
+### Como se achar numa revisão longa
+
+As ações e os filtros ficam no topo enquanto os apontamentos rolam. Em branch ou
+alterações não commitadas não há pull request, então não há o que publicar.
+
+| Use | Para |
+|---|---|
+| **Bloqueantes**, **Importantes**, **Menores** | Mostrar só esses. Os números contam o que a busca e o arquivo deixam |
+| **Buscar nesta revisão** | Achar uma palavra no título, no caminho ou no texto. Acentos e maiúsculas não importam |
+| **Todos os arquivos** | Mostrar os apontamentos de um arquivo |
+| A lista ao lado e as setas dela (na página Revisões com IA) | Ir a um apontamento, ou ao anterior e ao próximo dos que estão na tela |
+| **Ver no diff** | Abrir a aba Arquivos do pull request naquela linha. Sem pull request, o botão abre o arquivo no seu editor, se você configurou um |
+
+Os menores começam recolhidos. Os filtros só mudam o que você vê: o que está marcado é
+publicado, esteja na tela ou não. O que você desmarcou aparece riscado na lista. Se
+commits novos mudaram a linha de lugar depois da revisão, **Ver no diff** pode cair ao
+lado dela, e quando o diff não tem mais a linha ele abre o arquivo do começo.
+
 ### A revisão inteira num documento
 
-**Copiar em Markdown**, **Salvar como arquivo** e a pasta `.reviews` dão o documento
-que a tela mostra, feito para ler ou colar sem o app:
+**Exportar** (**Copiar em Markdown** ou **Salvar como arquivo**) e a pasta `.reviews` dão
+a revisão inteira num documento, feito para ler ou colar sem o app:
 
 | Parte | O que traz |
 |---|---|
-| **Comentário geral do PR** | Pronto para colar. Só quando há um pull request, e só no arquivo: na tela ele fica em **Publicar no PR** |
-| **Visão geral das alterações** | Quanto foi lido e o que a mudança faz, o veredito, e os pontos bloqueantes 🔴, importantes 🟠 e menores 🟡 pelo nome |
-| **Arquivos conferidos** | Cada arquivo lido e o resultado |
+| **Comentário geral do PR**, ou **Visão geral das alterações** sem pull request | Quanto foi lido e o que a mudança faz numa frase, o veredito, e os pontos bloqueantes 🔴, importantes 🟠 e menores 🟡 pelo nome |
+| **Arquivos conferidos** | Cada arquivo lido e o resultado. Com mais de 10 arquivos sem nada a apontar, esses são só contados |
 | **A rodada anterior e os pontos positivos** | A situação de cada ponto anterior, e o que foi bem feito ✅ |
 | **Um bloco por apontamento** | O arquivo e as linhas, e depois **Problema**, **Cenário** e **Sugestão**, o bastante para ser lido sozinho. Quando há, também o que falta confirmar e onde mais acontece |
-| **Menores** | Os pontos pequenos juntos, numa lista |
+| **Menores** | Os pontos pequenos juntos, um por linha. O código e as tabelas deles ficam na tela |
 
 No arquivo, cada lugar é um link que abre na linha, num editor que esteja com a pasta do
 repositório aberta. Os outros lugares citados num apontamento só viram link quando o app
 os encontra; uma linha além do fim do arquivo perde o número.
+O arquivo aparece só pelo nome, ou pelo caminho inteiro quando a revisão fala de outro
+com o mesmo nome.
+
+O botão de copiar de um apontamento dá o bloco dele, pronto para um comentário na linha.
+A visão geral traz até 6 pontos positivos; a tela tem todos.
 
 Ele sempre diz que nenhum build ou teste rodou. Numa branch local, conta os commits e
 cita os que a base já tem com outro hash, como num cherry-pick. A IA fica sabendo
@@ -112,22 +139,32 @@ que ela não guardou, como os arquivos conferidos. **Continuar** traz essas part
 que ainda falta ler.
 
 O veredito é **só um aviso**. Ele aparece junto do checklist de merge e não libera nem
-impede o merge.
+impede o merge. **Ver na revisão** leva aos pontos bloqueantes.
 
 ## Publicar no pull request
 
 ![Publicar uma revisão: os comentários como vão aparecer e como são enviados](../../screenshots/ai-review-publish.webp)
 
-**Publicar no PR** mostra os comentários como vão aparecer. Desmarque os apontamentos
-de que você discorda, edite qualquer texto e escolha como eles vão:
+Leia a rodada, desmarque os apontamentos de que você discorda e use **Conferir e
+publicar**, no pé da aba (na página Revisões com IA, **Publicar no PR**). A tela pergunta
+como publicar e mostra os comentários como vão aparecer:
+
+| Como | O que vai | Bom para |
+|---|---|---|
+| **Revisão completa** | Um comentário na conversa, com tudo | Ler de uma vez ou deixar registrado |
+| **Comentários separados** | Um resumo na conversa e um comentário na linha de cada apontamento | Corrigir: cada um é respondido e resolvido sozinho |
+
+O pé da tela conta o que vai. **Editar** muda qualquer texto antes disso. Trocar o jeito de
+publicar escreve o comentário geral de novo, e pergunta antes se você tinha editado.
+Depois de publicar, o pull request abre na conversa. Eles saem como a revisão copiada: a visão geral no comentário geral, e o bloco de cada
+apontamento na linha dele. Cada um mantém o próprio número quando outros ficam de fora. Os
+arquivos aparecem sem link, porque os links da cópia abrem num editor, não no host.
 
 | Opção | O que faz |
 |---|---|
-| **Geral + um comentário por linha** | Um resumo na conversa e cada apontamento na sua linha |
-| **Um comentário só** | A revisão inteira num texto |
-| **Guardar na minha revisão** | Junta com os seus comentários pendentes, para enviar depois. Vale até fechar o app |
 | **Marcar quem abriu o PR** | Coloca o @nome da pessoa no comentário geral, para o host avisar |
 | **Enviar como "Pedir mudanças"** | Já vem marcado quando há algo bloqueante. Fica desativado no seu próprio pull request |
+| **Mais ações → Guardar na minha revisão** | Não envia nada: o que você escolheu se junta aos seus comentários pendentes, para enviar depois. Vale até fechar o app |
 
 Se chegaram commits novos depois da revisão, a página avisa. O apontamento acompanha
 a linha quando ela muda de lugar; quando a linha não existe mais, ele vai inteiro no
@@ -160,11 +197,16 @@ original** desfaz o que você mudou num modelo pronto. Em cada modelo você defi
 - **O que a IA deve fazer** e **O que procurar**.
 - **Regras do seu time**, uma por linha, enviadas com cada parte. **Importar de um
   arquivo .md** cria um modelo novo com o texto do arquivo como regras.
-- **Como a IA deve devolver**: o texto do comentário geral e o de cada apontamento. O
-  app preenche o que está entre chaves, como `{verdict}`, e tira a linha em que as
-  partes ficaram vazias. O comentário geral só é usado em pull request; a visão geral do
-  documento mantém sempre a própria forma.
+- **Como a IA deve devolver**: o texto do **Comentário geral** e o de **Cada
+  apontamento**, um por vez, quando você quer outro que não o da própria revisão. Clique
+  num campo, como `{veredito}`, para colocá-lo onde está o cursor; os marcados já estão
+  no texto. A prévia ao lado mostra uma revisão inventada com o seu texto. O app tira a
+  linha em que os campos ficaram vazios e avisa quando não conhece um nome. Os campos
+  valem com o nome em português ou em inglês, em qualquer idioma do app. O comentário geral só é usado em pull request, ao
+  publicar; o documento mantém sempre a própria visão geral.
 - **Onde usar**: em todos os repositórios ou só em alguns.
+
+![O formato do comentário geral: os campos em botões e a prévia ao lado do texto](../../screenshots/settings-ai-review-format.webp)
 
 **Minhas regras** são as suas, para todos os modelos e todos os repositórios, além das
 de cima. Elas vão exatamente como você digitou, e nada é tirado dos seus outros
@@ -173,8 +215,14 @@ revisões** para guardar o texto sem enviar nada, também quando uma revisão pa
 
 Para todos os modelos, você escolhe o **idioma quando o projeto não diz um** e se cada uma também é
 salva na pasta `.reviews` do repositório, um arquivo por rodada. Já vem ligado; desmarque
-para guardar as revisões só no app. A pasta fica fora do git pelo `.git/info/exclude`,
-só neste computador.
+para guardar as revisões só no app. Se o `.gitignore` do projeto
+não tem a pasta, o app acrescenta `.reviews/` a ele, e essa linha aparece nas suas
+alterações, para commitar uma vez. Um projeto que mantém a pasta no git de propósito, com
+`!.reviews/`, fica como está.
+
+O app também guarda o próprio registro de cada revisão, porque as telas e o **Continuar**
+precisam dele: o que já foi publicado só está ali. Uma revisão pronta ocupa dezenas de
+kilobytes.
 
 ## Limites
 

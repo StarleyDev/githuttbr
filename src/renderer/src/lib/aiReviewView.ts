@@ -1,6 +1,7 @@
 import {
   countBySeverity,
   countDoneParts,
+  getReviewBlocks,
   isReviewActive,
   isSameReviewTarget,
   REVIEW_SEVERITIES,
@@ -14,6 +15,7 @@ import type { PrFile, PrLineAnchor } from '../../../shared/types'
 import type { TranslationKey } from '../i18n'
 import { parseDiff, type DiffLine } from './diff'
 import { getLineAnchor } from './prLineComment'
+import { foldText } from './serviceSearch'
 
 /** What the review screens say, as keys and values, and where a finding lands in the pull request's diff. */
 
@@ -74,17 +76,63 @@ export function getSeverityCounts(findings: readonly Pick<ReviewFinding, 'severi
   }))
 }
 
-export type ReviewFilter = 'all' | 'active' | 'ready'
+/** `pending`: not finished, a stopped one included. */
+export type ReviewFilter = 'all' | 'pending' | 'ready'
 
 /** Newest first. */
 export function sortReviews(reviews: Iterable<AIReview>): AIReview[] {
   return [...reviews].sort((a, b) => b.createdAt - a.createdAt)
 }
 
-export function filterReviews(reviews: readonly AIReview[], filter: ReviewFilter): AIReview[] {
-  if (filter === 'active') return reviews.filter(isReviewActive)
-  if (filter === 'ready') return reviews.filter((r) => r.status === 'done')
-  return [...reviews]
+/** Whether the texts hold every word of the query, whatever the accents and capitals. */
+function hasEveryWord(query: string, texts: readonly (string | undefined)[]): boolean {
+  const words = foldText(query).split(/\s+/).filter(Boolean)
+  const all = foldText(texts.filter(Boolean).join('\n'))
+  return words.every((w) => all.includes(w))
+}
+
+export function filterReviews(reviews: readonly AIReview[], filter: ReviewFilter, query = ''): AIReview[] {
+  return reviews.filter(
+    (r) =>
+      (filter === 'all' || (filter === 'ready') === (r.status === 'done')) &&
+      hasEveryWord(query, [getReviewName(r.target), r.target.source, r.target.pr?.author, r.accountLabel])
+  )
+}
+
+/** A finding with the number it has in the document. The minor ones share the last one there: 3.1, 3.2. */
+export interface ReviewPoint {
+  label: string
+  finding: ReviewFinding
+}
+
+export function getReviewPoints(review: Pick<AIReview, 'findings'>): ReviewPoint[] {
+  const { numbered, minor, minorNumber } = getReviewBlocks(review)
+  return [
+    ...numbered.map(({ number, finding }) => ({ label: String(number), finding })),
+    ...minor.map((finding, i) => ({ label: `${minorNumber}.${i + 1}`, finding }))
+  ]
+}
+
+/** What narrows the findings on screen. Empty fields narrow nothing. */
+export interface PointFilter {
+  severity: ReviewSeverity | 'all'
+  query: string
+  path: string
+}
+
+export function filterPoints(points: readonly ReviewPoint[], { severity, query, path }: PointFilter): ReviewPoint[] {
+  return points.filter(
+    ({ finding: f }) =>
+      (severity === 'all' || f.severity === severity) &&
+      (!path || f.path === path) &&
+      hasEveryWord(query, [f.title, f.path, f.problem, f.scenario, f.suggestion, f.confirm, f.elsewhere])
+  )
+}
+
+/** The point before or after the current one, going round at the ends. The first when the current one is filtered out. */
+export function getNextPoint(shown: readonly ReviewPoint[], currentId: string | null, step: 1 | -1): ReviewPoint | undefined {
+  const at = shown.findIndex((p) => p.finding.id === currentId)
+  return at < 0 ? shown[0] : shown[(at + step + shown.length) % shown.length]
 }
 
 /** The newest review of each pull request or branch, from a list already sorted newest first. */
@@ -95,6 +143,11 @@ export function getLatestReviews(sorted: readonly AIReview[]): AIReview[] {
 /** The rounds of one pull request, newest first. */
 export function getPrReviews(sorted: readonly AIReview[], repoPath: string, remoteUrl: string, number: number): AIReview[] {
   return sorted.filter((r) => r.target.repoPath === repoPath && r.target.pr?.number === number && r.target.pr.remoteUrl === remoteUrl)
+}
+
+/** The round picked on a pull request's tab; the newest when none is, or when the picked one was deleted. */
+export function getShownRound(sorted: readonly AIReview[], pickedId: string | null): AIReview | undefined {
+  return sorted.find((r) => r.id === pickedId) ?? sorted[0]
 }
 
 /** Ended, and nobody has opened it yet: what the bell counts. */
@@ -122,6 +175,11 @@ const isSameCode = (raw: string, code: string): boolean => {
   return line === code || (code.endsWith('…') && line.startsWith(code.slice(0, -1)))
 }
 
+/** A pull request's file by its path, or by the one it had: a removed line of a renamed file is told by the old name. */
+export function findPrFile(files: readonly PrFile[], path: string | null): PrFile | undefined {
+  return files.find((f) => f.filename === path) ?? files.find((f) => !!path && f.previousFilename === path)
+}
+
 /**
  * Each finding on its line of the pull request's diff as it is now. The line's
  * text decides, not its number: after a push the same number may be other code,
@@ -136,7 +194,7 @@ export function locateFindings(
   const located: LocatedFinding[] = []
   const loose: ReviewFinding[] = []
   for (const finding of findings) {
-    const file = files.find((f) => f.filename === finding.path) ?? files.find((f) => f.previousFilename === finding.path)
+    const file = findPrFile(files, finding.path)
     if (!file?.patch) {
       loose.push(finding)
       continue
@@ -159,9 +217,17 @@ export function locateFindings(
   return { located, loose }
 }
 
+/** The finding as its line comment tells it: where its code is now, not where the review read it. */
+export function getFindingOnLine({ finding, anchor }: Pick<LocatedFinding, 'finding' | 'anchor'>): ReviewFinding {
+  const line = (finding.side === 'old' ? anchor.oldLine : anchor.newLine) ?? finding.line
+  const endLine = finding.endLine && finding.endLine + line - finding.line
+  return { ...finding, path: anchor.path, line, endLine }
+}
+
 /** The tag added to or taken out of a text the user already edited, touching nothing else. */
 export function setMentionInText(text: string, mention: string, isOn: boolean): string {
   if (!mention) return text
-  if (isOn) return text.includes(mention) ? text : `${mention} ${text}`
-  return text.replace(`${mention} `, '').replace(mention, '')
+  // A list or a heading has to start its own line.
+  if (isOn) return text.includes(mention) ? text : `${mention}${/^\s*(?:[-*#>|]\s|\d+\.\s)/.test(text) ? '\n\n' : ' '}${text}`
+  return text.startsWith(mention) ? text.slice(mention.length).trimStart() : text.replace(`${mention} `, '').replace(mention, '')
 }

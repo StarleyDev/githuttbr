@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -15,6 +15,7 @@ vi.mock('electron', () => ({
 }))
 vi.stubGlobal('window', { api: {} })
 
+import { saveReviewToRepo } from '../src/main/aiReviewFile'
 import { cancelReview, continueReview, deleteReview, listReviews, startReview } from '../src/main/aiReviews'
 import type { ReviewPartInput } from '../src/main/aiReviewParts'
 import { getChangedNames, readRepoRules, readReviewCommits } from '../src/main/aiReviewUsage'
@@ -110,12 +111,36 @@ describe('the review engine', () => {
     expect(done.summary).toBe('All of it.')
     expect(done.readFiles?.map((f) => [f.path, f.from, f.note])).toEqual([['src/a.ts', 1, 'Read'], ['src/b.ts', 1, 'Read']])
     expect(done.savedFile && existsSync(join(repo, done.savedFile))).toBe(true)
-    expect(execFileSync('git', ['-C', repo, 'status', '--porcelain']).toString()).toBe('')
+    // The copy is out of git through the project's own file, which is all that changed.
+    expect(execFileSync('git', ['-C', repo, 'status', '--porcelain']).toString()).toBe('?? .gitignore\n')
+    expect(readFileSync(join(repo, '.gitignore'), 'utf-8')).toBe('.reviews/\n')
     const dir = join(dirs.userData, 'ai-reviews')
     const readDisk = (): string => readdirSync(dir).map((f) => readFileSync(join(dir, f), 'utf-8')).join('')
     // The diff goes with the review's end, which is known here a moment before it is written.
     await vi.waitFor(() => expect(readDisk()).not.toContain('value259'))
     expect(readDisk()).not.toContain('sk-very-secret-key')
+  })
+
+  it('adds the reviews folder to .gitignore once, and leaves a rule of the project alone', async () => {
+    const own = mkdtempSync(join(tmpdir(), 'githuttbr-ignore-'))
+    execFileSync('git', ['init', '-q', own])
+    const done = await waitFor((await startReview(request('ignored'), cfg)).id, 'done')
+    const review = { ...done, target: { repoPath: own, title: 'b', source: 'b', target: 'main' } }
+    const read = (): string => readFileSync(join(own, '.gitignore'), 'utf-8')
+    // Hidden on this computer only: the project still has to say it.
+    appendFileSync(join(own, '.git', 'info', 'exclude'), '.reviews/\n')
+    writeFileSync(join(own, '.gitignore'), 'dist\r\nout')
+    await saveReviewToRepo(review)
+    await saveReviewToRepo(review)
+    expect(read()).toBe('dist\r\nout\r\n.reviews/\r\n')
+    writeFileSync(join(own, '.gitignore'), '!.reviews/\n')
+    await saveReviewToRepo(review)
+    expect(read()).toBe('!.reviews/\n')
+    // Committed there, as such a project has them.
+    execFileSync('git', ['-C', own, 'add', '-A'])
+    await saveReviewToRepo(review)
+    expect(read()).toBe('!.reviews/\n')
+    rmSync(own, { recursive: true, force: true })
   })
 
   it('takes two clicks as one review, stops at once, and goes on from the same part', async () => {

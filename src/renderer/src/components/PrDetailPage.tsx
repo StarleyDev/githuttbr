@@ -113,7 +113,8 @@ import {
   removeSentDrafts,
   settleUpload,
   type OrphanDraft,
-  type PrViewState
+  type PrViewState,
+  type PrReviewPlace
 } from '../lib/prViewState'
 import '../stores/prView'
 import { PrOrphanDrafts } from './PrOrphanDrafts'
@@ -160,7 +161,7 @@ import { stripOuterNewlines } from '../../../shared/prCommentHandle'
 import { SidePaneHandle, useSidePaneWidth } from './SidePaneHandle'
 import { openPrPreview } from '../lib/prPreviewPage'
 import { countBySeverity, isReviewActive } from '../../../shared/aiReview'
-import { getPrReviews, sortReviews } from '../lib/aiReviewView'
+import { findPrFile, getPrReviews, sortReviews } from '../lib/aiReviewView'
 import { getReviewStartKey, markHeldSent, startAIReview, useAIReviewsStore, type ReviewStart } from '../stores/aiReviews'
 import { PrAIReviewBadge, PrAIReviews } from './PrAIReviews'
 import { usePendingKeys } from './usePendingKeys'
@@ -272,6 +273,7 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
     return state
   })
   const [section, setSection] = useState<Section>(() => (SECTIONS.includes(view.section as Section) ? (view.section as Section) : 'conversation'))
+  const [aiPlace, setAiPlace] = useState(view.aiReview)
   const [comment, setComment] = useState(view.comment)
   const [composerOpen, setComposerOpen] = useState(false)
   const [acting, setBusy] = useState(false)
@@ -333,10 +335,11 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
   )
   useEffect(() => {
     view.section = section
+    view.aiReview = aiPlace
     view.comment = comment
     view.lineDraft = lineDraft
     view.pending = pending
-  }, [view, section, comment, lineDraft, pending])
+  }, [view, section, aiPlace, comment, lineDraft, pending])
 
   // "Viewed" ticks, per file version: a push that changes a ticked file un-ticks it.
   const { viewed, changed: changedSinceViewed, setFilesViewed } = usePrViewed(remoteUrl, number, files)
@@ -1143,11 +1146,39 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
   const aiReviewStart: ReviewStart = { kind: 'pr', repoPath, remoteUrl, number }
   const isStartingReview = useAIReviewsStore((s) => !!s.starting[getReviewStartKey(aiReviewStart)])
   const isReviewing = isStartingReview || aiReviews.some(isReviewActive)
-  const aiBlocking = countBySeverity(aiReviews.find((r) => r.status === 'done')?.findings ?? []).blocking
+  const lastAiReview = aiReviews.find((r) => r.status === 'done')
+  const aiBlocking = countBySeverity(lastAiReview?.findings ?? []).blocking
   // The tab shows it from the first second; the review itself goes on in main.
   const reviewWithAi = (): void => {
     setSection('reviews')
+    // The newest round: the one starting, or the one under way.
+    setAiPlace({ reviewId: null, publishingId: null })
     if (!isReviewing) void startAIReview(aiReviewStart)
+  }
+  const showAiPlace = (place: PrReviewPlace): void => {
+    setAiPlace(place)
+    // Another round, or the way to publish it, starts at its top.
+    requestAnimationFrame(() => {
+      const body = bodyRef.current
+      const page = body?.closest('.prp-page')
+      const head = page?.querySelector('.prp-top')
+      if (!body || !page || !head) return
+      body.scrollTo({ top: 0 })
+      // A narrow page scrolls as a whole, under its pinned head, with the merge card before the tab.
+      page.scrollBy({ top: body.getBoundingClientRect().top - head.getBoundingClientRect().bottom })
+    })
+  }
+  const showAiBlocking = (): void => {
+    if (!lastAiReview) return
+    useAIReviewsStore.getState().setReviewPlace(lastAiReview.id, { severity: 'blocking', query: '', path: '' })
+    setSection('reviews')
+    showAiPlace({ reviewId: lastAiReview.id, publishingId: null })
+  }
+  const showConversation = (): void => {
+    // A review kept for later was written on the remembered state: the page's copies follow it.
+    setPending(view.pending)
+    setComment(view.comment)
+    setSection('conversation')
   }
 
   const status = pr ? prStatus(pr) : null
@@ -1522,7 +1553,28 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
             ) : error ? (
               <div className="prd-error">{readableError(error, t, interp)}</div>
             ) : !pr ? null : section === 'reviews' ? (
-              <PrAIReviews reviews={aiReviews} isStarting={isStartingReview} canStart={aiEnabled} onStart={reviewWithAi} />
+              <PrAIReviews
+                reviews={aiReviews}
+                isStarting={isStartingReview}
+                canStart={aiEnabled}
+                onStart={reviewWithAi}
+                place={aiPlace}
+                onPlace={showAiPlace}
+                onOpenLine={(line) => {
+                  view.lineToReveal = line
+                  view.diffScroll = null
+                  showPrFile(line.file)
+                }}
+                onOpenConversation={showConversation}
+                onPublished={(isOnScreen) => {
+                  // On the remembered state too: the page may be closed by the time it is sent.
+                  view.aiReview = { ...view.aiReview, publishingId: null }
+                  setAiPlace((cur) => ({ ...cur, publishingId: null }))
+                  if (isOnScreen) setSection('conversation')
+                  // The comments just sent are read back.
+                  void load()
+                }}
+              />
             ) : section === 'conversation' ? (
               <PrConversationTimeline
                 pr={pr}
@@ -1763,6 +1815,9 @@ export function PrDetailPage({ page }: { page: PrPage }): React.JSX.Element {
                     <div className="air-merge-note">
                       <strong>{interp(t(aiBlocking === 1 ? 'aiReviews.mergeNoteOne' : 'aiReviews.mergeNote'), { n: aiBlocking })}</strong>
                       <p className="prp-side-hint">{t('aiReviews.mergeNoteHint')}</p>
+                      <button type="button" className="btn ghost small" onClick={showAiBlocking}>
+                        {t('aiReviews.seeInReview')}
+                      </button>
                     </div>
                   )}
                 {pr.mergeable === false && (
@@ -2807,9 +2862,7 @@ function FilesSection({
   // The file list's speech-bubble counts; only recomputed when the threads change.
   const threadCounts = useMemo(() => getThreadCountsByPath(threads), [threads])
   const maskSecrets = useSettingsStore((s) => s.settings.maskSecrets)
-  const [selected, setSelected] = useState<string>(() =>
-    view.selectedFile && files.some((f) => f.filename === view.selectedFile) ? view.selectedFile : (files[0]?.filename ?? '')
-  )
+  const [selected, setSelected] = useState<string>(() => (findPrFile(files, view.selectedFile) ?? files[0])?.filename ?? '')
   const file = files.find((f) => f.filename === selected) ?? files[0]
   const diffRef = useRef<HTMLDivElement>(null)
   const [filter, setFilter] = useState<PrFileFilter>('all')
@@ -2817,13 +2870,13 @@ function FilesSection({
   // Taken once and let go, so coming back to the tab later keeps the reader's own place.
   useEffect(() => {
     if (!fileToOpen) return
-    setSelected(fileToOpen.file)
+    setSelected(findPrFile(files, fileToOpen.file)?.filename ?? fileToOpen.file)
     if (fileToOpen.conflictsOnly) {
       setFilter('conflicts')
       setQuery('')
     }
     onFileOpened?.()
-  }, [fileToOpen, onFileOpened])
+  }, [fileToOpen, onFileOpened, files])
   const shownFiles = useMemo(
     () => filterFilesByQuery(filterPrFiles(files, filter, viewed, threadCounts, conflicts), query),
     [files, filter, viewed, threadCounts, conflicts, query]
@@ -2907,6 +2960,20 @@ function FilesSection({
 
   // The same parse the viewer draws, so an index here is a line there.
   const lines = useMemo(() => (file?.patch ? parseDiff(file.patch) : []), [file?.patch])
+  useEffect(() => {
+    const place = view.lineToReveal
+    if (!file || !place) return
+    // Its diff is read on demand (Azure DevOps): wait for the lines.
+    const isPlaced = findPrFile(files, place.file) === file
+    if (isPlaced && !file.patch && file.diffSource && !file.noPatchReason) return
+    const idx = isPlaced ? lines.findIndex((l) => (place.side === 'old' ? l.oldNo : l.newNo) === place.line) : -1
+    // The viewer mounts a frame later than this effect.
+    const frame = requestAnimationFrame(() => {
+      view.lineToReveal = null
+      diffRef.current?.querySelector(`.diff-comment-btn[data-line-idx="${idx}"]`)?.scrollIntoView({ block: 'center' })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [view, files, file, lines])
   const threadsByLine = useMemo(
     () => (file ? getThreadsByLine(threads, file, lines) : new Map<number, PrReviewThread[]>()),
     [threads, file, lines]

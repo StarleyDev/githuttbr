@@ -1,33 +1,31 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Loader2, MessageSquare, Pencil, TriangleAlert } from 'lucide-react'
+import { ChevronDown, Loader2, MessageSquare, MessageSquarePlus, Pencil, TriangleAlert } from 'lucide-react'
 import {
   formatFinding,
   formatGeneralComment,
   getReviewVerdict,
-  type AIReview,
-  type ReviewFinding
+  type AIReview
 } from '../../../shared/aiReview'
 import type { PrDetail, PrFileList } from '../../../shared/types'
 import { interp, useT, type TranslationKey } from '../i18n'
 import { hostingApi } from '../infrastructure/api'
 import { getHeldFindingIds, getHeldInText, isGeneralHeld } from '../lib/aiReviewHold'
-import { locateFindings, setMentionInText } from '../lib/aiReviewView'
+import { getFindingOnLine, locateFindings, setMentionInText, type LocatedFinding } from '../lib/aiReviewView'
 import { isWrittenByViewer } from '../lib/commentEdit'
 import { readableError } from '../lib/gitErrorHint'
 import { createPendingComment } from '../lib/prPendingReview'
 import { getPrViewKey, prViewStates } from '../lib/prViewState'
-import { getActivePrTokens, openReview, publishReview, useAIReviewsStore, type PublishDraft } from '../stores/aiReviews'
-import { useSettingsStore } from '../stores/settings'
+import { getActivePrTokens, publishReview, useAIReviewsStore, type PublishDraft } from '../stores/aiReviews'
 import { useUIStore } from '../stores/ui'
+import { openMenuUnder } from './AIReviewDone'
 import { SeverityPill } from './AIReviewParts'
 import { MarkdownHtml } from './MarkdownHtml'
 
-type PublishMode = 'lines' | 'single' | 'pending'
+type PublishMode = NonNullable<PublishDraft['mode']>
 
 const MODES: { id: PublishMode; labelKey: TranslationKey; hintKey: TranslationKey }[] = [
-  { id: 'lines', labelKey: 'aiReviews.modeLines', hintKey: 'aiReviews.modeLinesHint' },
   { id: 'single', labelKey: 'aiReviews.modeSingle', hintKey: 'aiReviews.modeSingleHint' },
-  { id: 'pending', labelKey: 'aiReviews.modePending', hintKey: 'aiReviews.modePendingHint' }
+  { id: 'lines', labelKey: 'aiReviews.modeLines', hintKey: 'aiReviews.modeLinesHint' }
 ]
 
 const NO_IDS: string[] = []
@@ -113,19 +111,33 @@ function usePullRequest(review: AIReview): { data: { pr: PrDetail; list: PrFileL
 }
 
 /**
- * What goes to the pull request, as it will read there, beside how it goes.
+ * How a review goes to the pull request, and what goes, as it will read there.
  * Nothing leaves until Publish, and what already went is never sent twice.
  */
-export function AIReviewPublish({ review }: { review: AIReview }): React.JSX.Element | null {
+export function AIReviewPublish({
+  review,
+  onBack,
+  onSent,
+  onOpenConversation
+}: {
+  review: AIReview
+  onBack: () => void
+  /** All of it is on the pull request. `isOnScreen`: the user waited for it here. */
+  onSent: (isOnScreen: boolean) => void
+  /** To the pull request, where a review kept for later waits in the comment box. */
+  onOpenConversation: () => void
+}): React.JSX.Element | null {
   const t = useT()
   const toast = useUIStore((s) => s.toast)
-  const openPageTab = useSettingsStore((s) => s.openPageTab)
   const { data, error, reload } = usePullRequest(review)
   const excluded = useAIReviewsStore((s) => s.excluded[review.id] ?? NO_IDS)
   const draft = useAIReviewsStore((s) => s.drafts[review.id] ?? NO_DRAFT)
   const setPublishDraft = useAIReviewsStore((s) => s.setPublishDraft)
-  const [mode, setMode] = useState<PublishMode>('lines')
-  const [isTagging, setIsTagging] = useState(true)
+  // Kept with the edited texts: they belong to one way of publishing.
+  const mode = draft.mode ?? 'lines'
+  const isTagging = draft.isTagging ?? true
+  // What part of them already went counts too: they are on the pull request.
+  const isRequesting = draft.isRequesting ?? getReviewVerdict(review.findings.filter((f) => !excluded.includes(f.id))) === 'fix'
   const isSending = useAIReviewsStore((s) => !!s.publishing[review.id])
   const isOnScreen = useRef(true)
   useEffect(() => {
@@ -134,21 +146,17 @@ export function AIReviewPublish({ review }: { review: AIReview }): React.JSX.Ele
       isOnScreen.current = false
     }
   }, [])
-  // What already waits in the pull request's page. It changes only there, with this screen away.
+  // What already waits in the pull request's page. Sent from there, the review changes too.
   const viewKey = getPrViewKey(review.target.repoPath, review.target.pr?.remoteUrl ?? '', review.target.pr?.number ?? 0)
-  const [held] = useState(() => {
+  const held = useMemo(() => {
     const state = prViewStates.peekViewState(viewKey)
     return { ids: getHeldFindingIds(state, review.id), isGeneral: isGeneralHeld(state, review.id) }
-  })
+  }, [viewKey, review])
   const isHeld = held.isGeneral || held.ids.size > 0
 
   const picked = useMemo(
     () => review.findings.filter((f) => !excluded.includes(f.id) && !review.publishedIds?.includes(f.id) && !held.ids.has(f.id)),
     [review.findings, review.publishedIds, excluded, held]
-  )
-  // What part of them already went counts too: they are on the pull request.
-  const [isRequesting, setIsRequesting] = useState(
-    () => getReviewVerdict(review.findings.filter((f) => !excluded.includes(f.id))) === 'fix'
   )
   const { located, loose } = useMemo(() => locateFindings(picked, data?.list.files ?? []), [picked, data])
 
@@ -158,79 +166,68 @@ export function AIReviewPublish({ review }: { review: AIReview }): React.JSX.Ele
   const author = data?.pr.author ?? target.author
   const mention = data?.pr.authorMention ?? (author ? `@${author}` : '')
   const isOwn = !!data && isWrittenByViewer(data.pr, data.pr)
-  const canRequest = mode !== 'pending' && !isOwn
-  const event = canRequest && isRequesting ? 'REQUEST_CHANGES' : 'COMMENT'
+  const event = !isOwn && isRequesting ? 'REQUEST_CHANGES' : 'COMMENT'
   const written = formatGeneralComment(review, picked, {
     ...(isTagging ? { mention } : {}),
     ...(mode === 'single' ? { detail: 'full' } : { detail: 'list', loose }),
     judged: review.findings.filter((f) => !excluded.includes(f.id))
   })
   const general = draft.general ?? written
-  const getBody = (f: ReviewFinding): string => draft.findings[f.id] ?? formatFinding(review, f, { isOnLine: true })
-  const setGeneral = (text: string | undefined): void => setPublishDraft(review.id, { ...draft, general: text })
-  const lineCount = mode === 'single' ? 0 : located.length
-  const total = lineCount + 1
+  const getBody = (l: LocatedFinding): string => draft.findings[l.finding.id] ?? formatFinding(review, getFindingOnLine(l), { isOnLine: true })
+  const lines = mode === 'lines' ? located : []
+  const saveDraft = (change: Partial<PublishDraft>): void => setPublishDraft(review.id, { ...draft, ...change })
   const headSha = data?.list.revision?.headSha ?? data?.list.commits?.headSha
   const hasMoved = !!headSha && !!target.headSha && headSha !== target.headSha
 
-  const openPrPage = (): void =>
-    openPageTab({ type: 'pr', repoPath, remoteUrl: target.remoteUrl, number: target.number, title: review.target.title })
-
   const changeMode = (next: PublishMode): void => {
     if (next === mode) return
-    const change = (): void => {
-      // Its list of findings belongs to the other way of publishing.
-      if (draft.general !== undefined) setGeneral(undefined)
-      setMode(next)
-    }
-    const isSameText = (mode === 'single') === (next === 'single')
-    if (draft.general === undefined || isSameText) return setMode(next)
+    if (draft.general === undefined) return saveDraft({ mode: next })
     useUIStore.getState().openDialog({
       kind: 'confirm',
       title: t('aiReviews.modeChangeTitle'),
       message: t('aiReviews.modeChangeMessage'),
       confirmLabel: t('aiReviews.modeChangeConfirm'),
-      onConfirm: change
+      // Its list of findings belongs to the other way of publishing.
+      onConfirm: () => saveDraft({ mode: next, general: undefined })
     })
   }
-  const setTagging = (isOn: boolean): void => {
-    setIsTagging(isOn)
-    if (draft.general !== undefined) setGeneral(setMentionInText(draft.general, mention, isOn))
-  }
+  const setTagging = (isOn: boolean): void =>
+    saveDraft({
+      isTagging: isOn,
+      ...(draft.general !== undefined ? { general: setMentionInText(draft.general, mention, isOn) } : {})
+    })
 
   const holdInMyReview = (): void => {
     const state = prViewStates.getOrCreateViewState(viewKey)
     const revision = data?.list.revision ?? null
     state.pending = [
       ...state.pending,
-      ...located.map((l) =>
-        createPendingComment(l.anchor, getBody(l.finding), revision, l.patch, { reviewId: review.id, findingId: l.finding.id })
+      ...lines.map((l) =>
+        createPendingComment(l.anchor, getBody(l), revision, l.patch, { reviewId: review.id, findingId: l.finding.id })
       )
     ]
     // One whose text was taken out of the box is not there any more.
     const stillHeld = getHeldInText(state.heldReviews, state.comment)
+    const told = mode === 'single' ? picked : loose
     state.comment = [state.comment.trim(), general].filter(Boolean).join('\n\n')
-    state.heldReviews = [...stillHeld, { reviewId: review.id, text: general, findingIds: loose.map((f) => f.id) }]
+    state.heldReviews = [...stillHeld, { reviewId: review.id, text: general, findingIds: told.map((f) => f.id) }]
     toast('success', t('aiReviews.heldInReview'), { repoPath })
-    openPrPage()
+    onOpenConversation()
   }
 
   const sendToPr = async (): Promise<void> => {
     if (!data) return
-    const lines = mode === 'lines' ? located : []
     const isSent = await publishReview(review, {
       event,
       general,
-      lines: lines.map((l) => ({ findingId: l.finding.id, anchor: l.anchor, body: getBody(l.finding) })),
+      lines: lines.map((l) => ({ findingId: l.finding.id, anchor: l.anchor, body: getBody(l) })),
       findingIds: picked.map((f) => f.id),
       revision: data.list.revision
     })
-    // Only for who waited: someone who left is told by the toast.
-    if (isSent && isOnScreen.current) openReview(repoPath, review.id)
+    if (isSent) onSent(isOnScreen.current)
   }
 
   const askToSend = (): void => {
-    if (mode === 'pending') return holdInMyReview()
     // Cut short before, or whole already: sending again is a choice, not a slip.
     if (!review.publishStartedAt && !review.publishedAt) return void sendToPr()
     useUIStore.getState().openDialog({
@@ -242,93 +239,31 @@ export function AIReviewPublish({ review }: { review: AIReview }): React.JSX.Ele
     })
   }
 
-  const sendLabel =
-    mode === 'pending'
-      ? t('aiReviews.holdInReview')
-      : total === 1
-        ? t('aiReviews.publishOne')
-        : interp(t('aiReviews.publishMany'), { n: total })
+  const canSend = !!data && !isSending && !isHeld && !!general.trim()
+  const what =
+    mode === 'single'
+      ? t('aiReviews.goesWhole')
+      : lines.length === 0
+        ? t('aiReviews.goesSummary')
+        : interp(t(lines.length === 1 ? 'aiReviews.goesSeparateOne' : 'aiReviews.goesSeparate'), { n: lines.length })
 
   return (
     <div className="air-publish">
-      <div className="air-publish-main">
-        <h2>{interp(t('aiReviews.publishTitle'), { number: target.number })}</h2>
-        <p className="air-note">{t('aiReviews.publishHint')}</p>
-        {error ? (
-          <div className="air-stopped" role="alert">
-            <TriangleAlert size={18} aria-hidden="true" />
-            <div>
-              <strong>{t('aiReviews.prNotRead')}</strong>
-              <p>{readableError(error, t, interp)}</p>
-            </div>
-            <button type="button" className="btn ghost" onClick={reload}>
-              {t('aiReviews.tryAgain')}
-            </button>
-          </div>
-        ) : !data ? (
-          <p className="air-note" role="status">
-            <Loader2 size={14} className="spin" /> {t('aiReviews.readingPr')}
-          </p>
-        ) : (
-          <>
-            {hasMoved && (
-              <p className="air-warning" role="status">
-                <TriangleAlert size={14} aria-hidden="true" /> {t('aiReviews.prMoved')}
-              </p>
-            )}
-            {isHeld && (
-              <div className="air-stopped" role="status">
-                <MessageSquare size={18} aria-hidden="true" />
-                <div>
-                  <strong>{t('aiReviews.alreadyHeldTitle')}</strong>
-                  <p>{t('aiReviews.alreadyHeldMessage')}</p>
-                </div>
-                <button type="button" className="btn ghost" onClick={openPrPage}>
-                  {t('aiReviews.openPr')}
-                </button>
-              </div>
-            )}
-            {review.publishStartedAt && !isSending && (
-              <p className="air-warning" role="status">
-                <TriangleAlert size={14} aria-hidden="true" /> {t('aiReviews.publishUnsure')}
-              </p>
-            )}
-            <h3>{t('aiReviews.howItLooks')}</h3>
-            <CommentPreview heading={<strong>{t('aiReviews.generalComment')}</strong>} text={general} onChange={setGeneral} />
-            {mode !== 'single' && loose.length > 0 && (
-              <p className="air-note">{interp(t(loose.length === 1 ? 'aiReviews.looseOne' : 'aiReviews.loose'), { n: loose.length })}</p>
-            )}
-            {mode !== 'single' &&
-              located.map(({ finding, anchor }) => (
-                <CommentPreview
-                  key={finding.id}
-                  heading={
-                    <code>{interp(t('aiReviews.fileLine'), { path: anchor.path, line: anchor.newLine ?? anchor.oldLine ?? finding.line })}</code>
-                  }
-                  aside={<SeverityPill severity={finding.severity} />}
-                  text={getBody(finding)}
-                  onChange={(text) => setPublishDraft(review.id, { ...draft, findings: { ...draft.findings, [finding.id]: text } })}
-                />
-              ))}
-          </>
-        )}
-      </div>
-
-      <aside className="air-publish-side">
-        <fieldset className="air-choices" disabled={isSending}>
-          <legend>{t('aiReviews.howToPublish')}</legend>
-          {MODES.map((m) => (
-            <label key={m.id} className="air-choice">
-              <input type="radio" name="air-mode" checked={mode === m.id} onChange={() => changeMode(m.id)} />
-              <span>
-                <strong>{t(m.labelKey)}</strong>
-                <span>{t(m.hintKey)}</span>
-              </span>
-            </label>
-          ))}
-        </fieldset>
+      <fieldset className="air-ways" disabled={isSending}>
+        <legend>{t('aiReviews.howToPublish')}</legend>
+        {MODES.map((m) => (
+          <label key={m.id} className={`air-choice is-card ${mode === m.id ? 'is-on' : ''}`}>
+            <input type="radio" name="air-mode" checked={mode === m.id} onChange={() => changeMode(m.id)} />
+            <span>
+              <strong>{t(m.labelKey)}</strong>
+              <span>{t(m.hintKey)}</span>
+            </span>
+          </label>
+        ))}
+      </fieldset>
+      <div className="air-publish-options">
         {author && (
-          <label className="air-choice is-card">
+          <label className="air-choice">
             <input type="checkbox" checked={isTagging} disabled={isSending} onChange={(e) => setTagging(e.target.checked)} />
             <span>
               <strong>{interp(t('aiReviews.tagAuthor'), { author })}</strong>
@@ -336,29 +271,107 @@ export function AIReviewPublish({ review }: { review: AIReview }): React.JSX.Ele
             </span>
           </label>
         )}
-        {mode !== 'pending' && (
-          <label className="air-choice is-card">
-            <input
-              type="checkbox"
-              checked={canRequest && isRequesting}
-              disabled={isSending || !canRequest}
-              onChange={(e) => setIsRequesting(e.target.checked)}
-            />
-            <span>
-              <strong>{t('aiReviews.requestChanges')}</strong>
-              <span>{t(isOwn ? 'aiReviews.requestChangesOwn' : 'aiReviews.requestChangesHint')}</span>
-            </span>
-          </label>
-        )}
-        <div className="air-actions">
-          <button type="button" className="btn primary" disabled={!data || isSending || isHeld || !general.trim()} aria-busy={isSending} onClick={askToSend}>
-            {isSending ? <Loader2 size={14} className="spin" /> : <MessageSquare size={14} />} {sendLabel}
-          </button>
-          <button type="button" className="btn ghost" disabled={isSending} onClick={() => openReview(repoPath, review.id)}>
-            {t('aiReviews.back')}
+        <label className="air-choice">
+          <input
+            type="checkbox"
+            checked={!isOwn && isRequesting}
+            disabled={isSending || isOwn}
+            onChange={(e) => saveDraft({ isRequesting: e.target.checked })}
+          />
+          <span>
+            <strong>{t('aiReviews.requestChanges')}</strong>
+            <span>{t(isOwn ? 'aiReviews.requestChangesOwn' : 'aiReviews.requestChangesHint')}</span>
+          </span>
+        </label>
+      </div>
+      {error ? (
+        <div className="air-stopped" role="alert">
+          <TriangleAlert size={18} aria-hidden="true" />
+          <div>
+            <strong>{t('aiReviews.prNotRead')}</strong>
+            <p>{readableError(error, t, interp)}</p>
+          </div>
+          <button type="button" className="btn ghost" onClick={reload}>
+            {t('aiReviews.tryAgain')}
           </button>
         </div>
-      </aside>
+      ) : !data ? (
+        <p className="air-note" role="status">
+          <Loader2 size={14} className="spin" /> {t('aiReviews.readingPr')}
+        </p>
+      ) : (
+        <>
+          {hasMoved && (
+            <p className="air-warning" role="status">
+              <TriangleAlert size={14} aria-hidden="true" /> {t('aiReviews.prMoved')}
+            </p>
+          )}
+          {isHeld && (
+            <div className="air-stopped" role="status">
+              <MessageSquare size={18} aria-hidden="true" />
+              <div>
+                <strong>{t('aiReviews.alreadyHeldTitle')}</strong>
+                <p>{t('aiReviews.alreadyHeldMessage')}</p>
+              </div>
+              <button type="button" className="btn ghost" onClick={onOpenConversation}>
+                {t('aiReviews.seeConversation')}
+              </button>
+            </div>
+          )}
+          {review.publishStartedAt && !isSending && (
+            <p className="air-warning" role="status">
+              <TriangleAlert size={14} aria-hidden="true" /> {t('aiReviews.publishUnsure')}
+            </p>
+          )}
+          <h3>{t('aiReviews.howItLooks')}</h3>
+          <CommentPreview
+            heading={<strong>{t(mode === 'single' ? 'aiReviews.modeSingle' : 'aiReviews.generalComment')}</strong>}
+            text={general}
+            onChange={(text) => saveDraft({ general: text })}
+          />
+          {mode !== 'single' && loose.length > 0 && (
+            <p className="air-note">{interp(t(loose.length === 1 ? 'aiReviews.looseOne' : 'aiReviews.loose'), { n: loose.length })}</p>
+          )}
+          {lines.map((l) => (
+              <CommentPreview
+                key={l.finding.id}
+                heading={
+                  <code>
+                    {interp(t('aiReviews.fileLine'), { path: l.anchor.path, line: l.anchor.newLine ?? l.anchor.oldLine ?? l.finding.line })}
+                  </code>
+                }
+                aside={<SeverityPill severity={l.finding.severity} />}
+                text={getBody(l)}
+                onChange={(text) => saveDraft({ findings: { ...draft.findings, [l.finding.id]: text } })}
+              />
+            ))}
+        </>
+      )}
+      <div className="air-bar">
+        <span role="status">{data && what}</span>
+        <div className="air-actions is-plain">
+          <button
+            type="button"
+            className="btn ghost"
+            aria-haspopup="menu"
+            disabled={!canSend}
+            onClick={(e) =>
+              openMenuUnder(e, [
+                { label: t('aiReviews.holdInReview'), icon: <MessageSquarePlus size={13} />, onClick: holdInMyReview }
+              ])
+            }
+          >
+            {t('aiReviews.moreActions')} <ChevronDown size={14} aria-hidden="true" />
+          </button>
+          <button type="button" className="btn ghost" disabled={isSending} onClick={onBack}>
+            {t('aiReviews.backToFindings')}
+          </button>
+          <button type="button" className="btn primary" disabled={!canSend} aria-busy={isSending} onClick={askToSend}>
+            {isSending ? <Loader2 size={14} className="spin" /> : <MessageSquare size={14} />}{' '}
+            {t(mode === 'single' ? 'aiReviews.publishWhole' : 'aiReviews.publishSeparate')}
+          </button>
+        </div>
+      </div>
     </div>
   )
 }

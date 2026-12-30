@@ -448,7 +448,7 @@ async function openPrTimelineShot(page, app, repoPath, fake) {
     }
     ipcMain.handle('hosting:prDetail', () => f.detail)
     ipcMain.handle('hosting:prChecks', () => [])
-    ipcMain.handle('hosting:prFiles', () => ({ files: [], revision: null }))
+    ipcMain.handle('hosting:prFiles', () => ({ files: f.files ?? [], revision: null }))
     ipcMain.handle('hosting:prListCommits', () => f.commits)
     ipcMain.handle('hosting:prListUpdates', () => ({ updates: [], truncated: false, grouping: 'approximate' }))
   }, fake)
@@ -466,12 +466,12 @@ function aiReviewFakes(repoPath) {
     verdictFix: 'Fix before merging', verdictAdjust: 'Worth adjusting before merging', verdictReady: 'Ready to merge',
     blocking: 'Blocking', important: 'Important', minor: 'Minor', fixed: 'Fixed', open: 'Still open', unknown: 'Not checked',
     previousHeading: 'From the previous round', positivesHeading: 'Done well', skippedHeading: 'Not reviewed',
-    generalFormat: '{author} **{verdict}**\n\n{summary}\n\n{findings}\n\n{previous}\n\n{positives}\n\n{skipped}',
-    findingFormat: '{mark} **{severity}: {title}**\n\n`{location}`\n\n**Problem:** {problem}\n\n**Scenario:** {scenario}\n\n**Suggestion:** {suggestion}\n\n**To confirm:** {confirm}\n\n{elsewhere}',
+    generalFormat: '{author}\n\n{overview}\n\n{files}\n\n{previous}\n\n{positives}\n\n{skipped}\n\n{blocks}',
+    findingFormat: '## {number}. {mark} `{path}` — {lines}\n\n**Problem:** {problem}\n\n**Scenario:** {scenario}\n\n**Suggestion:** {suggestion}\n\n**To confirm:** {confirm}\n\n{elsewhere}',
     document: {
       overviewHeading: 'Changes overview', scope: 'Scope', files: '{n} files', filesOne: '{n} file', checks: 'Checks',
       checksText: 'none. The AI read the changes; it ran no build, tests or type check.', verdict: 'Verdict', blockingList: 'Blocking',
-      importantList: 'Important', minorList: 'Minor', item: 'item {n}', items: 'items {list}', readHeading: 'Files checked', file: 'File',
+      importantList: 'Important', minorList: 'Minor', item: 'item {n}', items: 'items {list}', readHeading: 'Files checked', positivesHeading: 'Positives', and: 'and', otherFiles: 'Nothing to point out in the other {n} files.', file: 'File', finding: 'Finding', status: 'Status',
       result: 'Result', nothing: 'Nothing to point out', line: 'line {n}', lines: 'lines {from}–{to}', problem: 'Problem',
       scenario: 'Scenario', suggestion: 'Suggestion', confirm: 'To confirm'
     }
@@ -507,7 +507,7 @@ function aiReviewFakes(repoPath) {
       { title: 'The index is read whole on every keystroke', severity: 'blocking', path: 'src/search/index.ts', status: 'open' }
     ]
   })
-  const first = base('demo1-00000001', 60 * 26, search, { publishedAt: now, findings: done.findings.slice(0, 2) })
+  const first = base('demo1-00000001', 60 * 26, search, { publishedAt: now, publishedIds: ['1.1', '1.2'], findings: done.findings.slice(0, 2) })
   const running = base('demo3-00000003', 2, { title: 'Cache the catalog index', source: 'cache-index', pr: pr(57, 'rita') }, {
     status: 'running', finishedAt: undefined, files: 34, findings: done.findings.slice(0, 2),
     parts: ['src/catalog', 'src/catalog/cache', 'src/api', 'src/api/routes', 'test'].map((label, i) => ({
@@ -534,21 +534,33 @@ const AI_REVIEW_PATCH = [
   '+}'
 ].join('\n')
 
+/** The files AI_REVIEW_PATCH stands for, as a host lists them. */
+const AI_REVIEW_FILES = () => [{ filename: 'src/search/index.ts', status: 'modified', additions: 6, deletions: 0, patch: AI_REVIEW_PATCH }]
+
+/** A pull request on its AI reviews tab. */
+async function openPrAIReviewShot(page, app, repoPath) {
+  await page.evaluate((reviews) => window.__shot.aiReviews.setState({ reviews }), aiReviewFakes(repoPath))
+  const fake = prTimelineFake({ full: true, comments: [] })
+  await openPrTimelineShot(page, app, repoPath, { ...fake, detail: { ...fake.detail, viewer: 'mara' }, files: AI_REVIEW_FILES() })
+  await page.locator('.prp-tab', { hasText: 'AI reviews' }).click()
+  await page.locator('.air-overview').waitFor()
+}
+
 /** The AI reviews page on one of the made-up reviews. `page` holds what else the page opens with. */
 async function openAIReviewShot(page, app, repoPath, content) {
-  await app.evaluate(({ ipcMain }, { detail, patch }) => {
+  await app.evaluate(({ ipcMain }, { detail, files }) => {
     for (const method of ['prDetail', 'prFiles']) ipcMain.removeHandler('hosting:' + method)
     ipcMain.handle('hosting:prDetail', () => detail)
     ipcMain.handle('hosting:prFiles', () => ({
-      files: [{ filename: 'src/search/index.ts', status: 'modified', additions: 6, deletions: 0, patch }],
+      files,
       revision: null
     }))
-  }, { detail: { ...prTimelineFake({ full: true, comments: [] }).detail, viewer: 'mara' }, patch: AI_REVIEW_PATCH })
+  }, { detail: { ...prTimelineFake({ full: true, comments: [] }).detail, viewer: 'mara' }, files: AI_REVIEW_FILES() })
   await page.evaluate(({ reviews, repoPath, content }) => {
     window.__shot.aiReviews.setState({ reviews })
     window.__shot.settings.getState().openPageTab({ type: 'ai-reviews', repoPath, ...content })
   }, { reviews: aiReviewFakes(repoPath), repoPath, content })
-  await page.locator('.air-detail, .air-comment').first().waitFor()
+  await page.locator('.air-detail, .air-done, .air-comment').first().waitFor()
   await page.waitForTimeout(400)
 }
 
@@ -1691,18 +1703,20 @@ export const shots = [
     out: 'ai-review-publish',
     repos: ['octopus-merge'],
     themes: ['light'],
-    drive: (page, repos, app) => openAIReviewShot(page, app, repos['octopus-merge'], { reviewId: 'demo2-00000002', publish: true })
+    drive: async (page, repos, app) => {
+      await openPrAIReviewShot(page, app, repos['octopus-merge'])
+      await page.getByRole('button', { name: 'Check and publish' }).click()
+      await page.locator('.air-comment').first().waitFor()
+      await page.waitForTimeout(400)
+    }
   },
   {
-    // A pull request's AI reviews tab, with its rounds.
+    // A pull request's AI reviews tab: its rounds, and the newest one whole.
     out: 'pr-ai-reviews',
     repos: ['octopus-merge'],
     themes: ['light'],
     drive: async (page, repos, app) => {
-      await page.evaluate((reviews) => window.__shot.aiReviews.setState({ reviews }), aiReviewFakes(repos['octopus-merge']))
-      await openPrTimelineShot(page, app, repos['octopus-merge'], prTimelineFake({ full: true, comments: [] }))
-      await page.locator('.prp-tab', { hasText: 'AI reviews' }).click()
-      await page.locator('.air-round').first().waitFor()
+      await openPrAIReviewShot(page, app, repos['octopus-merge'])
       await page.waitForTimeout(400)
     }
   },
@@ -1714,6 +1728,18 @@ export const shots = [
     drive: async (page) => {
       await page.evaluate(() => window.__shot.settings.getState().openPageTab({ type: 'settings', page: 'ai-review' }))
       await page.locator('.air-model').first().waitFor()
+      await page.waitForTimeout(400)
+    }
+  },
+  {
+    // The same page on its format card: the fields as buttons, and the preview beside the text.
+    out: 'settings-ai-review-format',
+    repos: ['octopus-merge'],
+    themes: ['light'],
+    drive: async (page) => {
+      await page.evaluate(() => window.__shot.settings.getState().openPageTab({ type: 'settings', page: 'ai-review' }))
+      await page.locator('.air-format-columns').waitFor()
+      await page.evaluate(() => document.querySelector('.settings-card:has(.air-format-columns)').scrollIntoView({ block: 'center' }))
       await page.waitForTimeout(400)
     }
   },

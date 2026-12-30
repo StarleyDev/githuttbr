@@ -1,11 +1,30 @@
-import { Loader2, MessageSquare, Sparkles, X } from 'lucide-react'
-import { countDoneParts, isReviewActive, type AIReview } from '../../../shared/aiReview'
-import { interp, useT } from '../i18n'
+import { ChevronDown, Loader2, MessageSquare, Play, RefreshCw, Sparkles, Trash2, TriangleAlert, X } from 'lucide-react'
+import { countDoneParts, isReviewActive, type AIReview, type ReviewFinding } from '../../../shared/aiReview'
+import { interp, useT, type TranslationKey } from '../i18n'
 import { aiReviewApi } from '../infrastructure/api'
-import { getNextPart, getReviewStatus } from '../lib/aiReviewView'
+import { getNextPart, getReviewStatus, getShownRound, STOP_KEYS } from '../lib/aiReviewView'
+import { readableError } from '../lib/gitErrorHint'
+import type { PrLineToReveal, PrReviewPlace } from '../lib/prViewState'
 import { continueAIReview, openReview } from '../stores/aiReviews'
-import { ReviewPreviousTable, ReviewVerdictLine } from './AIReviewDetail'
-import { ReviewProgress, ReviewStatusLine, useReviewAge, useReviewOnScreen } from './AIReviewParts'
+import { askToDeleteReview, PartList } from './AIReviewDetail'
+import {
+  openMenuUnder,
+  ReviewFilters,
+  ReviewFindings,
+  ReviewOverview,
+  useFindingsToPublish,
+  useReviewExport,
+  useReviewReading
+} from './AIReviewDone'
+import { ReviewProgress, useReviewAge, useReviewOnScreen } from './AIReviewParts'
+import { AIReviewPublish } from './AIReviewPublish'
+
+/** What a round is, in one word: on its button and on the tab's mark. */
+function getRoundKey(review: AIReview): TranslationKey {
+  if (isReviewActive(review)) return 'aiReviews.badgeRunning'
+  if (review.status === 'stopped') return 'aiReviews.badgeStopped'
+  return review.publishedAt ? 'aiReviews.statusPublished' : 'aiReviews.badgeReady'
+}
 
 function ActiveRound({ review }: { review: AIReview }): React.JSX.Element {
   const t = useT()
@@ -21,76 +40,164 @@ function ActiveRound({ review }: { review: AIReview }): React.JSX.Element {
       </header>
       <ReviewProgress review={review} />
       <p className="air-note">{t('aiReviews.leavePrHint')}</p>
-      <div className="air-actions">
-        <button type="button" className="btn ghost danger" onClick={() => void aiReviewApi.cancelReview(review.id)}>
-          <X size={14} /> {t('common.cancel')}
-        </button>
-        <button type="button" className="btn ghost" onClick={() => openReview(review.target.repoPath, review.id)}>
-          <Sparkles size={14} /> {t('aiReviews.followReview')}
-        </button>
-      </div>
+      <PartList review={review} />
     </section>
   )
 }
 
-/** The newest round that ended, whole enough to act on without leaving the pull request. */
-function LatestRound({ review }: { review: AIReview }): React.JSX.Element {
+function StoppedRound({ review }: { review: AIReview }): React.JSX.Element {
   const t = useT()
-  const getAge = useReviewAge()
-  const { repoPath } = review.target
   return (
-    <section className="air-round">
-      <header>
-        <h3>{interp(t('aiReviews.round'), { n: review.round })}</h3>
-        <span className="air-note">{[getAge(review), review.templateLabel, review.accountLabel].filter(Boolean).join(' · ')}</span>
-      </header>
-      {review.status === 'done' ? (
-        <>
-          <ReviewVerdictLine review={review} />
-          <ReviewPreviousTable review={review} />
-        </>
-      ) : (
-        <ReviewStatusLine review={review} />
-      )}
-      <div className="air-actions">
-        <button type="button" className="btn ghost" onClick={() => openReview(repoPath, review.id)}>
-          <Sparkles size={14} /> {t('aiReviews.openReview')}
-        </button>
-        {review.status === 'done' && !review.publishedAt && (
-          <button type="button" className="btn primary" onClick={() => openReview(repoPath, review.id, { publish: true })}>
-            <MessageSquare size={14} /> {t('aiReviews.publish')}
-          </button>
-        )}
-        {review.status === 'stopped' && (
-          <button type="button" className="btn primary" onClick={() => void continueAIReview(review)}>
-            {interp(t('aiReviews.continueFrom'), { n: getNextPart(review) })}
-          </button>
-        )}
+    <>
+      <div className="air-stopped" role="status">
+        <TriangleAlert size={18} aria-hidden="true" />
+        <div>
+          <strong>{t(STOP_KEYS[review.stopReason ?? 'error'])}</strong>
+          <p>
+            {interp(t('aiReviews.stoppedHint'), { done: countDoneParts(review), total: review.parts.length })}
+            {review.error && ` ${readableError(review.error, t, interp)}`}
+          </p>
+        </div>
       </div>
-    </section>
+      <PartList review={review} />
+    </>
   )
 }
 
-/** The pull request's "AI reviews" tab: every round, the one under way first. */
+/** A finished round, whole: read here, and only then published. */
+function DoneRound({
+  review,
+  onOpenLine,
+  onPublish,
+  onOpenConversation
+}: {
+  review: AIReview
+  onOpenLine: (place: PrLineToReveal) => void
+  onPublish: () => void
+  onOpenConversation: () => void
+}): React.JSX.Element {
+  const t = useT()
+  const reading = useReviewReading(review)
+  const toPublish = useFindingsToPublish(review)
+  const openInDiff = ({ path, line, side }: ReviewFinding): void => onOpenLine({ file: path, line, side })
+  return (
+    <>
+      {review.publishedAt && (
+        <div className="air-published" role="status">
+          <span>{t('aiReviews.publishedHere')}</span>
+          <button type="button" className="btn ghost small" onClick={onOpenConversation}>
+            {t('aiReviews.seeConversation')}
+          </button>
+        </div>
+      )}
+      <ReviewOverview review={review} />
+      <ReviewFilters reading={reading} />
+      <ReviewFindings review={review} reading={reading} onOpenDiff={openInDiff} />
+      {/* Published whole, there is nothing to send until a finding left out is ticked. */}
+      {(toPublish > 0 || !review.publishedAt) && (
+        <div className="air-bar">
+          <span role="status">
+            {!review.findings.length
+              ? t('aiReviews.noFindings')
+              : toPublish
+                ? interp(t(toPublish === 1 ? 'aiReviews.tickedOne' : 'aiReviews.ticked'), { n: toPublish })
+                : t('aiReviews.tickedNone')}
+          </span>
+          <div className="air-actions is-plain">
+            <button type="button" className="btn primary" onClick={onPublish}>
+              <MessageSquare size={14} /> {t('aiReviews.checkAndPublish')}
+            </button>
+          </div>
+        </div>
+      )}
+    </>
+  )
+}
+
+function RoundActions({
+  review,
+  isBusy,
+  onStart
+}: {
+  review: AIReview
+  /** A review of this pull request is starting or under way: there is no other until it ends. */
+  isBusy: boolean
+  /** Absent while the AI is off. */
+  onStart?: () => void
+}): React.JSX.Element {
+  const t = useT()
+  const exportItems = useReviewExport(review)
+  if (isReviewActive(review))
+    return (
+      <button type="button" className="btn ghost danger" onClick={() => void aiReviewApi.cancelReview(review.id)}>
+        <X size={14} /> {t('common.cancel')}
+      </button>
+    )
+  return (
+    <>
+      <button type="button" className="btn ghost danger" onClick={() => askToDeleteReview(review, t)}>
+        <Trash2 size={14} /> {t('aiReviews.delete')}
+      </button>
+      <button
+        type="button"
+        className="btn ghost"
+        aria-haspopup="menu"
+        onClick={(e) =>
+          openMenuUnder(e, [
+            ...(review.status === 'done' ? exportItems : []),
+            {
+              label: t('aiReviews.seeAll'),
+              icon: <Sparkles size={13} />,
+              onClick: () => openReview(review.target.repoPath, review.id)
+            }
+          ])
+        }
+      >
+        {t('aiReviews.moreActions')} <ChevronDown size={14} aria-hidden="true" />
+      </button>
+      {onStart && (
+        <button type="button" className="btn ghost" disabled={isBusy} aria-busy={isBusy} onClick={onStart}>
+          {isBusy ? <Loader2 size={14} className="spin" /> : <RefreshCw size={14} />} {t('aiReviews.reviewAgain')}
+        </button>
+      )}
+      {review.status === 'stopped' && (
+        <button type="button" className="btn primary" onClick={() => void continueAIReview(review)}>
+          <Play size={14} /> {interp(t('aiReviews.continueFrom'), { n: getNextPart(review) })}
+        </button>
+      )}
+    </>
+  )
+}
+
+/** The pull request's "AI reviews" tab: each round read, published and deleted without leaving it. */
 export function PrAIReviews({
   reviews,
   isStarting,
   canStart,
-  onStart
+  onStart,
+  place,
+  onPlace,
+  onOpenLine,
+  onOpenConversation,
+  onPublished
 }: {
   /** This pull request's, newest first. */
   reviews: AIReview[]
   isStarting: boolean
   canStart: boolean
   onStart: () => void
+  place: PrReviewPlace
+  onPlace: (place: PrReviewPlace) => void
+  onOpenLine: (place: PrLineToReveal) => void
+  onOpenConversation: () => void
+  onPublished: (isOnScreen: boolean) => void
 }): React.JSX.Element {
   const t = useT()
   const getAge = useReviewAge()
-  useReviewOnScreen(reviews[0])
-  const active = reviews.find(isReviewActive)
-  const [latest, ...older] = reviews.filter((r) => !isReviewActive(r))
+  const review = getShownRound(reviews, place.reviewId)
+  useReviewOnScreen(review)
 
-  if (!reviews.length)
+  if (!review)
     return (
       <div className="air-empty">
         <strong>{t('aiReviews.prEmptyTitle')}</strong>
@@ -103,20 +210,53 @@ export function PrAIReviews({
         )}
       </div>
     )
+  const showRound = (publishingId: string | null): void => onPlace({ reviewId: review.id, publishingId })
   return (
     <div className="air-rounds">
-      {active && <ActiveRound review={active} />}
-      {latest && <LatestRound review={latest} />}
-      {older.map((r) => (
-        <section key={r.id} className="air-round is-short">
-          <strong>{interp(t('aiReviews.round'), { n: r.round })}</strong>
-          <span className="air-note">{getAge(r)}</span>
-          <ReviewStatusLine review={r} />
-          <button type="button" className="btn ghost small" onClick={() => openReview(r.target.repoPath, r.id)}>
-            {t('aiReviews.openShort')}
-          </button>
-        </section>
-      ))}
+      <div className="air-toolbar">
+        <div className="cis-seg" role="group" aria-label={t('aiReviews.rounds')}>
+          {reviews.map((r) => (
+            <button
+              key={r.id}
+              type="button"
+              className={`cis-seg-btn ${r.id === review.id ? 'active' : ''}`}
+              aria-pressed={r.id === review.id}
+              onClick={() => onPlace({ reviewId: r.id, publishingId: null })}
+            >
+              {interp(t('aiReviews.round'), { n: r.round })} · {t(getRoundKey(r))}
+            </button>
+          ))}
+        </div>
+        <div className="air-actions is-plain">
+          <RoundActions
+            review={review}
+            isBusy={isStarting || reviews.some(isReviewActive)}
+            onStart={canStart ? onStart : undefined}
+          />
+        </div>
+      </div>
+      <p className="air-note">{[getAge(review), review.templateLabel, review.accountLabel].filter(Boolean).join(' · ')}</p>
+      {isReviewActive(review) ? (
+        <ActiveRound review={review} />
+      ) : review.status !== 'done' ? (
+        <StoppedRound review={review} />
+      ) : place.publishingId === review.id ? (
+        <AIReviewPublish
+          key={review.id}
+          review={review}
+          onBack={() => showRound(null)}
+          onSent={onPublished}
+          onOpenConversation={onOpenConversation}
+        />
+      ) : (
+        <DoneRound
+          key={review.id}
+          review={review}
+          onOpenLine={onOpenLine}
+          onPublish={() => showRound(review.id)}
+          onOpenConversation={onOpenConversation}
+        />
+      )}
     </div>
   )
 }
@@ -132,12 +272,12 @@ export function PrAIReviewBadge({ reviews }: { reviews: AIReview[] }): React.JSX
         <span className="air-dot" aria-hidden="true" /> {t('aiReviews.badgeRunning')}
       </span>
     )
-  if (review.status === 'stopped') return <span className="air-tab-badge is-warn">{t('aiReviews.badgeStopped')}</span>
+  if (review.status === 'stopped') return <span className="air-tab-badge is-warn">{t(getRoundKey(review))}</span>
   const { tone } = getReviewStatus(review)
   return (
     <span className={`air-tab-badge is-${tone}`}>
       {review.findings.length > 0 && `${review.findings.length} · `}
-      {t(review.publishedAt ? 'aiReviews.statusPublished' : 'aiReviews.badgeReady')}
+      {t(getRoundKey(review))}
     </span>
   )
 }

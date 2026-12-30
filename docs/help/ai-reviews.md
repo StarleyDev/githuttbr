@@ -62,11 +62,12 @@ the part it was on, with the account chosen for reviews at that moment.
 ![A pull request's AI reviews tab, with its rounds](../screenshots/pr-ai-reviews.webp)
 
 - **The pull request's AI reviews tab**, beside Conversation and Checks. It
-  carries a mark while a review runs and when one is ready, and holds every
-  round of that pull request.
+  carries a mark while a review runs and when one is ready. Each round has its
+  button, and is read, published, copied or deleted right there.
 - **The AI reviews section of the sidebar**, after Pull requests: the newest
   review of each pull request or branch.
-- **The AI reviews page**, with the whole history of the repository.
+- **The AI reviews page**, with the whole history of the repository. Search it by
+  pull request, branch or author, or show only the ready or the pending ones.
 
 The last 200 reviews are kept, on this computer only. They are not shared with
 your team, and another computer does not have them.
@@ -84,23 +85,49 @@ before merging*, otherwise *Ready to merge*.
 Reviewing the same pull request again makes a new **round**, which checks each
 point of the last one and says whether it was fixed or is still open.
 
+**Delete** removes a round from the app, after asking. It cannot be undone. Its file in
+`.reviews`, when there is one, stays.
+Comments already published stay on the pull request.
+
+### Finding your way in a long one
+
+The actions and the filters stay at the top while the findings scroll. On a branch
+or uncommitted changes there is no pull request, so there is nothing to publish.
+
+| Use | To |
+|---|---|
+| **Blocking**, **Important**, **Minor** | Show only those. The numbers count what the search and the file leave |
+| **Search this review** | Find a word in a title, a path or the text. Accents and capitals do not matter |
+| **All files** | Show one file's findings |
+| The list at the side, and its arrows (on the AI reviews page) | Go to a finding, or to the previous and next ones on screen |
+| **See in the diff** | Open the pull request's Files tab on that line. Without a pull request, the button opens the file in your editor, if you set one |
+
+Minor findings start folded. The filters change only what you see: what is ticked is
+published, on screen or not. A finding you unticked is struck through in the list.
+If new commits moved the line since the review, **See in the diff** may land beside
+it, and when the diff no longer has the line it opens the file at the top.
+
 ### The whole review as one document
 
-**Copy as Markdown**, **Save as a file** and the `.reviews` folder give the
-document the screen shows, made to be read or pasted without the app:
+**Export** (**Copy as Markdown** or **Save as a file**) and the `.reviews` folder give
+the whole review as a document, made to be read or pasted without the app:
 
 | Part | What it holds |
 |---|---|
-| **PR general comment** | Ready to paste. Only when there is a pull request, and only in the file: on the screen it is in **Publish to the PR** |
-| **Changes overview** | How much was read and what the change does, the verdict, and the blocking 🔴, important 🟠 and minor 🟡 points by name |
-| **Files checked** | Each file that was read and how it came out |
+| **PR general comment**, or **Changes overview** without a pull request | How much was read and what the change does in one sentence, the verdict, and the blocking 🔴, important 🟠 and minor 🟡 points by name |
+| **Files checked** | Each file that was read and how it came out. With more than 10 files that have nothing to point out, those are only counted |
 | **The round before and Done well** | How each earlier point stands, and what was done well ✅ |
 | **One block per finding** | The file and lines, then **Problem**, **Scenario** and **Suggestion**, enough to be read alone. When there is some, also what is left to confirm and where else it happens |
-| **Minor** | The small points together, in one list |
+| **Minor** | The small points together, one line each. Their code and tables stay on the screen |
 
 In the file, a place is a link that opens it at the line, in an editor that has the
 repository as its folder. Other places a finding names become links only when the app
 found them; a line past the end of its file loses its number.
+A file goes by its name alone, or by its whole path when the review speaks of another
+with the same name.
+
+The copy button of a finding gives its block, ready for a comment on its line. The
+overview keeps up to 6 things done well; the screen has all of them.
 
 It always says that no build or test was run. For a local branch it counts the
 commits and names those the base already has under another hash, such as a
@@ -111,22 +138,34 @@ A review made by an older version shows in this format too, without the parts it
 not keep, such as the files checked. **Continue** adds them for the parts still to read.
 
 The verdict is **only a notice**. It shows beside the merge checklist, and
-neither allows nor stops the merge.
+neither allows nor stops the merge. **See it in the review** leads to the blocking
+points.
 
 ## Publishing to the pull request
 
 ![Publishing a review: the comments as they will read, and how they go](../screenshots/ai-review-publish.webp)
 
-**Publish to the PR** shows the comments as they will read. Untick the findings
-you do not agree with, edit any text, and choose how they go:
+Read the round, untick the findings you do not agree with, and use **Check and
+publish** at the foot of the tab (**Publish to the PR** on the AI reviews page).
+It asks how to publish and shows the comments as they will read:
+
+| How | What goes | Good for |
+|---|---|---|
+| **Whole review** | One comment in the conversation, with everything | Reading it in one go, or keeping it on record |
+| **Separate comments** | A summary in the conversation, and a comment on the line of each finding | Fixing: each one is answered and resolved on its own |
+
+The foot of the page counts what goes. **Edit** changes any text before that. Changing
+how to publish writes the general comment again, and asks first if you had edited it.
+Once published, the pull request opens on its conversation. They read as the copied
+review does: the overview in the general comment, and each finding's block on its line.
+Each keeps its number when others are left out. Files are named without a link, as the
+copy's links open in an editor, not on the host.
 
 | Option | What it does |
 |---|---|
-| **General + one comment per line** | A summary in the conversation, and each finding on its line |
-| **One comment** | The whole review in one text |
-| **Keep in my review** | Joins your own pending comments, to send together later. It stays until the app closes |
 | **Tag who opened the PR** | Puts their @name in the general comment, so the host notifies them |
 | **Send as "Request changes"** | Ticked when something is blocking. Not offered on your own pull request |
+| **More actions → Keep in my review** | Sends nothing: what you chose joins your own pending comments, to send together later. It stays until the app closes |
 
 If new commits arrived since the review, the page says so. A finding follows its
 line when the line moved; when the line is gone, it goes whole in the general
@@ -159,11 +198,16 @@ original** undoes your changes to a ready-made one. In each model you set:
 - **What the AI should do** and **What to look for**.
 - **Your team's rules**, one per line, sent with every part. **Import from a .md
   file** makes a new model with the file's text as its rules.
-- **How the AI should answer**: the text of the general comment and of each
-  finding. The app fills in what is between braces, such as `{verdict}`, and
-  leaves out a line whose parts are empty. The general comment is used only for a pull
-  request; the overview of the document always keeps its own form.
+- **How the AI should answer**: the text of the **General comment** and of **Each
+  finding**, one at a time, when you want another than the review's own. Click a field,
+  such as `{verdict}`, to put it where the cursor is; the marked ones are in the text
+  already. The preview beside it shows a made-up review with your text. The app leaves
+  out a line whose fields are empty, and warns of a name it does not know. Fields work
+  under their English and Portuguese names, whatever the app's language. The general comment is used only for a pull
+  request, when you publish; the document always keeps its own overview.
 - **Where to use it**: every repository, or only some.
+
+![The format of the general comment: its fields as buttons, and the preview beside the text](../screenshots/settings-ai-review-format.webp)
 
 **My rules** are your own, for every model and every repository, on top of the ones
 above. They are sent exactly as you typed them, and nothing is taken from your other
@@ -172,8 +216,13 @@ keep the text and send none of it, also when a stopped review goes on.
 
 For every model, you choose the **language when the project does not say one** and whether each one is
 also saved in the repository's `.reviews` folder, one file per round. Saving is on
-from the start; untick it to keep reviews only in the app. The folder is kept out of
-git through `.git/info/exclude`, on this computer only.
+from the start; untick it to keep reviews only in the app. If the
+project's `.gitignore` does not have the folder, the app adds `.reviews/` to it, and
+that line shows among your changes, to commit once. A project that keeps the folder in
+git on purpose, with `!.reviews/`, is left as it is.
+
+The app keeps its own record of each review too, as the screens and **Continue** need
+it: what was published is only there. A finished one takes tens of kilobytes.
 
 ## Limits
 

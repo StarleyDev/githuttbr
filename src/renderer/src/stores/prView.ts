@@ -6,7 +6,8 @@ import {
   getOpenPrPages,
   getPrViewKey,
   hasUnsentDrafts,
-  prViewStates
+  prViewStates,
+  type PrLineToReveal
 } from '../lib/prViewState'
 import { t, interp } from '../i18n'
 
@@ -28,6 +29,23 @@ useSettingsStore.subscribe((s) => {
   open = next
   for (const key of closed) prViewStates.removeViewState(key)
 })
+
+/** Opens a pull request on a line of its Files tab. The page is not on screen: it reads this as it opens. */
+export function openPrLine(page: PrPage, place: PrLineToReveal): void {
+  const view = prViewStates.getOrCreateViewState(getPrViewKey(page.repoPath, page.remoteUrl, page.number))
+  view.section = 'files'
+  view.selectedFile = place.file
+  view.diffScroll = null
+  view.updateView = null
+  view.lineToReveal = place
+  useSettingsStore.getState().openPageTab(page)
+}
+
+/** Opens a pull request on one of its tabs. Its page is not on screen either. */
+export function openPrSection(page: PrPage, section: string): void {
+  prViewStates.getOrCreateViewState(getPrViewKey(page.repoPath, page.remoteUrl, page.number)).section = section
+  useSettingsStore.getState().openPageTab(page)
+}
 
 /**
  * Close a pull request page — its tab or its chip — asking first when it holds

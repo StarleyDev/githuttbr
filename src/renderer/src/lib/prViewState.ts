@@ -37,6 +37,18 @@ export interface HeldReview {
   findingIds: string[]
 }
 
+export interface PrLineToReveal {
+  file: string
+  line: number
+  side: 'old' | 'new'
+}
+
+/** The AI reviews tab: the round on screen (null: the newest) and the one being published. */
+export interface PrReviewPlace {
+  reviewId: string | null
+  publishingId: string | null
+}
+
 export interface PrViewState {
   section: string
   /** The page body's scrollTop, per section. */
@@ -45,6 +57,9 @@ export interface PrViewState {
   selectedFile: string | null
   fileListScroll: number
   diffScroll: { file: string; top: number } | null
+  /** A line to bring into view once its file is drawn, then forgotten. */
+  lineToReveal: PrLineToReveal | null
+  aiReview: PrReviewPlace
   /** Files tab showing one update's own diff instead of the whole PR's (an UpdateDiffView). */
   updateView: unknown
   /** The comment box under the conversation. */
@@ -86,6 +101,8 @@ export function createPrViewState(): PrViewState {
     selectedFile: null,
     fileListScroll: 0,
     diffScroll: null,
+    lineToReveal: null,
+    aiReview: { reviewId: null, publishingId: null },
     updateView: null,
     comment: '',
     replyDrafts: {},

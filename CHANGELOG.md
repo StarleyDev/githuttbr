@@ -5,11 +5,25 @@
 ### Features
 
 * **ai:** write AI reviews as one report, the same on the screen and in the file
-  - The overview has the verdict, the points by severity and a table of the files checked. Each point says its lines, the problem, the scenario and the suggestion.
+  - One overview, ready for the pull request's general comment, has the verdict, the points by severity and a table of the files checked. Each point says its lines, the problem, the scenario and the suggestion.
   - Other places a point names are looked up before they become links.
+  - Publish to the PR sends the same text: the overview as the general comment, and each point's block on its line.
   - Reviews made before show in this format too.
 * **ai:** add your own rules to every AI review
   - Settings → AI → Review → My rules. Only the text typed there is sent, and one switch turns it off.
+* **ai:** find your way in a long AI review
+  - Search the findings, or show only the blocking, important or minor ones, or one file's. A list beside them goes to each, with previous and next.
+  - See in the diff opens the pull request on the finding's line. Each finding can be copied and folded.
+  - The actions stay at the top of the review, and the list of reviews has a search.
+* **ai:** read, publish and delete AI reviews without leaving the pull request
+  - The AI reviews tab shows each round whole, with its findings, filters and actions.
+  - Publish the whole review as one comment, or a summary with a separate comment on each line.
+  - The notice beside the merge checklist leads to the blocking points.
+* **settings:** write an AI review's format by clicking its fields
+  - The general comment and each finding are edited one at a time, with a preview beside the text. A field the app does not know is pointed out.
+  - The fields have names in Portuguese too; formats written before still work.
+* **ai:** add the `.reviews` folder to the project's `.gitignore` when it is not there
+  - It was kept out of git on one computer only.
 
 ## [4.105.0](https://github.com/StarleyDev/githuttbr/compare/v4.104.0...v4.105.0) (2026-12-29)
 

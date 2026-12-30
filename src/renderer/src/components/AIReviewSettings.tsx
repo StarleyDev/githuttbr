@@ -13,9 +13,19 @@ import {
   type ReviewStep,
   type ReviewTemplate
 } from '../../../shared/aiReview'
-import { tabRepos, type AIConfig } from '../../../shared/types'
-import { interp, loadLocale, translate, useT, useUiLanguage, type TranslationKey } from '../i18n'
+import { tabRepos, type AIConfig, type Language } from '../../../shared/types'
+import { interp, loadLocale, useT, useUiLanguage, type TranslationKey } from '../i18n'
+import { MarkdownHtml } from './MarkdownHtml'
 import { SettingsCard } from './SettingsCard'
+import { TemplateFieldsEditor, type TemplateField } from './TemplateFieldsEditor'
+import {
+  formatReviewSample,
+  getDefaultReviewFormat,
+  getUnknownFormatFields,
+  getUsedFormatFields,
+  REVIEW_FORMAT_FIELDS,
+  type ReviewFormatKind
+} from '../lib/aiReviewFormat'
 import { BUILTIN_REVIEW_KEYS, getReviewLanguage, getReviewTemplateName } from '../lib/aiReviewLabels'
 import { useSettingsStore } from '../stores/settings'
 import { useUIStore } from '../stores/ui'
@@ -38,27 +48,6 @@ const FOCUS_KEYS: Record<ReviewFocus, TranslationKey> = {
   minor: 'aiReviews.focusMinor'
 }
 
-const GENERAL_TOKENS: { token: string; key: TranslationKey }[] = [
-  { token: 'author', key: 'aiReviews.tokenAuthor' },
-  { token: 'verdict', key: 'aiReviews.tokenVerdict' },
-  { token: 'summary', key: 'aiReviews.tokenSummary' },
-  { token: 'findings', key: 'aiReviews.tokenFindings' },
-  { token: 'previous', key: 'aiReviews.tokenPrevious' },
-  { token: 'positives', key: 'aiReviews.tokenPositives' },
-  { token: 'skipped', key: 'aiReviews.tokenSkipped' }
-]
-const FINDING_TOKENS: { token: string; key: TranslationKey }[] = [
-  { token: 'mark', key: 'aiReviews.tokenMark' },
-  { token: 'severity', key: 'aiReviews.tokenSeverity' },
-  { token: 'title', key: 'aiReviews.tokenTitle' },
-  { token: 'location', key: 'aiReviews.tokenLocation' },
-  { token: 'problem', key: 'aiReviews.tokenProblem' },
-  { token: 'scenario', key: 'aiReviews.tokenScenario' },
-  { token: 'suggestion', key: 'aiReviews.tokenSuggestion' },
-  { token: 'confirm', key: 'aiReviews.tokenConfirm' },
-  { token: 'elsewhere', key: 'aiReviews.tokenElsewhere' }
-]
-
 const LANGUAGES: { id: ReviewLanguage; key: TranslationKey }[] = [
   { id: 'app', key: 'aiReviews.languageApp' },
   { id: 'pt-BR', key: 'aiReviews.languagePtBr' },
@@ -70,60 +59,79 @@ function toggleItem<T>(list: readonly T[], item: T, order: readonly T[]): T[] {
   return order.filter((x) => next.includes(x))
 }
 
-function FormatField({
-  label,
-  hint,
-  value,
-  fallback,
-  tokens,
-  rows,
+const FORMATS: Record<ReviewFormatKind, { part: 'generalFormat' | 'findingFormat'; name: TranslationKey; hint: TranslationKey; preview: TranslationKey }> = {
+  general: {
+    part: 'generalFormat',
+    name: 'aiReviews.formatGeneral',
+    hint: 'aiReviews.formatGeneralHint',
+    preview: 'aiReviews.formatGeneralPreview'
+  },
+  finding: {
+    part: 'findingFormat',
+    name: 'aiReviews.settingsFindingFormat',
+    hint: 'aiReviews.settingsFindingFormatHint',
+    preview: 'aiReviews.formatFindingPreview'
+  }
+}
+const FORMAT_KINDS: readonly ReviewFormatKind[] = ['general', 'finding']
+
+/** How a model writes what it publishes: one of its two texts at a time, with the result beside it. */
+function ReviewFormatCard({
+  template,
+  language,
   onChange
 }: {
-  label: string
-  hint: string
-  value: string
-  /** The app's own format, shown until the user writes another. */
-  fallback: string
-  tokens: { token: string; key: TranslationKey }[]
-  rows: number
-  onChange: (value: string) => void
+  template: ReviewTemplate
+  /** The review's, which the app's own format is written in. */
+  language: Language
+  onChange: (patch: Partial<ReviewTemplate>) => void
 }): React.JSX.Element {
   const t = useT()
-  // Kept while typing: an emptied box stays empty to write in, and shows the app's own again once left.
-  const [typed, setTyped] = useState<string | null>(null)
+  const [kind, setKind] = useState<ReviewFormatKind>('general')
+  const format = FORMATS[kind]
+  const saved = template[format.part]
+  const fallback = getDefaultReviewFormat(kind, language, t)
+  const getFields = (text: string): TemplateField[] => {
+    const used = getUsedFormatFields(kind, text)
+    return REVIEW_FORMAT_FIELDS[kind].map((f) => ({ name: t(f.nameKey), hint: t(f.hintKey), isUsed: used.has(f.field) }))
+  }
+  const getWarning = (text: string): string | null => {
+    const unknown = getUnknownFormatFields(kind, text)
+    if (!unknown.length) return null
+    const names = unknown.map((n) => `{${n}}`).join(', ')
+    return interp(t(unknown.length === 1 ? 'aiReviews.formatUnknown' : 'aiReviews.formatUnknownMany'), { names })
+  }
+
   return (
-    <div className="air-format-field">
-      <label className="settings-field">
-        <span className="settings-field-label">{label}</span>
-        <span className="settings-hint">{hint}</span>
-        <textarea
-          className="air-format"
-          rows={rows}
-          value={typed ?? (value || fallback)}
-          onChange={(e) => {
-            const text = e.target.value
-            setTyped(text)
-            onChange(!text.trim() || text === fallback ? '' : text)
-          }}
-          onBlur={() => setTyped(null)}
-        />
-      </label>
-      <dl className="air-tokens">
-        {tokens.map((x) => (
-          <div key={x.token}>
-            <dt>
-              <code>{`{${x.token}}`}</code>
-            </dt>
-            <dd>{t(x.key)}</dd>
-          </div>
+    <SettingsCard title={t('aiReviews.settingsFormat')} description={t('aiReviews.settingsFormatHint')} setting="aiReviews.settingsFormat">
+      <div className="layout-segmented two" role="group" aria-label={t('aiReviews.settingsFormat')}>
+        {FORMAT_KINDS.map((k) => (
+          <button key={k} type="button" className={`layout-seg-btn ${k === kind ? 'active' : ''}`} aria-pressed={k === kind} onClick={() => setKind(k)}>
+            <strong>{t(FORMATS[k].name)}</strong>
+            <span>{t(FORMATS[k].hint)}</span>
+          </button>
         ))}
-      </dl>
-      {value && (
-        <button type="button" className="btn-text" onClick={() => onChange('')}>
-          {t('aiReviews.formatReset')}
-        </button>
-      )}
-    </div>
+      </div>
+      <div className="settings-field wide item-comment-columns air-format-columns">
+        <TemplateFieldsEditor
+          key={`${template.id} ${kind}`}
+          label={t('aiReviews.formatText')}
+          hint={t('aiReviews.formatTextHint')}
+          value={saved || fallback}
+          rows={14}
+          getFields={getFields}
+          getWarning={getWarning}
+          resetLabel={t('aiReviews.formatReset')}
+          onChange={(text) => onChange({ [format.part]: !text.trim() || text === fallback ? '' : text })}
+          onReset={saved ? () => onChange({ [format.part]: '' }) : undefined}
+        />
+        <div className="item-comment-sample">
+          <span className="settings-field-label">{t('aiReviews.formatPreview')}</span>
+          <span className="settings-hint">{t(format.preview)}</span>
+          <MarkdownHtml className="md-preview item-comment-preview air-format-preview" markdown={formatReviewSample(kind, template, language)} />
+        </div>
+      </div>
+    </SettingsCard>
   )
 }
 
@@ -257,8 +265,8 @@ export function AIReviewSettings({ ai, onChange }: { ai: AIConfig; onChange: (ne
         )}
       </SettingsCard>
 
-      <div className="air-settings-columns">
-        <SettingsCard className="air-settings-column">
+      <SettingsCard className="air-settings-asks">
+        <div className="air-settings-columns">
           <fieldset className="ai-card air-checks" data-setting="aiReviews.settingsSteps">
             <legend>{t('aiReviews.settingsSteps')}</legend>
             {REVIEW_STEPS.map((step) => (
@@ -283,41 +291,21 @@ export function AIReviewSettings({ ai, onChange }: { ai: AIConfig; onChange: (ne
               </label>
             ))}
           </fieldset>
-          <label className="settings-field" data-setting="aiReviews.settingsRules">
-            <span className="settings-field-label">{t('aiReviews.settingsRules')}</span>
-            <span className="settings-hint">{t('aiReviews.settingsRulesHint')}</span>
-            <textarea
-              rows={6}
-              maxLength={MAX_RULES_CHARS}
-              value={template.rules}
-              placeholder={t('aiReviews.settingsRulesPlaceholder')}
-              onChange={(e) => saveTemplate({ rules: e.target.value })}
-            />
-          </label>
-        </SettingsCard>
-        <SettingsCard className="air-settings-column">
-          <div className="air-formats" data-setting="aiReviews.settingsFormat">
-            <FormatField
-              label={t('aiReviews.settingsFormat')}
-              hint={t('aiReviews.settingsFormatHint')}
-              value={template.generalFormat}
-              fallback={translate(language, 'aiReviews.generalFormat')}
-              tokens={GENERAL_TOKENS}
-              rows={11}
-              onChange={(generalFormat) => saveTemplate({ generalFormat })}
-            />
-            <FormatField
-              label={t('aiReviews.settingsFindingFormat')}
-              hint={t('aiReviews.settingsFindingFormatHint')}
-              value={template.findingFormat}
-              fallback={translate(language, 'aiReviews.findingFormat')}
-              tokens={FINDING_TOKENS}
-              rows={10}
-              onChange={(findingFormat) => saveTemplate({ findingFormat })}
-            />
-          </div>
-        </SettingsCard>
-      </div>
+        </div>
+        <label className="settings-field" data-setting="aiReviews.settingsRules">
+          <span className="settings-field-label">{t('aiReviews.settingsRules')}</span>
+          <span className="settings-hint">{t('aiReviews.settingsRulesHint')}</span>
+          <textarea
+            rows={6}
+            maxLength={MAX_RULES_CHARS}
+            value={template.rules}
+            placeholder={t('aiReviews.settingsRulesPlaceholder')}
+            onChange={(e) => saveTemplate({ rules: e.target.value })}
+          />
+        </label>
+      </SettingsCard>
+
+      <ReviewFormatCard template={template} language={language} onChange={saveTemplate} />
 
       <SettingsCard title={t('aiReviews.settingsUse')}>
         <label className="air-choice" data-setting="aiReviews.useEverywhere">

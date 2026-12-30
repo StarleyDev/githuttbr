@@ -273,6 +273,11 @@ export interface ReviewDocumentLabels {
   /** With `{list}`: the numbers of the blocks. */
   items: string
   readHeading: string
+  positivesHeading: string
+  /** Joins the last two of a list. */
+  and: string
+  /** The files with nothing to point out, counted when there are many. */
+  otherFiles: string
   result: string
   nothing: string
   /** With `{n}`. */
@@ -411,19 +416,67 @@ function closeCodeBlock(text: string): string {
   return open ? `${text.trimEnd()}\n${open}` : text
 }
 
+export type ReviewFormatField =
+  | 'author' | 'overview' | 'verdict' | 'summary' | 'findings' | 'files' | 'previous' | 'positives' | 'skipped' | 'blocks'
+  | 'number' | 'mark' | 'severity' | 'title' | 'path' | 'lines' | 'location' | 'problem' | 'scenario' | 'suggestion' | 'confirm' | 'elsewhere'
+
+/**
+ * What a format may call each field, besides its English name. The names of
+ * every language count at once: a format written in one still works after
+ * switching to the other.
+ */
+const FIELD_OF_NAME = new Map<string, ReviewFormatField>([
+  ['autor', 'author'],
+  ['visao', 'overview'],
+  ['veredito', 'verdict'],
+  ['resumo', 'summary'],
+  ['apontamentos', 'findings'],
+  ['arquivos', 'files'],
+  ['anterior', 'previous'],
+  ['positivos', 'positives'],
+  ['ignorados', 'skipped'],
+  ['blocos', 'blocks'],
+  ['numero', 'number'],
+  ['marca', 'mark'],
+  ['severidade', 'severity'],
+  ['titulo', 'title'],
+  ['arquivo', 'path'],
+  ['linhas', 'lines'],
+  ['local', 'location'],
+  ['problema', 'problem'],
+  ['cenario', 'scenario'],
+  ['sugestao', 'suggestion'],
+  ['confirmar', 'confirm'],
+  ['repete', 'elsewhere']
+])
+for (const field of [...FIELD_OF_NAME.values()]) FIELD_OF_NAME.set(field, field)
+
+/** A name between braces. */
+export const REVIEW_FORMAT_FIELD_RE = /\{([\p{L}\p{M}\w]+)\}/gu
+
+/** The field `{name}` stands for, whatever its case or accents; null when it is only text in braces. */
+export function getReviewFormatField(name: string): ReviewFormatField | null {
+  return FIELD_OF_NAME.get(name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()) ?? null
+}
+
 /**
  * Fills a format's `{tokens}`. A line whose tokens all came out empty is left
  * out, so an absent failure scenario does not leave its heading behind. The
  * values are inserted in one pass: a `{token}` inside the model's text stays text.
  */
 export function fillReviewFormat(format: string, values: Record<string, string>): string {
+  const getValue = (name: string): string | undefined => {
+    const key = Object.hasOwn(values, name) ? name : getReviewFormatField(name)
+    return key !== null && Object.hasOwn(values, key) ? values[key] : undefined
+  }
   const lines = format.split('\n').flatMap((line) => {
-    const known = [...line.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).filter((k) => Object.hasOwn(values, k))
-    if (known.length && known.every((k) => !values[k].trim())) return []
+    const known = [...line.matchAll(REVIEW_FORMAT_FIELD_RE)].map((m) => getValue(m[1])).filter((v) => v !== undefined)
+    if (known.length && known.every((v) => !v.trim())) return []
     return [
-      line.replace(/\{(\w+)\}/g, (all, k: string, at: number) => {
-        if (!Object.hasOwn(values, k)) return all
-        const value = closeCodeBlock(values[k])
+      line.replace(REVIEW_FORMAT_FIELD_RE, (all, name: string, at: number) => {
+        const filled = getValue(name)
+        if (filled === undefined) return all
+        const value = closeCodeBlock(filled)
         // A code block or a table only opens at the start of a line.
         return at > 0 && /^\s*(?:`{3}|~{3}|\|)/.test(value) ? `\n\n${value.trimStart()}` : value
       })
@@ -437,13 +490,16 @@ export const formatFindingPlace = (f: Pick<ReviewFinding, 'path' | 'line' | 'end
 /** A place named in a finding's text: `src/a.ts:42` or `src/a.ts:42-51`, as inline code. Not one that is a link already. */
 export const REFERENCE_RE = /(?<![[`])`([^`\s:]+):(\d+)(?:-(\d+))?`(?!`)/g
 
-/** One finding, whole: a line comment (which needs no location: it sits on it), or a block of the general one. */
+/** One finding, whole: a line comment (whose `location` stays out: it sits on it), or a block of the general one. */
 export function formatFinding(review: AIReview, f: ReviewFinding, options: { isOnLine?: boolean } = {}): string {
   const format = review.template.findingFormat.trim() || review.labels.findingFormat
   return fillReviewFormat(format, {
+    number: `${getFindingNumber(review, f)}`,
     mark: SEVERITY_MARK[f.severity],
     severity: review.labels[f.severity],
     title: f.title,
+    path: f.path,
+    lines: getLinesText(review, f),
     location: options.isOnLine ? '' : formatFindingPlace(f),
     problem: f.problem,
     scenario: f.scenario,
@@ -460,49 +516,6 @@ export function getVerdictLabel(review: AIReview, findings: readonly ReviewFindi
   return { fix: verdictFix, adjust: verdictAdjust, ready: verdictReady }[getReviewVerdict(findings)]
 }
 
-/**
- * The general comment. `detail: 'list'` names each finding in one line (their
- * text goes on the lines themselves); `'full'` carries them whole.
- */
-export function formatGeneralComment(
-  review: AIReview,
-  findings: readonly ReviewFinding[],
-  options: {
-    mention?: string
-    detail: 'list' | 'full'
-    /** Told whole in a `list` comment: the diff has no line for them. */
-    loose?: readonly ReviewFinding[]
-    /** What the verdict counts, when some of it is on the pull request already. */
-    judged?: readonly ReviewFinding[]
-  }
-): string {
-  const { labels } = review
-  const sorted = sortFindings(findings)
-  const loose = new Set((options.loose ?? []).map((f) => f.id))
-  const list = (items: string[]): string => items.map((x) => `- ${x}`).join('\n')
-  const block = (heading: string, body: string): string => (body ? `**${heading}**\n\n${body}` : '')
-  const told =
-    options.detail === 'full'
-      ? sorted.map((f) => formatFinding(review, f)).join('\n\n---\n\n')
-      : [
-          list(sorted.filter((f) => !loose.has(f.id)).map((f) => `${SEVERITY_MARK[f.severity]} ${f.title} (\`${formatFindingPlace(f)}\`)`)),
-          ...sorted.filter((f) => loose.has(f.id)).map((f) => formatFinding(review, f))
-        ]
-          .filter(Boolean)
-          .join('\n\n')
-  const format = review.template.generalFormat.trim() || labels.generalFormat
-  return fillReviewFormat(format, {
-    author: options.mention ?? '',
-    // Of what goes with it: a finding the user left out must not hold the merge.
-    verdict: getVerdictLabel(review, options.judged ?? findings),
-    summary: review.summary,
-    findings: told,
-    previous: block(labels.previousHeading, list(review.previous.map((p) => `${PREVIOUS_MARK[p.status]} ${p.title}: ${labels[p.status]}`))),
-    positives: block(labels.positivesHeading, list(review.positives)),
-    skipped: block(labels.skippedHeading, list(review.skipped.map((s) => `\`${s.path}\``)))
-  })
-}
-
 /** A link the editor opens at the line: `/` is the root of the open folder. */
 function getFileLink(text: string, path: string, from?: number, to?: number): string {
   // `encodeURIComponent` leaves parentheses, and one would end the Markdown link early.
@@ -515,8 +528,20 @@ function getFindingLink(f: ReviewFinding, text: string): string {
   return f.side === 'old' ? `\`${text}\`` : getFileLink(text, f.path, f.line, f.endLine)
 }
 
+/** A file by its name alone, or by its whole path when the review speaks of another with the same name. */
+function getFileNamer(review: AIReview): (path: string) => string {
+  const baseOf = (path: string): string => path.slice(path.lastIndexOf('/') + 1)
+  const paths = new Set([
+    ...(review.readFiles ?? []).map((f) => f.path),
+    ...review.findings.flatMap((f) => [f.path, ...(f.references ?? []).map((r) => r.slice(0, r.lastIndexOf(':')))])
+  ])
+  const counts = new Map<string, number>()
+  for (const path of paths) counts.set(baseOf(path), (counts.get(baseOf(path)) ?? 0) + 1)
+  return (path) => ((counts.get(baseOf(path)) ?? 0) > 1 ? path : baseOf(path))
+}
+
 /** Links the places that were looked up, leaving code blocks as they are. */
-function linkReferences(text: string, references: readonly string[] | undefined): string {
+function linkReferences(text: string, references: readonly string[] | undefined, getName: (path: string) => string): string {
   if (!references?.length) return text
   return text
     .split(/(^\s*`{3}[\s\S]*?^\s*`{3}[^\n]*$)/m)
@@ -524,7 +549,9 @@ function linkReferences(text: string, references: readonly string[] | undefined)
       i % 2
         ? piece
         : piece.replace(REFERENCE_RE, (all, path: string, from: string, to?: string) =>
-            references.includes(all.slice(1, -1)) ? getFileLink(all.slice(1, -1), path, Number(from), to ? Number(to) : undefined) : all
+            references.includes(all.slice(1, -1))
+              ? getFileLink(`${getName(path)}:${from}${to ? `-${to}` : ''}`, path, Number(from), to ? Number(to) : undefined)
+              : all
           )
     )
     .join('')
@@ -553,6 +580,12 @@ export function getReviewBlocks(review: Pick<AIReview, 'findings'>): ReviewBlock
   return { numbered, minor: sorted.filter((f) => f.severity === 'minor'), minorNumber: numbered.length + 1 }
 }
 
+/** The number of a finding's block; the minor ones share the last. It never changes, whatever is left out of a comment. */
+export function getFindingNumber(review: Pick<AIReview, 'findings'>, f: Pick<ReviewFinding, 'id'>): number {
+  const { numbered, minorNumber } = getReviewBlocks(review)
+  return numbered.find((b) => b.finding.id === f.id)?.number ?? minorNumber
+}
+
 export const getSeverityMark = (severity: ReviewSeverity): string => SEVERITY_MARK[severity]
 
 /** "lines 536–547", as a block's heading says it. */
@@ -568,7 +601,7 @@ export interface ReviewTextOptions {
 
 /** The text under a block's heading: problem, scenario, suggestion, and what is left to confirm. */
 export function formatFindingBody(review: AIReview, finding: ReviewFinding, { hasLinks }: ReviewTextOptions): string {
-  const link = (text = ''): string => (hasLinks ? linkReferences(text, finding.references) : text)
+  const link = (text = ''): string => (hasLinks ? linkReferences(text, finding.references, getFileNamer(review)) : text)
   const f = {
     ...finding,
     problem: link(finding.problem),
@@ -577,7 +610,9 @@ export function formatFindingBody(review: AIReview, finding: ReviewFinding, { ha
     confirm: link(finding.confirm),
     elsewhere: link(finding.elsewhere)
   }
-  if (review.template.findingFormat.trim()) return formatFinding(review, f)
+  const own = review.template.findingFormat.trim()
+  // Its heading is for a comment: here the block already has one.
+  if (own) return formatFinding({ ...review, template: { ...review.template, findingFormat: own.replace(/^#+ .*$/gm, '') || own } }, f)
   const { problem, scenario, suggestion, confirm } = review.labels.document
   return fillReviewFormat(
     `**${problem}:** {problem}\n\n**${scenario}:** {scenario}\n\n**${suggestion}:** {suggestion}\n\n**${confirm}:** {confirm}\n\n{elsewhere}`,
@@ -585,22 +620,27 @@ export function formatFindingBody(review: AIReview, finding: ReviewFinding, { ha
   )
 }
 
-/** A minor finding's text, for its place in the last list. */
-export function formatMinorText(finding: ReviewFinding, { hasLinks }: ReviewTextOptions): string {
-  const texts = [finding.problem, finding.suggestion, finding.confirm ?? '', finding.elsewhere ?? ''].filter((x) => x.trim())
-  // With a code block or a table the lines stay.
-  const isBlock = texts.some((x) => /^\s*(?:`{3}|~{3}|\|)/m.test(x))
-  const text = isBlock ? texts.map((x) => closeCodeBlock(x).trim()).join('\n\n') : texts.map(toOneLine).join(' ')
-  return hasLinks ? linkReferences(text, finding.references) : text
+/** A minor finding in one line of the last list. Its code and tables stay on the screen. */
+function formatMinorText(review: AIReview, f: ReviewFinding, { hasLinks }: ReviewTextOptions): string {
+  const text = [f.problem, f.suggestion, f.confirm ?? '', f.elsewhere ?? '']
+    .map((x) =>
+      toOneLine(
+        closeCodeBlock(x)
+          .replace(/^\s*(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\s*\1[^\n]*$/gm, '')
+          .replace(/^\s*\|.*$/gm, '')
+      )
+        // What introduced the block.
+        .replace(/:$/, '.')
+    )
+    .filter(Boolean)
+    .join(' ')
+  return hasLinks ? linkReferences(text, f.references, getFileNamer(review)) : text
 }
 
-/** Scope, checks, verdict, and the findings by name with the number of their block. */
-export function formatReviewOverview(review: AIReview): string {
-  const { target, labels, commits } = review
-  const doc = labels.document
-  const { numbered, minor, minorNumber } = getReviewBlocks(review)
-  const blocking = numbered.filter((b) => b.finding.severity === 'blocking')
-  const important = numbered.filter((b) => b.finding.severity === 'important')
+/** "3 files, 2 commits": what the review covers. */
+export function getScopeText(review: AIReview): string {
+  const { target, commits } = review
+  const doc = review.labels.document
   const more = commits ? commits.inBaseCount - commits.inBase.length : 0
   const inBase = commits?.inBase.length
     ? ` (${fill(doc.commitsInBase, { list: `${commits.inBase.map(toOneLine).join('; ')}${more > 0 ? `; +${more}` : ''}` })})`
@@ -610,83 +650,222 @@ export function formatReviewOverview(review: AIReview): string {
     target.uncommitted && doc.uncommitted,
     commits && `${fill(doc.commits, { n: commits.own })}${inBase}`
   ].filter(Boolean)
-  const mark = { fix: SEVERITY_MARK.blocking, adjust: SEVERITY_MARK.important, ready: '✅' }[getReviewVerdict(review.findings)]
+  return scope.join(', ')
+}
+
+/** "1, 2 and 3". */
+const joinList = (items: readonly (string | number)[], and: string): string =>
+  items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} ${and} ${items[items.length - 1]}`
+
+/** The summary's opening sentence, which says what the change does: the findings tell the rest. */
+function getFirstSentence(text: string): string {
+  const [first] = new Intl.Segmenter(undefined, { granularity: 'sentence' }).segment(toOneLine(text))
+  return first?.segment.trim() ?? ''
+}
+
+export const getVerdictMark = (review: Pick<AIReview, 'findings'>): string =>
+  ({ fix: SEVERITY_MARK.blocking, adjust: SEVERITY_MARK.important, ready: '✅' })[getReviewVerdict(review.findings)]
+
+/** The part of a review's findings a text speaks of: all of them unless said otherwise. */
+interface ReviewShare {
+  /** The ones it tells. */
+  told?: readonly ReviewFinding[]
+  /** What the verdict counts, when some of it is on the pull request already. */
+  judged?: readonly ReviewFinding[]
+}
+
+/** The review's blocks under their own numbers, only with the findings given. */
+function pickBlocks(review: AIReview, findings: readonly ReviewFinding[] = review.findings): ReviewBlocks {
+  const ids = new Set(findings.map((f) => f.id))
+  const { numbered, minor, minorNumber } = getReviewBlocks(review)
+  return { numbered: numbered.filter((b) => ids.has(b.finding.id)), minor: minor.filter((f) => ids.has(f.id)), minorNumber }
+}
+
+/** Scope, checks, verdict, and the findings by name with the number of their block. */
+export function formatReviewOverview(review: AIReview, { told, judged = review.findings }: ReviewShare = {}): string {
+  const doc = review.labels.document
+  const verdict = getVerdictLabel(review, judged)
+  const { numbered, minor, minorNumber } = pickBlocks(review, told)
+  const blocking = numbered.filter((b) => b.finding.severity === 'blocking')
+  // Markdown counts a list by itself: with a number missing, it would show others than the blocks have.
+  const isCounted = blocking.every((b, i) => b.number === i + 1)
+  const important = numbered.filter((b) => b.finding.severity === 'important')
   const others = [
     important.length &&
-      `**${doc.importantList}:** ${SEVERITY_MARK.important} ${important
-        .map((b) => `${fill(doc.item, { n: b.number })} (${toOneLine(b.finding.title)})`)
-        .join(', ')}.`,
+      `**${doc.importantList}:** ${SEVERITY_MARK.important} ${joinList(
+        important.map((b) => `${fill(doc.item, { n: b.number })} (${toOneLine(b.finding.title)})`),
+        doc.and
+      )}.`,
     minor.length && `**${doc.minorList}:** ${SEVERITY_MARK.minor} ${fill(doc.item, { n: minorNumber })}.`
   ].filter(Boolean)
   return [
     [
-      `- **${doc.scope}:** ${scope.join(', ')}.${review.summary ? ` ${toOneLine(review.summary)}` : ''}`,
+      `- **${doc.scope}:** ${getScopeText(review)}.${review.summary ? ` ${getFirstSentence(review.summary)}` : ''}`,
       `- **${doc.checks}:** ${doc.checksText}`,
-      `- **${doc.verdict}:** ${mark} ${getVerdictLabel(review)}.`
+      `- **${doc.verdict}:** ${getVerdictMark({ findings: [...judged] })} ${verdict[0].toLowerCase()}${verdict.slice(1)}.`
     ].join('\n'),
     blocking.length &&
-      `**${doc.blockingList}**\n${blocking.map((b) => `${b.number}. ${SEVERITY_MARK.blocking} ${toOneLine(b.finding.title)}`).join('\n')}`,
+      `**${doc.blockingList}**\n${blocking.map((b) => `${isCounted ? `${b.number}.` : `- **${b.number}.**`} ${SEVERITY_MARK.blocking} ${toOneLine(b.finding.title)}`).join('\n')}`,
     others.join(' ')
   ]
     .filter(Boolean)
     .join('\n\n')
 }
 
-/** Every file that was read and how it came out. Empty on a review made before that was kept. */
-export function formatReadFiles(review: AIReview, { hasLinks }: ReviewTextOptions): string {
+/** More files with nothing to point out than this are counted, not listed: the table is there to be read. */
+const CLEAN_FILES_LISTED = 10
+/** Each part of a review brings its own; past this they bury the findings. The screen has them all. */
+const POSITIVES_LISTED = 6
+
+/** The files that were read and how they came out: all of them on the screen. Empty on a review made before that was kept. */
+export function formatReadFiles(
+  review: AIReview,
+  { hasLinks, isShort = hasLinks, judged = review.findings }: ReviewTextOptions & Pick<ReviewShare, 'judged'> & { isShort?: boolean }
+): string {
   const doc = review.labels.document
-  const { numbered, minor, minorNumber } = getReviewBlocks(review)
+  const { numbered, minor, minorNumber } = pickBlocks(review, judged)
+  const kept = new Set(judged.map((f) => f.id))
+  // The note of a file may tell a finding the user left out.
+  const withLeftOut = new Set(review.findings.filter((f) => !kept.has(f.id)).map((f) => f.path))
   if (!review.readFiles?.length) return ''
-  const rows = review.readFiles.map(({ path, from, to, note }) => {
-    const numbers = [
-      ...numbered.filter((b) => b.finding.path === path).map((b) => b.number),
-      ...(minor.some((f) => f.path === path) ? [minorNumber] : [])
-    ]
-    const items = numbers.length === 1 ? fill(doc.item, { n: numbers[0] }) : numbers.length ? fill(doc.items, { list: numbers.join(', ') }) : ''
-    const result = note && items ? `${note} (${items})` : note || (items ? `${items[0].toUpperCase()}${items.slice(1)}` : doc.nothing)
-    return [hasLinks && from ? getFileLink(path, path, from, to).replace(/\|/g, '\\|') : `\`${toCell(path)}\``, toCell(result)]
-  })
-  return toTable([doc.file, doc.result], rows)
+  const getName = getFileNamer(review)
+  const files = review.readFiles
+    .map((file) => ({
+      ...file,
+      note: withLeftOut.has(file.path) ? '' : file.note,
+      numbers: [
+        ...numbered.filter((b) => b.finding.path === file.path).map((b) => b.number),
+        ...(minor.some((f) => f.path === file.path) ? [minorNumber] : [])
+      ]
+    }))
+    .filter((file) => file.numbers.length || !withLeftOut.has(file.path))
+  const clean = files.filter((f) => !f.numbers.length).length
+  const isCounted = isShort && clean > CLEAN_FILES_LISTED
+  const rows = files
+    .filter((f) => !isCounted || f.numbers.length)
+    .map(({ path, from, to, note, numbers }) => {
+      const items = numbers.length === 1 ? fill(doc.item, { n: numbers[0] }) : numbers.length ? fill(doc.items, { list: joinList(numbers, doc.and) }) : ''
+      const said = note.trim().replace(/\.$/, '')
+      const result = said && items ? `${said} (${items})` : said || (items ? `${items[0].toUpperCase()}${items.slice(1)}` : doc.nothing)
+      return [hasLinks && from ? getFileLink(getName(path), path, from, to).replace(/\|/g, '\\|') : `\`${toCell(path)}\``, toCell(result)]
+    })
+  const table = rows.length ? toTable([doc.file, doc.result], rows) : ''
+  return [table, isCounted && fill(doc.otherFiles, { n: clean })].filter(Boolean).join('\n\n')
+}
+
+/** One finding as its block of the document, under its number: what makes sense pasted alone on the line. */
+export function formatFindingBlock(review: AIReview, f: ReviewFinding): string {
+  return `## ${getFindingNumber(review, f)}. ${SEVERITY_MARK[f.severity]} ${getFindingLink(f, f.path)} — ${getLinesText(review, f)}\n\n${formatFindingBody(review, f, { hasLinks: true })}`
+}
+
+/** What the document and the general comment say alike, each part with its heading and empty when there is nothing. */
+function formatReviewParts(
+  review: AIReview,
+  { hasLinks, told, judged }: ReviewTextOptions & ReviewShare
+): Record<'overview' | 'files' | 'previous' | 'positives' | 'skipped' | 'minor', string> {
+  const { labels } = review
+  const doc = labels.document
+  const { minor, minorNumber } = pickBlocks(review, told)
+  const getName = getFileNamer(review)
+  const files = formatReadFiles(review, { hasLinks, isShort: true, judged })
+  const toPlace = (f: ReviewFinding): string =>
+    hasLinks ? getFindingLink(f, formatFindingPlace({ ...f, path: getName(f.path) })) : `\`${formatFindingPlace(f)}\``
+  return {
+    overview: formatReviewOverview(review, { told, judged }),
+    files: files && `**${doc.readHeading}**\n\n${files}`,
+    previous: review.previous.length
+      ? `**${labels.previousHeading}**\n\n${toTable(
+          ['#', doc.finding, doc.status],
+          review.previous.map((p, i) => [`${i + 1}`, `${SEVERITY_MARK[p.severity]} ${toCell(p.title)}`, `${PREVIOUS_MARK[p.status]} ${labels[p.status]}`])
+        )}`
+      : '',
+    positives: review.positives.length
+      ? `**${doc.positivesHeading}**\n${review.positives.slice(0, POSITIVES_LISTED).map((p) => `- ✅ ${toOneLine(p)}`).join('\n')}`
+      : '',
+    skipped: review.skipped.length ? `**${labels.skippedHeading}:** ${review.skipped.map((s) => `\`${s.path}\``).join(', ')}` : '',
+    minor: minor.length
+      ? `## ${minorNumber}. ${SEVERITY_MARK.minor} ${doc.minorList}\n\n${minor
+          .map((f) => `- ${toPlace(f)} — ${formatMinorText(review, f, { hasLinks })}`)
+          .join('\n')}`
+      : ''
+  }
 }
 
 /**
- * The whole review as one Markdown document: what Copy and the saved file use,
- * and what the review's screen shows. The overview, then one block per finding
- * that makes sense on its own, and the minor ones together. With a pull request
- * its general comment comes first, ready to paste.
+ * The general comment, in the document's own form unless the user wrote another.
+ * `detail: 'list'` names the findings (their text goes on the lines themselves);
+ * `'full'` carries them whole. No links: the document's open files in an editor,
+ * and lead nowhere on a host.
+ */
+export function formatGeneralComment(
+  review: AIReview,
+  findings: readonly ReviewFinding[],
+  options: {
+    mention?: string
+    detail: 'list' | 'full'
+    /** Told whole in a `list` comment: the diff has no line for them. */
+    loose?: readonly ReviewFinding[]
+    /** What the verdict counts, when some of it is on the pull request already. */
+    judged?: readonly ReviewFinding[]
+  }
+): string {
+  const judged = options.judged ?? findings
+  const sorted = sortFindings(findings)
+  const loose = new Set((options.loose ?? []).map((f) => f.id))
+  const parts = formatReviewParts(review, { hasLinks: false, told: findings, judged })
+  const isFull = options.detail === 'full'
+  const whole = sorted.filter((f) => (isFull ? f.severity !== 'minor' : loose.has(f.id))).map((f) => formatFinding(review, f))
+  // Of the user's own format: the findings alone, wherever it puts them.
+  const told = isFull
+    ? sorted.map((f) => formatFinding(review, f)).join('\n\n---\n\n')
+    : [
+        sorted
+          .filter((f) => !loose.has(f.id))
+          .map((f) => `- ${SEVERITY_MARK[f.severity]} ${f.title} (\`${formatFindingPlace(f)}\`)`)
+          .join('\n'),
+        ...whole
+      ]
+        .filter(Boolean)
+        .join('\n\n')
+  return fillReviewFormat(review.template.generalFormat.trim() || review.labels.generalFormat, {
+    author: options.mention ?? '',
+    // Of what goes with it: a finding the user left out must not hold the merge.
+    verdict: getVerdictLabel(review, judged),
+    summary: review.summary,
+    findings: told,
+    overview: parts.overview,
+    files: parts.files,
+    previous: parts.previous,
+    positives: parts.positives,
+    skipped: parts.skipped,
+    blocks: [...whole, isFull ? parts.minor : '']
+      .filter(Boolean)
+      .map((b) => `---\n\n${b}`)
+      .join('\n\n')
+  })
+}
+
+/**
+ * The whole review as one Markdown document, for Copy and the saved file. One
+ * overview, which is what goes in a pull request's general comment, then a block
+ * per finding that makes sense on its own, and the minor ones in one list.
  */
 export function formatReviewDocument(review: AIReview): string {
   const { target, labels } = review
   const doc = labels.document
-  const { numbered, minor, minorNumber } = getReviewBlocks(review)
-  const files = formatReadFiles(review, { hasLinks: true })
+  const parts = formatReviewParts(review, { hasLinks: true })
   const round = review.round > 1 ? ` (${fill(doc.round, { n: review.round })})` : ''
   const source = target.uncommitted ? `${target.source} (${doc.localChanges})` : target.source
   const base = target.uncommitted && review.headCommit ? `${target.target} \`${review.headCommit}\`` : target.target
   const sections = [
     `# ${doc.title}${round} — ${source} → ${base}`,
-    target.pr && `## ${doc.generalHeading}\n\n${formatGeneralComment(review, review.findings, { detail: 'list' })}`,
-    `## ${doc.overviewHeading}\n\n${formatReviewOverview(review)}`,
-    files && `**${doc.readHeading}**\n\n${files}`,
-    review.previous.length &&
-      `**${labels.previousHeading}**\n\n${toTable(
-        ['#', doc.finding, doc.status],
-        review.previous.map((p, i) => [`${i + 1}`, `${SEVERITY_MARK[p.severity]} ${toCell(p.title)}`, `${PREVIOUS_MARK[p.status]} ${labels[p.status]}`])
-      )}`,
-    review.positives.length && `**${labels.positivesHeading}**\n${review.positives.map((p) => `- ✅ ${toOneLine(p)}`).join('\n')}`,
-    review.skipped.length && `**${labels.skippedHeading}:** ${review.skipped.map((s) => `\`${s.path}\``).join(', ')}`,
-    ...numbered.map(
-      ({ number, finding: f }) =>
-        `---\n\n## ${number}. ${SEVERITY_MARK[f.severity]} ${getFindingLink(f, f.path)} — ${getLinesText(review, f)}\n\n${formatFindingBody(review, f, { hasLinks: true })}`
-    ),
-    minor.length &&
-      `---\n\n## ${minorNumber}. ${SEVERITY_MARK.minor} ${doc.minorList}\n\n${minor
-        .map((f) => {
-          const text = formatMinorText(f, { hasLinks: true })
-          const head = `- ${getFindingLink(f, formatFindingPlace(f))} —`
-          return text.includes('\n') ? `${head}\n\n${text.replace(/^(?=.)/gm, '  ')}` : `${head} ${text}`
-        })
-        .join('\n')}`
+    `## ${target.pr ? doc.generalHeading : doc.overviewHeading}\n\n${parts.overview}`,
+    parts.files,
+    parts.previous,
+    parts.positives,
+    parts.skipped,
+    ...getReviewBlocks(review).numbered.map((b) => `---\n\n${formatFindingBlock(review, b.finding)}`),
+    parts.minor && `---\n\n${parts.minor}`
   ]
   return `${sections.filter(Boolean).join('\n\n')}\n`
 }

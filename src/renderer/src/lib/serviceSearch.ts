@@ -1,5 +1,5 @@
 /** Lowercased, accents removed: "execuções" matches "execucoes". */
-function fold(text: string): string {
+export function foldText(text: string): string {
   return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 }
 
@@ -15,10 +15,10 @@ export function getServiceMatches<T extends { title: string; subtitle?: string; 
   services: T[],
   limit = 6
 ): T[] {
-  const words = fold(query).split(/[\s/_.-]+/).filter(Boolean)
+  const words = foldText(query).split(/[\s/_.-]+/).filter(Boolean)
   if (words.join('').length < 2) return []
   const starts = (text: string): ((w: string) => boolean) => {
-    const parts = fold(text).split(/[^a-z0-9#]+/).filter(Boolean)
+    const parts = foldText(text).split(/[^a-z0-9#]+/).filter(Boolean)
     return (w) => parts.some((p) => p.startsWith(w))
   }
   const scored: { s: T; score: number }[] = []

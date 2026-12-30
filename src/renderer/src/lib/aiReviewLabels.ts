@@ -52,7 +52,7 @@ export function getWrittenLanguage(review: Pick<AIReview, 'labels'>): Language {
 
 /** False on a review an older version of the app made: its words miss some of what the document says now. */
 export function hasCurrentLabels(review: Pick<AIReview, 'labels'>): boolean {
-  return !!(review.labels.document as { readHeading?: string } | undefined)?.readHeading
+  return !!(review.labels.document as { otherFiles?: string } | undefined)?.otherFiles && review.labels.generalFormat.includes('{overview}')
 }
 
 export function getReviewLabels(lang: Language): ReviewLabels {
@@ -102,6 +102,9 @@ export function getReviewLabels(lang: Language): ReviewLabels {
       item: say('aiReviews.docItem'),
       items: say('aiReviews.docItems'),
       readHeading: say('aiReviews.docReadHeading'),
+      positivesHeading: say('aiReviews.docPositives'),
+      and: say('aiReviews.docAnd'),
+      otherFiles: say('aiReviews.docOtherFiles'),
       result: say('aiReviews.docResult'),
       nothing: say('aiReviews.docNothing'),
       line: say('aiReviews.docLine'),

@@ -23,7 +23,7 @@ import {
   REVIEW_LANGUAGE_NAMES
 } from '../lib/aiReviewLabels'
 import { getSentFindings } from '../lib/aiReviewHold'
-import { getReviewShortName, getSeverityCounts, isReviewUnseen, STOP_KEYS } from '../lib/aiReviewView'
+import { getReviewShortName, getSeverityCounts, isReviewUnseen, STOP_KEYS, type PointFilter } from '../lib/aiReviewView'
 import { configLabel } from '../lib/commitGeneration'
 import { readableError } from '../lib/gitErrorHint'
 import { prRemoteIdentity } from '../lib/hosting'
@@ -36,7 +36,20 @@ import { useUIStore } from './ui'
 export interface PublishDraft {
   general?: string
   findings: Record<string, string>
+  /** The whole review in one comment, or a summary with a comment on each line (the default). */
+  mode?: 'lines' | 'single'
+  isTagging?: boolean
+  isRequesting?: boolean
 }
+
+/** Where the reader was in a review: opening a finding in the diff leaves the page, and coming back lands there. */
+export interface ReviewPlace extends PointFilter {
+  currentId: string | null
+  /** Findings opened or folded by hand, by id. */
+  isOpen: Record<string, boolean>
+}
+
+export const FIRST_PLACE: ReviewPlace = { severity: 'all', query: '', path: '', currentId: null, isOpen: {} }
 
 interface AIReviewsState {
   reviews: Record<string, AIReview>
@@ -47,10 +60,12 @@ interface AIReviewsState {
   /** Findings unticked on a review: they are not published. */
   excluded: Record<string, string[]>
   drafts: Record<string, PublishDraft>
+  places: Record<string, ReviewPlace>
   /** The review on screen: its end needs no toast. */
   viewing: string | null
   toggleFinding: (id: string, findingId: string) => void
   setPublishDraft: (id: string, draft: PublishDraft | null) => void
+  setReviewPlace: (id: string, place: Partial<ReviewPlace>) => void
   setViewing: (id: string | null) => void
 }
 
@@ -60,6 +75,7 @@ export const useAIReviewsStore = create<AIReviewsState>((set) => ({
   publishing: {},
   excluded: {},
   drafts: {},
+  places: {},
   viewing: null,
   toggleFinding: (id, findingId) =>
     set((s) => {
@@ -73,6 +89,7 @@ export const useAIReviewsStore = create<AIReviewsState>((set) => ({
       else delete drafts[id]
       return { drafts }
     }),
+  setReviewPlace: (id, place) => set((s) => ({ places: { ...s.places, [id]: { ...(s.places[id] ?? FIRST_PLACE), ...place } } })),
   setViewing: (id) => set({ viewing: id })
 }))
 
@@ -112,7 +129,7 @@ function applyReviewEvent(event: ReviewEvent): void {
     useAIReviewsStore.setState((s) => {
       const omit = <T,>(from: Record<string, T>): Record<string, T> =>
         Object.fromEntries(Object.entries(from).filter(([id]) => id !== event.id))
-      return { reviews: omit(s.reviews), excluded: omit(s.excluded), drafts: omit(s.drafts) }
+      return { reviews: omit(s.reviews), excluded: omit(s.excluded), drafts: omit(s.drafts), places: omit(s.places) }
     })
     return
   }
